@@ -1414,7 +1414,7 @@ const seedRestartCancelledChild = (input: {
   readonly name: string;
   readonly completionWake: "always" | "settled_only";
   readonly continuationPending: boolean;
-  readonly runStatus?: "cancelled" | "completed";
+  readonly runStatus?: "cancelled" | "completed" | "running";
   readonly lostWork?: OrchestrationV2Run["restartCancelledBackgroundWork"];
   readonly now: DateTime.Utc;
 }) =>
@@ -6178,20 +6178,20 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))("thread mov
     }),
   );
 
-  it.effect("refuses while the child still owes its parent a result", () =>
+  it.effect("moves a running child to root, ending the old parent's task for it", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const now = yield* DateTime.now;
-      const projectId = ProjectId.make("project:move-owed");
-      const parentThreadId = ThreadId.make("thread:move-owed-parent");
-      const parentRunId = RunId.make("run:move-owed-parent");
-      const rootNodeId = NodeId.make("node:move-owed-parent");
+      const projectId = ProjectId.make("project:move-running");
+      const parentThreadId = ThreadId.make("thread:move-running-parent");
+      const parentRunId = RunId.make("run:move-running-parent");
+      const rootNodeId = NodeId.make("node:move-running-parent");
       yield* seedParentWithTerminalTask({
         threadId: parentThreadId,
         projectId,
         runId: parentRunId,
         rootNodeId,
-        taskId: NodeId.make("node:move-owed-seed"),
+        taskId: NodeId.make("node:move-running-seed"),
         deliveryState: "acknowledged",
         now,
       });
@@ -6200,41 +6200,30 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))("thread mov
         projectId,
         parentRunId,
         rootNodeId,
-        name: "move-owed-child",
+        name: "move-running-child",
         completionWake: "always",
         continuationPending: false,
-        runStatus: "completed",
+        runStatus: "running",
         now,
       });
-      // The task still runs until its result reaches the parent.
-      assert.include(yield* refusal("owed", child.childThreadId, null), "still owes");
-      yield* orchestrator.recoverDelegatedTasks;
-      const delivered = yield* orchestrator.getThreadProjection(parentThreadId);
-      assert.equal(
-        delivered.subagents.find((task) => task.id === child.taskId)?.status,
-        "completed",
-      );
-      // The result is recorded, but the parent's agent has not taken it yet.
-      assert.include(yield* refusal("owed-pending", child.childThreadId, null), "still owes");
-      yield* orchestrator.dispatch({
-        type: "delegated_task.completion-delivery.acknowledge",
-        commandId: CommandId.make("command:move-owed-ack"),
-        parentThreadId,
-        taskId: child.taskId,
-        observedByRunId: parentRunId,
-      });
-      yield* move("owed-delivered", child.childThreadId, null);
+      yield* move("running", child.childThreadId, null);
       const moved = yield* orchestrator.getThreadProjection(child.childThreadId);
       assert.deepEqual(moved.thread.lineage, {
         parentThreadId: null,
         relationshipToParent: null,
         rootThreadId: child.childThreadId,
       });
+      assert.equal(moved.runs.find((run) => run.id === child.childRunId)?.status, "running");
+      const task = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents.find(
+        (candidate) => candidate.id === child.taskId,
+      );
+      assert.equal(task?.status, "cancelled");
+      assert.equal(task?.completionDelivery?.state, "disposed");
     }),
   );
 
   it.effect.each(["pending", "claimed", "delivered"] as const)(
-    "moves a child whose finished task's completion is %s only once it reached the parent",
+    "moves a child whose finished task's completion is %s",
     (state) =>
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -6300,14 +6289,16 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))("thread mov
             },
           ],
         });
-        if (state === "delivered") {
-          yield* move(`delivery-${state}`, child, null);
-          assert.isNull(
-            (yield* orchestrator.getThreadProjection(child)).thread.lineage.parentThreadId,
-          );
-        } else {
-          assert.include(yield* refusal(`delivery-${state}`, child, null), "still owes");
-        }
+        yield* move(`delivery-${state}`, child, null);
+        assert.isNull(
+          (yield* orchestrator.getThreadProjection(child)).thread.lineage.parentThreadId,
+        );
+        // A held result is dropped; one already riding a wake still reaches the parent.
+        const task = (yield* orchestrator.getThreadProjection(parent)).subagents.find(
+          (candidate) => candidate.id === taskId,
+        );
+        assert.equal(task?.status, "completed");
+        assert.equal(task?.completionDelivery?.state, state === "pending" ? "disposed" : state);
       }),
   );
 
