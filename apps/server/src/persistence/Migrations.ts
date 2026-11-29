@@ -120,23 +120,23 @@ import Migration0106 from "./Migrations/106_TurnStartReadIndexes.ts";
 import Migration0107 from "./Migrations/107_DelegatedTaskReadIndexes.ts";
 import Migration0108 from "./Migrations/108_ThreadItemCounts.ts";
 // Upstream's migrations from 103 on run after the HomuCode ones, at upstream id + 6.
-import UpstreamIssueTrackerAdditionalScopes from "./Migrations/103_IssueTrackerAdditionalScopes.ts";
-import UpstreamProjectionProjectsTrackedFolders from "./Migrations/104_ProjectionProjectsTrackedFolders.ts";
-import UpstreamTaskFolders from "./Migrations/105_TaskFolders.ts";
-import UpstreamWorktreePathKeyIndex from "./Migrations/106_WorktreePathKeyIndex.ts";
-import UpstreamDeferredSlashCommandIndex from "./Migrations/107_DeferredSlashCommandIndex.ts";
-import UpstreamAgentFeedback from "./Migrations/108_AgentFeedback.ts";
-import UpstreamIssueTrackerAccounts from "./Migrations/109_IssueTrackerAccounts.ts";
-import UpstreamWorkflows from "./Migrations/110_Workflows.ts";
-import UpstreamSupersededRunAttemptIndex from "./Migrations/111_SupersededRunAttemptIndex.ts";
-import UpstreamLayoutCommandApprovals from "./Migrations/112_LayoutCommandApprovals.ts";
-import UpstreamWorkflowSkippedRuns from "./Migrations/113_WorkflowSkippedRuns.ts";
-import UpstreamWorkflowRunIndexes from "./Migrations/114_WorkflowRunIndexes.ts";
-import UpstreamWorkflowRunTags from "./Migrations/115_WorkflowRunTags.ts";
-import UpstreamForkHistoryMembership from "./Migrations/116_ForkHistoryMembership.ts";
-import UpstreamWorkflowMailSender from "./Migrations/117_WorkflowMailSender.ts";
-import UpstreamWorkflowPools from "./Migrations/118_WorkflowPools.ts";
-import UpstreamWorkflowRunSubject from "./Migrations/119_WorkflowRunSubject.ts";
+import UpstreamIssueTrackerAdditionalScopes from "./Migrations/109_IssueTrackerAdditionalScopes.ts";
+import UpstreamProjectionProjectsTrackedFolders from "./Migrations/110_ProjectionProjectsTrackedFolders.ts";
+import UpstreamTaskFolders from "./Migrations/111_TaskFolders.ts";
+import UpstreamWorktreePathKeyIndex from "./Migrations/112_WorktreePathKeyIndex.ts";
+import UpstreamDeferredSlashCommandIndex from "./Migrations/113_DeferredSlashCommandIndex.ts";
+import UpstreamAgentFeedback from "./Migrations/114_AgentFeedback.ts";
+import UpstreamIssueTrackerAccounts from "./Migrations/115_IssueTrackerAccounts.ts";
+import UpstreamWorkflows from "./Migrations/116_Workflows.ts";
+import UpstreamSupersededRunAttemptIndex from "./Migrations/117_SupersededRunAttemptIndex.ts";
+import UpstreamLayoutCommandApprovals from "./Migrations/118_LayoutCommandApprovals.ts";
+import UpstreamWorkflowSkippedRuns from "./Migrations/119_WorkflowSkippedRuns.ts";
+import UpstreamWorkflowRunIndexes from "./Migrations/120_WorkflowRunIndexes.ts";
+import UpstreamWorkflowRunTags from "./Migrations/121_WorkflowRunTags.ts";
+import UpstreamForkHistoryMembership from "./Migrations/122_ForkHistoryMembership.ts";
+import UpstreamWorkflowMailSender from "./Migrations/123_WorkflowMailSender.ts";
+import UpstreamWorkflowPools from "./Migrations/124_WorkflowPools.ts";
+import UpstreamWorkflowRunSubject from "./Migrations/125_WorkflowRunSubject.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
