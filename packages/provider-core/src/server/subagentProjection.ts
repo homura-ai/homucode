@@ -374,8 +374,12 @@ function resultOfRun(
       ? (message?.text ?? turnItem.text)
       : undefined;
   // The stop reason names who stopped the run, so a parent can tell a person's Stop from a failure.
+  // A run the provider stopped by itself has no request; its reason follows the last report instead.
+  const stopRequested = projection.turnItems.some(
+    (item) => item.runId === run.id && item.type === "run_interrupt_request",
+  );
   const stop =
-    run.status === "interrupted"
+    run.status === "interrupted" && stopRequested
       ? projection.turnItems
           .filter(
             (item) =>

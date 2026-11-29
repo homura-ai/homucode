@@ -12,7 +12,9 @@ export function isAutomaticCompletionRun(
 }
 
 export function queuedMessageHeadForSteering(
-  projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
+  projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages"> & {
+    readonly thread: Pick<OrchestrationV2ThreadProjection["thread"], "modelSelection">;
+  },
   targetRunId: OrchestrationV2Run["id"],
 ): OrchestrationV2Run | undefined {
   const ordered = queuedRunsInDeliveryOrder(projection);
@@ -22,13 +24,15 @@ export function queuedMessageHeadForSteering(
   const candidate = ordered.find((run) => !isAutomaticCompletionRun(projection, run));
   const message = projection.messages.find((message) => message.id === candidate?.userMessageId);
   const target = projection.runs.find((run) => run.id === targetRunId);
-  return candidate !== undefined &&
-    target !== undefined &&
-    message?.attachments.length === 0 &&
-    message.followsThreadSelection !== true &&
-    modelSelectionsEqual(candidate.modelSelection, target.modelSelection)
-    ? candidate
-    : head;
+  if (candidate === undefined || target === undefined || message?.attachments.length !== 0) {
+    return head;
+  }
+  // A message that follows the thread's pick runs on that pick, not the one it was queued with.
+  const selection =
+    message.followsThreadSelection === true
+      ? projection.thread.modelSelection
+      : candidate.modelSelection;
+  return modelSelectionsEqual(selection, target.modelSelection) ? candidate : head;
 }
 
 export function queuedRunsInDeliveryOrder(

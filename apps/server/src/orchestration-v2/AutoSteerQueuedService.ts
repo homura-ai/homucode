@@ -2,6 +2,7 @@ import {
   CommandId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Run,
+  type OrchestrationV2ThreadProjection,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -28,7 +29,7 @@ export interface AutoSteerPromotion {
 }
 
 export function nextAutoSteerPromotion(projection: {
-  readonly thread?: object;
+  readonly thread: Pick<OrchestrationV2ThreadProjection["thread"], "modelSelection">;
   readonly runs: ReadonlyArray<OrchestrationV2Run>;
   readonly messages: Parameters<typeof resolveMessageDispatchIntent>[0]["messages"];
   readonly providerTurns: Parameters<typeof resolveMessageDispatchIntent>[0]["providerTurns"];

@@ -64,7 +64,13 @@ export function changeRequestsClosedBy(command: string): {
     if (close === undefined) continue;
     for (const match of command.matchAll(new RegExp(close.source, `${close.flags}g`))) {
       // Start at the match: Azure's pattern runs through --id to --status.
-      const args = command.slice(match.index);
+      let args = command.slice(match.index);
+      // A wrapper such as `zsh -lc "gh pr merge 19" > "log"` ends the command at its closing quote.
+      const opener = command[match.index - 1];
+      if (opener === '"' || opener === "'") {
+        const end = args.search(opener === '"' ? /(?<!\\)"/u : /'/u);
+        if (end >= 0) args = args.slice(0, end);
+      }
       const words: string[] = [];
       for (const [raw] of args.matchAll(SHELL_TOKEN)) {
         if (SHELL_SEPARATOR.test(raw) || /^#(?!\d+$)/u.test(raw)) break;
