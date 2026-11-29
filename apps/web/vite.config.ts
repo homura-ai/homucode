@@ -362,7 +362,16 @@ export default defineConfig(({ command }) => {
       "import.meta.env.APP_VERSION": JSON.stringify(configuredAppVersion),
     },
     resolve: {
-      alias: { "~": NodeURL.fileURLToPath(new URL("./src", import.meta.url)) },
+      alias: {
+        "~": NodeURL.fileURLToPath(new URL("./src", import.meta.url)),
+        // As tsconfig paths: Words' entry compiles its WebAssembly on import, so reach its parts.
+        "@pierre/words/core": NodeURL.fileURLToPath(
+          new URL("./node_modules/@pierre/words/dist/core.js", import.meta.url),
+        ),
+        "@pierre/words/wasm": NodeURL.fileURLToPath(
+          new URL("./node_modules/@pierre/words/dist/words.wasm.mjs", import.meta.url),
+        ),
+      },
       dedupe: ["react", "react-dom"],
     },
     experimental: {
