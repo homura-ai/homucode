@@ -3622,7 +3622,7 @@ export const layerWithOptions = (
                 !entry.attachedThreadIds.has(input.threadId) &&
                 input.awaitUnload === true
               ) {
-                return [Option.some({ entry, idleUnloadFiber: null }), current] as const;
+                return [Option.some({ entry, idleUnloadFibers: [] }), current] as const;
               }
               if (entry === undefined || !entry.attachedThreadIds.has(input.threadId)) {
                 return [

@@ -244,6 +244,9 @@ it.effect("files this thread into a folder, needs a target, and refuses read-onl
         Layer.provide(Layer.mock(PeerLinkRequests.PeerLinkRequests)({})),
         Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
         Layer.provide(
+          Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
+        ),
+        Layer.provide(
           Layer.mock(ThreadFolderService.ThreadFolderService)({
             list: () => Effect.succeed({ folders: [] }),
             mutate: (mutation) =>

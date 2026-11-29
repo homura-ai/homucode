@@ -608,10 +608,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
     // short deadline; a slow lookup must not push a refresh past its budget.
     const [readings, models] = yield* Effect.all(
       [
-        Effect.all(
-          readable.map(({ read }) => read),
-          { concurrency: 4 },
-        ),
+        Effect.forEach(readable, ({ read }) => read, { concurrency: 4 }),
         Effect.forEach(
           readable,
           ({ account, hubRead }) =>
@@ -620,7 +617,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
                   Effect.timeoutOption("2 seconds"),
                   Effect.orElseSucceed(() => Option.none()),
                 )
-              : Effect.succeed(Option.none()),
+              : Effect.succeedNone,
           { concurrency: "unbounded" },
         ),
       ],
