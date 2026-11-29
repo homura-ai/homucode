@@ -2698,8 +2698,15 @@ effectIt.effect.each([
       });
       yield* harness.start;
       expect(harness.settledRuns).toEqual([]);
-      expect(harness.startTurn.mock.calls.map(([turn]) => turn.message.text)).toEqual([
-        withInlineContext("SIDE_CHAT_CONTEXT", "Continue where you left off."),
+      expect(
+        harness.startTurn.mock.calls.map(([turn]) =>
+          turn.message.text.replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}: /, ""),
+        ),
+      ).toEqual([
+        withInlineContext(
+          "SIDE_CHAT_CONTEXT",
+          "[T3] The human selected Resume. Continue where you left off. This supersedes any earlier stop or wait request for this thread.",
+        ),
       ]);
     }),
 );

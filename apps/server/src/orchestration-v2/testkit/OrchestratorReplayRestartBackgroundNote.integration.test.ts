@@ -133,7 +133,10 @@ const readRestartTranscript = Effect.fn("readRestartTranscript")(function* (
           ...resumedPrompts.flatMap((prompt, index) => resumedTurn(String(index + 1), prompt)),
         ],
       },
-      [CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT, ...resumedPrompts],
+      // Slash commands reach the provider as typed, without a timestamp or sender line.
+      [CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT, ...resumedPrompts].filter(
+        (prompt) => !prompt.startsWith("/"),
+      ),
       DateTime.makeUnsafe(0),
       UNKNOWN_DEVICE_HUMAN_LINE,
     ),

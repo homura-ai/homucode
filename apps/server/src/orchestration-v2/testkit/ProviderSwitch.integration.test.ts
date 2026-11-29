@@ -1878,7 +1878,7 @@ describe("orchestration v2 provider switching", () => {
           assert.equal(yield* Ref.get(generation), 2);
           const turns = yield* Ref.get(capturedTurns);
           assert.lengthOf(turns, 3);
-          assert.equal(turns[2]!.text, "huh");
+          assert.equal(turns[2]!.text, timestamped("huh", recovered));
           assert.notEqual(turns[2]!.nativeThreadId, turns[1]!.nativeThreadId);
           assert.equal(turns[2]!.providerThreadId, turns[1]!.providerThreadId);
           const history = yield* encodeJson(yield* Ref.get(injectedHistory));

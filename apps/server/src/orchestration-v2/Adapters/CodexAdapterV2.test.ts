@@ -2487,18 +2487,21 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       ),
   );
 
+  // HomuCode refuses every command approval in Full access, managed-network asks included, so a
+  // Full access turn never waits on one.
   it.effect.each([
-    { name: "dangerous command", networkApprovalContext: undefined, asks: false },
+    { name: "dangerous command", networkApprovalContext: undefined },
     {
       name: "managed-network command",
       networkApprovalContext: { host: "example.com", protocol: "https" },
-      asks: true,
     },
-  ] as const)("full access asks about a $name: $asks", ({ networkApprovalContext, asks }) =>
+  ] as const)("full access refuses a $name without asking", ({ networkApprovalContext }) =>
     Effect.gen(function* () {
       const nativeThreadId = "command-approval-thread";
       const nativeTurnId = "command-approval-turn";
       const prompt = "Clean node_modules.";
+      const refusal =
+        "HomuCode automatically refused a command approval because Full access turns do not prompt for approvals.";
       const pending = yield* Queue.unbounded<OrchestrationV2RuntimeRequest>();
       const harness = yield* makeCodexReplayHarness(
         makeCodexReplayTranscript({
@@ -2508,7 +2511,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             {
               type: "emit_inbound",
               frame: {
-                id: 0,
+                id: 10,
                 method: "item/commandExecution/requestApproval",
                 params: {
                   threadId: nativeThreadId,
@@ -2520,21 +2523,38 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                 },
               },
             },
-            ...(asks
-              ? []
-              : ([
-                  { type: "expect_outbound", frame: { id: 0, result: { decision: "accept" } } },
-                  {
-                    type: "emit_inbound",
-                    frame: {
-                      method: "turn/completed",
-                      params: {
-                        threadId: nativeThreadId,
-                        turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
-                      },
+            {
+              type: "expect_outbound",
+              frame: {
+                id: 4,
+                method: "thread/inject_items",
+                params: {
+                  threadId: nativeThreadId,
+                  items: [
+                    {
+                      type: "message",
+                      role: "developer",
+                      content: [{ type: "input_text", text: refusal }],
                     },
-                  },
-                ] as const)),
+                  ],
+                },
+              },
+            },
+            { type: "emit_inbound", frame: { id: 4, result: {} } },
+            {
+              type: "expect_outbound",
+              frame: { id: 10, error: { code: -32000, message: refusal } },
+            },
+            {
+              type: "emit_inbound",
+              frame: {
+                method: "turn/completed",
+                params: {
+                  threadId: nativeThreadId,
+                  turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
+                },
+              },
+            },
           ],
         }),
         (event) =>
@@ -2557,13 +2577,11 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         harness.firstTerminal.pipe(Effect.as(undefined)),
         Queue.take(pending),
       );
-      assert.equal(request?.kind, asks ? "command" : undefined);
-      if (!asks) {
-        assert.deepEqual(
-          harness.terminalEvents().map((event) => event.status),
-          ["completed"],
-        );
-      }
+      assert.isUndefined(request, "Full access must not open a command approval");
+      assert.deepEqual(
+        harness.terminalEvents().map((event) => event.status),
+        ["completed"],
+      );
     }).pipe(
       Effect.scoped,
       Effect.provide(
@@ -8604,10 +8622,12 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       });
       const localTranscript = withConfigReads(
         yield* decodeReplayTranscriptJson(
-          (yield* encodeReplayTranscriptJson(transcript)).replaceAll(
-            yield* encodeStringJson("/workspace"),
-            yield* encodeStringJson(cwd),
-          ),
+          (yield* encodeReplayTranscriptJson(transcript))
+            .replaceAll(yield* encodeStringJson("/workspace"), yield* encodeStringJson(cwd))
+            .replaceAll(
+              yield* encodeStringJson(BG_PROMPT),
+              yield* encodeStringJson(timestampedPrompt(BG_PROMPT, yield* DateTime.now)),
+            ),
         ),
         "Background late result",
       );

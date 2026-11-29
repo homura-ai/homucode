@@ -2405,10 +2405,9 @@ it.effect("an agent's automatic send steers past another sender's queued message
       yield* worker.drain();
 
       assert.lengthOf(started, 1);
-      assert.deepEqual(
-        steered.map((text) => text.split("\n").at(-1)),
-        ["urgent"],
-      );
+      assert.deepEqual(steered, [
+        timestampedBy("urgent", automaticLine("the agent in thread thread:sender-c")),
+      ]);
     }).pipe(Effect.provide(layer));
   }),
 );
@@ -4389,7 +4388,7 @@ it.effect("promoting a queued /context moves it first and does not steer", () =>
       assert.deepEqual(steered, []);
       assert.deepEqual(yield* read(threadId), {
         queue: ["/context", "queued"],
-        started: ["first"],
+        started: [timestamped("first")],
         stopRequested: false,
       });
     }).pipe(Effect.provide(layer));
@@ -4422,7 +4421,7 @@ it.effect("restarts the turn for a slash command sent as an explicit restart", (
       assert.lengthOf(interrupted, 1);
       assert.deepEqual(
         started.map((turn) => turn.message.text),
-        ["first", "/context"],
+        ["first", "/context"].map(timestamped),
       );
     }).pipe(Effect.provide(layer));
   }),
@@ -4485,7 +4484,7 @@ it.effect("stops the running turn for a goal an agent steers into it", () =>
       assert.deepEqual(steered, []);
       assert.deepEqual(yield* read(threadId), {
         queue: [],
-        started: ["first", "/goal ship it"],
+        started: ["first", "/goal ship it"].map(timestamped),
         stopRequested: true,
       });
     }).pipe(Effect.provide(layer));

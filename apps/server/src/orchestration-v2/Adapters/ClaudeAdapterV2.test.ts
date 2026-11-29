@@ -14723,10 +14723,11 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             task.taskId,
             task.awaited === true,
           ]),
+          // Holding background commands holds every one; otherwise only timers are held.
           [
-            [WAKE_TASK_ID, false],
-            ["moved-build", false],
-            ...sleeps.map(([taskId, , awaited]) => [taskId, awaited]),
+            [WAKE_TASK_ID, holdCommands],
+            ["moved-build", holdCommands],
+            ...sleeps.map(([taskId, , awaited]) => [taskId, holdCommands || awaited]),
           ],
         );
 
