@@ -409,6 +409,8 @@ export interface ChatComposerProps {
     readonly label: string;
     readonly connection: EnvironmentConnectionPresentation;
   } | null;
+  /** A message sent while the environment is unavailable waits and sends on reconnect. */
+  sendsOnReconnect?: boolean;
 
   activePendingApproval: PendingApproval | null;
   pendingApprovals: PendingApproval[];
@@ -533,6 +535,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     canSteer,
     onSteerAllQueued,
     environmentUnavailable,
+    sendsOnReconnect = false,
     activePendingApproval: incomingPendingApproval,
     pendingApprovals,
     onHeldRequestIdsChange,
@@ -626,6 +629,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : false;
   const pendingUserInputs = holdingUserInput ? [] : incomingPendingUserInputs;
   const activePendingProgress = holdingUserInput ? null : incomingPendingProgress;
+  const sendWaitsForReconnect =
+    environmentUnavailable !== null && sendsOnReconnect && !activePendingProgress;
   const activePendingIsResponding = !holdingUserInput && incomingPendingIsResponding;
   const isLiteralPendingAnswer = activePendingProgress?.activeQuestion?.initialAnswer !== undefined;
   const isEditingQueuedMessage = editingQueuedAttachments !== null;
@@ -1329,7 +1334,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     isSendDisabled ||
     noProviderAvailable ||
     projectSelectionRequired ||
-    environmentUnavailable !== null ||
+    (environmentUnavailable !== null && (!sendWaitsForReconnect || showResumeAction)) ||
     (!composerSendState.hasSendableContent && !showResumeAction);
   const collapsedComposerPrimaryActionLabel = showResumeAction
     ? gt("Resume thread")
@@ -1996,7 +2001,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     (activePendingProgress ? attachmentBlockReason : sendDisabledReason) ??
     (speechInput.preparing ? gt("Preparing voice input") : null);
   const primaryActionEnvironmentUnavailable =
-    environmentUnavailable !== null ||
+    (environmentUnavailable !== null && (!sendWaitsForReconnect || showResumeAction)) ||
     (!activePendingProgress && (noProviderAvailable || projectSelectionRequired));
   const dictationShortcutLabel = useDictationShortcut({
     keybindings,
@@ -3952,6 +3957,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     isSendBusy={isSendBusy}
                     sendDisabledReason={primaryActionSendDisabledReason}
                     isEnvironmentUnavailable={primaryActionEnvironmentUnavailable}
+                    sendsOnReconnect={sendWaitsForReconnect}
                     isPreparingWorktree={isPreparingWorktree}
                     hasSendableContent={composerSendState.hasSendableContent || voiceInputActive}
                     canResume={showResumeAction}

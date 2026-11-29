@@ -12810,5 +12810,8 @@
   "79190f1433dc5a4b": "Porcentajes de cuota",
   "fa3f55f85c7deede": "Solo uso de HomuCode",
   "10316bd5cbf92623": "Carpeta del registro de uso de {label}",
-  "973b7e2cabd2acdf": "Carpeta del registro de uso"
+  "973b7e2cabd2acdf": "Carpeta del registro de uso",
+  "68c2b14e0eadc9dd": "Desconectado: se enviará al reconectar",
+  "6f9c96a48e3c0ee3": "Se enviará al reconectar",
+  "47f2ca3ee996f3d8": "Se enviará al reconectar"
 }

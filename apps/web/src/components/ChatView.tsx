@@ -1626,6 +1626,7 @@ export default function ChatView(props: ChatViewProps) {
     composerDraftTarget,
     enabled: isServerThread && !queuedRunEdit.isEditing,
     sendBlocked: isSendBusy && !sendQueuesBehindSetup,
+    disconnected: activeEnvironmentUnavailable,
     syncComposer: syncComposerPrompt,
   });
   const shownOptimisticMessages = heldSend.heldMessage
@@ -3884,6 +3885,7 @@ export default function ChatView(props: ChatViewProps) {
                                     : undefined
                                 }
                                 environmentUnavailable={activeEnvironmentUnavailableState}
+                                sendsOnReconnect={isServerThread && !queuedRunEdit.isEditing}
                                 activePendingApproval={activePendingApproval}
                                 pendingApprovals={pendingApprovals}
                                 onHeldRequestIdsChange={onHeldRequestIdsChange}

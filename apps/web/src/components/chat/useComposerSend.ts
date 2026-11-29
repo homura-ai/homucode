@@ -492,6 +492,14 @@ export function useComposerSend(input: ComposerSendInput) {
         }),
       );
     };
+    // Waits in the held slot and sends itself on reconnect; the guards below run again then.
+    if (
+      activeEnvironmentUnavailable &&
+      !directAnnotation &&
+      holdSend(dispatchMode, submissionIntent)
+    ) {
+      return;
+    }
     if (
       !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
       !activeThread ||

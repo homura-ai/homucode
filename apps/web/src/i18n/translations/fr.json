@@ -12814,5 +12814,8 @@
   "79190f1433dc5a4b": "Pourcentages de quota",
   "fa3f55f85c7deede": "Utilisation de HomuCode uniquement",
   "10316bd5cbf92623": "Dossier du journal d’utilisation pour {label}",
-  "973b7e2cabd2acdf": "Dossier du journal d’utilisation"
+  "973b7e2cabd2acdf": "Dossier du journal d’utilisation",
+  "68c2b14e0eadc9dd": "Déconnecté : sera envoyé à la reconnexion",
+  "6f9c96a48e3c0ee3": "Sera envoyé à la reconnexion",
+  "47f2ca3ee996f3d8": "Sera envoyé à la reconnexion"
 }

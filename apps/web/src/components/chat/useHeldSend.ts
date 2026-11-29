@@ -40,7 +40,11 @@ interface AdvanceState {
 
 // Reads the module map, so it must recompute whenever the held draft changes; a hook-level read
 // would be memoized on the route key alone.
-function heldMessageFor(routeThreadKey: string, draft: ComposerThreadDraftState): ChatMessage {
+function heldMessageFor(
+  routeThreadKey: string,
+  draft: ComposerThreadDraftState,
+  disconnected: boolean,
+): ChatMessage {
   const meta = heldSendMetaByRouteKey.get(routeThreadKey);
   const createdAt = meta?.createdAt ?? new Date().toISOString();
   const attachments = [...draft.images, ...draft.files];
@@ -54,6 +58,7 @@ function heldMessageFor(routeThreadKey: string, draft: ComposerThreadDraftState)
     updatedAt: createdAt,
     streaming: false,
     waitingForPreviousSend: true,
+    ...(disconnected ? { waitingForReconnect: true as const } : {}),
     ...(meta?.dispatchMode === "queue"
       ? { inputIntent: "queued_turn" as const }
       : meta?.dispatchMode === "steer"
@@ -69,7 +74,8 @@ export type HeldSendFn = (
 ) => Promise<unknown>;
 
 /**
- * A message sent while the previous one is still sending waits here, shown as the pending
+ * A message sent while the previous one is still sending, or while the environment is
+ * disconnected, waits here, shown as the pending
  * message its queue or steer choice makes, and sends itself once the previous one settles.
  */
 export function useHeldSend(input: {
@@ -77,11 +83,14 @@ export function useHeldSend(input: {
   readonly composerDraftTarget: ComposerThreadTarget;
   readonly enabled: boolean;
   readonly sendBlocked: boolean;
+  /** The environment is disconnected; sending waits for it on top of `sendBlocked`. */
+  readonly disconnected: boolean;
   readonly syncComposer: (prompt: string) => void;
   readonly sendRef: { readonly current: HeldSendFn | null };
 }) {
-  const { routeThreadKey, composerDraftTarget, enabled, sendBlocked, syncComposer, sendRef } =
+  const { routeThreadKey, composerDraftTarget, enabled, disconnected, syncComposer, sendRef } =
     input;
+  const sendBlocked = input.sendBlocked || disconnected;
   const heldTarget = heldDraftId(routeThreadKey);
   const stashTarget = stashDraftId(routeThreadKey);
   const heldDraft = useComposerDraftStore((store) => store.getComposerDraft(heldTarget));
@@ -95,7 +104,7 @@ export function useHeldSend(input: {
   const replayRef = useRef<HeldSendMeta | null>(null);
 
   const heldMessage =
-    heldHasContent && heldDraft ? heldMessageFor(routeThreadKey, heldDraft) : null;
+    heldHasContent && heldDraft ? heldMessageFor(routeThreadKey, heldDraft, disconnected) : null;
 
   /** Takes the composer's draft to send later; false when it cannot wait here. */
   const hold = (

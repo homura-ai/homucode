@@ -91,6 +91,8 @@ export interface ChatMessage {
   readonly inputIntent?: OrchestrationV2UserMessageInputIntent | undefined;
   /** Client-only: sends itself once the previous message finishes sending. */
   readonly waitingForPreviousSend?: true;
+  /** Client-only: the environment is disconnected, so it sends itself once it reconnects. */
+  readonly waitingForReconnect?: true;
 }
 
 export interface ProposedPlan {
