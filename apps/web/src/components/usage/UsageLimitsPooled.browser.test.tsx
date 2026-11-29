@@ -71,6 +71,8 @@ describe("UsageLimitsPooled next refill", () => {
     function account(instanceId: string, usedPercent: number, resetsAt: string): ServerProvider {
       return {
         ...managedChatGpt(instanceId, instanceId),
+        // HomuCode weights weekly pools by plan price; equal plans weight both accounts alike.
+        auth: { status: "authenticated", label: "ChatGPT Plus Subscription" },
         usageLimits: {
           checkedAt,
           windows: [{ id: "weekly", label: "Weekly", kind: "weekly", usedPercent, resetsAt }],
