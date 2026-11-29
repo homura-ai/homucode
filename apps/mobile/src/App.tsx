@@ -127,6 +127,7 @@ import {
 import { useMadoHomuEnvironments } from "./features/madohomu/MadoHomuEntries";
 import { AndroidTaskSurfaceContext } from "./lib/backHandler";
 import { holdTouches, touchesHeld } from "./lib/strayTouchGuard";
+import { perfProbe } from "./features/development/perf-probe-hooks";
 
 import "../global.css";
 
@@ -411,7 +412,13 @@ function AppContent({ madohomu }: { readonly madohomu: boolean }) {
           <ConnectDeviceApprovalCoordinator />
         </>
       )}
-      <GestureHandlerRootView className="flex-1" onStartShouldSetResponderCapture={touchesHeld}>
+      <GestureHandlerRootView
+        className="flex-1"
+        onStartShouldSetResponderCapture={touchesHeld}
+        onTouchStartCapture={perfProbe?.touchStart}
+        onTouchEndCapture={perfProbe?.touchEnd}
+        onTouchCancelCapture={perfProbe?.touchEnd}
+      >
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>
             <StatusBar barStyle={themeAppearance === "dark" ? "light-content" : "dark-content"} />

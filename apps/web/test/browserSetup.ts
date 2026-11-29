@@ -12,6 +12,10 @@ declare module "vite-plus/test/browser" {
     /** Defined in vite.config.ts. Press and release the mouse as separate steps. */
     holdPointer: () => Promise<void>;
     releasePointer: () => Promise<void>;
+    /** Defined in vite.config.ts. Presses the primary button where the mouse is, without releasing. */
+    pointerDown: () => Promise<void>;
+    /** Defined in vite.config.ts. Releases the primary button. */
+    pointerUp: () => Promise<void>;
   }
 }
 

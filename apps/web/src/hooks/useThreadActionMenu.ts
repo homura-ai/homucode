@@ -16,6 +16,7 @@ import {
   type ProjectId,
   type ScopedThreadRef,
   type ThreadId,
+  type ContextMenuSource,
 } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
@@ -28,6 +29,7 @@ import {
   moveParentFromMenuId,
   parseEnvironmentProjectMenuId,
   resolveThreadMoveOptions,
+  isThreadTriageAction,
   threadActionRequiresOperate,
   arrangeThreadActionMenu,
   type ThreadActionMenuAdditions,
@@ -39,7 +41,7 @@ import { copyThreadReference } from "../lib/copyThreadReference";
 import { m } from "../i18n/messages";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
 import { threadEnvironment } from "../state/threads";
-import { useOrchestrationCommand } from "../state/use-orchestration-command";
+import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
@@ -99,7 +101,8 @@ export interface ThreadActionMenuExtras extends ThreadActionMenuAdditions {
 export function useThreadActionMenu(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
-  readonly onStartRename: (threadRef: ScopedThreadRef) => void;
+  /** Omitted where no inline title editor is rendered; the rename item is then disabled. */
+  readonly onStartRename?: ((threadRef: ScopedThreadRef) => void) | undefined;
   readonly onFind?: ((threadRef: ScopedThreadRef) => void) | undefined;
   readonly canShareWithGuest: boolean;
 }) {
@@ -155,113 +158,95 @@ export function useThreadActionMenu(input: {
     onError: (error) => failureToast(m(msg("Failed to copy thread ID")), error),
   });
 
-  const openMenu = (
-    position: { x: number; y: number },
+  /** The thread's menu as of now, and a runner for its actions. Null until the thread loads. */
+  const readMenu = (
     target: {
       readonly threadRef: ScopedThreadRef;
-      readonly extras?: ThreadActionMenuExtras;
       /** The list's own settled state; a running thread stays unsettled there until its run ends. */
       readonly isSettled?: boolean | undefined;
     } | null = null,
   ) => {
     const threadRef = target?.threadRef ?? input.threadRef;
-    const extras = target?.extras;
-    if (threadRef === null) return;
-    void (async () => {
-      const api = readLocalApi();
-      if (!api) return;
-      const thread = readThreadShell(threadRef);
-      if (!thread) {
-        failureToast(
-          m(msg("Thread actions unavailable")),
-          new Error(m(msg("This thread has not loaded yet."))),
-        );
-        return;
-      }
-      const now = new Date();
-      const configLoaded = readEnvironmentServerConfigLoaded(threadRef.environmentId);
-      const supports = {
-        settlement: configLoaded,
-        autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
-        snooze: configLoaded,
-        pinning: configLoaded,
-        titleRegeneration: configLoaded,
-      };
-      const isRegeneratingTitle = thread.titleRegeneration != null;
-      const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
-      const canOperate = readEnvironmentScope(
-        threadRef.environmentId,
-        AuthOrchestrationOperateScope,
-      );
-      const items = buildThreadActionMenuItems({
+    if (threadRef === null) return null;
+    const thread = readThreadShell(threadRef);
+    if (!thread) return null;
+    const now = new Date();
+    const configLoaded = readEnvironmentServerConfigLoaded(threadRef.environmentId);
+    const supports = {
+      settlement: configLoaded,
+      autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
+      snooze: configLoaded,
+      pinning: configLoaded,
+      titleRegeneration: configLoaded,
+    };
+    const isRegeneratingTitle = thread.titleRegeneration != null;
+    const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
+    const canOperate = readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
+    const items = buildThreadActionMenuItems({
+      canOperate,
+      canTriage: threadTriagePermitted(threadRef.environmentId),
+      canFind: onFind !== undefined,
+      canRename: onStartRename !== undefined,
+      branch: thread.branch ?? null,
+      projectFilter: null,
+      isPinned: thread.pinnedAt != null,
+      isSettled: supports.settlement && (target?.isSettled ?? thread.settledOverride === "settled"),
+      autoSettleEnabled: thread.autoSettleDisabledAt == null,
+      isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
+      canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
+      isRegeneratingTitle,
+      isRunning: !threadRuntimeCanArchive(thread.runtime),
+      hasCompletedRun: thread.latestRun?.completedAt != null,
+      supports,
+      snoozePresets,
+      canShareWithGuest,
+      folderMenu: buildMoveToFolderMenuItem({
+        environmentId: threadRef.environmentId,
+        threadIds: [threadRef.threadId],
         canOperate,
-        canFind: onFind !== undefined,
-        branch: thread.branch ?? null,
-        projectFilter: null,
-        isPinned: thread.pinnedAt != null,
-        isSettled:
-          supports.settlement && (target?.isSettled ?? thread.settledOverride === "settled"),
-        autoSettleEnabled: thread.autoSettleDisabledAt == null,
-        isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
-        canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
-        isRegeneratingTitle,
-        isRunning: !threadRuntimeCanArchive(thread.runtime),
-        supports,
-        snoozePresets,
-        canShareWithGuest,
-        folderMenu: buildMoveToFolderMenuItem({
-          environmentId: threadRef.environmentId,
-          threadIds: [threadRef.threadId],
-          canOperate,
-        }),
-        canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-        projectDirectoryChangeBlocked: !threadCanChangeProjectDirectory(thread),
-        moveProjectOptions: projects
+      }),
+      canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      projectDirectoryChangeBlocked: !threadCanChangeProjectDirectory(thread),
+      moveProjectOptions: projects
+        .filter(
+          (project) =>
+            project.environmentId === threadRef.environmentId &&
+            project.id !== thread.projectId &&
+            !project.archivedAt,
+        )
+        .map((project) => ({ id: project.id, title: project.title })),
+      copyProjectOptions: {
+        environmentId: threadRef.environmentId,
+        projects: projects
           .filter(
-            (project) =>
-              project.environmentId === threadRef.environmentId &&
-              project.id !== thread.projectId &&
-              !project.archivedAt,
+            (project) => project.environmentId === threadRef.environmentId && !project.archivedAt,
           )
           .map((project) => ({ id: project.id, title: project.title })),
-        copyProjectOptions: {
-          environmentId: threadRef.environmentId,
-          projects: projects
-            .filter(
-              (project) => project.environmentId === threadRef.environmentId && !project.archivedAt,
-            )
-            .map((project) => ({ id: project.id, title: project.title })),
-        },
-        moveEnvironmentOptions: buildMoveEnvironmentOptions({
-          sourceEnvironmentId: threadRef.environmentId,
-          projects,
-          environmentLabel: (environmentId) =>
-            environments.find((environment) => environment.environmentId === environmentId)
-              ?.label ?? null,
-          canOperate: (environmentId) =>
-            readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
-        }),
-        move: configLoaded ? resolveThreadMoveOptions(thread, readQuietThreadShells()) : null,
-        hasRunningSubagents: hasRunningSubagents(
-          thread.id,
-          readThreadShells().filter((shell) => shell.environmentId === threadRef.environmentId),
-          (shell) => !threadRuntimeCanArchive(shell.runtime),
-        ),
-      });
-      const shown = arrangeThreadActionMenu(items, extras);
-      const clicked = await settlePromise(() => api.contextMenu.show(shown, position));
-      if (clicked._tag === "Failure" || clicked.value === null) return;
-      if (
-        extras &&
-        menuItemIds([...extras.items, ...(extras.afterRename ?? [])]).has(clicked.value)
-      ) {
-        extras.onSelect(clicked.value);
-        return;
-      }
-      const action = clicked.value as ThreadActionMenuId;
+      },
+      moveEnvironmentOptions: buildMoveEnvironmentOptions({
+        sourceEnvironmentId: threadRef.environmentId,
+        projects,
+        environmentLabel: (environmentId) =>
+          environments.find((environment) => environment.environmentId === environmentId)?.label ??
+          null,
+        canOperate: (environmentId) =>
+          readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+      }),
+      move: configLoaded ? resolveThreadMoveOptions(thread, readQuietThreadShells()) : null,
+      hasRunningSubagents: hasRunningSubagents(
+        thread.id,
+        readThreadShells().filter((shell) => shell.environmentId === threadRef.environmentId),
+        (shell) => !threadRuntimeCanArchive(shell.runtime),
+      ),
+    });
+    const run = async (action: ThreadActionMenuId) => {
+      const api = readLocalApi();
+      if (!api) return;
       if (
         threadActionRequiresOperate(action) &&
-        !readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)
+        !(isThreadTriageAction(action)
+          ? threadTriagePermitted(threadRef.environmentId)
+          : readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope))
       ) {
         failureToast(
           m(msg("Thread action unavailable")),
@@ -413,7 +398,7 @@ export function useThreadActionMenu(input: {
           );
           return;
         case "rename":
-          onStartRename(threadRef);
+          onStartRename?.(threadRef);
           return;
         case "regenerate-title": {
           if (isRegeneratingTitle) return;
@@ -526,6 +511,43 @@ export function useThreadActionMenu(input: {
         default:
           return;
       }
+    };
+    return { items, run };
+  };
+
+  const openMenu = (
+    position: { x: number; y: number },
+    target: {
+      readonly threadRef: ScopedThreadRef;
+      readonly extras?: ThreadActionMenuExtras;
+      /** The list's own settled state; a running thread stays unsettled there until its run ends. */
+      readonly isSettled?: boolean | undefined;
+    } | null = null,
+    source?: ContextMenuSource,
+  ) => {
+    const extras = target?.extras;
+    void (async () => {
+      const api = readLocalApi();
+      if (!api || (target?.threadRef ?? input.threadRef) === null) return;
+      const menu = readMenu(target);
+      if (!menu) {
+        failureToast(
+          m(msg("Thread actions unavailable")),
+          new Error(m(msg("This thread has not loaded yet."))),
+        );
+        return;
+      }
+      const shown = arrangeThreadActionMenu(menu.items, extras);
+      const clicked = await settlePromise(() => api.contextMenu.show(shown, position, source));
+      if (clicked._tag === "Failure" || clicked.value === null) return;
+      if (
+        extras &&
+        menuItemIds([...extras.items, ...(extras.afterRename ?? [])]).has(clicked.value)
+      ) {
+        extras.onSelect(clicked.value);
+        return;
+      }
+      await menu.run(clicked.value as ThreadActionMenuId);
     })();
   };
 
@@ -533,5 +555,5 @@ export function useThreadActionMenu(input: {
     void readLocalApi()?.contextMenu.close();
   };
 
-  return { openMenu, closeMenu };
+  return { openMenu, closeMenu, readMenu };
 }

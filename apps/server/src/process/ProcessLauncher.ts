@@ -15,11 +15,22 @@ import * as Path from "effect/Path";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
+import * as NonBlockingSpawner from "./NonBlockingSpawner.ts";
 import type { LauncherEvent, LauncherSpawnRequest } from "./processLauncherWorker.ts";
 
 // A launcher that misses either is treated as hung; neither happens to a healthy one.
 const READY_TIMEOUT = "10 seconds";
 const SPAWN_REPLY_TIMEOUT = "10 seconds";
+
+/**
+ * Exposes the active Linux process-launcher helper PID so callers such as port discovery can
+ * recognize direct children spawned through the helper instead of directly from the server.
+ */
+export class ProcessLauncher extends Context.Reference<{
+  readonly currentPid: Effect.Effect<number | undefined>;
+}>("t3/process/ProcessLauncher", {
+  defaultValue: () => ({ currentPid: Effect.undefined }),
+}) {}
 
 /** A child of the launcher, presented to the native spawner as a Node ChildProcess. */
 class HostedChild
@@ -39,10 +50,13 @@ class HostedChild
   /** No longer awaited: its spawn failed, timed out or it exited. */
   settled = false;
   readonly launcher: Launcher;
+  /** The fds requested as pipes, each of which must arrive before the child counts as started. */
+  readonly pipes: ReadonlyArray<number>;
 
-  constructor(launcher: Launcher) {
+  constructor(launcher: Launcher, stdio: NodeChildProcess.SpawnOptions["stdio"]) {
     super();
     this.launcher = launcher;
+    this.pipes = stdioModes(stdio).flatMap((mode, fd) => (isPipe(mode) ? [fd] : []));
   }
 
   kill(signal: NodeJS.Signals | number = "SIGTERM"): boolean {
@@ -91,6 +105,16 @@ class HostedChild
   }
 }
 
+const stdioModes = (stdio: NodeChildProcess.SpawnOptions["stdio"]) =>
+  typeof stdio === "string" || stdio === undefined ? Array<typeof stdio>(3).fill(stdio) : stdio;
+
+const isPipe = (mode: unknown) =>
+  mode === undefined || mode === null || mode === "pipe" || mode === "overlapped";
+
+// The launcher's own stdin and stdout are /dev/null, so only pipes and "ignore" mean the same there.
+const isHostable = (stdio: NodeChildProcess.SpawnOptions["stdio"]) =>
+  stdioModes(stdio).every((mode) => isPipe(mode) || mode === "ignore");
+
 interface Launcher {
   readonly worker: NodeChildProcess.ChildProcess;
   readonly children: Map<number, HostedChild>;
@@ -138,7 +162,11 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
   replyTimeout: Duration.Input = SPAWN_REPLY_TIMEOUT,
 ) {
   const fallback = yield* ChildProcessSpawner.ChildProcessSpawner;
-  if ((yield* HostProcess.Platform) !== "linux") return fallback;
+  if ((yield* HostProcess.Platform) !== "linux") {
+    return Context.make(ChildProcessSpawner.ChildProcessSpawner, fallback).pipe(
+      Context.add(ProcessLauncher, { currentPid: Effect.undefined }),
+    );
+  }
 
   const executablePath = yield* HostProcess.ExecutablePath;
   const args = yield* launcherArguments();
@@ -207,6 +235,13 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
         child.pid = event.pid;
         break;
       case "spawn":
+        // A lost handle would otherwise read as a command that printed nothing.
+        if (child.pipes.some((fd) => child.stdio[fd] == null)) {
+          if (child.pid !== undefined) killGroup(child.pid);
+          for (const stream of child.stdio) stream?.destroy();
+          child.fail(new Error("The process launcher did not hand over the command's pipes."));
+          break;
+        }
         child.started = true;
         child.emit("spawn");
         break;
@@ -231,11 +266,18 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
     delete env.NODE_OPTIONS;
     // `node --watch` children would report their imports over the launcher's IPC channel.
     delete env.WATCH_REPORT_DEPENDENCIES;
-    const worker = NodeChildProcess.spawn(executablePath, args, {
-      cwd: "/",
-      env,
-      stdio: ["ignore", "ignore", "inherit", "ipc"],
-    });
+    let worker: NodeChildProcess.ChildProcess;
+    try {
+      worker = NodeChildProcess.spawn(executablePath, args, {
+        cwd: "/",
+        env,
+        stdio: ["ignore", "ignore", "inherit", "ipc"],
+      });
+    } catch {
+      // Node throws some errnos, such as ENOMEM, instead of emitting "error".
+      unavailable = true;
+      return undefined;
+    }
     const launcher: Launcher = {
       worker,
       children: new Map(),
@@ -262,11 +304,16 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
   ): NodeChildProcessSpawner.SpawnedChildProcess => {
     const launcher = current;
     // Lost or replaced between the readiness check and the spawn; rare enough to fork for.
-    if (launcher === undefined || launcher.closed || !Deferred.isDoneUnsafe(launcher.ready)) {
+    if (
+      launcher === undefined ||
+      launcher.closed ||
+      !Deferred.isDoneUnsafe(launcher.ready) ||
+      !isHostable(options.stdio)
+    ) {
       return NodeChildProcess.spawn(command, [...commandArgs], options);
     }
     const id = ++nextId;
-    const child = new HostedChild(launcher);
+    const child = new HostedChild(launcher, options.stdio);
     launcher.children.set(id, child);
     syncRef(launcher);
     const request: LauncherSpawnRequest = {
@@ -296,23 +343,33 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
     return child;
   };
 
+  // The trampoline keeps a hung cwd or PATH entry from stalling the launcher, and with it every command.
+  // Fresh: the server has already built this layer around the forking spawner.
   const hosted = Context.get(
-    yield* Layer.build(NodeChildProcessSpawner.layerWithSpawn(spawnProcess)),
+    yield* Layer.build(
+      Layer.fresh(NonBlockingSpawner.layer).pipe(
+        Layer.provide(NodeChildProcessSpawner.layerWithSpawn(spawnProcess)),
+      ),
+    ),
     ChildProcessSpawner.ChildProcessSpawner,
   );
 
+  const warnUnavailable = Effect.suspend(() => {
+    if (!unavailable || warned || shutDown) return Effect.void;
+    warned = true;
+    return Effect.logWarning("The process launcher did not start; commands fork the server.");
+  });
+
   const isReady = Effect.suspend(() => {
     const launcher = launch();
-    if (launcher === undefined) return Effect.succeed(false);
+    if (launcher === undefined) return Effect.as(warnUnavailable, false);
     return Deferred.await(launcher.ready).pipe(
       Effect.timeoutOption(READY_TIMEOUT),
       Effect.map(Option.getOrElse(() => false)),
       Effect.tap((ready) => {
         if (ready) return Effect.void;
         close(launcher);
-        if (!unavailable || warned || shutDown) return Effect.void;
-        warned = true;
-        return Effect.logWarning("The process launcher did not start; commands fork the server.");
+        return warnUnavailable;
       }),
     );
   });
@@ -325,10 +382,16 @@ export const make = Effect.fn("ProcessLauncher.make")(function* (
   );
   // Start while the server is still small; the launcher's own fork is the last full-size one.
   launch();
-  return ChildProcessSpawner.make((command) =>
+  const spawner = ChildProcessSpawner.make((command) =>
     Effect.flatMap(isReady, (ready) => (ready ? hosted : fallback).spawn(command)),
+  );
+  return Context.make(ChildProcessSpawner.ChildProcessSpawner, spawner).pipe(
+    Context.add(ProcessLauncher, { currentPid: Effect.sync(() => current?.worker.pid) }),
   );
 });
 
 /** Replaces the ChildProcessSpawner in context, which stays the fallback when the launcher cannot start. */
-export const layer = Layer.effect(ChildProcessSpawner.ChildProcessSpawner, make());
+export const layer = Layer.effectContext(make());
+
+/** The server's one spawner: memoized, so every build site shares a single launcher. */
+export const layerServer = layer.pipe(Layer.provide(NonBlockingSpawner.layer));

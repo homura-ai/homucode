@@ -52,7 +52,7 @@ Then install the dependencies:
 vp i
 ```
 
-Start at [docs/internals/overview.md](./docs/internals/overview.md) for how the pieces fit together and how to run and build them.
+See the [development runbook](./docs/operations/00_development.md#first-checkout) to run and build it, and the [architecture overview](./docs/internals/01_architecture.md) for how the pieces fit together.
 
 ## Documentation
 
@@ -70,3 +70,9 @@ The docs live in [docs/](./docs):
 - [Source control integrations](./docs/user/source-control.md)
 - Multiple accounts: [Codex](./docs/user/providers-codex.md) · [Claude](./docs/user/providers-claude.md)
 - [Run T3 Code as a background service](./docs/user/background-service.md)
+
+[All docs](./docs/README.md) has the full list.
+
+## License and trademarks
+
+The source code is licensed under the [MIT License](./LICENSE), which covers only the code. HomuCode is an unofficial fork and is not affiliated with or endorsed by T3 Tools, Inc. The T3 Code name, wordmark, logos and icons belong to T3 Tools, Inc.; see [TRADEMARK.md](./TRADEMARK.md).

@@ -1,12 +1,8 @@
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
-import { type ReactElement, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { View } from "react-native";
 
-import { AppBar } from "../../components/ui/AppBar";
-import { SheetHeader } from "../../components/ui/SheetHeader";
-import { ThreadStatusBar, type ThreadStatusSource } from "./ThreadStatusBar";
 import { LocalPreviewScreen } from "../browser/LocalPreviewRouteScreen";
 import { DevicePreviewScreen } from "../devices/DevicePreviewRouteScreen";
 import {
@@ -18,54 +14,10 @@ import {
   type ThreadInspectorTarget,
 } from "./thread-inspector-navigation";
 import type { MadoHomuThreadRouteParams } from "./thread-route-state";
+import { linkedThreadRouteParams } from "./linkedThreadRoute";
+import { LinkedThreadView } from "./LinkedThreadSheet";
+import type { ThreadInspectorPresentation } from "./thread-inspector-header";
 import { ThreadPreviewRoute } from "./thread-preview-route";
-
-/** A thread shown outside its route: in the inspector pane, or presented full screen with a close. */
-export type ThreadInspectorPresentation =
-  | { readonly onMaximize: () => void }
-  | { readonly onClose: () => void };
-
-export function ThreadInspectorHeader(
-  props: ThreadInspectorPresentation & {
-    readonly title: string;
-    readonly subtitle?: string;
-    readonly statusLine?: ThreadStatusSource | undefined;
-  },
-) {
-  const gt = useGT();
-  const renderHeader = (titleAccessory?: ReactElement) =>
-    "onMaximize" in props ? (
-      <AppBar
-        title={props.title}
-        subtitle={props.subtitle}
-        titleAccessory={titleAccessory ?? null}
-        actions={[
-          {
-            accessibilityLabel: gt("Maximize thread"),
-            icon: "arrow.up.left.and.arrow.down.right",
-            onPress: props.onMaximize,
-          },
-        ]}
-      />
-    ) : (
-      <SheetHeader
-        title={props.title}
-        subtitle={props.subtitle}
-        onClose={props.onClose}
-        accessibilityLabel={gt("Close thread")}
-        titleAccessory={titleAccessory ?? null}
-      />
-    );
-  if (props.statusLine === undefined) return renderHeader();
-  return (
-    <ThreadStatusBar
-      key={`${props.statusLine.environmentId}:${props.statusLine.source.threadId}`}
-      {...props.statusLine}
-      controlsWidth={"onMaximize" in props ? 96 : 48}
-      renderHeader={renderHeader}
-    />
-  );
-}
 
 /** A thread shown beside or over the workspace does not take the workspace's content width. */
 export function InspectorContentScope({ children }: { readonly children: ReactNode }) {
@@ -119,6 +71,12 @@ export function ThreadInspectorPreview(props: {
               });
             }}
           />
+        ) : target.type === "linkedThread" && target.linked ? (
+          <LinkedThread
+            key={`${target.linked.viaEnvironmentId}:${target.environmentId}:${target.threadId}`}
+            thread={target}
+            linked={target.linked}
+          />
         ) : target.type === "device" ? (
           <DevicePreviewScreen
             key={`${target.environmentId}:${target.threadId}`}
@@ -152,5 +110,36 @@ export function ThreadInspectorPreview(props: {
         )}
       </InspectorContentScope>
     </ThreadInspectorNavigationContext>
+  );
+}
+
+/** A linked environment's read-only thread in the inspector; Maximize gives it the whole screen. */
+function LinkedThread(props: {
+  readonly thread: Pick<ThreadInspectorTarget, "environmentId" | "threadId">;
+  readonly linked: NonNullable<ThreadInspectorTarget["linked"]>;
+}) {
+  const navigation = useNavigation();
+  const params = linkedThreadRouteParams(
+    {
+      environmentId: EnvironmentId.make(props.thread.environmentId),
+      threadId: ThreadId.make(props.thread.threadId),
+    },
+    {
+      viaEnvironmentId: EnvironmentId.make(props.linked.viaEnvironmentId),
+      label: props.linked.label,
+    },
+    props.linked.title ?? null,
+  );
+  return (
+    <LinkedThreadView
+      target={{
+        viaEnvironmentId: EnvironmentId.make(params.viaEnvironmentId),
+        environmentId: EnvironmentId.make(params.environmentId),
+        threadId: ThreadId.make(params.threadId),
+        label: params.label,
+        title: params.title ?? null,
+      }}
+      presentation={{ onMaximize: () => navigation.navigate("LinkedThreadFullscreen", params) }}
+    />
   );
 }

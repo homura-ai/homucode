@@ -6,7 +6,8 @@ import type {
   UserInputAttachments,
 } from "@t3tools/contracts";
 import { Image } from "expo-image";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import {
   getQuestionAnswerSelection,
   getQuestionAnswerText,
@@ -27,7 +28,7 @@ function AnswerFile(props: {
       accessibilityLabel={props.attachment.name}
       disabled={!url}
       onPress={() => {
-        if (url) void Linking.openURL(url);
+        if (url) void tryOpenExternalUrl(url);
       }}
       className="gap-1"
     >

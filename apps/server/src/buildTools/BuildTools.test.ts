@@ -96,7 +96,7 @@ print('fixture cloud build completed')
   return { service, saved, finish, fs, path, repo, boat, sha };
 });
 
-const fixtureLayer = ProcessRunner.layerWithSpawner.pipe(Layer.provideMerge(NodeServices.layer));
+const fixtureLayer = ProcessRunner.layer.pipe(Layer.provideMerge(NodeServices.layer));
 it.live("keeps tools disabled, then reports fake cloud and APK artifacts and a fake loader", () =>
   Effect.gen(function* () {
     const { service, saved, finish, fs, path, repo, sha } = yield* fixture();
