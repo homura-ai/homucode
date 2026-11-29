@@ -1,4 +1,3 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Vite config runs before any Effect runtime.
 import * as NodeURL from "node:url";
 import * as NodeZlib from "node:zlib";
 

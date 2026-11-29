@@ -150,6 +150,7 @@ describe("subscription widget snapshots", () => {
         ),
       ),
       deepLink,
+      now,
     );
     expect(snapshot.providers[0]?.windows[0]?.accounts?.map((a) => a.name)).toStrictEqual(expected);
   });
