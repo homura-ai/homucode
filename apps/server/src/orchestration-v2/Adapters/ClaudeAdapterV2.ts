@@ -5256,6 +5256,17 @@ interface ActiveClaudeTurnContext {
   executedModel: string | undefined;
 }
 
+// Claude reads a "next" steer only between requests; stopping the reply loses no tool work.
+function claudeReplyCanTakeSteerNow(context: ActiveClaudeTurnContext): boolean {
+  return (
+    context.replyStreaming === true &&
+    (context.promptStarted || context.promptEcho === "confirmed") &&
+    context.toolCalls.size === 0 &&
+    context.compaction?.status !== "running" &&
+    !context.steersClosed
+  );
+}
+
 function canTrackClaudeSteers(query: ClaudeLiveQueryContext): boolean {
   return (
     query.echoesPromptUuids ||
@@ -9451,15 +9462,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ? context.pendingSteers.get(lifecycle.uuid)
               : undefined;
           const sendNow = queuedSteer?.liveQuery.query.sendNow;
-          // Claude reads a "next" steer only between requests; stopping the reply loses no tool work.
           if (
             lifecycle !== null &&
             queuedSteer !== undefined &&
             sendNow !== undefined &&
-            context.replyStreaming === true &&
-            context.toolCalls.size === 0 &&
-            context.compaction?.status !== "running" &&
-            !context.steersClosed &&
+            claudeReplyCanTakeSteerNow(context) &&
             !queuedSteer.liveQuery.stopping
           ) {
             yield* sendNow(lifecycle.uuid).pipe(
@@ -9470,7 +9477,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   cause,
                 }),
               ),
-              Effect.forkIn(sessionScope),
+              Effect.forkIn(sessionScope, { startImmediately: true }),
             );
           }
           const accepted =
@@ -10983,7 +10990,13 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
           yield* trackClaudeGoal({ nativeThreadId: liveQuery.nativeThreadId, context, message });
 
-          if (message.type === "result") {
+          if (
+            message.type === "result" ||
+            // Foreground Agent calls start before message_stop and are not in toolCalls.
+            (message.type === "assistant" &&
+              !message.parent_tool_use_id &&
+              message.message.content.some((block) => block.type === "tool_use"))
+          ) {
             context.replyStreaming = false;
           }
           if (message.type === "stream_event" && !message.parent_tool_use_id) {
@@ -14334,6 +14347,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               return next;
             });
             if (
+              claudeReplyCanTakeSteerNow(currentTurn) &&
               existing.capabilities.has("interrupt_send_now_v1") &&
               existing.query.sendNow !== undefined &&
               (yield* steersInterruptReplies)

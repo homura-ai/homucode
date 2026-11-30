@@ -6179,8 +6179,21 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       after: "requesting",
     },
     { title: "Leaves a steer queued once the reply stopped", enabled: true, after: "message_stop" },
-    { title: "Leaves a steer queued while a tool runs", enabled: true, after: "tool_use" },
-  ] as const)("$title", ({ enabled, after }) =>
+    { title: "Leaves a steer queued while a tool runs", enabled: true, after: "Bash" },
+    { title: "Leaves a steer queued while a foreground agent runs", enabled: true, after: "Agent" },
+    {
+      title: "Leaves a steer sent during a tool queued when the next reply starts",
+      enabled: true,
+      after: "Bash",
+      toolFinishes: true,
+    },
+    {
+      title: "Leaves a steer queued behind a wake before the prompt starts",
+      enabled: true,
+      after: "requesting",
+      wake: true,
+    },
+  ] as const)("$title", ({ enabled, after, ...row }) =>
     Effect.gen(function* () {
       const promoted: string[] = [];
       const sent = yield* Deferred.make<void>();
@@ -6203,15 +6216,28 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.offerAndWait(
         claudeSdkFrame({ ...wakeTurnInit, capabilities: ["interrupt_send_now_v1"] }),
       );
-      yield* harness.offerAndWait(
-        claudeSdkFrame({
-          type: "system",
-          subtype: "status",
-          status: "requesting",
-          uuid: "00000000-0000-4000-8000-000000015801",
-          session_id: WAKE_NATIVE_SESSION,
-        }),
-      );
+      if (!("wake" in row)) {
+        yield* harness.offerAndWait(
+          claudeSdkFrame({
+            type: "command_lifecycle",
+            command_uuid: harness.promptUuid(0),
+            state: "started",
+            uuid: "00000000-0000-4000-8000-000000015805",
+            session_id: WAKE_NATIVE_SESSION,
+          }),
+        );
+      }
+      const requesting = (uuid: string) =>
+        harness.offerAndWait(
+          claudeSdkFrame({
+            type: "system",
+            subtype: "status",
+            status: "requesting",
+            uuid,
+            session_id: WAKE_NATIVE_SESSION,
+          }),
+        );
+      yield* requesting("00000000-0000-4000-8000-000000015801");
       if (after === "message_stop") {
         yield* harness.offerAndWait(
           claudeSdkFrame({
@@ -6223,13 +6249,14 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           }),
         );
       }
-      if (after === "tool_use") {
+      if (after === "Bash" || after === "Agent") {
         yield* harness.offerAndWait(
           claudeSdkFrame({
             type: "assistant",
             uuid: "00000000-0000-4000-8000-000000015803",
             session_id: WAKE_NATIVE_SESSION,
             parent_tool_use_id: null,
+            user_message_uuids: [harness.promptUuid(0)],
             message: {
               id: "msg_steer_mid_reply_bash",
               type: "message",
@@ -6239,8 +6266,8 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                 {
                   type: "tool_use",
                   id: "toolu-steer-mid-reply",
-                  name: "Bash",
-                  input: { command: "make" },
+                  name: after,
+                  input: after === "Bash" ? { command: "make" } : { prompt: "Rename it." },
                 },
               ],
             },
@@ -6267,6 +6294,23 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       assert.isDefined(steerUuid);
       // Claude ignores send_now for a steer it has not queued yet.
       assert.deepStrictEqual(promoted, []);
+      if ("toolFinishes" in row) {
+        yield* harness.offerAndWait(
+          claudeSdkFrame({
+            type: "user",
+            uuid: "00000000-0000-4000-8000-000000015806",
+            session_id: WAKE_NATIVE_SESSION,
+            parent_tool_use_id: null,
+            message: {
+              role: "user",
+              content: [
+                { type: "tool_result", tool_use_id: "toolu-steer-mid-reply", content: "ok" },
+              ],
+            },
+          }),
+        );
+        yield* requesting("00000000-0000-4000-8000-000000015807");
+      }
       yield* harness.offerAndWait(
         claudeSdkFrame({
           type: "command_lifecycle",
@@ -6276,7 +6320,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           session_id: WAKE_NATIVE_SESSION,
         }),
       );
-      const interrupts = enabled && after === "requesting";
+      const interrupts = enabled && after === "requesting" && !("wake" in row);
       if (interrupts) yield* Deferred.await(sent);
       assert.deepStrictEqual(promoted, interrupts ? [steerUuid] : []);
     }).pipe(
