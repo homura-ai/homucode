@@ -12814,5 +12814,8 @@
   "79190f1433dc5a4b": "Kontingentprozentsätze",
   "fa3f55f85c7deede": "Nur HomuCode-Nutzung",
   "10316bd5cbf92623": "Ordner des Nutzungsprotokolls für {label}",
-  "973b7e2cabd2acdf": "Ordner des Nutzungsprotokolls"
+  "973b7e2cabd2acdf": "Ordner des Nutzungsprotokolls",
+  "68c2b14e0eadc9dd": "Getrennt: wird nach dem Wiederverbinden gesendet",
+  "6f9c96a48e3c0ee3": "Wird nach dem Wiederverbinden gesendet",
+  "47f2ca3ee996f3d8": "Wird nach dem Wiederverbinden gesendet"
 }

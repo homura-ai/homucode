@@ -1625,7 +1625,15 @@ export default function ChatView(props: ChatViewProps) {
     routeThreadKey,
     composerDraftTarget,
     enabled: isServerThread && !queuedRunEdit.isEditing,
-    sendBlocked: isSendBusy && !sendQueuesBehindSetup,
+    // An open question would take the held message as its answer, and one opened while
+    // disconnected shows only once the thread is live again. The send guards also drop a send
+    // silently until settings load.
+    sendBlocked:
+      (isSendBusy && !sendQueuesBehindSetup) ||
+      activePendingUserInput !== null ||
+      threadSyncPhase !== null ||
+      !clientSettingsHydrated,
+    disconnected: activeEnvironmentUnavailable,
     syncComposer: syncComposerPrompt,
   });
   const shownOptimisticMessages = heldSend.heldMessage
@@ -3884,6 +3892,7 @@ export default function ChatView(props: ChatViewProps) {
                                     : undefined
                                 }
                                 environmentUnavailable={activeEnvironmentUnavailableState}
+                                sendsOnReconnect={isServerThread && !queuedRunEdit.isEditing}
                                 activePendingApproval={activePendingApproval}
                                 pendingApprovals={pendingApprovals}
                                 onHeldRequestIdsChange={onHeldRequestIdsChange}

@@ -12822,5 +12822,8 @@
   "79190f1433dc5a4b": "Kvotens procentsatser",
   "fa3f55f85c7deede": "Endast HomuCode-användning",
   "10316bd5cbf92623": "Mapp för användningsloggen för {label}",
-  "973b7e2cabd2acdf": "Mapp för användningsloggen"
+  "973b7e2cabd2acdf": "Mapp för användningsloggen",
+  "68c2b14e0eadc9dd": "Frånkopplad: skickas när anslutningen återupprättas",
+  "6f9c96a48e3c0ee3": "Skickas när anslutningen återupprättas",
+  "47f2ca3ee996f3d8": "Skickas när anslutningen återupprättas"
 }

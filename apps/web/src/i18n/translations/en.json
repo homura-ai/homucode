@@ -12823,5 +12823,8 @@
   "79190f1433dc5a4b": "Quota percentages",
   "fa3f55f85c7deede": "HomuCode usage only",
   "10316bd5cbf92623": "Usage ledger folder for {label}",
-  "973b7e2cabd2acdf": "Usage ledger folder"
+  "973b7e2cabd2acdf": "Usage ledger folder",
+  "68c2b14e0eadc9dd": "Disconnected: sends once reconnected",
+  "6f9c96a48e3c0ee3": "Sends once reconnected",
+  "47f2ca3ee996f3d8": "Sends once reconnected"
 }

@@ -12813,5 +12813,8 @@
   "79190f1433dc5a4b": "Percentuais da cota",
   "fa3f55f85c7deede": "Apenas uso do HomuCode",
   "10316bd5cbf92623": "Pasta do registro de uso de {label}",
-  "973b7e2cabd2acdf": "Pasta do registro de uso"
+  "973b7e2cabd2acdf": "Pasta do registro de uso",
+  "68c2b14e0eadc9dd": "Desconectado: será enviada ao reconectar",
+  "6f9c96a48e3c0ee3": "Será enviada ao reconectar",
+  "47f2ca3ee996f3d8": "Será enviada ao reconectar"
 }
