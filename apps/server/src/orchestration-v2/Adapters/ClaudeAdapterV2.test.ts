@@ -4523,6 +4523,94 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       ),
   );
 
+  it.effect("offers Send now for a steer into a turn resumed in a fresh process", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarnessWithOptions({
+        freshQueueOnReopen: true,
+        close: (queue) => Queue.shutdown(queue),
+      });
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const input = makeClaudeTestTurnInput({
+        threadId: harness.threadId,
+        providerThread: harness.providerThread,
+        now: DateTime.makeUnsafe(0),
+        attemptId: RunAttemptId.make("resumed-steer-1"),
+        text: "Initial task",
+        attachments: [],
+        providerTurnOrdinal: 1,
+      });
+      yield* harness.runtime.startTurn(input);
+      yield* harness.offerAndWait(turnOneResult);
+      yield* Queue.take(harness.terminalReceipts);
+      const { message, ...turn } = input;
+      const resumedAttemptId = RunAttemptId.make("resumed-steer-2");
+      yield* harness.runtime.resumeTurn!({
+        ...turn,
+        attemptId: resumedAttemptId,
+        providerTurnOrdinal: 2,
+        messageId: message.messageId,
+      });
+      const resumePrompt = harness.offeredMessages.at(-1);
+      assert.equal(resumePrompt?.message.content, "Continue where you left off.");
+      yield* harness.offerAndWait(
+        claudeSdkFrame({
+          type: "assistant",
+          uuid: "00000000-0000-4000-8000-000000015801",
+          session_id: WAKE_NATIVE_SESSION,
+          parent_tool_use_id: null,
+          user_message_uuids: [resumePrompt?.uuid],
+          message: {
+            id: "msg_resumed_steer_bash",
+            type: "message",
+            role: "assistant",
+            model: "claude-sonnet-4-6",
+            content: [
+              {
+                type: "tool_use",
+                id: "toolu-resumed-steer-bash",
+                name: "Bash",
+                input: { command: "sleep 60" },
+              },
+            ],
+          },
+        }),
+      );
+      yield* harness.runtime.steerTurn({
+        threadId: harness.threadId,
+        runId: input.runId,
+        providerThread: harness.providerThread,
+        providerTurnId: idAllocator.derive.providerTurn({
+          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          nativeTurnId: `turn:${resumedAttemptId}`,
+        }),
+        message: {
+          createdBy: "user",
+          creationSource: "web",
+          messageId: MessageId.make("resumed-steer"),
+          text: "Stop and do this instead.",
+          attachments: [],
+        },
+      });
+      const isPendingSteer = (event: (typeof harness.events)[number]) =>
+        event.type === "steer.updated" &&
+        event.messageId === MessageId.make("resumed-steer") &&
+        event.status === "pending";
+      yield* harness.until(() => harness.events.some(isPendingSteer));
+      const pending = harness.events.find(isPendingSteer);
+      assert.isTrue(pending?.type === "steer.updated" && pending.canSendNow === true);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   it.effect("reports the session cwd on each process's first init, not on repeated inits", () =>
     Effect.gen(function* () {
       const initCwds: Array<string> = [];

@@ -5755,7 +5755,11 @@ interface ActiveClaudeTurnContext {
 }
 
 function canTrackClaudeSteers(query: ClaudeLiveQueryContext): boolean {
-  return query.promptEchoMode === "early" || query.promptEchoMode === "result_only";
+  return (
+    query.echoesPromptUuids ||
+    query.promptEchoMode === "early" ||
+    query.promptEchoMode === "result_only"
+  );
 }
 
 interface ActiveClaudeProviderRetry {
@@ -5804,6 +5808,8 @@ interface ClaudeLiveQueryContext {
   promptEchoMode: "unknown" | "acknowledged" | "early" | "result_only";
   // What the CLI was asked for; launch arguments can make it differ from the thread's mode.
   readonly requestedPermissionMode: PermissionMode;
+  // Resume and continuation turns skip promptEchoMode detection, so steer tracking also trusts any echo seen.
+  echoesPromptUuids: boolean;
   // The CLI may fall back from the requested mode on its first init frame.
   openedPermissionMode: PermissionMode;
   receivedInit: boolean;
@@ -13265,6 +13271,13 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             yield* markSteersAccepted(context, message);
           }
           if (
+            liveQuery?.query === input.query &&
+            !liveQuery.echoesPromptUuids &&
+            claudeEchoedPromptUuids(message).length > 0
+          ) {
+            liveQuery.echoesPromptUuids = true;
+          }
+          if (
             context?.promptUuid === null &&
             liveQuery?.query === input.query &&
             isClaudeRootTurnFrame(message)
@@ -14438,6 +14451,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             lastTurn: null,
             promptEchoMode: "unknown",
             requestedPermissionMode: queryOptions.permissionMode,
+            echoesPromptUuids: false,
             openedPermissionMode: queryOptions.permissionMode,
             receivedInit: false,
             checkMcpSignIns: false,
