@@ -296,10 +296,12 @@ export function StatusLineCustomBarsSettings() {
               onCancel={() => setEditing(null)}
               onSave={(bar) => {
                 updateEach((settings) => ({
-                  statusLineCustomBars: settings.statusLineCustomBars.some(
-                    (item) => item.id === bar.id,
-                  )
-                    ? settings.statusLineCustomBars.map((item) => (item.id === bar.id ? bar : item))
+                  statusLineCustomBars: edited
+                    ? settings.statusLineCustomBars.map((item) =>
+                        item.id === bar.id
+                          ? { ...bar, visible: item.visible, showQuotaPace: item.showQuotaPace }
+                          : item,
+                      )
                     : [...settings.statusLineCustomBars, bar],
                 }));
                 setEditing(null);

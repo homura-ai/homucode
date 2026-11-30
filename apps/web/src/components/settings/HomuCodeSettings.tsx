@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { getBuildToolsUnavailableReason } from "@t3tools/client-runtime/feature-offers";
 import { parseStatusLineTargetRate } from "@t3tools/client-runtime/status-line";
 import { useGT } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS, SidebarThreadFolderStyle } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
+import { AuthSettingsWriteScope } from "@t3tools/contracts";
 import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { useEnvironmentsWithScope } from "../../state/session";
 import { DraftInput } from "../ui/draft-input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
@@ -552,6 +555,18 @@ function BuildingHomuSettings() {
         (environment) => environment.serverConfig?.settings.buildToolsSettingsVisible,
       )
     : [];
+  const writable = useEnvironmentsWithScope(buildEnvironments, AuthSettingsWriteScope);
+  // A block that cannot show build tools has no rows, so the search anchors go to one that can.
+  const searchTargetIndex = Math.max(
+    0,
+    buildEnvironments.findIndex(
+      (environment) =>
+        getBuildToolsUnavailableReason(
+          environment.serverConfig?.environment,
+          writable.has(environment.environmentId),
+        ) === null,
+    ),
+  );
   const primaryEnvironment = environments.find(
     (entry) => entry.environmentId === primaryEnvironmentId,
   );
@@ -593,7 +608,7 @@ function BuildingHomuSettings() {
               key={environment.environmentId}
               environmentId={environment.environmentId}
               {...(several ? { environmentLabel: environment.label } : {})}
-              searchTargets={index === 0}
+              searchTargets={index === searchTargetIndex}
               showStagedBuild={!several || environment.environmentId === primaryEnvironmentId}
             />
           ))}
