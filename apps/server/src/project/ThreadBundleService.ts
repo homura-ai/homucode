@@ -84,6 +84,7 @@ const encodeHistory = Schema.encodeEffect(HistoryText);
 const decodeSessionMetaLine = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
+      type: Schema.Literal("session_meta"),
       payload: Schema.optional(
         Schema.Struct({
           history_base: Schema.optional(
@@ -290,7 +291,13 @@ const make = Effect.gen(function* () {
         Option.flatMap(line, decodeSessionMetaLine).pipe(
           Option.match({
             onNone: () => undefined,
-            onSome: (record) => record.payload?.history_base?.thread_id ?? null,
+            onSome: (record) => {
+              const base = record.payload?.history_base;
+              if (base === undefined) return null;
+              return base.thread_id !== undefined && UUID_PATTERN.test(base.thread_id)
+                ? base.thread_id
+                : undefined;
+            },
           }),
         ),
       ),
