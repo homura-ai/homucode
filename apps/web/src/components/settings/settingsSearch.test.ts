@@ -242,6 +242,7 @@ describe("searchSettings", () => {
       isTargetAvailable: false,
     });
     expect(getBuildingT3SearchAvailability(environments, enabled).isTargetAvailable).toBe(true);
+    expect(getBuildingT3SearchAvailability(environments, "all").isTargetAvailable).toBe(true);
   });
 
   it("finds the T3 Connect session setting before the environment links a tunnel", () => {

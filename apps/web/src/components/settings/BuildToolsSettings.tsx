@@ -15,9 +15,28 @@ import { Input } from "../ui/input";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { StagedBuildSettingsRow } from "./StagedBuildSettingsRow";
 
-export function BuildToolsSetup({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const searchableSetting = useSearchableSetting();
+export function BuildToolsSetup({
+  environmentId,
+  environmentLabel,
+  searchTargets = true,
+  showStagedBuild = true,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** Names the environment in each section title when several are shown together. */
+  readonly environmentLabel?: string;
+  /** Only one copy on a page may carry the search anchors. */
+  readonly searchTargets?: boolean;
+  /** The staged build belongs to this desktop app, so a list of environments shows it once. */
+  readonly showStagedBuild?: boolean;
+}) {
+  const searchable = useSearchableSetting();
+  const searchableSetting = (id: Parameters<typeof searchable>[0]) =>
+    searchTargets ? searchable(id) : { title: searchable(id).title };
   const gt = useGT();
+  const sectionTitle = (title: string) =>
+    environmentLabel === undefined
+      ? title
+      : gt("{title} · {environment}", { title, environment: environmentLabel });
   const settings = useEnvironmentSettings(environmentId);
   const update = useAtomCommand(serverEnvironment.updateSettings);
   const run = useAtomCommand(serverEnvironment.buildToolsRun);
@@ -63,7 +82,7 @@ export function BuildToolsSetup({ environmentId }: { readonly environmentId: Env
           <T>This connection cannot run build tools.</T>
         </p>
       ) : null}
-      <SettingsSection title={gt("Build folder and launcher")}>
+      <SettingsSection title={sectionTitle(gt("Build folder and launcher"))}>
         {(
           [
             ["buildRepoPath", "build-repo-path", "Path to this machine's HomuCode checkout"],
@@ -99,9 +118,9 @@ export function BuildToolsSetup({ environmentId }: { readonly environmentId: Env
             AppImage's folder.
           </T>
         </p>
-        <StagedBuildSettingsRow environmentId={environmentId} />
+        {showStagedBuild ? <StagedBuildSettingsRow environmentId={environmentId} /> : null}
       </SettingsSection>
-      <SettingsSection title={gt("Cloud build")}>
+      <SettingsSection title={sectionTitle(gt("Cloud build"))}>
         <SettingsRow
           {...searchableSetting("enable-cloud-builds")}
           description={gt(
@@ -152,7 +171,7 @@ export function BuildToolsSetup({ environmentId }: { readonly environmentId: Env
           </Button>
         </div>
       </SettingsSection>
-      <SettingsSection title={gt("Android APK")}>
+      <SettingsSection title={sectionTitle(gt("Android APK"))}>
         <SettingsRow
           {...searchableSetting("enable-android-builds")}
           description={gt(
@@ -192,7 +211,7 @@ export function BuildToolsSetup({ environmentId }: { readonly environmentId: Env
           </p>
         ) : null}
       </SettingsSection>
-      <SettingsSection title={gt("Load build")}>
+      <SettingsSection title={sectionTitle(gt("Load build"))}>
         <SettingsRow
           {...searchableSetting("enable-loading-builds")}
           description={

@@ -28,6 +28,7 @@ import { useSearchableSetting } from "./settingsSearch";
 import {
   useScopedSettings,
   useScopedSettingsWriteAllowed,
+  useUpdateEachScopedSettings,
   useUpdateScopedSettings,
 } from "./useScopedSettings";
 
@@ -37,10 +38,21 @@ function quotaValue(source: QuotaSource) {
   return JSON.stringify([source.providerInstanceId, source.limitId]);
 }
 
+/** Environments often share providers and accounts, so each appears once. */
+function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const id = key(item);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 export function StatusLineCustomBarsSettings() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
-  const { connectedEnvironments, scope } = useSettingsScope();
+  const { connectedEnvironments, scope, targets } = useSettingsScope();
   const {
     statusLineCustomBars,
     statusLineMetricsCommand,
@@ -48,41 +60,57 @@ export function StatusLineCustomBarsSettings() {
     statusLineAccountNames,
   } = useScopedSettings();
   const update = useUpdateScopedSettings();
+  const updateEach = useUpdateEachScopedSettings();
   const canWrite = useScopedSettingsWriteAllowed();
   const [editing, setEditing] = useState<{ readonly id: string | null } | null>(null);
   const nowMs = useNowMinuteMs();
   const providerMap = useEnvironmentProviders();
-  const config = connectedEnvironments.length === 1 ? connectedEnvironments[0]?.serverConfig : null;
-  if (!config || scope.kind === "project" || scope.kind === "checkout") {
+  if (scope.kind === "project" || scope.kind === "checkout") {
     return (
       <SettingsRow
         {...searchableSetting("status-line-custom-bars")}
-        description={gt("Select one environment to edit its custom bars.")}
+        description={gt("Choose an environment to edit its custom bars.")}
       />
     );
   }
-  if (config.environment.capabilities.statusLineCustomBars !== true) return null;
-  const providers = providerMap.get(config.environment.environmentId) ?? [];
-  const options = buildStatusLineModelUsage({
-    providers: providers,
-    usageLimitSources: config.usageLimitSources ?? [],
-    nowMs,
-    statusLineAccountNames,
-  }).flatMap((provider) =>
-    provider.limits.map((limit) => ({
-      label: [provider.name, limit.label, ...limit.scope].join(" · "),
-      source: {
-        type: "quota",
-        providerInstanceId: provider.instanceId,
-        limitId: limit.id,
-      } as const,
-    })),
+  const configs = connectedEnvironments.flatMap((environment) =>
+    environment.serverConfig?.environment.capabilities.statusLineCustomBars === true
+      ? [environment.serverConfig]
+      : [],
+  );
+  if (configs.length === 0) return null;
+  const providersByConfig = configs.map(
+    (config) => providerMap.get(config.environment.environmentId) ?? [],
+  );
+  const providers = providersByConfig.flat();
+  const options = uniqueBy(
+    configs.flatMap((config, index) =>
+      buildStatusLineModelUsage({
+        providers: providersByConfig[index] ?? [],
+        usageLimitSources: config.usageLimitSources ?? [],
+        nowMs,
+        statusLineAccountNames,
+      }).flatMap((provider) =>
+        provider.limits.map((limit) => ({
+          label: [provider.name, limit.label, ...limit.scope].join(" · "),
+          source: {
+            type: "quota",
+            providerInstanceId: provider.instanceId,
+            limitId: limit.id,
+          } as const,
+        })),
+      ),
+    ),
+    (option) => quotaValue(option.source),
   );
   const edited =
     editing === null ? null : statusLineCustomBars.find((bar) => bar.id === editing.id);
   const canEditBars =
-    canWrite && !isManagedSettingPath(config.managedPolicy, "statusLineCustomBars");
-  const canReorder = canWrite && !isManagedSettingPath(config.managedPolicy, "statusLineBarOrder");
+    canWrite &&
+    !configs.some((config) => isManagedSettingPath(config.managedPolicy, "statusLineCustomBars"));
+  const canReorder =
+    canWrite &&
+    !configs.some((config) => isManagedSettingPath(config.managedPolicy, "statusLineBarOrder"));
   const barOrder = orderStatusLineBars(
     [
       { id: "session", label: gt("5-hour limit") },
@@ -91,18 +119,26 @@ export function StatusLineCustomBarsSettings() {
     ],
     statusLineBarOrder,
   );
-  const accounts = (config.usageLimitSources ?? []).flatMap((source) =>
-    source.accounts.map((account) => ({
-      id: statusLineAccountKey(source.id, account.id),
-      label: account.email ?? account.id,
-    })),
+  const accounts = uniqueBy(
+    configs.flatMap((config) =>
+      (config.usageLimitSources ?? []).flatMap((source) =>
+        source.accounts.map((account) => ({
+          id: statusLineAccountKey(source.id, account.id),
+          label: account.email ?? account.id,
+        })),
+      ),
+    ),
+    (account) => account.id,
   );
-  const providerOptions = providers
-    .filter((provider) => provider.enabled)
-    .map((provider) => ({
-      id: provider.instanceId,
-      label: provider.displayName ?? provider.driver,
-    }));
+  const providerOptions = uniqueBy(
+    providers
+      .filter((provider) => provider.enabled)
+      .map((provider) => ({
+        id: provider.instanceId,
+        label: provider.displayName ?? provider.driver,
+      })),
+    (provider) => provider.id,
+  );
   const modelOptions = [
     ...new Map(
       providers.flatMap((provider) =>
@@ -146,29 +182,38 @@ export function StatusLineCustomBarsSettings() {
           ))}
         </div>
       </SettingsRow>
-      {accounts.map(({ id, label }) => (
-        <SettingsRow
-          key={id}
-          serverScoped
-          settingKeys={["statusLineAccountNames"]}
-          title={gt("Account name")}
-          description={label}
-          control={
-            <DraftInput
-              size="sm"
-              className="w-full sm:w-48"
-              value={statusLineAccountNames[id] ?? ""}
-              aria-label={gt("Account name for {label}", { label })}
-              onCommit={(value) => {
-                const next = { ...statusLineAccountNames };
-                if (value.trim()) next[id] = value.trim();
-                else delete next[id];
-                update({ statusLineAccountNames: next });
-              }}
-            />
-          }
-        />
-      ))}
+      {accounts.map(({ id, label }) => {
+        const nameMixed = targets.some(
+          (target) => target.settings.statusLineAccountNames[id] !== statusLineAccountNames[id],
+        );
+        return (
+          <SettingsRow
+            key={id}
+            serverScoped
+            settingKeys={["statusLineAccountNames"]}
+            mixed={nameMixed}
+            title={gt("Account name")}
+            description={label}
+            control={
+              <DraftInput
+                size="sm"
+                className="w-full sm:w-48"
+                value={nameMixed ? "" : (statusLineAccountNames[id] ?? "")}
+                {...(nameMixed ? { placeholder: gt("Mixed") } : {})}
+                aria-label={gt("Account name for {label}", { label })}
+                onCommit={(value) =>
+                  updateEach((settings) => {
+                    const next = { ...settings.statusLineAccountNames };
+                    if (value.trim()) next[id] = value.trim();
+                    else delete next[id];
+                    return { statusLineAccountNames: next };
+                  })
+                }
+              />
+            }
+          />
+        );
+      })}
       <SettingsRow
         serverScoped
         settingKeys={["statusLineCustomBars"]}
@@ -190,11 +235,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   aria-label={gt("Show {label}", { label: bar.label })}
                   onCheckedChange={(visible) =>
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.map((item) =>
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
                         item.id === bar.id ? { ...item, visible } : item,
                       ),
-                    })
+                    }))
                   }
                 />
                 <Switch
@@ -203,11 +248,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   aria-label={gt("Show quota pace for {label}", { label: bar.label })}
                   onCheckedChange={(showQuotaPace) =>
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.map((item) =>
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
                         item.id === bar.id ? { ...item, showQuotaPace } : item,
                       ),
-                    })
+                    }))
                   }
                 />
                 <Button
@@ -224,11 +269,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   onClick={() => {
                     if (editing?.id === bar.id) setEditing(null);
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.filter(
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.filter(
                         (item) => item.id !== bar.id,
                       ),
-                    });
+                    }));
                   }}
                 >
                   {gt("Remove")}
@@ -238,7 +283,10 @@ export function StatusLineCustomBarsSettings() {
           ))}
           {editing === null ? null : (
             <CustomBarForm
-              key={JSON.stringify([config.environment.environmentId, editing.id])}
+              key={JSON.stringify([
+                scope.kind === "environment" ? scope.environmentId : scope.kind,
+                editing.id,
+              ])}
               bar={edited}
               options={options}
               providers={providerOptions}
@@ -247,11 +295,16 @@ export function StatusLineCustomBarsSettings() {
               disabled={!canEditBars}
               onCancel={() => setEditing(null)}
               onSave={(bar) => {
-                update({
-                  statusLineCustomBars: edited
-                    ? statusLineCustomBars.map((item) => (item.id === bar.id ? bar : item))
-                    : [...statusLineCustomBars, bar],
-                });
+                updateEach((settings) => ({
+                  statusLineCustomBars:
+                    editing.id !== null
+                      ? settings.statusLineCustomBars.map((item) =>
+                          item.id === bar.id
+                            ? { ...bar, visible: item.visible, showQuotaPace: item.showQuotaPace }
+                            : item,
+                        )
+                      : [...settings.statusLineCustomBars, bar],
+                }));
                 setEditing(null);
               }}
             />

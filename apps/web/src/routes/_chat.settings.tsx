@@ -80,7 +80,11 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
     (searchTarget?.requiresBuildingT3
       ? getBuildingT3SearchAvailability(
           environments,
-          scope.kind === "environment" ? scope.environmentId : undefined,
+          scope.kind === "environment"
+            ? scope.environmentId
+            : scope.kind === "all"
+              ? "all"
+              : undefined,
         )
       : searchTarget?.requiresThreadAutoSettlement
         ? getThreadAutoSettlementSearchAvailability(environments, scope)
