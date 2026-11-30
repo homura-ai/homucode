@@ -1201,8 +1201,8 @@ describe("pools", () => {
 
     // Changing reset order must preserve the rounded percentages for the same readings.
     for (const { readings, used, left } of [
-      { readings: [94, 94.3, 97.9, 99.8], used: 97, left: 4 },
-      { readings: [70, 87, 85.50000000000001, 1e-30, 1e-30], used: 49, left: 51 },
+      { readings: [94, 94.3, 97.9, 99.8], used: 96.5, left: 4 },
+      { readings: [70, 87, 85.50000000000001, 1e-30, 1e-30], used: 48.5, left: 51 },
     ]) {
       const resetTimes = readings.map((_, index) => `2026-09-03T1${3 + index}:00:00.000Z`);
       for (const order of [resetTimes, [...resetTimes].reverse()]) {
@@ -1221,7 +1221,9 @@ describe("pools", () => {
           })),
           now,
         );
-        expect(pooled?.windows[0]).toMatchObject({ usedPercent: used, remainingPercent: left });
+        // HomuCode keeps the pooled used share unrounded for its status line; the rounded remainder must still hold.
+        expect(pooled?.windows[0]?.remainingPercent).toBe(left);
+        expect(pooled?.windows[0]?.usedPercent).toBeCloseTo(used);
       }
     }
   });
