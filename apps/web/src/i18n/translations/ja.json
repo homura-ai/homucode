@@ -74,6 +74,8 @@
   "6e193d66c26e72ed": "A message containing only stop or wait stops the running turn and goes first in the queue.",
   "351547226b998017": "Resend unread steers after Stop",
   "14d47b021ca4d5d7": "When you steer Claude while it's running a tool, Claude reads your message only after the tool finishes. If you press Stop first, the message is normally lost. With this on, Homu sends it again for you.",
+  "5d994f92f457a090": "ステアで Claude の返信を中断する",
+  "b92f799db78cbb14": "Claude が返信を書いている間にステアを送ると、通常 Claude は返信が終わってからメッセージを読みます。オンにすると、Homu が返信を止め、Claude がすぐにメッセージを読みます。ツールの実行中に送ったステアは、引き続きツールの終了を待ちます。",
   "0b1ce221ab7d93c4": "Ask again after a restart",
   "ab27ac5c3cf07697": "When HomuCode restarts while a thread waits on an approval, question or secret, the thread resumes and asks again instead of staying stopped.",
   "05f2e388978b01d3": "Apply model and effort changes now",

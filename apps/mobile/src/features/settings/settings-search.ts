@@ -128,6 +128,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg("stop wait", { $context: "settings search keyword" }),
     msg("claude steers survive stop", { $context: "settings search keyword" }),
     msg("resend unread steers after stop", { $context: "settings search keyword" }),
+    msg("steers interrupt Claude's reply", { $context: "settings search keyword" }),
     msg("ask again after a restart", { $context: "settings search keyword" }),
     msg("update when agents are idle", { $context: "settings search keyword" }),
     msg("apply model and effort changes now", { $context: "settings search keyword" }),

@@ -1283,6 +1283,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["Claude steers survive Stop", "resume held steer"],
   },
   {
+    id: "claude-steer-interrupts-reply",
+    title: msg("Steers interrupt Claude's reply"),
+    to: "/settings/agent-behavior",
+    scope: "environment-defaults",
+    environmentOnly: true,
+    searchTerms: ["send now automatically", "steer mid reply"],
+  },
+  {
     id: "reask-after-restart",
     title: msg("Ask again after a restart"),
     to: "/settings/agent-behavior",
@@ -1980,6 +1988,7 @@ export const FEATURE_OFFER_SETTINGS: Readonly<Partial<Record<string, SettingsSea
   subagents: "prefer-native-subagents",
   "bare-stop-wait": "bare-stop-wait",
   "claude-steer-recovery": "claude-steer-recovery",
+  "claude-steer-interrupts-reply": "claude-steer-interrupts-reply",
   "reask-after-restart": "reask-after-restart",
   "apply-model-change-now": "apply-model-change-now",
   "sent-from": "sent-from",
