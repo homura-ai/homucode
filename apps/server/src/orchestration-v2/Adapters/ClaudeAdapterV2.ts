@@ -5128,6 +5128,10 @@ interface ActiveClaudeTurnContext {
   retryBudgetFailure?: OrchestrationV2ProviderFailure;
   // Set when the prompt starts or a request goes out; cleared by the turn's next frame.
   unansweredRequestSince?: DateTime.Utc | undefined;
+  // From a root request until its reply stops streaming; a steer then waits for the whole reply.
+  replyStreaming?: boolean;
+  // Steers to send now once Claude queues them; send_now before then is ignored.
+  sendNowOnQueue?: Set<string>;
   readonly queryPolicy: ClaudeRuntimeQueryPolicy;
   readonly input: ProviderAdapter.ProviderAdapterV2TurnInput;
   readonly autoCompactWindow: string;
@@ -5250,6 +5254,17 @@ interface ActiveClaudeTurnContext {
   heldResult: SDKResultMessage | undefined;
   // Claude can run another model than requested, such as when an organization disallows it.
   executedModel: string | undefined;
+}
+
+// Claude reads a "next" steer only between requests; stopping the reply loses no tool work.
+function claudeReplyCanTakeSteerNow(context: ActiveClaudeTurnContext): boolean {
+  return (
+    context.replyStreaming === true &&
+    (context.promptStarted || context.promptEcho === "confirmed") &&
+    context.toolCalls.size === 0 &&
+    context.compaction?.status !== "running" &&
+    !context.steersClosed
+  );
 }
 
 function canTrackClaudeSteers(query: ClaudeLiveQueryContext): boolean {
@@ -5759,6 +5774,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
         Effect.orElseSucceed(() => false),
       )
     : Effect.succeed(false);
+  const steersInterruptReplies = Option.isSome(serverSettings)
+    ? serverSettings.value.getSettings.pipe(
+        Effect.map((settings) => settings.claudeSteersInterruptReplies),
+        Effect.orElseSucceed(() => true),
+      )
+    : Effect.succeed(true);
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -9436,6 +9457,29 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // Completed alone is not proof of acceptance: Claude also completes
           // prompts it never started.
           const lifecycle = claudePromptLifecycle(message);
+          const queuedSteer =
+            lifecycle?.state === "queued" && context.sendNowOnQueue?.delete(lifecycle.uuid) === true
+              ? context.pendingSteers.get(lifecycle.uuid)
+              : undefined;
+          const sendNow = queuedSteer?.liveQuery.query.sendNow;
+          if (
+            lifecycle !== null &&
+            queuedSteer !== undefined &&
+            sendNow !== undefined &&
+            claudeReplyCanTakeSteerNow(context) &&
+            !queuedSteer.liveQuery.stopping
+          ) {
+            yield* sendNow(lifecycle.uuid).pipe(
+              Effect.timeout("10 seconds"),
+              Effect.catch((cause) =>
+                Effect.logWarning("orchestration-v2.claude-steer-send-now-failed", {
+                  providerTurnId: context.providerTurnId,
+                  cause,
+                }),
+              ),
+              Effect.forkIn(sessionScope, { startImmediately: true }),
+            );
+          }
           const accepted =
             lifecycle === null
               ? claudeEchoedPromptUuids(message)
@@ -10904,6 +10948,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ) {
               const since = yield* DateTime.now;
               context.unansweredRequestSince = since;
+              context.replyStreaming = true;
               yield* failUnansweredRequest(context, since).pipe(
                 Effect.delay(PROVIDER_RETRY_BUDGET_MS),
                 Effect.forkIn(sessionScope),
@@ -10945,9 +10990,21 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           }
           yield* trackClaudeGoal({ nativeThreadId: liveQuery.nativeThreadId, context, message });
 
+          if (
+            message.type === "result" ||
+            // Foreground Agent calls start before message_stop and are not in toolCalls.
+            (message.type === "assistant" &&
+              !message.parent_tool_use_id &&
+              message.message.content.some((block) => block.type === "tool_use"))
+          ) {
+            context.replyStreaming = false;
+          }
           if (message.type === "stream_event" && !message.parent_tool_use_id) {
             const event = message.event;
             const reasoning = context.reasoning;
+            if (event.type === "message_stop") {
+              context.replyStreaming = false;
+            }
             if (event.type === "message_start") {
               reasoning.messageId = event.message.id;
               reasoning.streamBlocks.clear();
@@ -14176,6 +14233,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
+            // A tool can finish while the steer is prepared; that steer still waited for it.
+            const sentMidReply = claudeReplyCanTakeSteerNow(currentTurn);
             // Claude echoes this uuid once it accepts the steer.
             const steerUuid = yield* random.uuidV4().pipe(
               Effect.filterOrFail(isClaudePromptUuid),
@@ -14289,6 +14348,15 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               next.add(turnInput.providerTurnId);
               return next;
             });
+            if (
+              sentMidReply &&
+              claudeReplyCanTakeSteerNow(currentTurn) &&
+              existing.capabilities.has("interrupt_send_now_v1") &&
+              existing.query.sendNow !== undefined &&
+              (yield* steersInterruptReplies)
+            ) {
+              (currentTurn.sendNowOnQueue ??= new Set()).add(steerUuid);
+            }
             yield* emitSteerStatus(
               currentTurn,
               messageId,
