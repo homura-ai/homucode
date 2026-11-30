@@ -366,6 +366,9 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       (input) =>
         Effect.gen(function* () {
           const sourcePoint = input.sourcePoint ?? { type: "latest_stable" as const };
+          const scope = yield* McpInvocationContext.McpInvocationContext;
+          const linkFor = (threadId: ThreadId) =>
+            McpInvocationContext.threadLinkFor(scope, threadId);
           const { threads, projection } = yield* readThread(input.threadId);
           const commandId = yield* newCommandId();
           if (input.action === "merge_back") {
@@ -382,7 +385,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
                 creationSource: "mcp",
               })
               .pipe(Effect.mapError(dispatchFailure));
-            return { sequence: result.sequence, targetThreadId };
+            return { sequence: result.sequence, targetThreadId, link: linkFor(targetThreadId) };
           }
           const targetThreadId = ThreadId.make(`${commandId}:fork`);
           const result = yield* threads
@@ -397,7 +400,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               creationSource: "mcp",
             })
             .pipe(Effect.mapError(dispatchFailure));
-          return { sequence: result.sequence, targetThreadId };
+          return { sequence: result.sequence, targetThreadId, link: linkFor(targetThreadId) };
         }),
     ),
   ),

@@ -1443,6 +1443,14 @@ export const t3Default = (
   switch (name) {
     case "t3_thread_launch":
       return newThread(input, input.message);
+    case "t3_thread_transfer": {
+      if (input.action === "status") return { transfers: [] };
+      if (input.action === "merge_back") {
+        return { sequence: 40, targetThreadId: valueText(input.targetThreadId) };
+      }
+      const { threadId } = newThread({ title: input.title ?? "Fork" }, undefined);
+      return { sequence: 40, targetThreadId: threadId };
+    }
     case "create_threads":
       return {
         threads: (Array.isArray(input.threads) ? input.threads : []).map((request) => {
@@ -1871,6 +1879,8 @@ const withProductFields = (name: string, value: unknown, child: boolean): unknow
     case "t3_thread_send":
     case "run_scheduled_task_now":
       return linked(value);
+    case "t3_thread_transfer":
+      return linked(value, "targetThreadId");
     case "t3_thread_list":
     case "create_threads":
       return listed("threads");
