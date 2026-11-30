@@ -199,9 +199,10 @@ const make = Effect.gen(function* () {
       input.action === "move" &&
       continuationError === undefined &&
       (yield* Effect.gen(function* () {
+        if (yield* sideChatsWorking(source.projectId, source.id)) return false;
+        // Read last, right before the archive, which cancels anything queued since.
         const runsNow = yield* runsOf(source.projectId, source.id);
-        if (runIds(runsNow) !== exportedRuns || hasWork(runsNow)) return false;
-        return !(yield* sideChatsWorking(source.projectId, source.id));
+        return runIds(runsNow) === exportedRuns && !hasWork(runsNow);
       }).pipe(Effect.orElseSucceed(() => false)));
     const sourceArchived = archivable
       ? yield* threads
@@ -292,18 +293,27 @@ const make = Effect.gen(function* () {
       );
     }
     const source = yield* loadThread(input.threadId);
-    if (!hasWork(yield* runsOf(source.projectId, source.id))) {
-      const moved = yield* transferNow(input);
-      if (moved !== undefined) return moved;
-    }
+    // Held from here until the move ends, so a second request cannot make a second copy.
     const claimed = yield* Ref.modify(waiting, (current) =>
       current.has(input.threadId) ? [false, current] : [true, new Set(current).add(input.threadId)],
     );
     if (!claimed) {
       return yield* failure(
         "invalid_request",
-        "This thread already moves when its turn ends. Wait for that move to finish.",
+        "This thread is already being moved. Wait for that move to finish.",
       );
+    }
+    const release = Ref.update(waiting, (current) => {
+      const next = new Set(current);
+      next.delete(input.threadId);
+      return next;
+    });
+    if (!hasWork(yield* runsOf(source.projectId, source.id).pipe(Effect.onError(() => release)))) {
+      const moved = yield* transferNow(input).pipe(Effect.onError(() => release));
+      if (moved !== undefined) {
+        yield* release;
+        return moved;
+      }
     }
     const afterWork: Effect.Effect<ThreadMoveResult, OrchestratorMcpFailure> = waitForQuiet(
       source.projectId,
@@ -324,13 +334,7 @@ const make = Effect.gen(function* () {
           `The ${input.action} of this thread to another environment did not happen: ${error.message} The thread is still here.`,
         ),
       ),
-      Effect.ensuring(
-        Ref.update(waiting, (current) => {
-          const next = new Set(current);
-          next.delete(input.threadId);
-          return next;
-        }),
-      ),
+      Effect.ensuring(release),
       FiberSet.run(afterTurn),
     );
     return { status: "after_turn" } as const;
