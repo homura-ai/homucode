@@ -70,7 +70,7 @@ const CODEX_ROLLOUT_IDS = new RegExp(
   "i",
 );
 // A rollout's first line is its session_meta; never buffer more than this to find it.
-const CODEX_META_MAX_BYTES = 256 * 1024;
+const CODEX_META_MAX_BYTES = 4 * 1024 * 1024;
 // Rollouts of the session itself or of a fork parent it inherits from.
 const CODEX_ROLLOUT_NAME = new RegExp(`^rollout-[^/]*-${UUID}(?:_${UUID})?\\.jsonl$`, "i");
 const codexRolloutName = (nativeId: string) =>
@@ -215,13 +215,13 @@ const make = Effect.gen(function* () {
       Effect.orElseSucceed(() => null),
     );
 
-  /** Reads at most `size` bytes; null when the file is gone or grew past what was reserved. */
+  /** Reads exactly `size` bytes; null when the file is gone or changed size since its stat. */
   const readFile = (file: SourceFile, size: number) =>
     fileSystem.stream(file.filePath, { bytesToRead: size + 1 }).pipe(
       Stream.runCollect,
       Effect.map((chunks): ThreadBundleFile | null => {
         const bytes = Buffer.concat(Array.from(chunks));
-        return bytes.length > size
+        return bytes.length !== size
           ? null
           : { root: file.root, path: file.path, contentBase64: bytes.toString("base64") };
       }),
@@ -280,6 +280,7 @@ const make = Effect.gen(function* () {
     ];
   });
 
+  /** The rollout this one inherits from; `null` for none, undefined when it cannot be read. */
   const codexHistoryBaseId = (filePath: string) =>
     fileSystem.stream(filePath, { bytesToRead: CODEX_META_MAX_BYTES }).pipe(
       Stream.decodeText,
@@ -287,8 +288,10 @@ const make = Effect.gen(function* () {
       Stream.runHead,
       Effect.map((line) =>
         Option.flatMap(line, decodeSessionMetaLine).pipe(
-          Option.flatMapNullishOr((record) => record.payload?.history_base?.thread_id),
-          Option.getOrUndefined,
+          Option.match({
+            onNone: () => undefined,
+            onSome: (record) => record.payload?.history_base?.thread_id ?? null,
+          }),
         ),
       ),
       Effect.orElseSucceed(() => undefined),
@@ -333,7 +336,9 @@ const make = Effect.gen(function* () {
         const filePath = path.join(sessionsDir, entry);
         files.push({ root: "codex-home", path: `sessions/${entry}`, filePath });
         const baseId = yield* codexHistoryBaseId(filePath);
-        if (baseId !== undefined) pending.push(baseId);
+        // Unverifiable ancestry could leave inherited history behind.
+        if (baseId === undefined) return null;
+        if (baseId !== null) pending.push(baseId);
       }
     }
     return files;
