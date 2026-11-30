@@ -78,7 +78,7 @@ const failure = (code: OrchestratorMcpFailure["code"], message: string) =>
   new OrchestratorMcpFailure({ code, message });
 
 /** Queued runs start on their own once the active one ends, so they count as work too. */
-export const hasWork = (runs: ReadonlyArray<Pick<OrchestrationV2Run, "status">>) =>
+const hasWork = (runs: ReadonlyArray<Pick<OrchestrationV2Run, "status">>) =>
   runs.some((run) => !ThreadManagement.isTerminalRunStatus(run.status));
 
 const encodeBundle = Schema.encodeEffect(ThreadBundle);
@@ -145,7 +145,11 @@ const make = Effect.gen(function* () {
       input.action === "move" && !hasWork(yield* runsOf(source.projectId, source.id));
     if (sourceArchived) {
       yield* threads
-        .dispatch({ type: "thread.archive", commandId: yield* commandId("archive"), threadId: source.id })
+        .dispatch({
+          type: "thread.archive",
+          commandId: yield* commandId("archive"),
+          threadId: source.id,
+        })
         .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
     }
     const continuationError =
@@ -169,8 +173,8 @@ const make = Effect.gen(function* () {
   });
 
   /** Tells the source thread why a move it asked for before its turn ended did not happen. */
-  const reportFailure = (input: ThreadMoveInput, projectId: ProjectId, error: OrchestratorMcpFailure) =>
-    Effect.gen(function* () {
+  const reportFailure = Effect.fn("ThreadEnvironmentMover.reportFailure")(
+    function* (input: ThreadMoveInput, projectId: ProjectId, error: OrchestratorMcpFailure) {
       const id = yield* random.uuidV4();
       yield* threads.sendToThread({
         projectId,
@@ -183,7 +187,9 @@ const make = Effect.gen(function* () {
         createdBy: "system",
         creationSource: "server",
       });
-    }).pipe(Effect.ignore);
+    },
+    (effect) => Effect.ignore(effect),
+  );
 
   const waitForQuiet = Effect.fn("ThreadEnvironmentMover.waitForQuiet")(function* (
     projectId: ProjectId,
@@ -222,9 +228,7 @@ const make = Effect.gen(function* () {
     const source = yield* loadThread(input.threadId);
     if (!hasWork(yield* runsOf(source.projectId, source.id))) return yield* transferNow(input);
     const claimed = yield* Ref.modify(waiting, (current) =>
-      current.has(input.threadId)
-        ? [false, current]
-        : [true, new Set(current).add(input.threadId)],
+      current.has(input.threadId) ? [false, current] : [true, new Set(current).add(input.threadId)],
     );
     if (!claimed) {
       return yield* failure(

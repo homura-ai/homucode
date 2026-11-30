@@ -12,7 +12,6 @@ import {
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -73,9 +72,7 @@ const setup = Effect.fn(function* (options: {
         deletedAt: null,
       } as never),
     getProjectThreadRecords: (() =>
-      Ref.get(runs).pipe(
-        Effect.map((statuses) => ({ runs: statuses.map(run) })),
-      )) as never,
+      Ref.get(runs).pipe(Effect.map((statuses) => ({ runs: statuses.map(run) })))) as never,
     waitForThread: () =>
       Deferred.await(turnEnded).pipe(
         Effect.andThen(Ref.set(runs, ["completed"])),
@@ -86,12 +83,11 @@ const setup = Effect.fn(function* (options: {
         Effect.andThen(Deferred.succeed(archived, undefined)),
         Effect.as({ sequence: 1 } as never),
       ),
-    sendToThread: (send) =>
-      Deferred.succeed(notified, send.text).pipe(Effect.as({} as never)),
+    sendToThread: (send) => Deferred.succeed(notified, send.text).pipe(Effect.as({} as never)),
   });
   const links = Layer.mock(PeerLinks.PeerLinks)({
     enabled: Effect.succeed(true),
-    get: () => Effect.succeed(Option.some({ environmentId: box } as never)),
+    get: () => Effect.succeedSome({ environmentId: box } as never),
   });
   const peers = Layer.mock(PeerMcpClient.PeerMcpClient)({
     call: ((call: { readonly tool: string }) =>
