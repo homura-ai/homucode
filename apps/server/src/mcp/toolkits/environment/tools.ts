@@ -46,6 +46,7 @@ export const AGENT_SETTINGS = [
   "hideTaggedThreads",
   "bareStopWaitEnabled",
   "claudeSteersSurviveStop",
+  "claudeSteersInterruptReplies",
   "claudeHoldBackgroundCommands",
   "applyModelChangeNow",
   "messageSentFromEnabled",

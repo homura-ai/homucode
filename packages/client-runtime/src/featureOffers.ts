@@ -12,6 +12,7 @@ type OfferSetting =
   | "preferNativeSubagents"
   | "bareStopWaitEnabled"
   | "claudeSteersSurviveStop"
+  | "claudeSteersInterruptReplies"
   | "reaskPendingRequestsAfterRestart"
   | "applyModelChangeNow"
   | "messageSentFromEnabled"
@@ -90,6 +91,15 @@ export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
       "When you steer Claude while it's running a tool, Claude reads your message only after the tool finishes. If you press Stop first, the message is normally lost. With this on, Homu sends it again for you.",
     ),
     setting: "claudeSteersSurviveStop",
+  },
+  {
+    id: "claude-steer-interrupts-reply",
+    page: 2,
+    title: msg("Steers interrupt Claude's reply"),
+    description: msg(
+      "When you steer Claude while it's writing a reply, Claude normally reads your message only after the reply finishes. With this on, Homu stops the reply so Claude reads your message at once. A steer sent while a tool runs still waits for the tool.",
+    ),
+    setting: "claudeSteersInterruptReplies",
   },
   {
     id: "reask-after-restart",

@@ -6171,6 +6171,111 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  it.effect.each([
+    { title: "Sends a steer now while Claude writes a reply", enabled: true, after: "requesting" },
+    {
+      title: "Leaves a mid-reply steer queued with the setting off",
+      enabled: false,
+      after: "requesting",
+    },
+    { title: "Leaves a steer queued once the reply stopped", enabled: true, after: "message_stop" },
+    { title: "Leaves a steer queued while a tool runs", enabled: true, after: "tool_use" },
+  ] as const)("$title", ({ enabled, after }) =>
+    Effect.gen(function* () {
+      const promoted: string[] = [];
+      const harness = yield* makeWakeHarnessWithOptions({
+        sendNow: (messageUuid) => Effect.sync(() => void promoted.push(messageUuid)),
+      });
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const input = makeClaudeTestTurnInput({
+        threadId: harness.threadId,
+        providerThread: harness.providerThread,
+        now: yield* DateTime.now,
+        attemptId: RunAttemptId.make("attempt-claude-steer-mid-reply"),
+        text: "Plan the rename.",
+        attachments: [],
+      });
+      yield* harness.runtime.startTurn(input);
+      yield* harness.offerAndWait(
+        claudeSdkFrame({ ...wakeTurnInit, capabilities: ["interrupt_send_now_v1"] }),
+      );
+      yield* harness.offerAndWait(
+        claudeSdkFrame({
+          type: "system",
+          subtype: "status",
+          status: "requesting",
+          uuid: "00000000-0000-4000-8000-000000015801",
+          session_id: WAKE_NATIVE_SESSION,
+        }),
+      );
+      if (after === "message_stop") {
+        yield* harness.offerAndWait(
+          claudeSdkFrame({
+            type: "stream_event",
+            event: { type: "message_stop" },
+            parent_tool_use_id: null,
+            uuid: "00000000-0000-4000-8000-000000015802",
+            session_id: WAKE_NATIVE_SESSION,
+          }),
+        );
+      }
+      if (after === "tool_use") {
+        yield* harness.offerAndWait(
+          claudeSdkFrame({
+            type: "assistant",
+            uuid: "00000000-0000-4000-8000-000000015803",
+            session_id: WAKE_NATIVE_SESSION,
+            parent_tool_use_id: null,
+            message: {
+              id: "msg_steer_mid_reply_bash",
+              type: "message",
+              role: "assistant",
+              model: "claude-sonnet-4-6",
+              content: [
+                {
+                  type: "tool_use",
+                  id: "toolu-steer-mid-reply",
+                  name: "Bash",
+                  input: { command: "make" },
+                },
+              ],
+            },
+          }),
+        );
+      }
+      yield* harness.runtime.steerTurn({
+        threadId: harness.threadId,
+        runId: input.runId,
+        providerThread: harness.providerThread,
+        providerTurnId: idAllocator.derive.providerTurn({
+          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          nativeTurnId: `turn:${input.attemptId}`,
+        }),
+        message: {
+          createdBy: "user",
+          creationSource: "web",
+          messageId: MessageId.make("steer-mid-reply"),
+          text: "Keep backward compatibility.",
+          attachments: [],
+        },
+      });
+      const steerUuid = harness.offeredMessages.at(-1)?.uuid;
+      assert.isDefined(steerUuid);
+      assert.deepStrictEqual(promoted, enabled && after === "requesting" ? [steerUuid] : []);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        Layer.mergeAll(
+          ServerSettings.layerTest({ claudeSteersInterruptReplies: enabled }),
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   // regression: #23948 Claude holds a steer behind a running foreground tool
   // call and goes silent, so each steer stays pending until Claude starts it.
   it.effect("keeps a steer pending until Claude starts it", () =>
