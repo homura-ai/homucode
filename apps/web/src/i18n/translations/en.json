@@ -3013,6 +3013,7 @@
   "e0b0a010ccc46ebb": "This environment's server does not support pinning yet. Update the server to use Pin.",
   "896ef1088c142813": "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.",
   "5ffdda97a244ad41": "Update this environment's server to reorder active threads.",
+  "37a79eeb6ea130bf": "Only the messages came along",
   "3de7871831b4938e": "Unpin thread \"this thread\"?",
   "08f5b642746eebbe": "Unpin thread \"{title}\"?",
   "bc574b901d06687c": "This will move the thread out of your pinned section.",
