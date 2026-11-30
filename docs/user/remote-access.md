@@ -93,6 +93,14 @@ Link two T3 Code machines (beta) so agents on one can launch, message, delegate 
 
 Open a delegated task or thread link on a linked machine to follow it live (read-only) in the right panel without pairing your client directly. Click **Connect to interact** to pair and take action (one-click if the link has Full access and you can manage access). Files, images, and HTML renders stay on the remote machine until you connect directly.
 
+Ask an agent to "move yourself to my vps" and it can move or copy a thread,
+its own or another one, into a project on a linked machine, as **Move to
+project** does. The original is archived only after the other machine has the
+thread, so unarchive it to undo the move. A thread that is working moves when
+its turn ends, and the agent can leave itself a prompt to carry on over there.
+The moved thread is marked **From** this machine there, like any thread a link
+starts.
+
 ## Manage or revoke access
 
 Manage pairing links and active client sessions in **Settings → Sharing & access** or via `t3 auth --help`.

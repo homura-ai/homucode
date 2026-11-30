@@ -71,6 +71,8 @@ import { FeedbackToolkit } from "./toolkits/feedback/tools.ts";
 import * as Feedback from "../feedback/FeedbackService.ts";
 import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
+import { ThreadMoveToolkit } from "./toolkits/threadMove/tools.ts";
+import * as ThreadMoveHandlers from "./toolkits/threadMove/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import { RpcToolkit } from "./toolkits/rpc/tools.ts";
 import { AppToolkit } from "./toolkits/app/tools.ts";
@@ -1463,6 +1465,8 @@ export const layerOrchestratorToolkit = toolkitRegistration(
 export const layerThreadToolkit = toolkitRegistration(ThreadToolkit, ThreadHandlers.layer);
 const layerWorkflowToolkit = toolkitRegistration(WorkflowToolkit, WorkflowHandlers.layer);
 
+const layerThreadMoveToolkit = toolkitRegistration(ThreadMoveToolkit, ThreadMoveHandlers.layer);
+
 const layerAssistanceToolkit = toolkitRegistration(
   AssistanceToolkit,
   ThreadHandlers.layerAssistance,
@@ -1569,6 +1573,7 @@ export const layerTools = Layer.mergeAll(
   layerPreviewToolkit,
   layerOrchestratorToolkit,
   layerThreadToolkit,
+  layerThreadMoveToolkit,
   layerAssistanceToolkit,
   layerWorkflowToolkit,
   layerAttachmentToolkit,

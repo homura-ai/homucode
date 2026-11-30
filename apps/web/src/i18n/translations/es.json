@@ -3103,6 +3103,7 @@
   "e0b0a010ccc46ebb": "El servidor de este entorno aún no permite fijar hilos. Actualiza el servidor para usar Fijar.",
   "896ef1088c142813": "El servidor de este entorno aún no permite reordenar los hilos fijados. Actualiza el servidor para reordenarlos.",
   "5ffdda97a244ad41": "Actualiza el servidor de este entorno para reordenar los hilos activos.",
+  "37a79eeb6ea130bf": "Solo se trasladaron los mensajes",
   "3de7871831b4938e": "¿Desfijar el hilo \"este hilo\"?",
   "08f5b642746eebbe": "¿Desfijar el hilo \"{title}\"?",
   "bc574b901d06687c": "Esto sacará el hilo de tu sección de fijados.",

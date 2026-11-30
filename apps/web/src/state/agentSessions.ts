@@ -22,3 +22,13 @@ export const threadTranscriptImport = createEnvironmentRpcCommand(connectionAtom
   label: "environment-data:threads:import-transcript",
   tag: WS_METHODS.threadsImportTranscript,
 });
+
+export const threadBundleExport = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:threads:export-bundle",
+  tag: WS_METHODS.threadsExportBundle,
+});
+
+export const threadBundleImport = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:threads:import-bundle",
+  tag: WS_METHODS.threadsImportBundle,
+});

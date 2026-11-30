@@ -3104,6 +3104,7 @@
   "e0b0a010ccc46ebb": "Der Server dieser Umgebung unterstützt das Anheften noch nicht. Aktualisiere den Server, um „Anheften“ zu nutzen.",
   "896ef1088c142813": "Der Server dieser Umgebung unterstützt das Umsortieren angehefteter Threads noch nicht. Aktualisiere den Server, um sie umzusortieren.",
   "5ffdda97a244ad41": "Aktualisiere den Server dieser Umgebung, um aktive Threads umzusortieren.",
+  "37a79eeb6ea130bf": "Nur die Nachrichten wurden übernommen",
   "3de7871831b4938e": "Thread „dieser Thread“ loslösen?",
   "08f5b642746eebbe": "Thread „{title}“ loslösen?",
   "bc574b901d06687c": "Dadurch wird der Thread aus deinem Bereich „Angeheftet“ entfernt.",
