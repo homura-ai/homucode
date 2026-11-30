@@ -6323,8 +6323,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   });
 
   /**
-   * Re-parenting is refused while the thread has work its current parent is still owed, so no
-   * result is lost and no wait is left on the old parent; see `thread.move` in the contracts.
+   * The old parent gives up the moved thread: its open tasks for it end and any result it has not
+   * taken is dropped, so no wait is left on it and nothing reaches it after the move.
    */
   const dispatchThreadMove = Effect.fn("orchestrationV2.dispatch.threadMove")(function* (
     command: Extract<OrchestrationV2ServerCommand, { readonly type: "thread.move" }>,
@@ -6368,30 +6368,45 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     if (command.parentThreadId !== null && command.parentThreadId === currentParentId) {
       return yield* reject(`is already under thread ${command.parentThreadId}.`);
     }
-    if (threadHasUnfinishedWork(moved)) {
-      return yield* reject("still has work in progress. Finish or stop it first.");
-    }
-    if (currentParentId !== null) {
-      const parent = yield* records(currentParentId);
-      // A finished task still owes its parent until the completion is delivered to it.
-      const owed = parent?.subagents.some(
-        (task) =>
-          task.origin === "app_owned" &&
-          task.childThreadId === thread.id &&
-          (task.status === "idle" ||
-            isOrchestrationV2WorkActive(task.status) ||
-            task.completionDelivery?.state === "pending" ||
-            task.completionDelivery?.state === "claimed"),
-      );
-      if (owed === true) {
-        return yield* reject(
-          `still owes thread ${currentParentId} a result. Wait for it to be delivered first.`,
-        );
-      }
-    }
+    // A claimed result already rides a queued wake, so it still reaches the old parent.
+    const released =
+      currentParentId === null
+        ? []
+        : ((yield* records(currentParentId))?.subagents ?? []).filter(
+            (task) =>
+              task.origin === "app_owned" &&
+              task.childThreadId === thread.id &&
+              (task.status === "idle" ||
+                isOrchestrationV2WorkActive(task.status) ||
+                task.completionDelivery?.state === "pending"),
+          );
 
     const now = yield* DateTime.now;
     const emitEvent = emit(events, command);
+    for (const task of released) {
+      const open = task.status === "idle" || isOrchestrationV2WorkActive(task.status);
+      yield* emitEvent({
+        type: "subagent.updated",
+        threadId: task.threadId,
+        ...(task.runId === null ? {} : { runId: task.runId }),
+        nodeId: task.id,
+        driver: task.driver,
+        providerInstanceId: task.providerInstanceId,
+        occurredAt: now,
+        payload: {
+          ...task,
+          ...(open
+            ? {
+                status: "cancelled" as const,
+                result: task.result ?? "Moved out of this thread.",
+                completedAt: now,
+              }
+            : {}),
+          completionDelivery: { state: "disposed", observedByRunId: null },
+          updatedAt: now,
+        },
+      });
+    }
     let lineage: OrchestrationV2AppThread["lineage"];
     let forkedFrom: OrchestrationV2AppThread["forkedFrom"];
     if (command.parentThreadId === null) {
@@ -17552,16 +17567,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     }
     // Moves run one at a time, or reciprocal moves both pass their cycle checks and deadlock.
-    // Then the new parent locks before the moved thread, as in delegation; a target at or
-    // below the thread is refused, and locking it first would invert that order.
+    // Then the old and new parents lock, ancestor first, before the moved thread, as in
+    // delegation; a target at or below the thread is refused, and locking it would invert that.
     if (command.type === "thread.move") {
       const parentThreadId = command.parentThreadId;
       return yield* threadDispatch.withLock(
         THREAD_MOVE_LOCK_KEY,
         Effect.gen(function* () {
-          return parentThreadId === null || (yield* isAtOrBelow(parentThreadId, command.threadId))
-            ? yield* dispatch
-            : yield* threadDispatch.withLock(parentThreadId, dispatch);
+          const moved = yield* findThread(command.threadId);
+          const oldParentId =
+            moved?.lineage.relationshipToParent === "subagent"
+              ? moved.lineage.parentThreadId
+              : null;
+          const newParentId =
+            parentThreadId === null || (yield* isAtOrBelow(parentThreadId, command.threadId))
+              ? null
+              : parentThreadId;
+          const parents =
+            oldParentId === null || oldParentId === newParentId
+              ? [newParentId]
+              : newParentId !== null && (yield* isAtOrBelow(oldParentId, newParentId))
+                ? [newParentId, oldParentId]
+                : [oldParentId, newParentId];
+          return yield* parents.reduceRight(
+            (locked, id) => (id === null ? locked : threadDispatch.withLock(id, locked)),
+            dispatch,
+          );
         }),
       );
     }
@@ -18064,6 +18095,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             { messageRoles: ["user"] },
           )
           .pipe(mapDispatchError(command));
+        if (child.thread.lineage.parentThreadId !== input.parentThreadId) {
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: `Thread ${command.threadId} was moved away from thread ${input.parentThreadId}.`,
+          });
+        }
         const followUpRun = child.runs
           .filter((run) => run.delegatedTaskId === input.taskId)
           .toSorted((a, b) => b.ordinal - a.ordinal)[0];
