@@ -360,10 +360,36 @@ const UPSTREAM_V0111_TAIL = [
   "ThreadItemCounts",
 ] as const;
 
+const UPSTREAM_V0113_TAIL = [
+  ...UPSTREAM_V0111_TAIL,
+  "IssueTrackerAdditionalScopes",
+  "ProjectionProjectsTrackedFolders",
+  "TaskFolders",
+  "WorktreePathKeyIndex",
+  "DeferredSlashCommandIndex",
+  "AgentFeedback",
+  "IssueTrackerAccounts",
+  "Workflows",
+  "SupersededRunAttemptIndex",
+  "LayoutCommandApprovals",
+  "WorkflowSkippedRuns",
+  "WorkflowRunIndexes",
+  "WorkflowRunTags",
+  "ForkHistoryMembership",
+  "WorkflowMailSender",
+  "WorkflowPools",
+  "WorkflowRunSubject",
+] as const;
+
+// HomuCode's own 96-101 come before upstream's tail, which it runs from 102.
+const HOMU_TAIL_OFFSET = 6;
+
 // Older Homu builds recorded their own migrations at 82-86; drop those rows so they rerun as 96-100.
+// Upstream recorded its tail from 96: the v0.1.11 part reruns, and a longer tail moves to its
+// HomuCode ids because later entries are not safe to rerun. Rows missing here are run by the reconcile.
 export function reconciledHomuMigrationHistory(
   recorded: ReadonlyArray<{ readonly id: number; readonly name: string }>,
-) {
+): ReadonlyArray<{ readonly id: number; readonly name: string }> {
   const upstreamRepair = recorded.some(
     ({ id, name }) => id === 96 && name === "RepairStaleTitleRegeneration",
   );
@@ -372,13 +398,20 @@ export function reconciledHomuMigrationHistory(
     const tail = recorded.filter(({ id }) => id > 95).toSorted((a, b) => a.id - b.id);
     // The shared history and contiguous upstream tail must match before replaying the moved entries.
     if (
-      common.some(({ id }) => id === 95) &&
-      skippedV2Migrations(common).length === 0 &&
-      tail.every(({ id, name }, index) => id === 96 + index && name === UPSTREAM_V0111_TAIL[index])
+      !common.some(({ id }) => id === 95) ||
+      skippedV2Migrations(common).length > 0 ||
+      !tail.every(({ id, name }, index) => id === 96 + index && name === UPSTREAM_V0113_TAIL[index])
     ) {
-      return common;
+      return recorded;
     }
-    return recorded;
+    if (tail.length <= UPSTREAM_V0111_TAIL.length) return common;
+    return [
+      ...common,
+      ...migrationManifest
+        .filter(([id]) => id > 95 && id <= 95 + HOMU_TAIL_OFFSET)
+        .map(([id, name]) => ({ id, name })),
+      ...tail.map(({ id, name }) => ({ id: id + HOMU_TAIL_OFFSET, name })),
+    ];
   }
   const kept = recorded.filter(({ id, name }) => LEGACY_HOMU_MIGRATIONS.get(id) !== name);
   if (
@@ -395,25 +428,54 @@ const reconcileHomuMigrationHistory = Effect.fn("reconcileHomuMigrationHistory")
   const sql = yield* SqlClient.SqlClient;
   const tables =
     yield* sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'effect_sql_migrations'`;
-  if (tables.length === 0) return;
+  const executed: Array<readonly [id: number, name: string]> = [];
+  if (tables.length === 0) return executed;
   const history = sql<{
     readonly id: number;
     readonly name: string;
   }>`SELECT migration_id AS id, name FROM effect_sql_migrations`;
   const rows = yield* history;
-  if (reconciledHomuMigrationHistory(rows) === rows) return;
+  if (reconciledHomuMigrationHistory(rows) === rows) return executed;
   yield* sql.withTransaction(
     Effect.gen(function* () {
       const current = yield* history;
-      if (reconciledHomuMigrationHistory(current) === current) return;
       const reconciled = reconciledHomuMigrationHistory(current);
-      for (const row of current) {
-        if (!reconciled.includes(row)) {
-          yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${row.id} AND name = ${row.name}`;
+      if (reconciled === current) return;
+      // Highest first, so a row never moves onto one that has not moved yet.
+      for (const row of current.toSorted((a, b) => b.id - a.id)) {
+        if (reconciled.includes(row)) continue;
+        const moved = reconciled.find(
+          (target) => target.name === row.name && !current.includes(target),
+        );
+        yield* moved === undefined
+          ? sql`DELETE FROM effect_sql_migrations WHERE migration_id = ${row.id} AND name = ${row.name}`
+          : sql`UPDATE effect_sql_migrations SET migration_id = ${moved.id} WHERE migration_id = ${row.id} AND name = ${row.name}`;
+      }
+      // The migrator only runs ids above the highest recorded, so entries left below it run here.
+      for (const { id, name } of reconciled) {
+        if (current.some((row) => row.name === name)) continue;
+        const entry = migrationEntries.find(([entryId]) => entryId === id);
+        if (entry === undefined || entry[1] !== name) {
+          return yield* new Migrator.MigrationError({
+            kind: "BadState",
+            message: `Cannot reconcile migration ${id}_${name}: this build has no such migration.`,
+          });
         }
+        yield* Effect.mapError(
+          entry[2],
+          (cause) =>
+            new Migrator.MigrationError({
+              cause,
+              kind: "Failed",
+              message: `Migration "${id}_${name}" failed`,
+            }),
+        );
+        yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (${id}, ${name})`;
+        executed.push([id, name]);
       }
     }),
   );
+  return executed;
 });
 
 const run = Migrator.make({});
@@ -455,7 +517,7 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   // Both the preview reconcile and the migrator open BEGIN IMMEDIATE. Every CLI process runs this
   // setup against the live database, so skip the write lock when a plain read proves no work:
   // the migrator itself only runs ids above the highest recorded id.
-  if (includesV2) yield* reconcileHomuMigrationHistory();
+  const reconciledMigrations = includesV2 ? yield* reconcileHomuMigrationHistory() : [];
   const current = yield* schemaIsCurrent(toMigrationInclusive);
   const previewMigrations = includesV2 && !current ? yield* reconcileV2PreviewMigration() : [];
   if (includesV2) {
@@ -478,7 +540,10 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   );
   // One transaction per migration: an index build on a large database can take minutes, and a
   // restart then resumes after the last finished migration instead of rolling all of them back.
-  const executedMigrations: Array<readonly [id: number, name: string]> = [...previewMigrations];
+  const executedMigrations: Array<readonly [id: number, name: string]> = [
+    ...reconciledMigrations,
+    ...previewMigrations,
+  ];
   yield* Effect.gen(function* () {
     for (const [index, [id, name]] of pending.entries()) {
       if (Option.isSome(progress)) {
