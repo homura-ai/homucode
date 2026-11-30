@@ -12817,5 +12817,38 @@
   "1b17092d65288499": "{environment}: {status}",
   "45343434acec067e": "Work assistance · {environment}",
   "0b88ad81302b12fc": "Elige un entorno para configurar Work assistance.",
-  "732f31af4b8fa024": "Elige un entorno para editar sus barras personalizadas."
+  "732f31af4b8fa024": "Elige un entorno para editar sus barras personalizadas.",
+  "f8df7f3521298b7a": "Compartir y acceso",
+  "27984ca1aa5de85d": "Enlaces de emparejamiento, sesiones, enlaces de invitado y uso compartido, entornos vinculados y T3 Connect.",
+  "7eeb4fed222d789b": "Cambiar la configuración y los atajos de teclado de este entorno.",
+  "c0699f2acb5c31f9": "Cuentas de proveedores y secretos",
+  "fcf7f7f7e2d972f1": "Iniciar y cerrar sesión en proveedores, gestionar claves de API y responder solicitudes de secretos.",
+  "726d1f803c763478": "Terminales",
+  "69e2b16f0a4ee127": "Abrir terminales y escribir en ellas, lo que puede ejecutar cualquier comando.",
+  "de47769b2bfb0196": "Guardar archivos",
+  "f848bb135ec4a671": "Escribir archivos con el editor de archivos de la app.",
+  "d9d499038d635b6b": "Actualizaciones y reinicios",
+  "418fe84cbb788268": "Actualizar o reiniciar el servidor y detener sus procesos.",
+  "3d675b857083e763": "Eliminar proyectos e hilos",
+  "f70db1aa9e16f484": "Quitar proyectos y eliminar hilos.",
+  "0a0ddfdfe506c238": "Permitir a los agentes: {action}",
+  "1590e067730cf819": [
+    "Mediante ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 rpc"
+    },
+    " y la herramienta ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3_rpc"
+    },
+    " ",
+    "los agentes pueden hacer lo que hace esta app. Desactiva lo que no deben hacer. Los agentes también pueden desactivar estas opciones, pero solo tú puedes volver a activarlas aquí."
+  ],
+  "6394132bf526664b": "t3 rpc mcp agentes restringir desactivar terminales shell credenciales secretos eliminar archivos",
+  "eb02fa861ac5ca21": "Solicitudes de aprobación",
+  "1f38f1319734fa99": "Aprobar o rechazar comandos, cambios de archivos y otras solicitudes de permiso, y responder preguntas de los agentes."
 }

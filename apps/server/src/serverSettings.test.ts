@@ -183,6 +183,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("refuses an agent write that would drop an agent restriction added since it read", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      const agent = { secretReferences: true, keepsAgentRpcRestrictions: true };
+      // A person turns off terminals after the agent read the list without it.
+      yield* service.updateSettings({ agentRpcRestrictions: ["shell"] });
+      const stale = yield* service
+        .updateSettings({ agentRpcRestrictions: ["files"] }, agent)
+        .pipe(Effect.flip);
+      assert.equal(stale.operation, "write-file");
+      yield* service.updateSettings({ agentRpcRestrictions: ["shell", "files"] }, agent);
+      yield* service.updateSettings({ agentRpcRestrictions: [] }, { secretReferences: true });
+      assert.deepEqual((yield* service.getSettings).agentRpcRestrictions, []);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("serializes concurrent model preference edits without cancelling duplicate adds", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;

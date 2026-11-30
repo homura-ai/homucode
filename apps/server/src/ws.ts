@@ -258,6 +258,7 @@ import * as AutoreviewService from "./orchestration-v2/AutoreviewService.ts";
 import { stopAutoreviewerWork } from "./orchestration-v2/stopAutoreviewerWork.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
+import { AGENT_RPC_SESSION_SUBJECT, agentRpcCheck } from "./agentRpc/AgentRpcAccess.ts";
 import { RpcInstrumentation, rpcInstrumentationLayer } from "./observability/RpcInstrumentation.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
@@ -2102,7 +2103,11 @@ export const layerWsRpc = (
                         ),
                         {
                           managesProviders:
-                            currentSession.scopes.includes(AuthProvidersManageScope),
+                            currentSession.scopes.includes(AuthProvidersManageScope) &&
+                            !(
+                              currentSession.subject === AGENT_RPC_SESSION_SUBJECT &&
+                              settings.agentRpcRestrictions.includes("credentials")
+                            ),
                         },
                       )
                   ).pipe(Effect.provide(intakeContext)),
@@ -3749,6 +3754,11 @@ export const layer = Layer.unwrap(
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const sql = yield* SqlClient.SqlClient;
+    const serverSettingsService = yield* ServerSettings.ServerSettingsService;
+    const agentRpcRestrictions = serverSettingsService.getSettings.pipe(
+      Effect.orDie,
+      Effect.map((settings) => settings.agentRpcRestrictions),
+    );
     return HttpRouter.add(
       "GET",
       "/ws",
@@ -3794,21 +3804,25 @@ export const layer = Layer.unwrap(
             Effect.provideService(RpcServer.Protocol, withOutputWindow(protocol)),
             Effect.provide(
               Layer.merge(
-                RpcAuthorization.layer(session.scopes, (method, payload) => {
-                  // Anonymous product signal: the feature and its enum variant,
-                  // credited to the connecting client's surface only.
-                  const usage = featureUsage(method, payload);
-                  return usage === undefined
-                    ? Effect.void
-                    : analytics
-                        .record("feature.used", {
-                          ...usage,
-                          ...(clientAnalyticsProps.surface === undefined
-                            ? {}
-                            : { surface: clientAnalyticsProps.surface }),
-                        })
-                        .pipe(Effect.ignore);
-                }),
+                RpcAuthorization.layer(
+                  session.scopes,
+                  (method, payload) => {
+                    // Anonymous product signal: the feature and its enum variant,
+                    // credited to the connecting client's surface only.
+                    const usage = featureUsage(method, payload);
+                    return usage === undefined
+                      ? Effect.void
+                      : analytics
+                          .record("feature.used", {
+                            ...usage,
+                            ...(clientAnalyticsProps.surface === undefined
+                              ? {}
+                              : { surface: clientAnalyticsProps.surface }),
+                          })
+                          .pipe(Effect.ignore);
+                  },
+                  agentRpcCheck(session.subject, agentRpcRestrictions),
+                ),
                 rpcInstrumentationLayer,
               ),
             ),
@@ -3822,7 +3836,10 @@ export const layer = Layer.unwrap(
               clientAnalyticsProps,
               serverBrowser,
               reportProfiles,
-              readSettingsClient(url.value),
+              {
+                ...readSettingsClient(url.value),
+                keepsAgentRpcRestrictions: session.subject === AGENT_RPC_SESSION_SUBJECT,
+              },
               readClientDeviceName(request),
             ).pipe(
               Layer.provideMerge(RpcSerialization.layerJson),
