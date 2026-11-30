@@ -23,6 +23,12 @@ export const layer = McpToolAccess.toLayer(ThreadMoveToolkit, {
         const { scope, caller, limits } = yield* readCaller();
         // The link would see this environment's session, not the link that started this work.
         yield* assertNotLinked({ scope, caller }, "use this environment's links");
+        if (caller?.automationOrigin !== undefined) {
+          return yield* new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message: "Automation helpers cannot create agents.",
+          });
+        }
         const threadId = input.threadId ?? caller?.id;
         if (threadId === undefined) return yield* invalid("This action needs `threadId`.");
         if (input.toEnvironmentId === scope.environmentId) {

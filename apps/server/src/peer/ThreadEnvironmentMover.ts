@@ -21,6 +21,8 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
+import { interactionModeRank, runtimeModeRank } from "../mcp/delegatedTaskModes.ts";
+import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadBundleService from "../project/ThreadBundleService.ts";
 import * as PeerLinks from "./PeerLinks.ts";
@@ -41,7 +43,7 @@ export interface ThreadMoveInput {
   readonly action: "move" | "copy";
   /** Sent to the new thread once it exists, starting its first turn there. */
   readonly continuationPrompt?: string | undefined;
-  /** The calling agent's modes, which cap the new thread there. */
+  /** The calling agent's modes; the new thread there keeps the source's, which may not exceed them. */
   readonly limits: PeerMcpClient.PeerCallLimits;
   readonly sender?: OrchestrationV2LinkedSender | undefined;
 }
@@ -81,6 +83,9 @@ const failure = (code: OrchestratorMcpFailure["code"], message: string) =>
 const hasWork = (runs: ReadonlyArray<Pick<OrchestrationV2Run, "status">>) =>
   runs.some((run) => !ThreadManagement.isTerminalRunStatus(run.status));
 
+const runIds = (runs: ReadonlyArray<Pick<OrchestrationV2Run, "id">>) =>
+  runs.map((run) => run.id).join("\n");
+
 const encodeBundle = Schema.encodeEffect(ThreadBundle);
 
 const make = Effect.gen(function* () {
@@ -116,6 +121,20 @@ const make = Effect.gen(function* () {
     input: ThreadMoveInput,
   ) {
     const source = yield* loadThread(input.threadId);
+    // The user may have widened its modes since the call was checked, as while it waited for its turn.
+    if (
+      runtimeModeRank(source.runtimeMode) > runtimeModeRank(input.limits.runtimeMode) ||
+      interactionModeRank(source.interactionMode) >
+        interactionModeRank(input.limits.interactionMode)
+    ) {
+      return yield* failure(
+        "runtime_mode_escalation_denied",
+        `The thread now runs in ${source.runtimeMode}/${source.interactionMode} mode, above the caller's.`,
+      );
+    }
+    // The new thread keeps the source's modes, which the check above holds within the caller's.
+    const limits = { runtimeMode: source.runtimeMode, interactionMode: source.interactionMode };
+    const exportedRuns = runIds(yield* runsOf(source.projectId, source.id));
     const bundle = yield* bundles
       .exportThread({ threadId: input.threadId })
       .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
@@ -131,7 +150,7 @@ const make = Effect.gen(function* () {
         environmentId: input.toEnvironmentId,
         tool,
         arguments: args,
-        limits: input.limits,
+        limits,
         ...(input.sender === undefined ? {} : { sender: input.sender }),
         success,
       });
@@ -140,18 +159,6 @@ const make = Effect.gen(function* () {
       { projectId: input.projectId, bundle: encoded },
       ThreadBundleImportResult,
     );
-    // Archived only now that the destination has it, and only if nothing new started meanwhile.
-    const sourceArchived =
-      input.action === "move" && !hasWork(yield* runsOf(source.projectId, source.id));
-    if (sourceArchived) {
-      yield* threads
-        .dispatch({
-          type: "thread.archive",
-          commandId: yield* commandId("archive"),
-          threadId: source.id,
-        })
-        .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
-    }
     const continuationError =
       input.continuationPrompt === undefined
         ? undefined
@@ -163,6 +170,22 @@ const make = Effect.gen(function* () {
             Effect.as(undefined),
             Effect.catch((error) => Effect.succeed(error.message)),
           );
+    // Archived only once the copy holds everything the source has and its agent is under way there.
+    const runsNow = yield* runsOf(source.projectId, source.id);
+    const unchanged = runIds(runsNow) === exportedRuns && !hasWork(runsNow);
+    const sourceArchived =
+      input.action === "move" && continuationError === undefined && unchanged
+        ? yield* threads
+            .dispatch({
+              type: "thread.archive",
+              commandId: yield* commandId("archive"),
+              threadId: source.id,
+            })
+            .pipe(
+              Effect.as(true),
+              Effect.orElseSucceed(() => false),
+            )
+        : false;
     return {
       status: input.action === "move" ? "moved" : "copied",
       threadId: imported.threadId,
@@ -172,16 +195,16 @@ const make = Effect.gen(function* () {
     } as const;
   });
 
-  /** Tells the source thread why a move it asked for before its turn ended did not happen. */
-  const reportFailure = Effect.fn("ThreadEnvironmentMover.reportFailure")(
-    function* (input: ThreadMoveInput, projectId: ProjectId, error: OrchestratorMcpFailure) {
+  /** Tells the source thread how a move it asked for before its turn ended went wrong. */
+  const report = Effect.fn("ThreadEnvironmentMover.report")(
+    function* (input: ThreadMoveInput, projectId: ProjectId, text: string) {
       const id = yield* random.uuidV4();
       yield* threads.sendToThread({
         projectId,
-        commandId: CommandId.make(`server:thread-move:failed:${id}`),
+        commandId: CommandId.make(`server:thread-move:report:${id}`),
         threadId: input.threadId,
-        messageId: MessageId.make(`server:thread-move:failed:${id}`),
-        text: `The ${input.action} of this thread to another environment did not happen: ${error.message} The thread is still here.`,
+        messageId: MessageId.make(`server:thread-move:report:${id}`),
+        text,
         attachments: [],
         mode: "queue",
         createdBy: "system",
@@ -190,6 +213,20 @@ const make = Effect.gen(function* () {
     },
     (effect) => Effect.ignore(effect),
   );
+
+  /** What the source hears after a move that ran when its turn ended, unless it went cleanly. */
+  const outcomeReport = (input: ThreadMoveInput, result: ThreadMoveResult) => {
+    if (result.status === "after_turn") return undefined;
+    const link = McpInvocationContext.threadLinkFor(
+      { environmentId: input.toEnvironmentId, client: undefined },
+      result.threadId,
+    );
+    if (result.continuationError !== undefined)
+      return `This thread was ${result.status} to ${link}, but its continuation prompt did not reach it: ${result.continuationError} This thread was left here.`;
+    if (input.action === "move" && !result.sourceArchived)
+      return `This thread was copied to ${link}, but it was left here because it changed during the move.`;
+    return undefined;
+  };
 
   const waitForQuiet = Effect.fn("ThreadEnvironmentMover.waitForQuiet")(function* (
     projectId: ProjectId,
@@ -238,8 +275,17 @@ const make = Effect.gen(function* () {
     }
     yield* waitForQuiet(source.projectId, source.id).pipe(
       Effect.andThen(transferNow(input)),
-      Effect.catch((error) => reportFailure(input, source.projectId, error)),
-      Effect.asVoid,
+      Effect.flatMap((result) => {
+        const text = outcomeReport(input, result);
+        return text === undefined ? Effect.void : report(input, source.projectId, text);
+      }),
+      Effect.catch((error) =>
+        report(
+          input,
+          source.projectId,
+          `The ${input.action} of this thread to another environment did not happen: ${error.message} The thread is still here.`,
+        ),
+      ),
       Effect.ensuring(
         Ref.update(waiting, (current) => {
           const next = new Set(current);

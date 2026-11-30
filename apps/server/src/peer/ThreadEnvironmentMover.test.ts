@@ -53,7 +53,11 @@ type RunStatus = OrchestrationV2Run["status"];
  */
 const setup = Effect.fn(function* (options: {
   readonly initial: ReadonlyArray<RunStatus>;
-  readonly importFails?: boolean;
+  /** The destination refuses this tool. */
+  readonly failTool?: string;
+  /** Someone runs a turn on the source while it is exported. */
+  readonly turnDuringExport?: boolean;
+  readonly sourceRuntimeMode?: "auto" | "full-access";
 }) {
   const steps = yield* Ref.make<ReadonlyArray<string>>([]);
   const step = (name: string) => Ref.update(steps, (all) => [...all, name]);
@@ -61,7 +65,8 @@ const setup = Effect.fn(function* (options: {
   const turnEnded = yield* Deferred.make<void>();
   const archived = yield* Deferred.make<void>();
   const notified = yield* Deferred.make<string>();
-  const run = (status: RunStatus) => ({ id: "run:source", status }) as OrchestrationV2Run;
+  const run = (status: RunStatus, index: number) =>
+    ({ id: `run:source:${index}`, status }) as OrchestrationV2Run;
 
   const threads = Layer.mock(ThreadManagement.ThreadManagementService)({
     getThreadShell: () =>
@@ -69,6 +74,8 @@ const setup = Effect.fn(function* (options: {
         id: threadId,
         projectId: sourceProject,
         title: "Fix the migration",
+        runtimeMode: options.sourceRuntimeMode ?? "auto",
+        interactionMode: "default",
         deletedAt: null,
       } as never),
     getProjectThreadRecords: (() =>
@@ -76,7 +83,7 @@ const setup = Effect.fn(function* (options: {
     waitForThread: () =>
       Deferred.await(turnEnded).pipe(
         Effect.andThen(Ref.set(runs, ["completed"])),
-        Effect.as({ threadId, run: run("completed"), timedOut: false }),
+        Effect.as({ threadId, run: run("completed", 0), timedOut: false }),
       ),
     dispatch: (command) =>
       step(`dispatch ${command.type}`).pipe(
@@ -93,7 +100,7 @@ const setup = Effect.fn(function* (options: {
     call: ((call: { readonly tool: string }) =>
       step(`call ${call.tool}`).pipe(
         Effect.andThen(
-          options.importFails === true
+          call.tool === options.failTool
             ? Effect.fail(
                 new OrchestratorMcpFailure({
                   code: "invalid_request",
@@ -109,7 +116,15 @@ const setup = Effect.fn(function* (options: {
       )) as never,
   });
   const bundles = Layer.mock(ThreadBundleService.ThreadBundleService)({
-    exportThread: () => step("export").pipe(Effect.as(bundle)),
+    exportThread: () =>
+      step("export").pipe(
+        Effect.andThen(
+          options.turnDuringExport === true
+            ? Ref.update(runs, (all) => [...all, "completed" as const])
+            : Effect.void,
+        ),
+        Effect.as(bundle),
+      ),
   });
   const layer = ThreadEnvironmentMover.layer.pipe(
     Layer.provide(Layer.mergeAll(threads, links, peers, bundles, NodeCrypto.layer)),
@@ -140,7 +155,10 @@ it.effect("archives the source only after the destination imported it", () =>
 
 it.effect("keeps the source when the destination refuses the import", () =>
   Effect.gen(function* () {
-    const { steps, layer } = yield* setup({ initial: ["completed"], importFails: true });
+    const { steps, layer } = yield* setup({
+      initial: ["completed"],
+      failTool: ThreadEnvironmentMover.BUNDLE_IMPORT_TOOL,
+    });
     const error = yield* ThreadEnvironmentMover.ThreadEnvironmentMover.pipe(
       Effect.flatMap((mover) => mover.moveThread(input)),
       Effect.provide(layer),
@@ -175,7 +193,7 @@ it.effect("tells a thread whose move after its turn failed", () =>
   Effect.gen(function* () {
     const { steps, layer, turnEnded, notified } = yield* setup({
       initial: ["running"],
-      importFails: true,
+      failTool: ThreadEnvironmentMover.BUNDLE_IMPORT_TOOL,
     });
     const text = yield* Effect.gen(function* () {
       const mover = yield* ThreadEnvironmentMover.ThreadEnvironmentMover;
@@ -185,5 +203,43 @@ it.effect("tells a thread whose move after its turn failed", () =>
     }).pipe(Effect.provide(layer));
     expect(text).toContain("No such project there.");
     expect(yield* Ref.get(steps)).not.toContain("dispatch thread.archive");
+  }),
+);
+
+it.effect("keeps the source when the copy or its continuation is not complete", () =>
+  Effect.gen(function* () {
+    for (const options of [{ failTool: "t3_thread_send" }, { turnDuringExport: true }] as const) {
+      const { steps, layer } = yield* setup({ initial: ["completed"], ...options });
+      const result = yield* ThreadEnvironmentMover.ThreadEnvironmentMover.pipe(
+        Effect.flatMap((mover) =>
+          mover.moveThread({ ...input, continuationPrompt: "Keep going on the migration." }),
+        ),
+        Effect.provide(layer),
+      );
+      expect(result).toMatchObject({
+        status: "moved",
+        threadId: movedThreadId,
+        sourceArchived: false,
+      });
+      expect(yield* Ref.get(steps)).not.toContain("dispatch thread.archive");
+    }
+  }),
+);
+
+it.effect("refuses a thread whose modes are above the caller's", () =>
+  Effect.gen(function* () {
+    const { steps, layer } = yield* setup({
+      initial: ["completed"],
+      sourceRuntimeMode: "full-access",
+    });
+    const error = yield* ThreadEnvironmentMover.ThreadEnvironmentMover.pipe(
+      Effect.flatMap((mover) =>
+        mover.moveThread({ ...input, limits: { runtimeMode: "auto", interactionMode: "default" } }),
+      ),
+      Effect.provide(layer),
+      Effect.flip,
+    );
+    expect(error.code).toBe("runtime_mode_escalation_denied");
+    expect(yield* Ref.get(steps)).toEqual([]);
   }),
 );
