@@ -569,6 +569,47 @@ it.effect("queues a new steer behind held steers, and never auto-steers a /compa
   }).pipe(Effect.provide(layer)),
 );
 
+it.effect("a queued send asked for a result does not hold later steers", () =>
+  Effect.gen(function* () {
+    const f = yield* setup;
+    yield* f.events.writeWithEffects({
+      events: [f.first, f.second].map((run) =>
+        f.event({
+          ...f.base,
+          type: "run.updated",
+          runId: run.id,
+          payload: { ...run, status: "cancelled" },
+        }),
+      ),
+      effects: [],
+    });
+    for (const key of ["typed", "late"] as const)
+      yield* f.engine.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make(`send:auto-promotion:${key}`),
+        threadId: f.threadId,
+        messageId: MessageId.make(`message:auto-promotion:${key}`),
+        text: key,
+        attachments: [],
+        ...(key === "typed" ? { outputSchema: { type: "object" } } : {}),
+        dispatchMode: { type: "start_immediately" },
+        deliveryIntent: "auto",
+        createdBy: "user",
+        creationSource: "web",
+      });
+    const after = yield* f.store.getThreadProjection(f.threadId);
+    const typed = after.runs.find(
+      (run) => run.userMessageId === MessageId.make("message:auto-promotion:typed"),
+    );
+    assert.equal(
+      after.messages.find((row) => row.id === MessageId.make("message:auto-promotion:late"))?.runId,
+      f.active.id,
+    );
+    assert.equal(typed?.status, "queued");
+    assert.isUndefined(typed?.autoSteer);
+  }).pipe(Effect.provide(layer)),
+);
+
 it.effect.each(["steer", "auto", "stopping", "agent"] as const)(
   "applies cooldown rules to follow-ups on a running Codex turn (%s)",
   (scenario) => {

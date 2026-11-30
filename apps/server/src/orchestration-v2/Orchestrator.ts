@@ -9236,6 +9236,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         command.delegatedCompletion === undefined &&
         command.idleCompaction === undefined &&
         command.turnOnlyModelSelection !== true &&
+        outputSchema === undefined &&
         !freshContext &&
         goalCommand === null &&
         queuedRunStop === undefined &&
