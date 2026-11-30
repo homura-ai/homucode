@@ -3013,6 +3013,7 @@
   "e0b0a010ccc46ebb": "Den här miljöns server stöder inte fästning än. Uppdatera servern för att använda Fäst.",
   "896ef1088c142813": "Den här miljöns server stöder inte att ändra ordning på fästa trådar än. Uppdatera servern för att ändra ordningen.",
   "5ffdda97a244ad41": "Uppdatera den här miljöns server för att ändra ordning på aktiva trådar.",
+  "37a79eeb6ea130bf": "Bara meddelandena följde med",
   "3de7871831b4938e": "Lossa tråden ”den här tråden”?",
   "08f5b642746eebbe": "Lossa tråden ”{title}”?",
   "bc574b901d06687c": "Det här flyttar tråden från dina fästa trådar.",

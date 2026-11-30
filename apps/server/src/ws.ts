@@ -307,6 +307,7 @@ import {
 } from "@t3tools/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
+import * as ThreadBundleService from "./project/ThreadBundleService.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import { requestUrl } from "./requestUrl.ts";
 
@@ -1585,6 +1586,7 @@ export const layerWsRpc = (
       const projectEnrichment = yield* ProjectEnrichmentService.ProjectEnrichmentService;
       const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
       const agentSessionImporter = yield* AgentSessionImporter.AgentSessionImporter;
+      const threadBundles = yield* ThreadBundleService.ThreadBundleService;
       const checkpointDiffQuery = yield* CheckpointDiffQuery.CheckpointDiffQuery;
       const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
       const keybindings = yield* Keybindings.Keybindings;
@@ -3196,6 +3198,8 @@ export const layerWsRpc = (
           agentSessionImporter.importRecentAgentThreads(input),
         [WS_METHODS.threadsImportTranscript]: (input) =>
           agentSessionImporter.importThreadTranscript(input),
+        [WS_METHODS.threadsExportBundle]: (input) => threadBundles.exportThread(input),
+        [WS_METHODS.threadsImportBundle]: (input) => threadBundles.importThread(input),
         [WS_METHODS.assetsCreateUrl]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* (input) {

@@ -60,8 +60,10 @@ The menu also lists projects on other connected machines you can operate. Moving
 rebuilds the conversation there and archives the original; **Undo** restores the original.
 The source must be idle before a move to another machine. **Copy to project** rebuilds the
 conversation in a project on this machine or another and leaves the original alone.
-Copies carry your messages and the agent's replies, not tool activity, attachments, child
-threads, or the worktree. The destination agent receives the conversation on its first turn.
+Copies carry the whole history: messages, reasoning, tool activity, and attachments. A
+Claude or Codex agent resumes its own session there with full context. With a different
+provider, the agent receives the history on its first turn instead. Child threads,
+checkpoints, and the worktree stay behind.
 
 ### Start in the background
 

@@ -195,6 +195,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.agentSessionsScan]: "workspace",
   [WS_METHODS.agentSessionsImport]: "workspace",
   [WS_METHODS.threadsImportTranscript]: "orchestration",
+  [WS_METHODS.threadsExportBundle]: "orchestration",
+  [WS_METHODS.threadsImportBundle]: "orchestration",
   [WS_METHODS.assetsCreateUrl]: "workspace",
   [WS_METHODS.assetsPersistChatAttachments]: "orchestration",
   [WS_METHODS.attachmentsCreateUploadUrl]: "workspace",

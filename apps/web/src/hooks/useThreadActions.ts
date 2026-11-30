@@ -25,6 +25,7 @@ import {
   type ScopedThreadRef,
   ThreadId,
   type ThreadTranscriptImportInput,
+  WS_METHODS,
   sessionGrantsScope,
 } from "@t3tools/contracts";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
@@ -42,7 +43,11 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentServerConfigsAtom } from "../state/server";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { orchestrationEnvironment } from "../state/orchestration";
-import { threadTranscriptImport } from "../state/agentSessions";
+import {
+  threadBundleExport,
+  threadBundleImport,
+  threadTranscriptImport,
+} from "../state/agentSessions";
 import { projectEnvironment } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
 import { vcsEnvironment } from "../state/vcs";
@@ -286,7 +291,16 @@ function clearDeletedThreadPanelState(ref: ScopedThreadRef) {
   usePreviewMiniPlayerStore.getState().removeThread(ref);
 }
 
-/** The conversation another environment can rebuild a thread from; tool activity stays behind. */
+/** Only a server older than thread bundles; a lost reply may have committed, so never guess. */
+function isBundleUnsupported(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  return (
+    text === `Unknown request tag: ${WS_METHODS.threadsExportBundle}` ||
+    text === `Unknown request tag: ${WS_METHODS.threadsImportBundle}`
+  );
+}
+
+/** The conversation an older server can rebuild a thread from; tool activity stays behind. */
 export function transcriptImportMessages(
   transcript: OrchestrationV2ThreadTranscript,
 ): ThreadTranscriptImportInput["messages"] {
@@ -384,6 +398,8 @@ export function useThreadActions() {
   const loadThreadTranscript = useAtomCommand(orchestrationEnvironment.threadTranscript, {
     reportFailure: false,
   });
+  const exportThreadBundle = useAtomCommand(threadBundleExport, { reportFailure: false });
+  const importThreadBundle = useAtomCommand(threadBundleImport, { reportFailure: false });
   const importThreadTranscript = useAtomCommand(threadTranscriptImport, {
     reportFailure: false,
   });
@@ -1091,20 +1107,18 @@ export function useThreadActions() {
     return deleteThread(target);
   };
 
-  /** Rebuilds the conversation in a project on any environment and opens the copy there. */
-  const copyThreadToProject = async (
+  const importTranscriptOnly = async (
     target: ScopedThreadRef,
+    thread: NonNullable<ReturnType<typeof readThreadShell>>,
     environmentId: EnvironmentId,
     projectId: ProjectId,
   ) => {
-    const thread = readThreadShell(target);
-    if (!thread) return AsyncResult.success(null);
     const transcript = await loadThreadTranscript({
       environmentId: target.environmentId,
       input: { threadId: target.threadId },
     });
     if (transcript._tag === "Failure") return transcript;
-    const imported = await importThreadTranscript({
+    return importThreadTranscript({
       environmentId,
       input: {
         projectId,
@@ -1113,7 +1127,51 @@ export function useThreadActions() {
         messages: transcriptImportMessages(transcript.value),
       },
     });
+  };
+
+  /**
+   * Carries the whole thread to a project on any environment and opens the copy there: every
+   * item, attachments, and the agent's native session, which the copy resumes.
+   */
+  const copyThreadToProject = async (
+    target: ScopedThreadRef,
+    environmentId: EnvironmentId,
+    projectId: ProjectId,
+  ) => {
+    const thread = readThreadShell(target);
+    if (!thread) return AsyncResult.success(null);
+    const bundle = await exportThreadBundle({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId },
+    });
+    const bundled =
+      bundle._tag === "Failure"
+        ? bundle
+        : await importThreadBundle({
+            environmentId,
+            input: { projectId, bundle: bundle.value },
+          });
+    if (
+      bundled._tag === "Failure" &&
+      (isAtomCommandInterrupted(bundled) || !isBundleUnsupported(squashAtomCommandFailure(bundled)))
+    ) {
+      return bundled;
+    }
+    const imported =
+      bundled._tag === "Success"
+        ? bundled
+        : await importTranscriptOnly(target, thread, environmentId, projectId);
     if (imported._tag === "Failure") return imported;
+    if (bundled._tag === "Failure") {
+      // An older server on either side has no bundles; the text still moves.
+      toastManager.add(
+        stackedThreadToast({
+          type: "warning",
+          title: m(msg("Only the messages came along")),
+          description: String(squashAtomCommandFailure(bundled)),
+        }),
+      );
+    }
     await settlePromise(() =>
       router.navigate({
         to: "/$environmentId/$threadId",
@@ -1199,8 +1257,8 @@ export function useThreadActions() {
         input: { threadId: target.threadId, projectId },
       }),
     /**
-     * Rebuilds the conversation in a project on another environment, opens it there, and
-     * archives the source, which Undo restores. The new thread's first turn gets the history.
+     * Carries the whole thread to a project on another environment, opens it there, and
+     * archives the source, which Undo restores.
      */
     moveThreadToEnvironmentProject: async (
       target: ScopedThreadRef,

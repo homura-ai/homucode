@@ -3013,6 +3013,7 @@
   "e0b0a010ccc46ebb": "O servidor deste ambiente ainda não permite fixar threads. Atualize o servidor para usar Fixar.",
   "896ef1088c142813": "O servidor deste ambiente ainda não permite reordenar threads fixadas. Atualize o servidor para reordená-las.",
   "5ffdda97a244ad41": "Atualize o servidor deste ambiente para reordenar as threads ativas.",
+  "37a79eeb6ea130bf": "Apenas as mensagens foram levadas",
   "3de7871831b4938e": "Desafixar a thread \"esta thread\"?",
   "08f5b642746eebbe": "Desafixar a thread \"{title}\"?",
   "bc574b901d06687c": "A thread sairá da seção de fixadas.",
