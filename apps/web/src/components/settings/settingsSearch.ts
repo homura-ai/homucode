@@ -1200,7 +1200,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "agent-memory",
     title: msg("Agent memory controls"),
     to: "/settings/agent-behavior",
-    scope: "environment",
+    scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["Linux memory limits throttling reservations cgroups"],
   },
@@ -1208,7 +1208,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "work-assistance",
     title: msg("Work assistance"),
     to: "/settings/agent-behavior",
-    scope: "environment",
+    scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["project assistance"],
   },
@@ -2052,7 +2052,7 @@ export function getBuildingT3SearchAvailability(
       readonly settings: Pick<ServerSettings, "buildToolsSettingsVisible">;
     } | null;
   }[],
-  currentEnvironmentId?: EnvironmentId,
+  currentEnvironmentId?: EnvironmentId | "all",
 ) {
   const eligibleEnvironmentIds = environments
     .filter(
@@ -2064,7 +2064,10 @@ export function getBuildingT3SearchAvailability(
   return {
     eligibleEnvironmentIds,
     isTargetAvailable:
-      currentEnvironmentId !== undefined && eligibleEnvironmentIds.includes(currentEnvironmentId),
+      currentEnvironmentId === "all"
+        ? eligibleEnvironmentIds.length > 0
+        : currentEnvironmentId !== undefined &&
+          eligibleEnvironmentIds.includes(currentEnvironmentId),
   };
 }
 

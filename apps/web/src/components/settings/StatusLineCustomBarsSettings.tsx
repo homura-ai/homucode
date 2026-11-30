@@ -28,6 +28,7 @@ import { useSearchableSetting } from "./settingsSearch";
 import {
   useScopedSettings,
   useScopedSettingsWriteAllowed,
+  useUpdateEachScopedSettings,
   useUpdateScopedSettings,
 } from "./useScopedSettings";
 
@@ -51,7 +52,7 @@ function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
 export function StatusLineCustomBarsSettings() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
-  const { connectedEnvironments, scope } = useSettingsScope();
+  const { connectedEnvironments, scope, targets } = useSettingsScope();
   const {
     statusLineCustomBars,
     statusLineMetricsCommand,
@@ -59,6 +60,7 @@ export function StatusLineCustomBarsSettings() {
     statusLineAccountNames,
   } = useScopedSettings();
   const update = useUpdateScopedSettings();
+  const updateEach = useUpdateEachScopedSettings();
   const canWrite = useScopedSettingsWriteAllowed();
   const [editing, setEditing] = useState<{ readonly id: string | null } | null>(null);
   const nowMs = useNowMinuteMs();
@@ -180,29 +182,38 @@ export function StatusLineCustomBarsSettings() {
           ))}
         </div>
       </SettingsRow>
-      {accounts.map(({ id, label }) => (
-        <SettingsRow
-          key={id}
-          serverScoped
-          settingKeys={["statusLineAccountNames"]}
-          title={gt("Account name")}
-          description={label}
-          control={
-            <DraftInput
-              size="sm"
-              className="w-full sm:w-48"
-              value={statusLineAccountNames[id] ?? ""}
-              aria-label={gt("Account name for {label}", { label })}
-              onCommit={(value) => {
-                const next = { ...statusLineAccountNames };
-                if (value.trim()) next[id] = value.trim();
-                else delete next[id];
-                update({ statusLineAccountNames: next });
-              }}
-            />
-          }
-        />
-      ))}
+      {accounts.map(({ id, label }) => {
+        const nameMixed = targets.some(
+          (target) => target.settings.statusLineAccountNames[id] !== statusLineAccountNames[id],
+        );
+        return (
+          <SettingsRow
+            key={id}
+            serverScoped
+            settingKeys={["statusLineAccountNames"]}
+            mixed={nameMixed}
+            title={gt("Account name")}
+            description={label}
+            control={
+              <DraftInput
+                size="sm"
+                className="w-full sm:w-48"
+                value={nameMixed ? "" : (statusLineAccountNames[id] ?? "")}
+                {...(nameMixed ? { placeholder: gt("Mixed") } : {})}
+                aria-label={gt("Account name for {label}", { label })}
+                onCommit={(value) =>
+                  updateEach((settings) => {
+                    const next = { ...settings.statusLineAccountNames };
+                    if (value.trim()) next[id] = value.trim();
+                    else delete next[id];
+                    return { statusLineAccountNames: next };
+                  })
+                }
+              />
+            }
+          />
+        );
+      })}
       <SettingsRow
         serverScoped
         settingKeys={["statusLineCustomBars"]}
@@ -224,11 +235,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   aria-label={gt("Show {label}", { label: bar.label })}
                   onCheckedChange={(visible) =>
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.map((item) =>
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
                         item.id === bar.id ? { ...item, visible } : item,
                       ),
-                    })
+                    }))
                   }
                 />
                 <Switch
@@ -237,11 +248,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   aria-label={gt("Show quota pace for {label}", { label: bar.label })}
                   onCheckedChange={(showQuotaPace) =>
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.map((item) =>
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
                         item.id === bar.id ? { ...item, showQuotaPace } : item,
                       ),
-                    })
+                    }))
                   }
                 />
                 <Button
@@ -258,11 +269,11 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   onClick={() => {
                     if (editing?.id === bar.id) setEditing(null);
-                    update({
-                      statusLineCustomBars: statusLineCustomBars.filter(
+                    updateEach((settings) => ({
+                      statusLineCustomBars: settings.statusLineCustomBars.filter(
                         (item) => item.id !== bar.id,
                       ),
-                    });
+                    }));
                   }}
                 >
                   {gt("Remove")}
@@ -284,11 +295,13 @@ export function StatusLineCustomBarsSettings() {
               disabled={!canEditBars}
               onCancel={() => setEditing(null)}
               onSave={(bar) => {
-                update({
-                  statusLineCustomBars: edited
-                    ? statusLineCustomBars.map((item) => (item.id === bar.id ? bar : item))
-                    : [...statusLineCustomBars, bar],
-                });
+                updateEach((settings) => ({
+                  statusLineCustomBars: settings.statusLineCustomBars.some(
+                    (item) => item.id === bar.id,
+                  )
+                    ? settings.statusLineCustomBars.map((item) => (item.id === bar.id ? bar : item))
+                    : [...settings.statusLineCustomBars, bar],
+                }));
                 setEditing(null);
               }}
             />

@@ -2,6 +2,7 @@ import { useGT, T, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import {
+  AuthAccessWriteScope,
   managedCapabilityDenial,
   type EnvironmentId,
   type ServerSettings,
@@ -18,6 +19,7 @@ import {
 import { useProjects } from "../../state/entities";
 import { useEnvironment, useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentsWithScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Input } from "../ui/input";
@@ -342,6 +344,10 @@ function ConnectSessionSetting() {
     (settings) => settings.connectDeviceLongSessions,
   );
   const update = useUpdateScopedSettings();
+  const writable = useEnvironmentsWithScope(connectedEnvironments, AuthAccessWriteScope);
+  const canWrite = connectedEnvironments.every((environment) =>
+    writable.has(environment.environmentId),
+  );
   const connectDenial = connectedEnvironments
     .map((environment) =>
       managedCapabilityDenial(environment.serverConfig?.managedPolicy, "connect"),
@@ -350,7 +356,6 @@ function ConnectSessionSetting() {
   return (
     <SettingsRow
       {...searchableSetting("connect-device-long-sessions")}
-      serverScoped
       settingKeys={["connectDeviceLongSessions"]}
       description={gt(
         "Let T3 Connect devices reconnect for 30 days without a cloud round trip. Revoke a device in Sharing & access to end its access.",
@@ -361,6 +366,7 @@ function ConnectSessionSetting() {
           settingKeys={["connectDeviceLongSessions"]}
           aria-label={gt("Stay signed in for 30 days")}
           checked={connectDeviceLongSessions}
+          disabled={!canWrite}
           onCheckedChange={(enabled) => update({ connectDeviceLongSessions: enabled })}
         />
       }
