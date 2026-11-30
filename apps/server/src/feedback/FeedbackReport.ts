@@ -169,6 +169,7 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 thread job-wait",
   "t3 thread organize",
   "t3 thread stop",
+  "t3 rpc",
   "t3 pending-request",
   "t3 pending-request list",
   "t3 pending-request read",
