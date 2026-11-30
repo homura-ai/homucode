@@ -48,6 +48,7 @@ const sourceThreadId = ThreadId.make("thread-bundle-source");
 const sourceRunId = RunId.make("thread-bundle-source-run");
 const nativeId = "11111111-2222-4333-8444-555555555555";
 const rolloutId = "66666666-7777-4888-9999-aaaaaaaaaaaa";
+const parentId = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
 const attachmentId = "thread-bundle-source-12345678-1234-4234-8234-123456789abc";
 const now = DateTime.makeUnsafe("2026-11-30T10:00:00.000Z");
 const stores = Layer.mergeAll(EventStore.layer, ProjectionStore.layer).pipe(
@@ -323,18 +324,27 @@ it.effect("carries every rollout of a rewound Codex thread, and no session mid-t
     const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-bundle-ws-" });
     const day = path.join(sourceHome, "sessions", "2026", "11", "30");
     yield* fileSystem.makeDirectory(day, { recursive: true });
+    // A fork of `parentId`, later rewound into a second rollout.
+    const parent = `rollout-2026-11-30T09-00-00-${parentId}.jsonl`;
     const original = `rollout-2026-11-30T10-00-00-${nativeId}.jsonl`;
     const rewound = `rollout-2026-11-30T11-00-00-${nativeId}_${rolloutId}.jsonl`;
-    yield* fileSystem.writeFileString(path.join(day, original), `{"id":"${nativeId}"}\n`);
+    const meta = (id: string, baseId: string | null) =>
+      JSON.stringify({
+        type: "session_meta",
+        payload: { id, ...(baseId === null ? {} : { history_base: { thread_id: baseId } }) },
+      });
+    yield* fileSystem.writeFileString(path.join(day, parent), `${meta(parentId, null)}\n`);
+    yield* fileSystem.writeFileString(path.join(day, original), `${meta(nativeId, parentId)}\n`);
     yield* fileSystem.writeFileString(
       path.join(day, rewound),
-      `{"id":"${nativeId}","history_base":{"thread_id":"${nativeId}"},"rollout":"${rolloutId}"}\n`,
+      `${meta(nativeId, nativeId)}\n{"rollout":"${rolloutId}"}\n`,
     );
 
     const home = { current: sourceHome };
     const idle = yield* makeService({ driver: "codex", home, workspace, runStatus: "completed" });
     const bundle = yield* idle.service.exportThread({ threadId: sourceThreadId });
     expect(bundle.nativeSession?.files.map((file) => file.path).toSorted()).toEqual([
+      `sessions/2026/11/30/${parent}`,
       `sessions/2026/11/30/${original}`,
       `sessions/2026/11/30/${rewound}`,
     ]);
@@ -344,14 +354,15 @@ it.effect("carries every rollout of a rewound Codex thread, and no session mid-t
     expect(imported.resumesNativeSession).toBe(true);
     const targetDay = path.join(targetHome, "sessions", "2026", "11", "30");
     const copied = (yield* fileSystem.readDirectory(targetDay)).toSorted();
-    expect(copied).toHaveLength(2);
+    expect(copied).toHaveLength(3);
     const contents = yield* Effect.forEach(copied, (name) =>
       fileSystem.readFileString(path.join(targetDay, name)),
     );
-    // Both the thread id and the rollout id are fresh, consistently in names and contents.
+    // Every id in the chain is fresh, consistently in names and contents.
     const everything = contents.join("") + copied.join("");
     expect(everything).not.toContain(nativeId);
     expect(everything).not.toContain(rolloutId);
+    expect(everything).not.toContain(parentId);
 
     home.current = sourceHome;
     const running = yield* makeService({ driver: "codex", home, workspace, runStatus: "running" });

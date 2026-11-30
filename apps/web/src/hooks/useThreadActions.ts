@@ -25,6 +25,7 @@ import {
   type ScopedThreadRef,
   ThreadId,
   type ThreadTranscriptImportInput,
+  WS_METHODS,
   sessionGrantsScope,
 } from "@t3tools/contracts";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
@@ -293,7 +294,10 @@ function clearDeletedThreadPanelState(ref: ScopedThreadRef) {
 /** Only a server older than thread bundles; a lost reply may have committed, so never guess. */
 function isBundleUnsupported(error: unknown): boolean {
   const text = error instanceof Error ? error.message : String(error);
-  return text.includes("Unknown request tag");
+  return (
+    text === `Unknown request tag: ${WS_METHODS.threadsExportBundle}` ||
+    text === `Unknown request tag: ${WS_METHODS.threadsImportBundle}`
+  );
 }
 
 /** The conversation an older server can rebuild a thread from; tool activity stays behind. */

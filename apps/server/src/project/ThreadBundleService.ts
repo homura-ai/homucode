@@ -35,6 +35,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 
 import {
   createAttachmentId,
@@ -64,6 +65,8 @@ const ATTACHMENT_ID_GLOBAL = new RegExp(
   `(?<![A-Za-z0-9_-])[a-z0-9_]+(?:-[a-z0-9_]+)*?-${UUID}(?:-[a-z0-9]{1,10})?(?![A-Za-z0-9_-])`,
   "gi",
 );
+// Rollouts of the session itself or of a fork parent it inherits from.
+const CODEX_ROLLOUT_NAME = new RegExp(`^rollout-[^/]*-${UUID}(?:_${UUID})?\\.jsonl$`, "i");
 const codexRolloutName = (nativeId: string) =>
   new RegExp(`(?:^|/)rollout-[^/]*-${nativeId}(?:_${UUID})?\\.jsonl$`, "i");
 const HistoryText = Schema.fromJsonString(
@@ -72,6 +75,19 @@ const HistoryText = Schema.fromJsonString(
   ),
 );
 const encodeHistory = Schema.encodeEffect(HistoryText);
+const decodeSessionMetaLine = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      payload: Schema.optional(
+        Schema.Struct({
+          history_base: Schema.optional(
+            Schema.Struct({ thread_id: Schema.optional(Schema.String) }),
+          ),
+        }),
+      ),
+    }),
+  ),
+);
 const decodeHistory = Schema.decodeEffect(HistoryText);
 const isExportError = Schema.is(ThreadBundleExportError);
 const isImportError = Schema.is(ThreadBundleImportError);
@@ -87,6 +103,9 @@ export function validateBundleFilePath(
   file: Pick<ThreadBundleFile, "root" | "path">,
   nativeThreadId: string | null,
 ): string | null {
+  if (nativeThreadId !== null && !UUID_PATTERN.test(nativeThreadId)) {
+    return `Invalid native session id: ${nativeThreadId}`;
+  }
   const { path } = file;
   const segments = path.split("/");
   if (
@@ -114,7 +133,7 @@ export function validateBundleFilePath(
         segments.length === 5 &&
         segments[0] === "sessions" &&
         segments.slice(1, 4).every((segment) => /^\d{2,4}$/.test(segment)) &&
-        codexRolloutName(nativeThreadId).test(path)
+        CODEX_ROLLOUT_NAME.test(segments[4]!)
         ? null
         : `Codex session file outside its session: ${path}`;
   }
@@ -178,11 +197,23 @@ const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const ceiling = settingsService.managedPolicy?.limits?.maxRuntimeMode;
 
-  const readFile = (root: ThreadBundleFile["root"], relativePath: string, filePath: string) =>
-    fileSystem.readFile(filePath).pipe(
+  interface SourceFile {
+    readonly root: ThreadBundleFile["root"];
+    readonly path: string;
+    readonly filePath: string;
+  }
+
+  const fileSize = (filePath: string) =>
+    fileSystem.stat(filePath).pipe(
+      Effect.map((info) => (info.type === "File" ? Number(info.size) : null)),
+      Effect.orElseSucceed(() => null),
+    );
+
+  const readFile = (file: SourceFile) =>
+    fileSystem.readFile(file.filePath).pipe(
       Effect.map((bytes): ThreadBundleFile => ({
-        root,
-        path: relativePath,
+        root: file.root,
+        path: file.path,
         contentBase64: Buffer.from(bytes).toString("base64"),
       })),
     );
@@ -195,15 +226,14 @@ const make = Effect.gen(function* () {
     const files: Array<string> = [];
     for (const entry of entries) {
       const full = path.join(directory, entry);
-      const info = yield* Effect.option(fileSystem.stat(full));
-      if (Option.isSome(info) && info.value.type === "File") {
+      if ((yield* fileSize(full)) !== null) {
         files.push(path.relative(base, full).split(path.sep).join("/"));
       }
     }
     return files;
   });
 
-  const exportClaudeSession = Effect.fnUntraced(function* (homePath: string, nativeId: string) {
+  const claudeSessionFiles = Effect.fnUntraced(function* (homePath: string, nativeId: string) {
     const projectsDir = path.join(homePath, "projects");
     let best: { readonly dir: string; readonly mtime: number } | undefined;
     for (const project of yield* fileSystem
@@ -220,45 +250,74 @@ const make = Effect.gen(function* () {
     }
     if (best === undefined) return null;
     const projectDir = best.dir;
-    const files: Array<ThreadBundleFile> = [
-      yield* readFile(
-        "claude-project",
+    const historyDir = path.join(homePath, "file-history");
+    return [
+      ...[
         `${nativeId}.jsonl`,
-        path.join(projectDir, `${nativeId}.jsonl`),
+        ...(yield* listFiles(projectDir, path.join(projectDir, nativeId))),
+      ].map((relative): SourceFile => ({
+        root: "claude-project",
+        path: relative,
+        filePath: path.join(projectDir, relative),
+      })),
+      ...(yield* listFiles(historyDir, path.join(historyDir, nativeId))).map(
+        (relative): SourceFile => ({
+          root: "claude-file-history",
+          path: relative,
+          filePath: path.join(historyDir, relative),
+        }),
       ),
     ];
-    for (const relative of yield* listFiles(projectDir, path.join(projectDir, nativeId))) {
-      files.push(yield* readFile("claude-project", relative, path.join(projectDir, relative)));
-    }
-    const historyDir = path.join(homePath, "file-history");
-    for (const relative of yield* listFiles(historyDir, path.join(historyDir, nativeId))) {
-      files.push(yield* readFile("claude-file-history", relative, path.join(historyDir, relative)));
-    }
-    return files;
   });
 
-  const exportCodexSession = Effect.fnUntraced(function* (homePath: string, nativeId: string) {
+  const codexHistoryBaseId = (filePath: string) =>
+    fileSystem.stream(filePath).pipe(
+      Stream.decodeText,
+      Stream.splitLines,
+      Stream.runHead,
+      Effect.map((line) =>
+        Option.flatMap(line, decodeSessionMetaLine).pipe(
+          Option.flatMapNullishOr((record) => record.payload?.history_base?.thread_id),
+          Option.getOrUndefined,
+        ),
+      ),
+      Effect.orElseSucceed(() => undefined),
+    );
+
+  // A rewound thread continues in `<id>_<rollout>` files, and a fork inherits its parent's rollout
+  // through `history_base`; every rollout in that chain comes along, or the session does not.
+  const codexSessionFiles = Effect.fnUntraced(function* (homePath: string, nativeId: string) {
     const sessionsDir = path.join(homePath, "sessions");
-    const entries = yield* fileSystem
+    const entries = (yield* fileSystem
       .readDirectory(sessionsDir, { recursive: true })
-      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
-    // A rewound thread continues in `<id>_<rollout>` files that inherit earlier ones.
-    const name = codexRolloutName(nativeId);
-    const matches = entries
-      .map((entry) => entry.split(path.sep).join("/"))
-      .filter((entry) => name.test(entry) || name.test(entry.replace(/\.zst$/, "")));
-    // Compressed rollouts cannot have their ids rewritten.
-    if (matches.length === 0 || matches.some((entry) => entry.endsWith(".zst"))) return null;
-    const files: Array<ThreadBundleFile> = [];
-    for (const entry of matches) {
-      files.push(yield* readFile("codex-home", `sessions/${entry}`, path.join(sessionsDir, entry)));
+      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []))).map((entry) =>
+      entry.split(path.sep).join("/"),
+    );
+    const files: Array<SourceFile> = [];
+    const pending = [nativeId];
+    const visited = new Set<string>();
+    for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+      if (visited.has(id) || !UUID_PATTERN.test(id)) continue;
+      visited.add(id);
+      const name = codexRolloutName(id);
+      const matches = entries.filter((entry) => name.test(entry.replace(/\.zst$/, "")));
+      // Compressed rollouts cannot have their ids rewritten.
+      if (matches.length === 0 || matches.some((entry) => entry.endsWith(".zst"))) return null;
+      for (const entry of matches) {
+        const filePath = path.join(sessionsDir, entry);
+        files.push({ root: "codex-home", path: `sessions/${entry}`, filePath });
+        const baseId = yield* codexHistoryBaseId(filePath);
+        if (baseId !== undefined) pending.push(baseId);
+      }
     }
     return files;
   });
 
   const exportThread = Effect.fn("ThreadBundleService.exportThread")(
     function* (input: ThreadBundleExportInput) {
-      const { projection } = yield* threadManagement.getThreadSnapshot(input.threadId);
+      const { projection, snapshotSequence } = yield* threadManagement.getThreadSnapshot(
+        input.threadId,
+      );
       const busy = projection.runs.some((run) => BUSY_RUN_STATUSES.has(run.status));
       const items = projection.visibleTurnItems.map(({ item }) => {
         const { deferredWork: _deferredWork, ...rest } = item;
@@ -279,18 +338,22 @@ const make = Effect.gen(function* () {
         });
       }
       const omitted: Array<string> = [];
-      const take = (files: ReadonlyArray<ThreadBundleFile>, what: string) => {
-        const bytes = files.reduce(
-          (total, file) => total + file.contentBase64.length + file.path.length + 64,
-          0,
-        );
+      // Sizes are checked before reading, so a session too large to send is never loaded.
+      const take = Effect.fnUntraced(function* (files: ReadonlyArray<SourceFile>, what: string) {
+        let bytes = 0;
+        for (const file of files) {
+          const size = yield* fileSize(file.filePath);
+          if (size === null) return null;
+          bytes += Math.ceil(size / 3) * 4 + file.path.length + 64;
+        }
         if (bytes > budget) {
           omitted.push(what);
-          return false;
+          return null;
         }
+        const read = yield* Effect.forEach(files, readFile);
         budget -= bytes;
-        return true;
-      };
+        return read;
+      });
 
       const providerThread = projection.providerThreads.find(
         (candidate) => candidate.id === projection.thread.activeProviderThreadId,
@@ -305,13 +368,19 @@ const make = Effect.gen(function* () {
         (providerThread.driver === "claudeAgent" || providerThread.driver === "codex")
       ) {
         const home = yield* scanner.sessionHome(providerThread.providerInstanceId);
-        const files =
+        const sources =
           home === null
             ? null
             : home.driver === "claudeAgent"
-              ? yield* exportClaudeSession(home.homePath, sourceNativeId)
-              : yield* exportCodexSession(home.homePath, sourceNativeId);
-        if (home !== null && files !== null && take(files, "the agent's native session")) {
+              ? yield* claudeSessionFiles(home.homePath, sourceNativeId)
+              : yield* codexSessionFiles(home.homePath, sourceNativeId);
+        const files =
+          home === null || sources === null
+            ? null
+            : yield* take(sources, "the agent's native session");
+        // A turn that started while the files were read leaves them ahead of the items.
+        const after = yield* threadManagement.getThreadSnapshot(input.threadId);
+        if (home !== null && files !== null && after.snapshotSequence === snapshotSequence) {
           nativeSession = { driver: home.driver, nativeThreadId: sourceNativeId, files };
         }
       }
@@ -323,12 +392,11 @@ const make = Effect.gen(function* () {
           attachmentId,
         });
         if (filePath === null) continue;
-        const file = yield* Effect.option(
-          readFile("attachments", path.basename(filePath), filePath),
+        const file = yield* take(
+          [{ root: "attachments", path: path.basename(filePath), filePath }],
+          "some attachments",
         );
-        if (Option.isSome(file) && take([file.value], "some attachments")) {
-          attachments.push(file.value);
-        }
+        if (file !== null) attachments.push(...file);
       }
 
       const notice: ReadonlyArray<OrchestrationV2TurnItem> =
@@ -387,6 +455,23 @@ const make = Effect.gen(function* () {
     });
   });
 
+  /** Creates a new file, refusing directories a symlink has moved outside `root`. */
+  const writeInside = Effect.fnUntraced(function* (
+    root: string,
+    target: string,
+    bytes: Uint8Array,
+  ) {
+    yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
+    const realRoot = yield* fileSystem.realPath(root);
+    const realParent = yield* fileSystem.realPath(path.dirname(target));
+    if (realParent !== realRoot && !realParent.startsWith(`${realRoot}${path.sep}`)) {
+      return yield* new ThreadBundleImportError({
+        cause: `Bundle file escapes its folder: ${target}`,
+      });
+    }
+    yield* fileSystem.writeFile(target, bytes, { flag: "wx" });
+  });
+
   /** Writes the session under fresh ids; returns the new native id, or null if it cannot be resumed here. */
   const installNativeSession = Effect.fnUntraced(function* (
     session: ThreadBundleNativeSession,
@@ -417,20 +502,19 @@ const make = Effect.gen(function* () {
       projectDir = path.join(home.homePath, "projects", name);
     }
     for (const file of session.files) {
-      const target =
-        file.root === "claude-project" && projectDir !== null
-          ? path.join(projectDir, rename(file.path))
+      const root =
+        file.root === "claude-project"
+          ? projectDir
           : file.root === "claude-file-history"
-            ? path.join(home.homePath, "file-history", rename(file.path))
+            ? path.join(home.homePath, "file-history")
             : file.root === "codex-home"
-              ? path.join(home.homePath, rename(file.path))
+              ? home.homePath
               : null;
-      if (target === null) continue;
-      yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
-      yield* fileSystem.writeFile(
-        target,
+      if (root === null) continue;
+      yield* writeInside(
+        root,
+        path.join(root, rename(file.path)),
         replaceSessionIds(Buffer.from(file.contentBase64, "base64"), ids),
-        { flag: "wx" },
       );
     }
     return nativeId;
@@ -452,12 +536,16 @@ const make = Effect.gen(function* () {
         if (problem !== null) return yield* new ThreadBundleImportError({ cause: problem });
       }
       const session = bundle.nativeSession;
+      if (session !== null && !UUID_PATTERN.test(session.nativeThreadId)) {
+        return yield* new ThreadBundleImportError({ cause: "Invalid native session id." });
+      }
       if (
         session !== null &&
         !session.files.some((file) =>
           session.driver === "claudeAgent"
             ? file.root === "claude-project" && file.path === `${session.nativeThreadId}.jsonl`
-            : file.root === "codex-home",
+            : file.root === "codex-home" &&
+              codexRolloutName(session.nativeThreadId).test(file.path),
         )
       ) {
         return yield* new ThreadBundleImportError({
@@ -522,10 +610,11 @@ const make = Effect.gen(function* () {
                 relativePath: `${newId}${file.path.slice(oldId.length)}`,
               });
         if (newId === null || target === null) continue;
-        yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
-        yield* fileSystem.writeFile(target, Buffer.from(file.contentBase64, "base64"), {
-          flag: "wx",
-        });
+        yield* writeInside(
+          config.attachmentsDir,
+          target,
+          Buffer.from(file.contentBase64, "base64"),
+        );
         attachmentIds.set(oldId, newId);
       }
       const history =
