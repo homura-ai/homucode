@@ -109,6 +109,12 @@ import {
   AgentSessionScanInput,
   AgentSessionScanResult,
   AgentSessionScanError,
+  ThreadBundle,
+  ThreadBundleExportError,
+  ThreadBundleExportInput,
+  ThreadBundleImportError,
+  ThreadBundleImportInput,
+  ThreadBundleImportResult,
   ThreadTranscriptImportError,
   ThreadTranscriptImportInput,
   ThreadTranscriptImportResult,
@@ -479,6 +485,8 @@ export const WS_METHODS = {
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
   threadsImportTranscript: "threads.importTranscript",
+  threadsExportBundle: "threads.exportBundle",
+  threadsImportBundle: "threads.importBundle",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1690,6 +1698,22 @@ const WsThreadsImportTranscriptRpc = Rpc.make(WS_METHODS.threadsImportTranscript
   ]),
 });
 
+const WsThreadsExportBundleRpc = Rpc.make(WS_METHODS.threadsExportBundle, {
+  payload: ThreadBundleExportInput,
+  success: ThreadBundle,
+  error: Schema.Union([ThreadBundleExportError, EnvironmentAuthorizationError]),
+});
+
+const WsThreadsImportBundleRpc = Rpc.make(WS_METHODS.threadsImportBundle, {
+  payload: ThreadBundleImportInput,
+  success: ThreadBundleImportResult,
+  error: Schema.Union([
+    AgentSessionImportProjectNotFoundError,
+    ThreadBundleImportError,
+    EnvironmentAuthorizationError,
+  ]),
+});
+
 const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
   payload: AssetCreateUrlInput,
   success: AssetCreateUrlResult,
@@ -2517,6 +2541,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsThreadsImportTranscriptRpc,
+  WsThreadsExportBundleRpc,
+  WsThreadsImportBundleRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

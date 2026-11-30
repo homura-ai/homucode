@@ -238,6 +238,14 @@ export class AgentSessionScanner extends Context.Service<
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
+    /** The Claude config dir or Codex home holding an instance's sessions. */
+    readonly sessionHome: (instanceId: ProviderInstanceId) => Effect.Effect<
+      {
+        readonly driver: "claudeAgent" | "codex";
+        readonly homePath: string;
+      } | null,
+      AgentSessionScanError
+    >;
   }
 >()("t3/project/AgentSessionScanner") {}
 
@@ -1769,6 +1777,60 @@ export const make = Effect.gen(function* () {
     }));
   });
 
+  /** Where an instance keeps its session transcripts; null when its settings do not decode. */
+  const instanceSessionHome = Effect.fn("AgentSessionScanner.instanceSessionHome")(function* (
+    source: "claudeAgent" | "codex" | "pi",
+    instance: ProviderInstanceConfig,
+  ) {
+    const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") => {
+      const configured = instance.environment?.findLast((variable) => variable.name === name)?.value;
+      return typeof configured === "string" ? configured : hostEnvironment[name];
+    };
+    if (source === "pi") {
+      const environment = yield* mergeProviderInstanceEnvironment(
+        instance.environment,
+        hostEnvironment,
+      ).pipe(Effect.provideService(HostProcess.HomeDirectory, homeDir));
+      return resolvePiSessionsDir(environment, piHome(environment, homeDir, platform), path);
+    }
+    if (source === "claudeAgent") {
+      const config = decodeClaudeSettings(instance.config ?? {});
+      if (Option.isNone(config)) return null;
+      return resolveClaudeConfigDir(config.value.homePath, environmentHome("CLAUDE_CONFIG_DIR"));
+    }
+    const config = decodeCodexSettings(instance.config ?? {});
+    if (Option.isNone(config)) return null;
+    const codexHome = environmentHome("CODEX_HOME");
+    const codexSettings =
+      config.value.homePath.trim().length === 0 &&
+      config.value.shadowHomePath.trim().length === 0 &&
+      codexHome?.trim()
+        ? { ...config.value, homePath: codexHome }
+        : config.value;
+    const layout = yield* resolveCodexHomeLayout(codexSettings).pipe(
+      Effect.provideService(Path.Path, path),
+    );
+    return layout.sharedHomePath;
+  });
+
+  const sessionHome: AgentSessionScanner["Service"]["sessionHome"] = Effect.fn(
+    "AgentSessionScanner.sessionHome",
+  )(function* (instanceId) {
+    const settings = yield* serverSettings.getSettings.pipe(
+      Effect.mapError((cause) => new AgentSessionScanError({ operation: "read-settings", cause })),
+    );
+    const config: ProviderInstanceConfig | undefined =
+      settings.providerInstances[instanceId] ??
+      (instanceId === "claudeAgent" || instanceId === "codex"
+        ? { driver: ProviderDriverKind.make(instanceId) }
+        : undefined);
+    if (config === undefined) return null;
+    const driver = config.driver;
+    if (driver !== "claudeAgent" && driver !== "codex") return null;
+    const homePath = yield* instanceSessionHome(driver, config);
+    return homePath === null ? null : { driver, homePath };
+  });
+
   const collectCandidates = Effect.fn("AgentSessionScanner.collectCandidates")(function* () {
     const settings = yield* serverSettings.getSettings.pipe(
       Effect.mapError((cause) => new AgentSessionScanError({ operation: "read-settings", cause })),
@@ -1824,46 +1886,8 @@ export const make = Effect.gen(function* () {
       const homes: Array<{ homePath: string; providerInstanceId: ProviderInstanceId }> = [];
       const seenHomes = new Set<string>();
       for (const { instanceId, config: instance } of instances) {
-        const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") => {
-          const configured = instance.environment?.findLast(
-            (variable) => variable.name === name,
-          )?.value;
-          return typeof configured === "string" ? configured : hostEnvironment[name];
-        };
-
-        let homePath: string;
-        if (source === "pi") {
-          const environment = yield* mergeProviderInstanceEnvironment(
-            instance.environment,
-            hostEnvironment,
-          ).pipe(Effect.provideService(HostProcess.HomeDirectory, homeDir));
-          homePath = resolvePiSessionsDir(
-            environment,
-            piHome(environment, homeDir, platform),
-            path,
-          );
-        } else if (source === "claudeAgent") {
-          const config = decodeClaudeSettings(instance.config ?? {});
-          if (Option.isNone(config)) continue;
-          homePath = resolveClaudeConfigDir(
-            config.value.homePath,
-            environmentHome("CLAUDE_CONFIG_DIR"),
-          );
-        } else {
-          const config = decodeCodexSettings(instance.config ?? {});
-          if (Option.isNone(config)) continue;
-          const codexHome = environmentHome("CODEX_HOME");
-          const codexSettings =
-            config.value.homePath.trim().length === 0 &&
-            config.value.shadowHomePath.trim().length === 0 &&
-            codexHome?.trim()
-              ? { ...config.value, homePath: codexHome }
-              : config.value;
-          const layout = yield* resolveCodexHomeLayout(codexSettings).pipe(
-            Effect.provideService(Path.Path, path),
-          );
-          homePath = layout.sharedHomePath;
-        }
+        const homePath = yield* instanceSessionHome(source, instance);
+        if (homePath === null) continue;
 
         const homeKey = `${source}\0${yield* directoryIdentity(homePath)}`;
         if (seenHomes.has(homeKey)) continue;
@@ -2321,7 +2345,7 @@ export const make = Effect.gen(function* () {
     completedSources = [],
   ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
 
-  return AgentSessionScanner.of({ scan, recentThreads });
+  return AgentSessionScanner.of({ scan, recentThreads, sessionHome });
 });
 
 export const layer = Layer.effect(AgentSessionScanner, make).pipe(
