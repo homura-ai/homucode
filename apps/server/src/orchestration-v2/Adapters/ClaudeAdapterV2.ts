@@ -5130,6 +5130,8 @@ interface ActiveClaudeTurnContext {
   unansweredRequestSince?: DateTime.Utc | undefined;
   // From a root request until its reply stops streaming; a steer then waits for the whole reply.
   replyStreaming?: boolean;
+  // Steers to send now once Claude queues them; send_now before then is ignored.
+  sendNowOnQueue?: Set<string>;
   readonly queryPolicy: ClaudeRuntimeQueryPolicy;
   readonly input: ProviderAdapter.ProviderAdapterV2TurnInput;
   readonly autoCompactWindow: string;
@@ -9444,6 +9446,33 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // Completed alone is not proof of acceptance: Claude also completes
           // prompts it never started.
           const lifecycle = claudePromptLifecycle(message);
+          const queuedSteer =
+            lifecycle?.state === "queued" && context.sendNowOnQueue?.delete(lifecycle.uuid) === true
+              ? context.pendingSteers.get(lifecycle.uuid)
+              : undefined;
+          const sendNow = queuedSteer?.liveQuery.query.sendNow;
+          // Claude reads a "next" steer only between requests; stopping the reply loses no tool work.
+          if (
+            lifecycle !== null &&
+            queuedSteer !== undefined &&
+            sendNow !== undefined &&
+            context.replyStreaming === true &&
+            context.toolCalls.size === 0 &&
+            context.compaction?.status !== "running" &&
+            !context.steersClosed &&
+            !queuedSteer.liveQuery.stopping
+          ) {
+            yield* sendNow(lifecycle.uuid).pipe(
+              Effect.timeout("10 seconds"),
+              Effect.catch((cause) =>
+                Effect.logWarning("orchestration-v2.claude-steer-send-now-failed", {
+                  providerTurnId: context.providerTurnId,
+                  cause,
+                }),
+              ),
+              Effect.forkIn(sessionScope),
+            );
+          }
           const accepted =
             lifecycle === null
               ? claudeEchoedPromptUuids(message)
@@ -14304,6 +14333,13 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               next.add(turnInput.providerTurnId);
               return next;
             });
+            if (
+              existing.capabilities.has("interrupt_send_now_v1") &&
+              existing.query.sendNow !== undefined &&
+              (yield* steersInterruptReplies)
+            ) {
+              (currentTurn.sendNowOnQueue ??= new Set()).add(steerUuid);
+            }
             yield* emitSteerStatus(
               currentTurn,
               messageId,
@@ -14321,28 +14357,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   : Effect.void,
               ),
             );
-            // Claude reads a "next" steer only between requests; stopping the reply loses no tool work.
-            if (
-              currentTurn.replyStreaming === true &&
-              currentTurn.toolCalls.size === 0 &&
-              currentTurn.compaction?.status !== "running" &&
-              currentTurn.pendingSteers.has(steerUuid) &&
-              !currentTurn.steersClosed &&
-              !existing.stopping &&
-              existing.capabilities.has("interrupt_send_now_v1") &&
-              existing.query.sendNow !== undefined &&
-              (yield* steersInterruptReplies)
-            ) {
-              yield* existing.query.sendNow(steerUuid).pipe(
-                Effect.timeout("10 seconds"),
-                Effect.catch((cause) =>
-                  Effect.logWarning("orchestration-v2.claude-steer-send-now-failed", {
-                    providerTurnId: currentTurn.providerTurnId,
-                    cause,
-                  }),
-                ),
-              );
-            }
           },
           (effect, turnInput) =>
             effect.pipe(

@@ -6183,8 +6183,12 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   ] as const)("$title", ({ enabled, after }) =>
     Effect.gen(function* () {
       const promoted: string[] = [];
+      const sent = yield* Deferred.make<void>();
       const harness = yield* makeWakeHarnessWithOptions({
-        sendNow: (messageUuid) => Effect.sync(() => void promoted.push(messageUuid)),
+        sendNow: (messageUuid) =>
+          Effect.sync(() => void promoted.push(messageUuid)).pipe(
+            Effect.andThen(Deferred.succeed(sent, undefined)),
+          ),
       });
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const input = makeClaudeTestTurnInput({
@@ -6261,7 +6265,20 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       });
       const steerUuid = harness.offeredMessages.at(-1)?.uuid;
       assert.isDefined(steerUuid);
-      assert.deepStrictEqual(promoted, enabled && after === "requesting" ? [steerUuid] : []);
+      // Claude ignores send_now for a steer it has not queued yet.
+      assert.deepStrictEqual(promoted, []);
+      yield* harness.offerAndWait(
+        claudeSdkFrame({
+          type: "command_lifecycle",
+          command_uuid: steerUuid,
+          state: "queued",
+          uuid: "00000000-0000-4000-8000-000000015804",
+          session_id: WAKE_NATIVE_SESSION,
+        }),
+      );
+      const interrupts = enabled && after === "requesting";
+      if (interrupts) yield* Deferred.await(sent);
+      assert.deepStrictEqual(promoted, interrupts ? [steerUuid] : []);
     }).pipe(
       Effect.scoped,
       Effect.provide(
