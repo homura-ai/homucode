@@ -50,6 +50,8 @@ export type ThreadMoveResult =
   | {
       readonly status: "moved" | "copied";
       readonly threadId: ThreadId;
+      /** False when the destination rebuilds the agent's context from the history instead. */
+      readonly resumesNativeSession: boolean;
       /** False when the source started new work while it was copied, so it was left in place. */
       readonly sourceArchived: boolean;
       /** Why `continuationPrompt` did not reach the new thread. */
@@ -160,6 +162,7 @@ const make = Effect.gen(function* () {
     return {
       status: input.action === "move" ? "moved" : "copied",
       threadId: imported.threadId,
+      resumesNativeSession: imported.resumesNativeSession,
       sourceArchived,
       ...(continuationError === undefined ? {} : { continuationError }),
     } as const;

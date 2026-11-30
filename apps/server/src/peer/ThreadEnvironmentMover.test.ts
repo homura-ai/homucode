@@ -34,6 +34,7 @@ const bundle: ThreadBundle = {
   createdAt: "2026-11-30T00:00:00.000Z",
   messages: [],
   items: [],
+  attachments: [],
   nativeSession: null,
 };
 
@@ -105,7 +106,7 @@ const setup = Effect.fn(function* (options: {
               )
             : Effect.succeed(
                 call.tool === ThreadEnvironmentMover.BUNDLE_IMPORT_TOOL
-                  ? { threadId: movedThreadId }
+                  ? { threadId: movedThreadId, resumesNativeSession: true }
                   : {},
               ),
         ),
@@ -127,7 +128,12 @@ it.effect("archives the source only after the destination imported it", () =>
       Effect.flatMap((mover) => mover.moveThread(input)),
       Effect.provide(layer),
     );
-    expect(result).toEqual({ status: "moved", threadId: movedThreadId, sourceArchived: true });
+    expect(result).toEqual({
+      status: "moved",
+      threadId: movedThreadId,
+      resumesNativeSession: true,
+      sourceArchived: true,
+    });
     expect(yield* Ref.get(steps)).toEqual([
       "export",
       `call ${ThreadEnvironmentMover.BUNDLE_IMPORT_TOOL}`,

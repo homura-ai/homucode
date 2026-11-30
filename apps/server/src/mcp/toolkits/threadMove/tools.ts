@@ -29,6 +29,7 @@ const ThreadMoveTool = Tool.make("t3_thread_move", {
       status: Schema.Literals(["moved", "copied"]),
       threadId: ThreadId,
       link: Schema.String,
+      resumesNativeSession: Schema.Boolean,
       sourceArchived: Schema.Boolean,
       continuationError: Schema.optional(Schema.String),
     }),
