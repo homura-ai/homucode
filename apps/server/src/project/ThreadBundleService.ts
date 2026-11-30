@@ -65,6 +65,12 @@ const ATTACHMENT_ID_GLOBAL = new RegExp(
   `(?<![A-Za-z0-9_-])[a-z0-9_]+(?:-[a-z0-9_]+)*?-${UUID}(?:-[a-z0-9]{1,10})?(?![A-Za-z0-9_-])`,
   "gi",
 );
+const CODEX_ROLLOUT_IDS = new RegExp(
+  `^rollout-.*-(${UUID})(?:_(${UUID}))?\\.jsonl(?:\\.zst)?$`,
+  "i",
+);
+// A rollout's first line is its session_meta; never buffer more than this to find it.
+const CODEX_META_MAX_BYTES = 256 * 1024;
 // Rollouts of the session itself or of a fork parent it inherits from.
 const CODEX_ROLLOUT_NAME = new RegExp(`^rollout-[^/]*-${UUID}(?:_${UUID})?\\.jsonl$`, "i");
 const codexRolloutName = (nativeId: string) =>
@@ -209,13 +215,17 @@ const make = Effect.gen(function* () {
       Effect.orElseSucceed(() => null),
     );
 
-  const readFile = (file: SourceFile) =>
-    fileSystem.readFile(file.filePath).pipe(
-      Effect.map((bytes): ThreadBundleFile => ({
-        root: file.root,
-        path: file.path,
-        contentBase64: Buffer.from(bytes).toString("base64"),
-      })),
+  /** Reads at most `size` bytes; null when the file is gone or grew past what was reserved. */
+  const readFile = (file: SourceFile, size: number) =>
+    fileSystem.stream(file.filePath, { bytesToRead: size + 1 }).pipe(
+      Stream.runCollect,
+      Effect.map((chunks): ThreadBundleFile | null => {
+        const bytes = Buffer.concat(Array.from(chunks));
+        return bytes.length > size
+          ? null
+          : { root: file.root, path: file.path, contentBase64: bytes.toString("base64") };
+      }),
+      Effect.orElseSucceed(() => null),
     );
 
   /** Every file under `directory`, as paths relative to `base`. */
@@ -271,7 +281,7 @@ const make = Effect.gen(function* () {
   });
 
   const codexHistoryBaseId = (filePath: string) =>
-    fileSystem.stream(filePath).pipe(
+    fileSystem.stream(filePath, { bytesToRead: CODEX_META_MAX_BYTES }).pipe(
       Stream.decodeText,
       Stream.splitLines,
       Stream.runHead,
@@ -293,14 +303,30 @@ const make = Effect.gen(function* () {
       .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []))).map((entry) =>
       entry.split(path.sep).join("/"),
     );
+    // Codex names a rollout by its rollout id when it has one, else by its thread id.
+    const rollouts = entries.flatMap((entry) => {
+      const match = CODEX_ROLLOUT_IDS.exec(path.basename(entry));
+      return match === null
+        ? []
+        : [
+            {
+              entry,
+              threadId: match[1]!.toLowerCase(),
+              key: (match[2] ?? match[1]!).toLowerCase(),
+            },
+          ];
+    });
     const files: Array<SourceFile> = [];
     const pending = [nativeId];
     const visited = new Set<string>();
     for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
-      if (visited.has(id) || !UUID_PATTERN.test(id)) continue;
-      visited.add(id);
-      const name = codexRolloutName(id);
-      const matches = entries.filter((entry) => name.test(entry.replace(/\.zst$/, "")));
+      const key = id.toLowerCase();
+      if (visited.has(key) || !UUID_PATTERN.test(id)) continue;
+      visited.add(key);
+      // The thread's own rollouts, rewinds included; a base names the one rollout it inherits.
+      const matches = rollouts
+        .filter((rollout) => (id === nativeId ? rollout.threadId : rollout.key) === key)
+        .map((rollout) => rollout.entry);
       // Compressed rollouts cannot have their ids rewritten.
       if (matches.length === 0 || matches.some((entry) => entry.endsWith(".zst"))) return null;
       for (const entry of matches) {
@@ -339,20 +365,27 @@ const make = Effect.gen(function* () {
       }
       const omitted: Array<string> = [];
       // Sizes are checked before reading, so a session too large to send is never loaded.
+      // The caller charges `bytes` to the budget once it keeps the files.
       const take = Effect.fnUntraced(function* (files: ReadonlyArray<SourceFile>, what: string) {
+        const sizes: Array<number> = [];
         let bytes = 0;
         for (const file of files) {
           const size = yield* fileSize(file.filePath);
           if (size === null) return null;
+          sizes.push(size);
           bytes += Math.ceil(size / 3) * 4 + file.path.length + 64;
         }
         if (bytes > budget) {
           omitted.push(what);
           return null;
         }
-        const read = yield* Effect.forEach(files, readFile);
-        budget -= bytes;
-        return read;
+        const read: Array<ThreadBundleFile> = [];
+        for (const [index, file] of files.entries()) {
+          const content = yield* readFile(file, sizes[index]!);
+          if (content === null) return null;
+          read.push(content);
+        }
+        return { files: read, bytes };
       });
 
       const providerThread = projection.providerThreads.find(
@@ -374,14 +407,19 @@ const make = Effect.gen(function* () {
             : home.driver === "claudeAgent"
               ? yield* claudeSessionFiles(home.homePath, sourceNativeId)
               : yield* codexSessionFiles(home.homePath, sourceNativeId);
-        const files =
+        const taken =
           home === null || sources === null
             ? null
             : yield* take(sources, "the agent's native session");
         // A turn that started while the files were read leaves them ahead of the items.
         const after = yield* threadManagement.getThreadSnapshot(input.threadId);
-        if (home !== null && files !== null && after.snapshotSequence === snapshotSequence) {
-          nativeSession = { driver: home.driver, nativeThreadId: sourceNativeId, files };
+        if (home !== null && taken !== null && after.snapshotSequence === snapshotSequence) {
+          nativeSession = {
+            driver: home.driver,
+            nativeThreadId: sourceNativeId,
+            files: taken.files,
+          };
+          budget -= taken.bytes;
         }
       }
 
@@ -392,11 +430,14 @@ const make = Effect.gen(function* () {
           attachmentId,
         });
         if (filePath === null) continue;
-        const file = yield* take(
+        const taken = yield* take(
           [{ root: "attachments", path: path.basename(filePath), filePath }],
           "some attachments",
         );
-        if (file !== null) attachments.push(...file);
+        if (taken !== null) {
+          attachments.push(...taken.files);
+          budget -= taken.bytes;
+        }
       }
 
       const notice: ReadonlyArray<OrchestrationV2TurnItem> =
@@ -455,21 +496,36 @@ const make = Effect.gen(function* () {
     });
   });
 
+  /** The real path of `target`, resolving symlinks in the part of it that exists. */
+  const resolveExisting = Effect.fnUntraced(function* (target: string) {
+    const missing: Array<string> = [];
+    let current = path.resolve(target);
+    while (!(yield* fileSystem.exists(current).pipe(Effect.orElseSucceed(() => false)))) {
+      const parent = path.dirname(current);
+      if (parent === current) break;
+      missing.unshift(path.basename(current));
+      current = parent;
+    }
+    return path.join(yield* fileSystem.realPath(current), ...missing);
+  });
+
   /** Creates a new file, refusing directories a symlink has moved outside `root`. */
   const writeInside = Effect.fnUntraced(function* (
     root: string,
     target: string,
     bytes: Uint8Array,
   ) {
-    yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
-    const realRoot = yield* fileSystem.realPath(root);
-    const realParent = yield* fileSystem.realPath(path.dirname(target));
+    const realRoot = yield* resolveExisting(root);
+    const realParent = yield* resolveExisting(path.dirname(target));
     if (realParent !== realRoot && !realParent.startsWith(`${realRoot}${path.sep}`)) {
       return yield* new ThreadBundleImportError({
         cause: `Bundle file escapes its folder: ${target}`,
       });
     }
-    yield* fileSystem.writeFile(target, bytes, { flag: "wx" });
+    yield* fileSystem.makeDirectory(realParent, { recursive: true });
+    yield* fileSystem.writeFile(path.join(realParent, path.basename(target)), bytes, {
+      flag: "wx",
+    });
   });
 
   /** Writes the session under fresh ids; returns the new native id, or null if it cannot be resumed here. */
