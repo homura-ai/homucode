@@ -13,6 +13,7 @@ import {
   type EnvironmentId,
   type ProjectScopedServerSettingKey,
   type ServerSettings,
+  type ServerSettingsPatch,
   type UnifiedSettings,
 } from "@t3tools/contracts";
 
@@ -151,6 +152,24 @@ export function useUpdateScopedSettings() {
       (current) => planScopedSettingsPatch(scope, current, patch, { deviceOnly }),
       options?.onFailed,
     );
+}
+
+/** Builds each environment's patch from its own settings, so one edit keeps list entries only some environments have. */
+export function useUpdateEachScopedSettings() {
+  const { scope, environments } = useSettingsScope();
+  const run = useRunScopedPlan();
+  return (build: (settings: ServerSettings) => ServerSettingsPatch) =>
+    run(environments, (current) => {
+      const serverWrites = current.flatMap((environment) =>
+        environment.serverConfig
+          ? planScopedSettingsPatch(scope, [environment], build(environment.serverConfig.settings))
+              .serverWrites
+          : [],
+      );
+      return serverWrites.length > 0
+        ? { clientPatch: {}, hasClientWrite: false, serverWrites, unavailableReason: null }
+        : planScopedSettingsPatch(scope, current, build(DEFAULT_SERVER_SETTINGS));
+    });
 }
 
 export function useClearScopedSettings() {

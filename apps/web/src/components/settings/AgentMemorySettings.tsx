@@ -22,17 +22,18 @@ const LIMITS = [
 export function AgentMemorySettings() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
-  const { scope, connectedEnvironments } = useSettingsScope();
+  const { scope, connectedEnvironments, targets } = useSettingsScope();
   const updateSettings = useUpdateScopedSettings();
-  const environment = connectedEnvironments.length === 1 ? connectedEnvironments[0] : undefined;
-  const config = environment?.serverConfig;
+  const linux = connectedEnvironments.some(
+    (environment) => environment.serverConfig?.environment.platform.os === "linux",
+  );
   const memory = useScopedSettings((settings) => settings.agentMemory);
+  const mixed = (key: keyof typeof memory) =>
+    targets.some((target) => target.settings.agentMemory[key] !== memory[key]);
 
   return (
     <SettingsSection id={searchableSetting("agent-memory").id} title={gt("Agent memory controls")}>
-      {(scope.kind === "all" || scope.kind === "environment") &&
-      environment &&
-      config?.environment.platform.os === "linux" ? (
+      {(scope.kind === "all" || scope.kind === "environment") && linux ? (
         <>
           <SettingsRow
             title={gt("Enable memory controls")}
@@ -41,9 +42,11 @@ export function AgentMemorySettings() {
             )}
             serverScoped
             managedPaths={["agentMemory.enabled"]}
+            mixed={mixed("enabled")}
             control={
               <Switch
-                checked={memory.enabled}
+                mixed={mixed("enabled")}
+                checked={!mixed("enabled") && memory.enabled}
                 aria-label={gt("Enable memory controls")}
                 onCheckedChange={(enabled) => updateSettings({ agentMemory: { enabled } })}
               />
@@ -57,16 +60,19 @@ export function AgentMemorySettings() {
                 title={label}
                 serverScoped
                 managedPaths={[`agentMemory.${key}`]}
+                mixed={mixed(key)}
                 control={
                   <DraftInput
-                    key={environment.environmentId}
+                    key={scope.kind === "environment" ? scope.environmentId : scope.kind}
                     aria-label={label}
-                    value={memory[key]?.toString() ?? ""}
-                    placeholder={isValid(null) ? gt("Automatic") : undefined}
+                    value={mixed(key) ? "" : (memory[key]?.toString() ?? "")}
+                    placeholder={
+                      mixed(key) ? gt("Mixed") : isValid(null) ? gt("Automatic") : undefined
+                    }
                     inputMode="numeric"
                     onCommit={(draft) => {
                       const value = draft.trim() === "" ? null : Number(draft);
-                      if (isValid(value) && value !== memory[key]) {
+                      if (isValid(value) && (mixed(key) || value !== memory[key])) {
                         updateSettings({ agentMemory: { [key]: value } });
                       }
                     }}
@@ -78,7 +84,7 @@ export function AgentMemorySettings() {
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          <T>Select one Linux environment to configure memory controls.</T>
+          <T>Choose a Linux environment to configure memory controls.</T>
         </p>
       )}
     </SettingsSection>
