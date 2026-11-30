@@ -14233,6 +14233,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
+            // A tool can finish while the steer is prepared; that steer still waited for it.
+            const sentMidReply = claudeReplyCanTakeSteerNow(currentTurn);
             // Claude echoes this uuid once it accepts the steer.
             const steerUuid = yield* random.uuidV4().pipe(
               Effect.filterOrFail(isClaudePromptUuid),
@@ -14347,6 +14349,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               return next;
             });
             if (
+              sentMidReply &&
               claudeReplyCanTakeSteerNow(currentTurn) &&
               existing.capabilities.has("interrupt_send_now_v1") &&
               existing.query.sendNow !== undefined &&
