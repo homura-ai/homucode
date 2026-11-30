@@ -291,7 +291,6 @@ const layerThreadBundleServiceProvided = ThreadBundleService.layer.pipe(
     Layer.mergeAll(
       layerThreadManagementProvided,
       layerAgentSessionScannerProvided,
-      layerProjectService,
       layerEventSink,
       IdAllocator.layer,
       ProviderSessionRuntime.layer,

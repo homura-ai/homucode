@@ -1783,7 +1783,9 @@ export const make = Effect.gen(function* () {
     instance: ProviderInstanceConfig,
   ) {
     const environmentHome = (name: "CLAUDE_CONFIG_DIR" | "CODEX_HOME") => {
-      const configured = instance.environment?.findLast((variable) => variable.name === name)?.value;
+      const configured = instance.environment?.findLast(
+        (variable) => variable.name === name,
+      )?.value;
       return typeof configured === "string" ? configured : hostEnvironment[name];
     };
     if (source === "pi") {
@@ -1825,8 +1827,8 @@ export const make = Effect.gen(function* () {
         ? { driver: ProviderDriverKind.make(instanceId) }
         : undefined);
     if (config === undefined) return null;
-    const driver = config.driver;
-    if (driver !== "claudeAgent" && driver !== "codex") return null;
+    if (config.driver !== "claudeAgent" && config.driver !== "codex") return null;
+    const driver = config.driver === "claudeAgent" ? "claudeAgent" : "codex";
     const homePath = yield* instanceSessionHome(driver, config);
     return homePath === null ? null : { driver, homePath };
   });

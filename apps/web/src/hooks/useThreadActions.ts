@@ -1171,7 +1171,7 @@ export function useThreadActions() {
       toastManager.add(
         stackedThreadToast({
           type: "warning",
-          title: "Only the messages came along",
+          title: m(msg("Only the messages came along")),
           description: String(squashAtomCommandFailure(bundled)),
         }),
       );

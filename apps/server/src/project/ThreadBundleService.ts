@@ -33,15 +33,20 @@ import {
   previewRecordingIdFromToolItem,
 } from "@t3tools/shared/toolOutput";
 import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schema from "effect/Schema";
 
 import { resolveAttachmentPath, resolveAttachmentPathById } from "../attachmentStore.ts";
-import { normalizeAttachmentRelativePath, resolveAttachmentRelativePath } from "../attachmentPaths.ts";
+import {
+  normalizeAttachmentRelativePath,
+  resolveAttachmentRelativePath,
+} from "../attachmentPaths.ts";
 import * as ServerConfig from "../config.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -53,10 +58,13 @@ import * as ProjectService from "./ProjectService.ts";
 
 const IMPORT_EVENT_PREFIX = "thread-bundle-import:v1";
 /** Above this the bundle drops the native session and attachments; the history items still move. */
-export const THREAD_BUNDLE_MAX_FILE_BYTES = 200 * 1024 * 1024;
+const THREAD_BUNDLE_MAX_FILE_BYTES = 200 * 1024 * 1024;
 // Claude Code shortens longer project folder names with a hash this server cannot reproduce.
 const CLAUDE_PROJECT_DIR_MAX_CHARS = 200;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isExportError = Schema.is(ThreadBundleExportError);
+const isImportError = Schema.is(ThreadBundleImportError);
+const isProjectNotFound = Schema.is(AgentSessionImportProjectNotFoundError);
 const BUSY_RUN_STATUSES = new Set(["preparing", "queued", "starting", "running"]);
 const SETTLED_ITEM_STATUSES = new Set(["idle", "completed", "failed", "cancelled", "interrupted"]);
 
@@ -101,7 +109,7 @@ export function validateBundleFilePath(
 }
 
 /** Swaps one native session id for another of the same length, in place. */
-export function replaceSessionId(bytes: Uint8Array, from: string, to: string): Uint8Array {
+function replaceSessionId(bytes: Uint8Array, from: string, to: string): Uint8Array {
   const fromBytes = Buffer.from(from, "utf8");
   const toBytes = Buffer.from(to, "utf8");
   if (fromBytes.length !== toBytes.length) throw new Error("Session ids differ in length");
@@ -164,17 +172,16 @@ const make = Effect.gen(function* () {
   const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
   const registry = yield* ProviderAdapterRegistry.ProviderAdapterRegistryV2;
   const settingsService = yield* ServerSettings.ServerSettingsService;
+  const random = yield* SecureRandom.SecureRandom;
   const ceiling = settingsService.managedPolicy?.limits?.maxRuntimeMode;
 
   const readFile = (root: ThreadBundleFile["root"], relativePath: string, filePath: string) =>
     fileSystem.readFile(filePath).pipe(
-      Effect.map(
-        (bytes): ThreadBundleFile => ({
-          root,
-          path: relativePath,
-          contentBase64: Buffer.from(bytes).toString("base64"),
-        }),
-      ),
+      Effect.map((bytes): ThreadBundleFile => ({
+        root,
+        path: relativePath,
+        contentBase64: Buffer.from(bytes).toString("base64"),
+      })),
     );
 
   /** Every file under `directory`, as paths relative to `base`. */
@@ -202,13 +209,20 @@ const make = Effect.gen(function* () {
       const dir = path.join(projectsDir, project);
       const info = yield* Effect.option(fileSystem.stat(path.join(dir, `${nativeId}.jsonl`)));
       if (Option.isNone(info) || info.value.type !== "File") continue;
-      const mtime = Option.getOrElse(info.value.mtime, () => new Date(0)).getTime();
+      const mtime = Option.match(info.value.mtime, {
+        onNone: () => 0,
+        onSome: (date) => date.getTime(),
+      });
       if (best === undefined || mtime > best.mtime) best = { dir, mtime };
     }
     if (best === undefined) return null;
     const projectDir = best.dir;
     const files: Array<ThreadBundleFile> = [
-      yield* readFile("claude-project", `${nativeId}.jsonl`, path.join(projectDir, `${nativeId}.jsonl`)),
+      yield* readFile(
+        "claude-project",
+        `${nativeId}.jsonl`,
+        path.join(projectDir, `${nativeId}.jsonl`),
+      ),
     ];
     for (const relative of yield* listFiles(projectDir, path.join(projectDir, nativeId))) {
       files.push(yield* readFile("claude-project", relative, path.join(projectDir, relative)));
@@ -266,10 +280,11 @@ const make = Effect.gen(function* () {
         (candidate) => candidate.id === projection.thread.activeProviderThreadId,
       );
       const nativeRef = providerThread?.nativeThreadRef;
+      const sourceNativeId = nativeRef?.strength === "strong" ? nativeRef.nativeId : null;
       let nativeSession: ThreadBundleNativeSession | null = null;
       if (
         providerThread !== undefined &&
-        nativeRef?.strength === "strong" &&
+        sourceNativeId != null &&
         (providerThread.driver === "claudeAgent" || providerThread.driver === "codex")
       ) {
         const home = yield* scanner.sessionHome(providerThread.providerInstanceId);
@@ -277,10 +292,10 @@ const make = Effect.gen(function* () {
           home === null
             ? null
             : home.driver === "claudeAgent"
-              ? yield* exportClaudeSession(home.homePath, nativeRef.nativeId)
-              : yield* exportCodexSession(home.homePath, nativeRef.nativeId);
+              ? yield* exportClaudeSession(home.homePath, sourceNativeId)
+              : yield* exportCodexSession(home.homePath, sourceNativeId);
         if (home !== null && files !== null && take(files, "the agent's native session")) {
-          nativeSession = { driver: home.driver, nativeThreadId: nativeRef.nativeId, files };
+          nativeSession = { driver: home.driver, nativeThreadId: sourceNativeId, files };
         }
       }
 
@@ -343,7 +358,7 @@ const make = Effect.gen(function* () {
       } satisfies ThreadBundle;
     },
     Effect.mapError((cause) =>
-      cause instanceof ThreadBundleExportError ? cause : new ThreadBundleExportError({ cause }),
+      isExportError(cause) ? cause : new ThreadBundleExportError({ cause }),
     ),
   );
 
@@ -373,7 +388,8 @@ const make = Effect.gen(function* () {
     const home = yield* scanner.sessionHome(instanceId);
     if (home === null || home.driver !== session.driver) return null;
     if (!UUID_PATTERN.test(session.nativeThreadId)) return null;
-    const nativeId = crypto.randomUUID();
+    // Codex ids are time-ordered like the ones it makes itself.
+    const nativeId = session.driver === "codex" ? yield* random.uuidV7() : yield* random.uuidV4();
     const rename = (relative: string) => relative.replaceAll(session.nativeThreadId, nativeId);
     let projectDir: string | null = null;
     if (session.driver === "claudeAgent") {
@@ -434,9 +450,12 @@ const make = Effect.gen(function* () {
       const settings = yield* settingsService.getSettings;
       const projectSettings = resolveProjectSettings(settings, project.id, project).settings;
       const requestedMode =
-        input.runtimeMode ?? (ceiling === undefined ? DEFAULT_RUNTIME_MODE : projectSettings.defaultRuntimeMode);
+        input.runtimeMode ??
+        (ceiling === undefined ? DEFAULT_RUNTIME_MODE : projectSettings.defaultRuntimeMode);
       const runtimeMode =
-        ceiling !== undefined && isRuntimeModeAbove(requestedMode, ceiling) ? ceiling : requestedMode;
+        ceiling !== undefined && isRuntimeModeAbove(requestedMode, ceiling)
+          ? ceiling
+          : requestedMode;
       const instances = yield* registry.list();
       const modelSelection = instances.includes(bundle.modelSelection.instanceId)
         ? bundle.modelSelection
@@ -529,7 +548,9 @@ const make = Effect.gen(function* () {
       const itemIds = new Map(
         bundle.items.map((item, index) => [
           item.id,
-          TurnItemId.make(`${IMPORT_EVENT_PREFIX}:item:${threadId}:${String(index).padStart(6, "0")}`),
+          TurnItemId.make(
+            `${IMPORT_EVENT_PREFIX}:item:${threadId}:${String(index).padStart(6, "0")}`,
+          ),
         ]),
       );
       const messagesById = new Map(bundle.messages.map((message) => [message.id, message]));
@@ -556,7 +577,8 @@ const make = Effect.gen(function* () {
           providerThreadId: null,
           providerTurnId: null,
           nativeItemRef: null,
-          parentItemId: source.parentItemId === null ? null : (itemIds.get(source.parentItemId) ?? null),
+          parentItemId:
+            source.parentItemId === null ? null : (itemIds.get(source.parentItemId) ?? null),
           ordinal: index + 1,
           status: settled ? source.status : ("interrupted" as const),
           completedAt: settled ? source.completedAt : source.updatedAt,
@@ -621,7 +643,9 @@ const make = Effect.gen(function* () {
           status: "stopped",
           lastSeenAt: DateTime.formatIso(now),
           resumeCursor:
-            driver === "claudeAgent" ? { threadId, resume: newNativeId } : { threadId: newNativeId },
+            driver === "claudeAgent"
+              ? { threadId, resume: newNativeId }
+              : { threadId: newNativeId },
           runtimePayload: { cwd },
         });
       }
@@ -631,8 +655,7 @@ const make = Effect.gen(function* () {
       } satisfies ThreadBundleImportResult;
     },
     Effect.mapError((cause) =>
-      cause instanceof ThreadBundleImportError ||
-      cause instanceof AgentSessionImportProjectNotFoundError
+      isImportError(cause) || isProjectNotFound(cause)
         ? cause
         : new ThreadBundleImportError({ cause }),
     ),
