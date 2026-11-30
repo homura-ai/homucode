@@ -101,7 +101,12 @@ export function useHeldSend(input: {
     composerDraftHasUserContent(store.getComposerDraft(composerDraftTarget)),
   );
   const heldHasContent = composerDraftHasUserContent(heldDraft);
-  const replayRef = useRef<HeldSendMeta | null>(null);
+  // Where the staged draft came from, since the composer target can change before replay.
+  const replayRef = useRef<{
+    readonly meta: HeldSendMeta;
+    readonly from: ComposerThreadTarget;
+    readonly routeKey: string;
+  } | null>(null);
 
   const heldMessage =
     heldHasContent && heldDraft ? heldMessageFor(routeThreadKey, heldDraft, disconnected) : null;
@@ -139,12 +144,13 @@ export function useHeldSend(input: {
       replayRef.current = null;
       if (state.blocked || !state.enabled) {
         // Blocked again since the draft moved back, such as by a question arriving.
-        heldSendMetaByRouteKey.set(routeThreadKey, replay);
-        store.moveComposerContent(composerDraftTarget, heldTarget);
-        syncComposer("");
+        heldSendMetaByRouteKey.set(replay.routeKey, replay.meta);
+        store.moveComposerContent(replay.from, heldDraftId(replay.routeKey));
+        store.moveComposerContent(stashDraftId(replay.routeKey), replay.from);
+        syncComposer(store.getComposerDraft(composerDraftTarget)?.prompt ?? "");
         return;
       }
-      void sendRef.current?.(undefined, replay.dispatchMode, replay.submissionIntent);
+      void sendRef.current?.(undefined, replay.meta.dispatchMode, replay.meta.submissionIntent);
       return;
     }
     const blocked = state.blocked || draftSendState(routeThreadKey).sendInFlight.current;
@@ -153,11 +159,15 @@ export function useHeldSend(input: {
       if (composerDraftHasUserContent(store.getComposerDraft(composerDraftTarget))) return;
       store.moveComposerContent(heldTarget, composerDraftTarget);
       // Sent on the next render, once the composer shows the moved draft.
-      replayRef.current = heldSendMetaByRouteKey.get(routeThreadKey) ?? {
-        dispatchMode: "auto",
-        submissionIntent: "foreground",
-        messageId: MessageId.make(`held-send:${routeThreadKey}`),
-        createdAt: new Date().toISOString(),
+      replayRef.current = {
+        meta: heldSendMetaByRouteKey.get(routeThreadKey) ?? {
+          dispatchMode: "auto",
+          submissionIntent: "foreground",
+          messageId: MessageId.make(`held-send:${routeThreadKey}`),
+          createdAt: new Date().toISOString(),
+        },
+        from: composerDraftTarget,
+        routeKey: routeThreadKey,
       };
       heldSendMetaByRouteKey.delete(routeThreadKey);
       syncComposer(store.getComposerDraft(composerDraftTarget)?.prompt ?? "");

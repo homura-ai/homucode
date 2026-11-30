@@ -1625,12 +1625,13 @@ export default function ChatView(props: ChatViewProps) {
     routeThreadKey,
     composerDraftTarget,
     enabled: isServerThread && !queuedRunEdit.isEditing,
-    // An open question would take the held message as its answer, and the send guards drop
-    // a send silently until the thread and settings load.
+    // An open question would take the held message as its answer, and one opened while
+    // disconnected shows only once the thread is live again. The send guards also drop a send
+    // silently until settings load.
     sendBlocked:
       (isSendBusy && !sendQueuesBehindSetup) ||
       activePendingUserInput !== null ||
-      threadDetailLoading ||
+      threadSyncPhase !== null ||
       !clientSettingsHydrated,
     disconnected: activeEnvironmentUnavailable,
     syncComposer: syncComposerPrompt,
