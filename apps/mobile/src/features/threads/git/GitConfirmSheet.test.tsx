@@ -15,8 +15,13 @@ vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@react-navigation/native", () => ({
-  useNavigation: () => ({ goBack: () => {} }),
+  useNavigation: () => ({
+    goBack: () => {},
+    getParent: () => undefined,
+    getState: () => undefined,
+  }),
 }));
+vi.mock("../../madohomu/madohomuLinkFlag", () => ({ madohomuRouteFlag: () => ({}) }));
 vi.mock("../../../components/ui/SheetHeader", () => ({ SheetHeader: () => null }));
 vi.mock("../../../components/ui/FitSheet", () => ({
   FitSheet: ({ children }: { children: ReactNode }) => children,
