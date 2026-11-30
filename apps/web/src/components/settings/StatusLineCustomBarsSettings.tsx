@@ -37,6 +37,17 @@ function quotaValue(source: QuotaSource) {
   return JSON.stringify([source.providerInstanceId, source.limitId]);
 }
 
+/** Environments often share providers and accounts, so each appears once. */
+function uniqueBy<T>(items: readonly T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const id = key(item);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 export function StatusLineCustomBarsSettings() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -52,37 +63,52 @@ export function StatusLineCustomBarsSettings() {
   const [editing, setEditing] = useState<{ readonly id: string | null } | null>(null);
   const nowMs = useNowMinuteMs();
   const providerMap = useEnvironmentProviders();
-  const config = connectedEnvironments.length === 1 ? connectedEnvironments[0]?.serverConfig : null;
-  if (!config || scope.kind === "project" || scope.kind === "checkout") {
+  if (scope.kind === "project" || scope.kind === "checkout") {
     return (
       <SettingsRow
         {...searchableSetting("status-line-custom-bars")}
-        description={gt("Select one environment to edit its custom bars.")}
+        description={gt("Choose an environment to edit its custom bars.")}
       />
     );
   }
-  if (config.environment.capabilities.statusLineCustomBars !== true) return null;
-  const providers = providerMap.get(config.environment.environmentId) ?? [];
-  const options = buildStatusLineModelUsage({
-    providers: providers,
-    usageLimitSources: config.usageLimitSources ?? [],
-    nowMs,
-    statusLineAccountNames,
-  }).flatMap((provider) =>
-    provider.limits.map((limit) => ({
-      label: [provider.name, limit.label, ...limit.scope].join(" · "),
-      source: {
-        type: "quota",
-        providerInstanceId: provider.instanceId,
-        limitId: limit.id,
-      } as const,
-    })),
+  const configs = connectedEnvironments.flatMap((environment) =>
+    environment.serverConfig?.environment.capabilities.statusLineCustomBars === true
+      ? [environment.serverConfig]
+      : [],
+  );
+  if (configs.length === 0) return null;
+  const providersByConfig = configs.map(
+    (config) => providerMap.get(config.environment.environmentId) ?? [],
+  );
+  const providers = providersByConfig.flat();
+  const options = uniqueBy(
+    configs.flatMap((config, index) =>
+      buildStatusLineModelUsage({
+        providers: providersByConfig[index] ?? [],
+        usageLimitSources: config.usageLimitSources ?? [],
+        nowMs,
+        statusLineAccountNames,
+      }).flatMap((provider) =>
+        provider.limits.map((limit) => ({
+          label: [provider.name, limit.label, ...limit.scope].join(" · "),
+          source: {
+            type: "quota",
+            providerInstanceId: provider.instanceId,
+            limitId: limit.id,
+          } as const,
+        })),
+      ),
+    ),
+    (option) => quotaValue(option.source),
   );
   const edited =
     editing === null ? null : statusLineCustomBars.find((bar) => bar.id === editing.id);
   const canEditBars =
-    canWrite && !isManagedSettingPath(config.managedPolicy, "statusLineCustomBars");
-  const canReorder = canWrite && !isManagedSettingPath(config.managedPolicy, "statusLineBarOrder");
+    canWrite &&
+    !configs.some((config) => isManagedSettingPath(config.managedPolicy, "statusLineCustomBars"));
+  const canReorder =
+    canWrite &&
+    !configs.some((config) => isManagedSettingPath(config.managedPolicy, "statusLineBarOrder"));
   const barOrder = orderStatusLineBars(
     [
       { id: "session", label: gt("5-hour limit") },
@@ -91,18 +117,26 @@ export function StatusLineCustomBarsSettings() {
     ],
     statusLineBarOrder,
   );
-  const accounts = (config.usageLimitSources ?? []).flatMap((source) =>
-    source.accounts.map((account) => ({
-      id: statusLineAccountKey(source.id, account.id),
-      label: account.email ?? account.id,
-    })),
+  const accounts = uniqueBy(
+    configs.flatMap((config) =>
+      (config.usageLimitSources ?? []).flatMap((source) =>
+        source.accounts.map((account) => ({
+          id: statusLineAccountKey(source.id, account.id),
+          label: account.email ?? account.id,
+        })),
+      ),
+    ),
+    (account) => account.id,
   );
-  const providerOptions = providers
-    .filter((provider) => provider.enabled)
-    .map((provider) => ({
-      id: provider.instanceId,
-      label: provider.displayName ?? provider.driver,
-    }));
+  const providerOptions = uniqueBy(
+    providers
+      .filter((provider) => provider.enabled)
+      .map((provider) => ({
+        id: provider.instanceId,
+        label: provider.displayName ?? provider.driver,
+      })),
+    (provider) => provider.id,
+  );
   const modelOptions = [
     ...new Map(
       providers.flatMap((provider) =>
@@ -238,7 +272,10 @@ export function StatusLineCustomBarsSettings() {
           ))}
           {editing === null ? null : (
             <CustomBarForm
-              key={JSON.stringify([config.environment.environmentId, editing.id])}
+              key={JSON.stringify([
+                scope.kind === "environment" ? scope.environmentId : scope.kind,
+                editing.id,
+              ])}
               bar={edited}
               options={options}
               providers={providerOptions}

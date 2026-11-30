@@ -17,7 +17,6 @@ import {
 } from "../../hooks/useSettings";
 import { useProjects } from "../../state/entities";
 import { useEnvironment, useEnvironments } from "../../state/environments";
-import { useManagedPolicy } from "../../state/managedPolicy";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -27,7 +26,7 @@ import { Select, SelectTrigger, SelectValue, SelectPopup, SelectItem } from "../
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { FEATURE_OFFER_SETTINGS, useSearchableSetting } from "./settingsSearch";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
-import { Switch } from "../ui/switch";
+import { ScopedSwitch } from "./ScopedSwitch";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
@@ -274,86 +273,111 @@ export function ExtraFeaturesSettings({
 export function BehaviorSettingsSection() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
-  const { targets, scope, connectedEnvironments } = useSettingsScope();
-  const environmentId =
-    targets.length === 1 && (scope.kind === "all" || scope.kind === "environment")
-      ? targets[0]?.environmentId
-      : undefined;
+  const { scope, connectedEnvironments } = useSettingsScope();
+  const environments =
+    scope.kind === "all" || scope.kind === "environment" ? connectedEnvironments : [];
+  const several = environments.length > 1;
+  const deviceNames = searchableSetting("device-names");
   return (
     <>
-      {environmentId ? (
-        <EnvironmentBehaviorSettings environmentId={environmentId} />
+      {environments.length > 0 ? (
+        environments.map((environment, index) => (
+          <EnvironmentBehaviorSettings
+            key={environment.environmentId}
+            environmentId={environment.environmentId}
+            {...(several ? { environmentLabel: environment.label } : {})}
+            searchTarget={index === 0}
+          />
+        ))
       ) : (
         <p className="text-sm text-muted-foreground">
-          <T>Select one environment to configure work assistance.</T>
+          <T>Choose an environment to configure work assistance.</T>
         </p>
       )}
       <SettingsSection
         title="T3 Connect"
-        {...(!environmentId ? { id: "connect-device-long-sessions" } : {})}
+        {...(environments.length === 0 ? { id: "connect-device-long-sessions" } : {})}
       >
-        {environmentId ? (
-          <ConnectSessionSetting environmentId={environmentId} />
+        {environments.length > 0 ? (
+          <ConnectSessionSetting />
         ) : (
           <SettingsScopeNotice inline target="environment" targetId="connect-device-long-sessions">
             {gt("Choose an environment to change its T3 Connect session length.")}
           </SettingsScopeNotice>
         )}
       </SettingsSection>
-      <SettingsSection {...searchableSetting("device-names")}>
-        {environmentId ? (
-          <DeviceNamesSettings environmentId={environmentId} />
-        ) : (
-          <SettingsScopeNotice
-            inline
-            target="environment"
-            targetId="device-names"
-            {...(scope.kind === "all"
-              ? { eligibleEnvironmentIds: connectedEnvironments.map((env) => env.environmentId) }
-              : {})}
+      {environments.length > 0 ? (
+        environments.map((environment, index) => (
+          <SettingsSection
+            key={environment.environmentId}
+            title={
+              several
+                ? gt("{title} · {environment}", {
+                    title: deviceNames.title,
+                    environment: environment.label,
+                  })
+                : deviceNames.title
+            }
+            {...(index === 0 ? { id: deviceNames.id } : {})}
           >
+            <DeviceNamesSettings environmentId={environment.environmentId} />
+          </SettingsSection>
+        ))
+      ) : (
+        <SettingsSection {...deviceNames}>
+          <SettingsScopeNotice inline target="environment" targetId="device-names">
             {gt("Choose an environment to edit device names.")}
           </SettingsScopeNotice>
-        )}
-      </SettingsSection>
+        </SettingsSection>
+      )}
     </>
   );
 }
 
-function ConnectSessionSetting({ environmentId }: { readonly environmentId: EnvironmentId }) {
+function ConnectSessionSetting() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
-  const { connectDeviceLongSessions } = useEnvironmentSettings(environmentId);
-  const update = useAtomCommand(serverEnvironment.updateSettings);
-  const canWrite = useAtomValue(
-    serverEnvironment.updateSettings.permissionAtom(environmentId, {
-      patch: { connectDeviceLongSessions: true },
-    }),
+  const { connectedEnvironments } = useSettingsScope();
+  const connectDeviceLongSessions = useScopedSettings(
+    (settings) => settings.connectDeviceLongSessions,
   );
-  const connectDenial = managedCapabilityDenial(useManagedPolicy(environmentId), "connect");
+  const update = useUpdateScopedSettings();
+  const connectDenial = connectedEnvironments
+    .map((environment) =>
+      managedCapabilityDenial(environment.serverConfig?.managedPolicy, "connect"),
+    )
+    .find((denial) => denial !== undefined);
   return (
     <SettingsRow
       {...searchableSetting("connect-device-long-sessions")}
+      serverScoped
       settingKeys={["connectDeviceLongSessions"]}
       description={gt(
         "Let T3 Connect devices reconnect for 30 days without a cloud round trip. Revoke a device in Sharing & access to end its access.",
       )}
       managed={connectDenial}
       control={
-        <Switch
+        <ScopedSwitch
+          settingKeys={["connectDeviceLongSessions"]}
           aria-label={gt("Stay signed in for 30 days")}
           checked={connectDeviceLongSessions}
-          disabled={!canWrite}
-          onCheckedChange={(enabled) =>
-            void update({ environmentId, input: { patch: { connectDeviceLongSessions: enabled } } })
-          }
+          onCheckedChange={(enabled) => update({ connectDeviceLongSessions: enabled })}
         />
       }
     />
   );
 }
 
-function EnvironmentBehaviorSettings({ environmentId }: { readonly environmentId: EnvironmentId }) {
+function EnvironmentBehaviorSettings({
+  environmentId,
+  environmentLabel,
+  searchTarget,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** Names the environment when several are shown together. */
+  readonly environmentLabel?: string;
+  readonly searchTarget: boolean;
+}) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const settings = useEnvironmentSettings(environmentId);
@@ -377,19 +401,26 @@ function EnvironmentBehaviorSettings({ environmentId }: { readonly environmentId
         ? gt("Restart to apply your saved choice.")
         : gt("Restart to apply changes.")
     : null;
+  const backgroundGit = backgroundGitStatus
+    ? gt("{status} {detail}", { status: backgroundGitStatus, detail: backgroundGitDetail ?? "" })
+    : gt("Background Git status · {detail}", {
+        detail: reason ?? query.error ?? gt("Loading…"),
+      });
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        {backgroundGitStatus
-          ? gt("{status} {detail}", {
-              status: backgroundGitStatus,
-              detail: backgroundGitDetail ?? "",
-            })
-          : gt("Background Git status · {detail}", {
-              detail: reason ?? query.error ?? gt("Loading…"),
-            })}
+        {environmentLabel === undefined
+          ? backgroundGit
+          : gt("{environment}: {status}", { environment: environmentLabel, status: backgroundGit })}
       </p>
-      <SettingsSection id={searchableSetting("work-assistance").id} title={gt("Work assistance")}>
+      <SettingsSection
+        {...(searchTarget ? { id: searchableSetting("work-assistance").id } : {})}
+        title={
+          environmentLabel === undefined
+            ? gt("Work assistance")
+            : gt("Work assistance · {environment}", { environment: environmentLabel })
+        }
+      >
         <SettingsRow
           title={gt("Enable work assistance (not recommended)")}
           description={gt(

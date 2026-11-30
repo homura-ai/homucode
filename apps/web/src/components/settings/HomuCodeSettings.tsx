@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { parseStatusLineTargetRate } from "@t3tools/client-runtime/status-line";
-import { useGT, T } from "gt-react";
+import { useGT } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS, SidebarThreadFolderStyle } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
@@ -546,14 +546,18 @@ function BuildingHomuSettings() {
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentScope = scope.kind === "all" || scope.kind === "environment";
-  const buildEnvironment =
-    connectedEnvironments.length === 1 ? connectedEnvironments[0] : undefined;
+  const several = connectedEnvironments.length > 1;
+  const buildEnvironments = environmentScope
+    ? connectedEnvironments.filter(
+        (environment) => environment.serverConfig?.settings.buildToolsSettingsVisible,
+      )
+    : [];
   const primaryEnvironment = environments.find(
     (entry) => entry.environmentId === primaryEnvironmentId,
   );
   const showStagedBuild =
     environmentScope &&
-    (scope.kind === "all" || buildEnvironment?.environmentId === primaryEnvironmentId) &&
+    (scope.kind === "all" || connectedEnvironments[0]?.environmentId === primaryEnvironmentId) &&
     typeof window !== "undefined" &&
     Boolean(window.desktopBridge) &&
     !primaryEnvironment?.serverConfig?.settings.buildToolsSettingsVisible;
@@ -582,18 +586,18 @@ function BuildingHomuSettings() {
           />
         ) : null}
       </SettingsSection>
-      {environmentScope && buildEnvironment?.serverConfig?.settings.buildToolsSettingsVisible ? (
-        <BuildToolsSetup
-          key={buildEnvironment.environmentId}
-          environmentId={buildEnvironment.environmentId}
-        />
-      ) : environmentScope &&
-        connectedEnvironments.some(
-          (environment) => environment.serverConfig?.settings.buildToolsSettingsVisible,
-        ) ? (
-        <p className="text-sm text-muted-foreground">
-          <T>Select one environment to configure Building Homu.</T>
-        </p>
+      {buildEnvironments.length > 0 ? (
+        <div className="grid gap-6">
+          {buildEnvironments.map((environment, index) => (
+            <BuildToolsSetup
+              key={environment.environmentId}
+              environmentId={environment.environmentId}
+              {...(several ? { environmentLabel: environment.label } : {})}
+              searchTargets={index === 0}
+              showStagedBuild={!several || environment.environmentId === primaryEnvironmentId}
+            />
+          ))}
+        </div>
       ) : null}
     </>
   );
