@@ -8579,7 +8579,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const continuedRunId =
       command.restartContinuationOfRunId ??
       command.usageLimitContinuationOfRunId ??
-      command.manualContinuationOfRunId;
+      command.manualContinuationOfRunId ??
+      command.selectionRestartOfRunId;
     const outputSchema =
       command.outputSchema ??
       (continuedRunId === undefined

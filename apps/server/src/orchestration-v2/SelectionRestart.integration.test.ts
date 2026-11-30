@@ -763,6 +763,8 @@ it.live.each([
         text: "first",
         attachments: [],
         modelSelection: high,
+        // The replacement run still owes the result the stopped run was asked for.
+        ...(mode === "as the next turn" ? { outputSchema: { type: "object" } } : {}),
         dispatchMode: { type: "start_immediately" },
       });
       yield* worker.drain();
@@ -888,6 +890,10 @@ it.live.each([
           ["interrupted", "high"],
           ["running", "low"],
         ],
+      );
+      assert.deepEqual(
+        projection.runs.map((run) => run.outputSchema),
+        [{ type: "object" }, { type: "object" }],
       );
     }
     assert.deepEqual(
