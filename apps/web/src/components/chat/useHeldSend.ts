@@ -134,12 +134,19 @@ export function useHeldSend(input: {
 
   const advance = useStableCallback((state: AdvanceState) => {
     const replay = replayRef.current;
+    const store = useComposerDraftStore.getState();
     if (replay !== null) {
       replayRef.current = null;
+      if (state.blocked || !state.enabled) {
+        // Blocked again since the draft moved back, such as by a question arriving.
+        heldSendMetaByRouteKey.set(routeThreadKey, replay);
+        store.moveComposerContent(composerDraftTarget, heldTarget);
+        syncComposer("");
+        return;
+      }
       void sendRef.current?.(undefined, replay.dispatchMode, replay.submissionIntent);
       return;
     }
-    const store = useComposerDraftStore.getState();
     const blocked = state.blocked || draftSendState(routeThreadKey).sendInFlight.current;
     if (state.held && state.enabled && !blocked) {
       if (state.composer) store.moveComposerContent(composerDraftTarget, stashTarget);
