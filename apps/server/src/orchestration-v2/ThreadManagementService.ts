@@ -1897,6 +1897,12 @@ const make = Effect.gen(function* () {
       // Follow-up tasks reuse a child thread; walk its subtree only once.
       if (stoppedChildThreadIds.has(threadId)) continue;
       stoppedChildThreadIds.add(threadId);
+      // A thread moved away keeps its old task rows here but no longer stops with this one.
+      const movedChild = yield* orchestrator
+        .getThreadRecords(threadId, [])
+        .pipe(Effect.orElseSucceed(() => null));
+      if (movedChild !== null && movedChild.thread.lineage.parentThreadId !== input.threadId)
+        continue;
       yield* Effect.gen(function* () {
         let shouldStop = activeChildThreadIds.has(threadId);
         let hasAppOwnedChildren = true;
