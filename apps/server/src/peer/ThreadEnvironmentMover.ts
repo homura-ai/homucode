@@ -18,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
@@ -57,7 +58,7 @@ export type ThreadMoveResult =
       /** False when the source started new work while it was copied, so it was left in place. */
       readonly sourceArchived: boolean;
       /** Why `continuationPrompt` did not reach the new thread. */
-      readonly continuationError?: string;
+      readonly continuationError?: string | undefined;
     }
   | { readonly status: "after_turn" };
 
@@ -117,6 +118,25 @@ const make = Effect.gen(function* () {
       Effect.mapError((error) => failure("orchestration_error", error.message)),
     );
 
+  const sideChatsWorking = Effect.fn("ThreadEnvironmentMover.sideChatsWorking")(function* (
+    projectId: ProjectId,
+    threadId: ThreadId,
+  ) {
+    const { contextTransfers } = yield* threads
+      .getProjectThreadRecords({ projectId, threadId }, ["contextTransfers"])
+      .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+    for (const transfer of contextTransfers) {
+      if (transfer.type !== "fork" || transfer.sourceThreadId !== threadId) continue;
+      const child = yield* threads
+        .getThreadShell(transfer.targetThreadId)
+        .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
+      if (child?.lineage.sideChat !== true || child.deletedAt !== null || child.archivedAt !== null)
+        continue;
+      if (hasWork(yield* runsOf(child.projectId, child.id))) return true;
+    }
+    return false;
+  });
+
   const transferNow = Effect.fn("ThreadEnvironmentMover.transferNow")(function* (
     input: ThreadMoveInput,
   ) {
@@ -134,7 +154,10 @@ const make = Effect.gen(function* () {
     }
     // The new thread keeps the source's modes, which the check above holds within the caller's.
     const limits = { runtimeMode: source.runtimeMode, interactionMode: source.interactionMode };
-    const exportedRuns = runIds(yield* runsOf(source.projectId, source.id));
+    const runsBefore = yield* runsOf(source.projectId, source.id);
+    // Work that started since the caller looked: wait for it, so the copy holds its end.
+    if (hasWork(runsBefore)) return undefined;
+    const exportedRuns = runIds(runsBefore);
     const bundle = yield* bundles
       .exportThread({ threadId: input.threadId })
       .pipe(Effect.mapError((error) => failure("orchestration_error", error.message)));
@@ -171,21 +194,27 @@ const make = Effect.gen(function* () {
             Effect.catch((error) => Effect.succeed(error.message)),
           );
     // Archived only once the copy holds everything the source has and its agent is under way there.
-    const runsNow = yield* runsOf(source.projectId, source.id);
-    const unchanged = runIds(runsNow) === exportedRuns && !hasWork(runsNow);
-    const sourceArchived =
-      input.action === "move" && continuationError === undefined && unchanged
-        ? yield* threads
-            .dispatch({
-              type: "thread.archive",
-              commandId: yield* commandId("archive"),
-              threadId: source.id,
-            })
-            .pipe(
-              Effect.as(true),
-              Effect.orElseSucceed(() => false),
-            )
-        : false;
+    // Archiving takes the source's side chats too, so none of them may be working either.
+    const archivable =
+      input.action === "move" &&
+      continuationError === undefined &&
+      (yield* Effect.gen(function* () {
+        const runsNow = yield* runsOf(source.projectId, source.id);
+        if (runIds(runsNow) !== exportedRuns || hasWork(runsNow)) return false;
+        return !(yield* sideChatsWorking(source.projectId, source.id));
+      }).pipe(Effect.orElseSucceed(() => false)));
+    const sourceArchived = archivable
+      ? yield* threads
+          .dispatch({
+            type: "thread.archive",
+            commandId: yield* commandId("archive"),
+            threadId: source.id,
+          })
+          .pipe(
+            Effect.as(true),
+            Effect.orElseSucceed(() => false),
+          )
+      : false;
     return {
       status: input.action === "move" ? "moved" : "copied",
       threadId: imported.threadId,
@@ -263,7 +292,10 @@ const make = Effect.gen(function* () {
       );
     }
     const source = yield* loadThread(input.threadId);
-    if (!hasWork(yield* runsOf(source.projectId, source.id))) return yield* transferNow(input);
+    if (!hasWork(yield* runsOf(source.projectId, source.id))) {
+      const moved = yield* transferNow(input);
+      if (moved !== undefined) return moved;
+    }
     const claimed = yield* Ref.modify(waiting, (current) =>
       current.has(input.threadId) ? [false, current] : [true, new Set(current).add(input.threadId)],
     );
@@ -273,8 +305,14 @@ const make = Effect.gen(function* () {
         "This thread already moves when its turn ends. Wait for that move to finish.",
       );
     }
-    yield* waitForQuiet(source.projectId, source.id).pipe(
+    const afterWork: Effect.Effect<ThreadMoveResult, OrchestratorMcpFailure> = waitForQuiet(
+      source.projectId,
+      source.id,
+    ).pipe(
       Effect.andThen(transferNow(input)),
+      Effect.filterOrElse(Predicate.isNotUndefined, () => afterWork),
+    );
+    yield* afterWork.pipe(
       Effect.flatMap((result) => {
         const text = outcomeReport(input, result);
         return text === undefined ? Effect.void : report(input, source.projectId, text);

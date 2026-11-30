@@ -79,7 +79,9 @@ const setup = Effect.fn(function* (options: {
         deletedAt: null,
       } as never),
     getProjectThreadRecords: (() =>
-      Ref.get(runs).pipe(Effect.map((statuses) => ({ runs: statuses.map(run) })))) as never,
+      Ref.get(runs).pipe(
+        Effect.map((statuses) => ({ runs: statuses.map(run), contextTransfers: [] })),
+      )) as never,
     waitForThread: () =>
       Deferred.await(turnEnded).pipe(
         Effect.andThen(Ref.set(runs, ["completed"])),
