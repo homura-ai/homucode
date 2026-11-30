@@ -492,12 +492,22 @@ export function useComposerSend(input: ComposerSendInput) {
         }),
       );
     };
+    const notifyEnvironmentUnavailable = () => {
+      const toastSlot = environmentUnavailableSendToastSlotRef.current;
+      environmentUnavailableSendToastSlotRef.current =
+        (toastSlot + 1) % ENVIRONMENT_UNAVAILABLE_SEND_TOAST_TRAIL_SIZE;
+      toastManager.add({
+        ...stackedThreadToast({
+          type: "warning",
+          title: m(msg("Not connected: message not sent")),
+          description: m(msg("Reconnecting to the environment. Try again once it is connected.")),
+        }),
+        id: `chat-send-environment-unavailable:${toastSlot}`,
+      });
+    };
     // Waits in the held slot and sends itself on reconnect; the guards below run again then.
-    if (
-      activeEnvironmentUnavailable &&
-      !directAnnotation &&
-      holdSend(dispatchMode, submissionIntent)
-    ) {
+    if (activeEnvironmentUnavailable && !directAnnotation) {
+      if (!holdSend(dispatchMode, submissionIntent)) notifyEnvironmentUnavailable();
       return;
     }
     if (
@@ -541,17 +551,7 @@ export function useComposerSend(input: ComposerSendInput) {
       return;
     }
     if (activeEnvironmentUnavailable) {
-      const toastSlot = environmentUnavailableSendToastSlotRef.current;
-      environmentUnavailableSendToastSlotRef.current =
-        (toastSlot + 1) % ENVIRONMENT_UNAVAILABLE_SEND_TOAST_TRAIL_SIZE;
-      toastManager.add({
-        ...stackedThreadToast({
-          type: "warning",
-          title: m(msg("Not connected: message not sent")),
-          description: m(msg("Reconnecting to the environment. Try again once it is connected.")),
-        }),
-        id: `chat-send-environment-unavailable:${toastSlot}`,
-      });
+      notifyEnvironmentUnavailable();
       return;
     }
     // Where side chats are unavailable, `/side` text can still be a literal answer.

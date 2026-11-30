@@ -1625,7 +1625,8 @@ export default function ChatView(props: ChatViewProps) {
     routeThreadKey,
     composerDraftTarget,
     enabled: isServerThread && !queuedRunEdit.isEditing,
-    sendBlocked: isSendBusy && !sendQueuesBehindSetup,
+    // An open question owns the composer, so a held message would be sent as its answer.
+    sendBlocked: (isSendBusy && !sendQueuesBehindSetup) || activePendingUserInput !== null,
     disconnected: activeEnvironmentUnavailable,
     syncComposer: syncComposerPrompt,
   });
