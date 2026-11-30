@@ -59,6 +59,29 @@ t3 thread list
 - `t3 thread organize THREAD ACTION` runs the thread menu's actions: pin, unpin, reorder-pin, snooze (`--until`), settle, archive and their reverses, mark-read, mark-unread, move-project (`--project`, an id or a folder inside it), move-under (`--parent`), move-to-root, auto-settle-on and auto-settle-off, stop-session and close-guest-share.
 - `t3 pending-request list THREAD --json`, `read THREAD REQUEST --json`, and `respond THREAD REQUEST --answers-file /absolute/answers.json --json` answer pending user questions, and `dismiss THREAD REQUEST` closes one unanswered. `--answers-file -` reads a JSON object from stdin, mapping question IDs to answers. Secret cards and approvals remain in T3's secure UI.
 
+### Any server method
+
+`t3 rpc` calls any method the app's windows call on the server, with its
+input as JSON (or `-` to read it from stdin). Agents in a thread can do the
+same with the `t3_rpc` tool, which asks you first below Full access.
+
+```sh
+t3 rpc --list
+t3 rpc server.getSettings
+t3 rpc projects.mutate --schema
+t3 rpc projects.listEntries '{"cwd": "/home/me/app"}'
+```
+
+`--list` names each method and the permission it needs. `--schema` prints a
+method's input as JSON Schema instead of calling it. A subscription prints
+one JSON line per update until you stop it, or until `--limit` updates.
+
+By default these calls can do anything the app can. In **Settings → Sharing &
+access → Agent access**, turn off what agents may not do: sharing and access,
+settings, provider accounts and secrets, terminals, approval requests and
+questions, saving files, updates and restarts, and deleting projects and threads. Agents can turn more of these
+off themselves, but only you can turn one back on there.
+
 ## Completion receiver
 
 A project's `t3.json` can configure a local completion receiver:

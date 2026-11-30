@@ -13639,5 +13639,38 @@
   "1b17092d65288499": "{environment}: {status}",
   "45343434acec067e": "Work assistance · {environment}",
   "0b88ad81302b12fc": "Escolha um ambiente para configurar Work assistance.",
-  "732f31af4b8fa024": "Escolha um ambiente para editar suas barras personalizadas."
+  "732f31af4b8fa024": "Escolha um ambiente para editar suas barras personalizadas.",
+  "f8df7f3521298b7a": "Compartilhamento e acesso",
+  "27984ca1aa5de85d": "Links de pareamento, sessões, links de convidado e compartilhamento, ambientes vinculados e T3 Connect.",
+  "7eeb4fed222d789b": "Alterar as configurações e os atalhos de teclado deste ambiente.",
+  "c0699f2acb5c31f9": "Contas de provedores e segredos",
+  "fcf7f7f7e2d972f1": "Entrar e sair de provedores, gerenciar chaves de API e responder a pedidos de segredos.",
+  "726d1f803c763478": "Terminais",
+  "69e2b16f0a4ee127": "Abrir terminais e digitar neles, o que pode executar qualquer comando.",
+  "de47769b2bfb0196": "Salvar arquivos",
+  "f848bb135ec4a671": "Gravar arquivos pelo editor de arquivos do app.",
+  "d9d499038d635b6b": "Atualizações e reinícios",
+  "418fe84cbb788268": "Atualizar ou reiniciar o servidor e parar seus processos.",
+  "3d675b857083e763": "Excluir projetos e threads",
+  "f70db1aa9e16f484": "Remover projetos e excluir threads.",
+  "0a0ddfdfe506c238": "Permitir que agentes: {action}",
+  "1590e067730cf819": [
+    "Por meio de ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 rpc"
+    },
+    " e da ferramenta ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3_rpc"
+    },
+    " ",
+    "os agentes podem fazer o que este app faz. Desative o que eles não podem fazer. Os agentes também podem desativar estas opções, mas só você pode reativá-las aqui."
+  ],
+  "6394132bf526664b": "t3 rpc mcp agentes restringir desativar terminais shell credenciais segredos excluir arquivos",
+  "eb02fa861ac5ca21": "Pedidos de aprovação",
+  "1f38f1319734fa99": "Aprovar ou negar comandos, alterações de arquivos e outros pedidos de permissão, e responder perguntas dos agentes."
 }

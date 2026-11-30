@@ -13639,5 +13639,38 @@
   "1b17092d65288499": "{environment}: {status}",
   "45343434acec067e": "Work assistance · {environment}",
   "0b88ad81302b12fc": "Wählen Sie eine Umgebung, um Work assistance zu konfigurieren.",
-  "732f31af4b8fa024": "Wählen Sie eine Umgebung, um ihre benutzerdefinierten Balken zu bearbeiten."
+  "732f31af4b8fa024": "Wählen Sie eine Umgebung, um ihre benutzerdefinierten Balken zu bearbeiten.",
+  "f8df7f3521298b7a": "Freigabe und Zugriff",
+  "27984ca1aa5de85d": "Kopplungslinks, Sitzungen, Gastlinks und Freigaben, verknüpfte Umgebungen und T3 Connect.",
+  "7eeb4fed222d789b": "Einstellungen und Tastenkürzel dieser Umgebung ändern.",
+  "c0699f2acb5c31f9": "Anbieterkonten und Geheimnisse",
+  "fcf7f7f7e2d972f1": "Anbieter an- und abmelden, API-Schlüssel verwalten und Anfragen nach Geheimnissen beantworten.",
+  "726d1f803c763478": "Terminals",
+  "69e2b16f0a4ee127": "Terminals öffnen und darin tippen, was jeden Befehl ausführen kann.",
+  "de47769b2bfb0196": "Dateien speichern",
+  "f848bb135ec4a671": "Dateien über den Dateieditor der App schreiben.",
+  "d9d499038d635b6b": "Updates und Neustarts",
+  "418fe84cbb788268": "Den Server aktualisieren oder neu starten und seine Prozesse beenden.",
+  "3d675b857083e763": "Projekte und Threads löschen",
+  "f70db1aa9e16f484": "Projekte entfernen und Threads löschen.",
+  "0a0ddfdfe506c238": "Agenten erlauben: {action}",
+  "1590e067730cf819": [
+    "Agenten können über ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 rpc"
+    },
+    " und das ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3_rpc"
+    },
+    " ",
+    "Tool alles tun, was diese App tut. Schalte aus, was sie nicht dürfen. Agenten können diese Schalter ebenfalls ausschalten, aber nur du kannst sie hier wieder einschalten."
+  ],
+  "6394132bf526664b": "t3 rpc mcp agenten einschränken ausschalten terminals shell zugangsdaten geheimnisse löschen dateien",
+  "eb02fa861ac5ca21": "Genehmigungsanfragen",
+  "1f38f1319734fa99": "Befehle, Dateiänderungen und andere Berechtigungsanfragen genehmigen oder ablehnen und Fragen von Agenten beantworten."
 }

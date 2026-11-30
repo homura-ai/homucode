@@ -79,6 +79,19 @@ export const TimestampFormat = Schema.Literals(["locale", "12-hour", "24-hour"])
 export type TimestampFormat = typeof TimestampFormat.Type;
 const DEFAULT_TIMESTAMP_FORMAT: TimestampFormat = "locale";
 
+/** What `t3 rpc` and the `t3_rpc` MCP tool may not do. Only a person in Settings can lift one. */
+export const AgentRpcRestriction = Schema.Literals([
+  "access",
+  "settings",
+  "credentials",
+  "shell",
+  "approvals",
+  "files",
+  "maintenance",
+  "delete",
+]);
+export type AgentRpcRestriction = typeof AgentRpcRestriction.Type;
+
 export const DiffLayout = Schema.Literals(["stacked", "split"]);
 export type DiffLayout = typeof DiffLayout.Type;
 const DEFAULT_DIFF_LAYOUT: DiffLayout = "stacked";
@@ -1575,6 +1588,9 @@ export const ServerSettings = Schema.Struct({
   connectDeviceLongSessions: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
 
   enableAgentBrowserAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  agentRpcRestrictions: Schema.Array(AgentRpcRestriction).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   /** Lets clients reach this machine's loopback ports over `/api/preview/tunnel`. */
   enablePreviewTunnel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   cloudSpeechCredentials: CloudSpeechCredentials.pipe(
@@ -2200,6 +2216,7 @@ export const ServerSettingsPatch = Schema.Struct({
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   connectDeviceLongSessions: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
+  agentRpcRestrictions: Schema.optionalKey(Schema.Array(AgentRpcRestriction)),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),
   cloudSpeechCredentials: Schema.optionalKey(
     Schema.Struct({

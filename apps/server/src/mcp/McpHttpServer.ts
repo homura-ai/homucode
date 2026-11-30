@@ -72,9 +72,11 @@ import * as Feedback from "../feedback/FeedbackService.ts";
 import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
+import { RpcToolkit } from "./toolkits/rpc/tools.ts";
 import { AppToolkit } from "./toolkits/app/tools.ts";
 import * as AppHandlers from "./toolkits/app/handlers.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import * as RpcHandlers from "./toolkits/rpc/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -1487,6 +1489,8 @@ const layerThemeToolkit = toolkitRegistration(ThemeToolkit, ThemeHandlers.layer)
   Layer.provide(ThreadCommandExecutor.layer),
 );
 
+const layerRpcToolkit = toolkitRegistration(RpcToolkit, RpcHandlers.layer);
+
 const layerAppToolkit = toolkitRegistration(AppToolkit, AppHandlers.layer).pipe(
   Layer.provide(ThreadCommandExecutor.layer),
 );
@@ -1573,6 +1577,7 @@ export const layerTools = Layer.mergeAll(
   layerEnvironmentToolkit,
   layerThemeToolkit,
   layerAppToolkit,
+  layerRpcToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,

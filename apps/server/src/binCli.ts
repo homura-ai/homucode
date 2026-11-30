@@ -22,6 +22,7 @@ import { sharedServerCommandFlags } from "./cli/config.ts";
 import { projectCommand } from "./cli/project.ts";
 import { feedbackCommand } from "./cli/feedback.ts";
 import { providerCommand } from "./cli/provider.ts";
+import { rpcCommand } from "./cli/rpc.ts";
 import { pendingRequestCommand, threadCommand } from "./cli/thread.ts";
 import { workflowCommand } from "./cli/workflow.ts";
 import { runDefaultServerCommand, serveCommand, startCommand } from "./cli/server.ts";
@@ -94,6 +95,7 @@ export const makeCli = ({ cloudEnabled = hasCloudPublicConfig } = {}) =>
       browserCommand,
       projectCommand,
       providerCommand,
+      rpcCommand,
       threadCommand,
       pendingRequestCommand,
       feedbackCommand,

@@ -50,6 +50,7 @@ import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
+import { AgentRpcRestrictionsSettings } from "./AgentRpcRestrictionsSettings";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
 import { addEnvironmentPrefillAtom } from "~/state/linkedThreadView";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -1508,6 +1509,12 @@ function ConnectionsSettingsContent({
               devices={connectDevices}
               canWrite={canWriteAccess}
               requestRevoke={requestConnectRevoke}
+            />
+          ) : null}
+          {accessServerConfig ? (
+            <AgentRpcRestrictionsSettings
+              environmentId={accessEnvironmentId}
+              restrictions={accessServerConfig.settings.agentRpcRestrictions}
             />
           ) : null}
           <RevokeConnectDeviceDialog

@@ -1865,6 +1865,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     environmentOnly: true,
   },
   {
+    id: "agent-rpc-access",
+    title: msg("Agent access"),
+    to: "/settings/access",
+    searchTerms: [
+      msg("t3 rpc mcp agents restrict turn off terminals shell credentials secrets delete files"),
+    ],
+    environmentOnly: true,
+  },
+  {
     id: "connect-device-approval",
     title: msg("Require approval for new devices"),
     to: "/settings/access",
