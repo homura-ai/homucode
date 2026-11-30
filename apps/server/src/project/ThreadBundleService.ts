@@ -11,14 +11,13 @@ import {
   ThreadBundleExportError,
   ThreadBundleImportError,
   TurnItemId,
-  type ChatAttachment,
   type ModelSelection,
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2TurnItem,
-  type ThreadBundle,
+  ThreadBundle,
   type ThreadBundleExportInput,
   type ThreadBundleFile,
   type ThreadBundleImportInput,
@@ -27,11 +26,6 @@ import {
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import {
-  htmlRenderFromToolItem,
-  mcpAppFromToolItem,
-  previewRecordingIdFromToolItem,
-} from "@t3tools/shared/toolOutput";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -42,11 +36,12 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { resolveAttachmentPath, resolveAttachmentPathById } from "../attachmentStore.ts";
 import {
-  normalizeAttachmentRelativePath,
-  resolveAttachmentRelativePath,
-} from "../attachmentPaths.ts";
+  createAttachmentId,
+  parseAttachmentFileExtension,
+  resolveAttachmentPathById,
+} from "../attachmentStore.ts";
+import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 import * as ServerConfig from "../config.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -57,14 +52,31 @@ import * as AgentSessionScanner from "./AgentSessionScanner.ts";
 import * as ProjectService from "./ProjectService.ts";
 
 const IMPORT_EVENT_PREFIX = "thread-bundle-import:v1";
-/** Above this the bundle drops the native session and attachments; the history items still move. */
-const THREAD_BUNDLE_MAX_FILE_BYTES = 200 * 1024 * 1024;
+/** Under the 100 MiB WebSocket message limit, with room for the request around it. */
+const THREAD_BUNDLE_MAX_ENCODED_BYTES = 90 * 1024 * 1024;
 // Claude Code shortens longer project folder names with a hash this server cannot reproduce.
 const CLAUDE_PROJECT_DIR_MAX_CHARS = 200;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const UUID_PATTERN = new RegExp(`^${UUID}$`, "i");
+const UUID_GLOBAL = new RegExp(UUID, "gi");
+// Any attachment id the history mentions: chat files, answers, tool pages and recordings.
+const ATTACHMENT_ID_GLOBAL = new RegExp(
+  `(?<![A-Za-z0-9_-])[a-z0-9_]+(?:-[a-z0-9_]+)*?-${UUID}(?:-[a-z0-9]{1,10})?(?![A-Za-z0-9_-])`,
+  "gi",
+);
+const codexRolloutName = (nativeId: string) =>
+  new RegExp(`(?:^|/)rollout-[^/]*-${nativeId}(?:_${UUID})?\\.jsonl$`, "i");
+const HistoryText = Schema.fromJsonString(
+  Schema.toCodecJson(
+    Schema.Struct({ items: ThreadBundle.fields.items, messages: ThreadBundle.fields.messages }),
+  ),
+);
+const encodeHistory = Schema.encodeEffect(HistoryText);
+const decodeHistory = Schema.decodeEffect(HistoryText);
 const isExportError = Schema.is(ThreadBundleExportError);
 const isImportError = Schema.is(ThreadBundleImportError);
 const isProjectNotFound = Schema.is(AgentSessionImportProjectNotFoundError);
+// Mid-turn native sessions are still being written; a copy then rebuilds context from the items.
 const BUSY_RUN_STATUSES = new Set(["preparing", "queued", "starting", "running"]);
 const SETTLED_ITEM_STATUSES = new Set(["idle", "completed", "failed", "cancelled", "interrupted"]);
 
@@ -99,46 +111,37 @@ export function validateBundleFilePath(
         : `Claude file history outside its session: ${path}`;
     case "codex-home":
       return nativeThreadId !== null &&
+        segments.length === 5 &&
         segments[0] === "sessions" &&
-        segments.length > 1 &&
-        /^rollout-.*\.jsonl$/.test(segments.at(-1)!) &&
-        segments.at(-1)!.endsWith(`-${nativeThreadId}.jsonl`)
+        segments.slice(1, 4).every((segment) => /^\d{2,4}$/.test(segment)) &&
+        codexRolloutName(nativeThreadId).test(path)
         ? null
         : `Codex session file outside its session: ${path}`;
   }
 }
 
-/** Swaps one native session id for another of the same length, in place. */
-function replaceSessionId(bytes: Uint8Array, from: string, to: string): Uint8Array {
-  const fromBytes = Buffer.from(from, "utf8");
-  const toBytes = Buffer.from(to, "utf8");
-  if (fromBytes.length !== toBytes.length) throw new Error("Session ids differ in length");
+/** Swaps session ids for fresh ones of the same length, in place, so binary files survive. */
+function replaceSessionIds(bytes: Uint8Array, ids: ReadonlyMap<string, string>): Uint8Array {
   const buffer = Buffer.from(bytes);
-  let index = buffer.indexOf(fromBytes);
-  while (index !== -1) {
-    toBytes.copy(buffer, index);
-    index = buffer.indexOf(fromBytes, index + fromBytes.length);
+  for (const [from, to] of ids) {
+    const fromBytes = Buffer.from(from, "utf8");
+    const toBytes = Buffer.from(to, "utf8");
+    let index = buffer.indexOf(fromBytes);
+    while (index !== -1) {
+      toBytes.copy(buffer, index);
+      index = buffer.indexOf(fromBytes, index + fromBytes.length);
+    }
   }
   return buffer;
 }
 
-function itemAttachmentIds(item: OrchestrationV2TurnItem): {
-  readonly chat: ReadonlyArray<ChatAttachment>;
-  readonly ids: ReadonlyArray<string>;
-} {
-  const chat =
-    item.type === "user_message" || item.type === "assistant_message"
-      ? (item.attachments ?? [])
-      : [];
-  const tool = "toolName" in item ? (item as { toolName: string | null; output?: unknown }) : null;
-  const id =
-    tool === null
-      ? undefined
-      : (htmlRenderFromToolItem(tool)?.attachmentId ??
-        mcpAppFromToolItem(tool)?.attachmentId ??
-        previewRecordingIdFromToolItem(tool));
-  return { chat, ids: id === undefined ? [] : [id] };
-}
+const replaceAll = (text: string, ids: ReadonlyMap<string, string>) =>
+  [...ids].reduce((result, [from, to]) => result.replaceAll(from, to), text);
+
+const attachmentIdOfFile = (fileName: string) => {
+  const dot = fileName.indexOf(".");
+  return dot === -1 ? fileName : fileName.slice(0, dot);
+};
 
 function messageFromItem(
   item: Extract<OrchestrationV2TurnItem, { type: "user_message" | "assistant_message" }>,
@@ -239,20 +242,24 @@ const make = Effect.gen(function* () {
     const entries = yield* fileSystem
       .readDirectory(sessionsDir, { recursive: true })
       .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
-    const entry = entries.find((candidate) => candidate.endsWith(`-${nativeId}.jsonl`));
-    if (entry === undefined) return null;
-    const relative = path.join("sessions", entry).split(path.sep).join("/");
-    return [yield* readFile("codex-home", relative, path.join(homePath, relative))];
+    // A rewound thread continues in `<id>_<rollout>` files that inherit earlier ones.
+    const name = codexRolloutName(nativeId);
+    const matches = entries
+      .map((entry) => entry.split(path.sep).join("/"))
+      .filter((entry) => name.test(entry) || name.test(entry.replace(/\.zst$/, "")));
+    // Compressed rollouts cannot have their ids rewritten.
+    if (matches.length === 0 || matches.some((entry) => entry.endsWith(".zst"))) return null;
+    const files: Array<ThreadBundleFile> = [];
+    for (const entry of matches) {
+      files.push(yield* readFile("codex-home", `sessions/${entry}`, path.join(sessionsDir, entry)));
+    }
+    return files;
   });
 
   const exportThread = Effect.fn("ThreadBundleService.exportThread")(
     function* (input: ThreadBundleExportInput) {
       const { projection } = yield* threadManagement.getThreadSnapshot(input.threadId);
-      if (projection.runs.some((run) => BUSY_RUN_STATUSES.has(run.status))) {
-        return yield* new ThreadBundleExportError({
-          cause: "The thread has a running or queued turn. Wait for it to finish or stop it.",
-        });
-      }
+      const busy = projection.runs.some((run) => BUSY_RUN_STATUSES.has(run.status));
       const items = projection.visibleTurnItems.map(({ item }) => {
         const { deferredWork: _deferredWork, ...rest } = item;
         return rest as OrchestrationV2TurnItem;
@@ -264,10 +271,19 @@ const make = Effect.gen(function* () {
           : [],
       );
 
-      let budget = THREAD_BUNDLE_MAX_FILE_BYTES;
+      const historyText = yield* encodeHistory({ items, messages });
+      let budget = THREAD_BUNDLE_MAX_ENCODED_BYTES - Buffer.byteLength(historyText, "utf8");
+      if (budget < 0) {
+        return yield* new ThreadBundleExportError({
+          cause: "The thread's history is too large to move in one piece.",
+        });
+      }
       const omitted: Array<string> = [];
       const take = (files: ReadonlyArray<ThreadBundleFile>, what: string) => {
-        const bytes = files.reduce((total, file) => total + file.contentBase64.length * 0.75, 0);
+        const bytes = files.reduce(
+          (total, file) => total + file.contentBase64.length + file.path.length + 64,
+          0,
+        );
         if (bytes > budget) {
           omitted.push(what);
           return false;
@@ -283,6 +299,7 @@ const make = Effect.gen(function* () {
       const sourceNativeId = nativeRef?.strength === "strong" ? nativeRef.nativeId : null;
       let nativeSession: ThreadBundleNativeSession | null = null;
       if (
+        !busy &&
         providerThread !== undefined &&
         sourceNativeId != null &&
         (providerThread.driver === "claudeAgent" || providerThread.driver === "codex")
@@ -300,26 +317,17 @@ const make = Effect.gen(function* () {
       }
 
       const attachments: Array<ThreadBundleFile> = [];
-      const seen = new Set<string>();
-      for (const item of items) {
-        const { chat, ids } = itemAttachmentIds(item);
-        const paths = [
-          ...chat.map((attachment) =>
-            resolveAttachmentPath({ attachmentsDir: config.attachmentsDir, attachment }),
-          ),
-          ...ids.map((attachmentId) =>
-            resolveAttachmentPathById({ attachmentsDir: config.attachmentsDir, attachmentId }),
-          ),
-        ];
-        for (const filePath of paths) {
-          if (filePath === null || seen.has(filePath)) continue;
-          seen.add(filePath);
-          const file = yield* Effect.option(
-            readFile("attachments", path.basename(filePath), filePath),
-          );
-          if (Option.isSome(file) && take([file.value], "some attachments")) {
-            attachments.push(file.value);
-          }
+      for (const attachmentId of new Set(historyText.match(ATTACHMENT_ID_GLOBAL) ?? [])) {
+        const filePath = resolveAttachmentPathById({
+          attachmentsDir: config.attachmentsDir,
+          attachmentId,
+        });
+        if (filePath === null) continue;
+        const file = yield* Effect.option(
+          readFile("attachments", path.basename(filePath), filePath),
+        );
+        if (Option.isSome(file) && take([file.value], "some attachments")) {
+          attachments.push(file.value);
         }
       }
 
@@ -343,7 +351,7 @@ const make = Effect.gen(function* () {
                 completedAt: projection.updatedAt,
                 updatedAt: projection.updatedAt,
                 type: "system_notice",
-                message: `The move left out ${[...new Set(omitted)].join(" and ")}, which together exceeded ${THREAD_BUNDLE_MAX_FILE_BYTES / 1024 / 1024} MB. The original thread still has them.`,
+                message: `The move left out ${[...new Set(omitted)].join(" and ")}, which did not fit in one transfer. The original thread still has them.`,
               },
             ];
       return {
@@ -388,9 +396,19 @@ const make = Effect.gen(function* () {
     const home = yield* scanner.sessionHome(instanceId);
     if (home === null || home.driver !== session.driver) return null;
     if (!UUID_PATTERN.test(session.nativeThreadId)) return null;
-    // Codex ids are time-ordered like the ones it makes itself.
-    const nativeId = session.driver === "codex" ? yield* random.uuidV7() : yield* random.uuidV4();
-    const rename = (relative: string) => relative.replaceAll(session.nativeThreadId, nativeId);
+    // Codex ids are time-ordered like the ones it makes itself; its rollouts carry their own ids.
+    const oldIds = new Set([
+      session.nativeThreadId,
+      ...(session.driver === "codex"
+        ? session.files.flatMap((file) => path.basename(file.path).match(UUID_GLOBAL) ?? [])
+        : []),
+    ]);
+    const ids = new Map<string, string>();
+    for (const oldId of oldIds) {
+      ids.set(oldId, session.driver === "codex" ? yield* random.uuidV7() : yield* random.uuidV4());
+    }
+    const nativeId = ids.get(session.nativeThreadId)!;
+    const rename = (relative: string) => replaceAll(relative, ids);
     let projectDir: string | null = null;
     if (session.driver === "claudeAgent") {
       const realCwd = yield* fileSystem.realPath(cwd).pipe(Effect.orElseSucceed(() => cwd));
@@ -411,11 +429,8 @@ const make = Effect.gen(function* () {
       yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
       yield* fileSystem.writeFile(
         target,
-        replaceSessionId(
-          Buffer.from(file.contentBase64, "base64"),
-          session.nativeThreadId,
-          nativeId,
-        ),
+        replaceSessionIds(Buffer.from(file.contentBase64, "base64"), ids),
+        { flag: "wx" },
       );
     }
     return nativeId;
@@ -435,6 +450,27 @@ const make = Effect.gen(function* () {
             ? `Bundle file in the wrong place: ${file.path}`
             : validateBundleFilePath(file, nativeThreadId);
         if (problem !== null) return yield* new ThreadBundleImportError({ cause: problem });
+      }
+      const session = bundle.nativeSession;
+      if (
+        session !== null &&
+        !session.files.some((file) =>
+          session.driver === "claudeAgent"
+            ? file.root === "claude-project" && file.path === `${session.nativeThreadId}.jsonl`
+            : file.root === "codex-home",
+        )
+      ) {
+        return yield* new ThreadBundleImportError({
+          cause: "The bundle's session has no transcript.",
+        });
+      }
+      const wrongRoot = session?.files.find((file) =>
+        session.driver === "claudeAgent" ? file.root === "codex-home" : file.root !== "codex-home",
+      );
+      if (wrongRoot !== undefined) {
+        return yield* new ThreadBundleImportError({
+          cause: `Bundle file in the wrong place: ${wrongRoot.path}`,
+        });
       }
       const project = yield* projects.getById(input.projectId).pipe(
         Effect.flatMap(
@@ -465,17 +501,37 @@ const make = Effect.gen(function* () {
       const now = yield* DateTime.now;
       const cwd = project.workspaceRoot;
 
+      // Imported files get this thread's ids, so deleting either thread keeps the other's.
+      const encodedHistory = yield* encodeHistory({
+        items: bundle.items,
+        messages: bundle.messages,
+      });
+      const attachmentIds = new Map<string, string>();
       for (const file of bundle.attachments) {
-        const target = resolveAttachmentRelativePath({
-          attachmentsDir: config.attachmentsDir,
-          relativePath: normalizeAttachmentRelativePath(file.path) ?? "",
-        });
-        if (target === null) continue;
-        // Attachment ids are unique; one already here is the same file.
-        if (yield* fileSystem.exists(target)) continue;
+        const oldId = attachmentIdOfFile(file.path);
+        if (!encodedHistory.includes(oldId) || attachmentIds.has(oldId)) continue;
+        const newId = createAttachmentId(
+          threadId,
+          parseAttachmentFileExtension(oldId) ?? undefined,
+        );
+        const target =
+          newId === null
+            ? null
+            : resolveAttachmentRelativePath({
+                attachmentsDir: config.attachmentsDir,
+                relativePath: `${newId}${file.path.slice(oldId.length)}`,
+              });
+        if (newId === null || target === null) continue;
         yield* fileSystem.makeDirectory(path.dirname(target), { recursive: true });
-        yield* fileSystem.writeFile(target, Buffer.from(file.contentBase64, "base64"));
+        yield* fileSystem.writeFile(target, Buffer.from(file.contentBase64, "base64"), {
+          flag: "wx",
+        });
+        attachmentIds.set(oldId, newId);
       }
+      const history =
+        attachmentIds.size === 0
+          ? { items: bundle.items, messages: bundle.messages }
+          : yield* decodeHistory(replaceAll(encodedHistory, attachmentIds));
 
       const newNativeId =
         bundle.nativeSession === null
@@ -546,14 +602,14 @@ const make = Effect.gen(function* () {
       };
 
       const itemIds = new Map(
-        bundle.items.map((item, index) => [
+        history.items.map((item, index) => [
           item.id,
           TurnItemId.make(
             `${IMPORT_EVENT_PREFIX}:item:${threadId}:${String(index).padStart(6, "0")}`,
           ),
         ]),
       );
-      const messagesById = new Map(bundle.messages.map((message) => [message.id, message]));
+      const messagesById = new Map(history.messages.map((message) => [message.id, message]));
       const events: Array<OrchestrationV2DomainEvent> = [
         {
           id: EventId.make(`${IMPORT_EVENT_PREFIX}:thread:${threadId}:created`),
@@ -564,7 +620,7 @@ const make = Effect.gen(function* () {
           payload: appThread,
         },
       ];
-      bundle.items.forEach((source, index) => {
+      history.items.forEach((source, index) => {
         // Checkpoints are refs in the source checkout; there is nothing here to restore.
         if (source.type === "checkpoint") return;
         const id = itemIds.get(source.id)!;

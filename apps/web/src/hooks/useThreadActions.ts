@@ -290,18 +290,10 @@ function clearDeletedThreadPanelState(ref: ScopedThreadRef) {
   usePreviewMiniPlayerStore.getState().removeThread(ref);
 }
 
-const BUNDLE_FAILURE_TAGS = new Set([
-  "ThreadBundleExportError",
-  "ThreadBundleImportError",
-  "AgentSessionImportProjectNotFoundError",
-  "EnvironmentAuthorizationError",
-]);
-
-/** A server older than thread bundles rejects the call itself; its own failures are real. */
-export function isBundleUnsupported(error: unknown): boolean {
-  const tag =
-    typeof error === "object" && error !== null && "_tag" in error ? error._tag : undefined;
-  return typeof tag !== "string" || !BUNDLE_FAILURE_TAGS.has(tag);
+/** Only a server older than thread bundles; a lost reply may have committed, so never guess. */
+function isBundleUnsupported(error: unknown): boolean {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.includes("Unknown request tag");
 }
 
 /** The conversation an older server can rebuild a thread from; tool activity stays behind. */
