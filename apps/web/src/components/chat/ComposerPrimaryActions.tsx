@@ -57,6 +57,8 @@ interface ComposerPrimaryActionsProps {
   isSendHeld?: boolean;
   sendDisabledReason: string | null;
   isEnvironmentUnavailable: boolean;
+  /** While the environment is unavailable, Send still holds the message for reconnect. */
+  sendsOnReconnect?: boolean;
   isPreparingWorktree: boolean;
   hasSendableContent: boolean;
   canResume?: boolean;
@@ -248,6 +250,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   isSendHeld = false,
   sendDisabledReason,
   isEnvironmentUnavailable,
+  sendsOnReconnect = false,
   isPreparingWorktree,
   hasSendableContent,
   canResume = false,
@@ -405,13 +408,15 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     : isSendHeld
       ? gt("Sending when ready")
       : (sendDisabledReason ??
-        (isPreparingWorktree
-          ? gt("Preparing worktree")
-          : isSendBusy
-            ? isEditingQueuedMessage
-              ? gt("Updating queued message")
-              : gt("Submitting message")
-            : null));
+        (sendsOnReconnect
+          ? gt("Disconnected: sends once reconnected")
+          : isPreparingWorktree
+            ? gt("Preparing worktree")
+            : isSendBusy
+              ? isEditingQueuedMessage
+                ? gt("Updating queued message")
+                : gt("Submitting message")
+              : null));
   const modifier = isMacPlatform(navigator.platform) ? "⌘" : "Ctrl";
   const dispatchTooltip =
     alternateAction === "queue"

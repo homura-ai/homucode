@@ -462,16 +462,22 @@ export function FoldedMessageHeader(props: {
   );
 }
 
-function WaitingForPreviousSendNote() {
+function WaitingForPreviousSendNote({ reconnect }: { reconnect: boolean }) {
   return (
     <p className="me-1 text-2xs text-muted-foreground">
-      <T>Sends once your previous message goes through</T>
+      {reconnect ? (
+        <T>Sends once reconnected</T>
+      ) : (
+        <T>Sends once your previous message goes through</T>
+      )}
     </p>
   );
 }
 
 function UserMessageProjectedStatus({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
-  if (row.message.waitingForPreviousSend) return <WaitingForPreviousSendNote />;
+  if (row.message.waitingForPreviousSend) {
+    return <WaitingForPreviousSendNote reconnect={row.message.waitingForReconnect === true} />;
+  }
   const status = row.projectedItem?.item.status;
   if (
     status === undefined ||

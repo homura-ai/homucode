@@ -13627,5 +13627,8 @@
   "973b7e2cabd2acdf": "Carpeta del registro de uso",
   "6c6e16b9488f8b91": "Desplázate para leerlo todo.",
   "035aab5e99159bd8": "{count, plural, one {… No se muestra {hidden} carácter del medio.} other {… No se muestran {hidden} caracteres del medio.}} El texto termina con:",
-  "011b1ef726fa9928": "Desplázate en cada parte para leerla entera."
+  "011b1ef726fa9928": "Desplázate en cada parte para leerla entera.",
+  "68c2b14e0eadc9dd": "Desconectado: se enviará al reconectar",
+  "6f9c96a48e3c0ee3": "Se enviará al reconectar",
+  "47f2ca3ee996f3d8": "Se enviará al reconectar"
 }

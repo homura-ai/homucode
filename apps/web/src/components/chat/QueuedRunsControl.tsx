@@ -109,7 +109,15 @@ export function QueuedRunsControl({
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly optimisticMessages: ReadonlyArray<
-    Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments" | "waitingForPreviousSend">
+    Pick<
+      ChatMessage,
+      | "id"
+      | "inputIntent"
+      | "text"
+      | "attachments"
+      | "waitingForPreviousSend"
+      | "waitingForReconnect"
+    >
   >;
   readonly editingRunId: RunId | null;
   /** Set while something else holds the composer, such as an open question. */
@@ -189,6 +197,7 @@ export function QueuedRunsControl({
       }),
       pending: false,
       waitingForPreviousSend: false,
+      waitingForReconnect: false,
     })),
     ...optimisticQueued.map((message) => ({
       key: message.id,
@@ -204,6 +213,7 @@ export function QueuedRunsControl({
       thumbnails: (message.attachments ?? []).filter(isImageAttachment),
       pending: true,
       waitingForPreviousSend: message.waitingForPreviousSend === true,
+      waitingForReconnect: message.waitingForReconnect === true,
     })),
   ];
 
@@ -443,9 +453,11 @@ export function QueuedRunsControl({
                 {item.pending ? (
                   <span className="flex items-center gap-1 px-1">
                     <Clock3Icon aria-hidden className="size-3" />
-                    {item.waitingForPreviousSend
-                      ? gt("Sends once your previous message goes through")
-                      : gt("Saving")}
+                    {item.waitingForReconnect
+                      ? gt("Sends once reconnected")
+                      : item.waitingForPreviousSend
+                        ? gt("Sends once your previous message goes through")
+                        : gt("Saving")}
                   </span>
                 ) : null}
                 {isEditing ? (

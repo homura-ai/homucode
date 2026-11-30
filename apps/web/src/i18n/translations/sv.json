@@ -13639,5 +13639,8 @@
   "973b7e2cabd2acdf": "Mapp för användningsloggen",
   "6c6e16b9488f8b91": "Scrolla för att läsa allt.",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} tecken i mitten visas inte.} other {… {hidden} tecken i mitten visas inte.}} Texten slutar med:",
-  "011b1ef726fa9928": "Scrolla i varje del för att läsa allt."
+  "011b1ef726fa9928": "Scrolla i varje del för att läsa allt.",
+  "68c2b14e0eadc9dd": "Frånkopplad: skickas när anslutningen återupprättas",
+  "6f9c96a48e3c0ee3": "Skickas när anslutningen återupprättas",
+  "47f2ca3ee996f3d8": "Skickas när anslutningen återupprättas"
 }

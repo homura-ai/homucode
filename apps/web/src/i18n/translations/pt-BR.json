@@ -13631,5 +13631,8 @@
   "973b7e2cabd2acdf": "Pasta do registro de uso",
   "6c6e16b9488f8b91": "Role para ler tudo.",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} caractere do meio não é exibido.} other {… {hidden} caracteres do meio não são exibidos.}} O texto termina com:",
-  "011b1ef726fa9928": "Role cada parte para ler tudo."
+  "011b1ef726fa9928": "Role cada parte para ler tudo.",
+  "68c2b14e0eadc9dd": "Desconectado: será enviada ao reconectar",
+  "6f9c96a48e3c0ee3": "Será enviada ao reconectar",
+  "47f2ca3ee996f3d8": "Será enviada ao reconectar"
 }

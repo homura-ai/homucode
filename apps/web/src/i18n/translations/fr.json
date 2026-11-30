@@ -13631,5 +13631,8 @@
   "973b7e2cabd2acdf": "Dossier du journal d’utilisation",
   "6c6e16b9488f8b91": "Faites défiler pour tout lire.",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} caractère au milieu n’est pas affiché.} other {… {hidden} caractères au milieu ne sont pas affichés.}} Le texte se termine par :",
-  "011b1ef726fa9928": "Faites défiler chaque partie pour la lire en entier."
+  "011b1ef726fa9928": "Faites défiler chaque partie pour la lire en entier.",
+  "68c2b14e0eadc9dd": "Déconnecté : sera envoyé à la reconnexion",
+  "6f9c96a48e3c0ee3": "Sera envoyé à la reconnexion",
+  "47f2ca3ee996f3d8": "Sera envoyé à la reconnexion"
 }

@@ -13631,5 +13631,8 @@
   "973b7e2cabd2acdf": "Ordner des Nutzungsprotokolls",
   "6c6e16b9488f8b91": "Scrolle, um alles zu lesen.",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} Zeichen in der Mitte wird nicht angezeigt.} other {… {hidden} Zeichen in der Mitte werden nicht angezeigt.}} Der Text endet mit:",
-  "011b1ef726fa9928": "Scrolle in beiden Teilen, um alles zu lesen."
+  "011b1ef726fa9928": "Scrolle in beiden Teilen, um alles zu lesen.",
+  "68c2b14e0eadc9dd": "Getrennt: wird nach dem Wiederverbinden gesendet",
+  "6f9c96a48e3c0ee3": "Wird nach dem Wiederverbinden gesendet",
+  "47f2ca3ee996f3d8": "Wird nach dem Wiederverbinden gesendet"
 }

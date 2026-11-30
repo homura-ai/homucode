@@ -13640,5 +13640,8 @@
   "973b7e2cabd2acdf": "Usage ledger folder",
   "6c6e16b9488f8b91": "Scroll to read all of it.",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} character in the middle is not shown.} other {… {hidden} characters in the middle are not shown.}} The text ends with:",
-  "011b1ef726fa9928": "Scroll each part to read all of it."
+  "011b1ef726fa9928": "Scroll each part to read all of it.",
+  "68c2b14e0eadc9dd": "Disconnected: sends once reconnected",
+  "6f9c96a48e3c0ee3": "Sends once reconnected",
+  "47f2ca3ee996f3d8": "Sends once reconnected"
 }
