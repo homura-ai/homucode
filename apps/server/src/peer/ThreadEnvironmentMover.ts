@@ -15,6 +15,7 @@ import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -293,28 +294,11 @@ const make = Effect.gen(function* () {
       );
     }
     const source = yield* loadThread(input.threadId);
-    // Held from here until the move ends, so a second request cannot make a second copy.
-    const claimed = yield* Ref.modify(waiting, (current) =>
-      current.has(input.threadId) ? [false, current] : [true, new Set(current).add(input.threadId)],
-    );
-    if (!claimed) {
-      return yield* failure(
-        "invalid_request",
-        "This thread is already being moved. Wait for that move to finish.",
-      );
-    }
     const release = Ref.update(waiting, (current) => {
       const next = new Set(current);
       next.delete(input.threadId);
       return next;
     });
-    if (!hasWork(yield* runsOf(source.projectId, source.id).pipe(Effect.onError(() => release)))) {
-      const moved = yield* transferNow(input).pipe(Effect.onError(() => release));
-      if (moved !== undefined) {
-        yield* release;
-        return moved;
-      }
-    }
     const afterWork: Effect.Effect<ThreadMoveResult, OrchestratorMcpFailure> = waitForQuiet(
       source.projectId,
       source.id,
@@ -322,7 +306,7 @@ const make = Effect.gen(function* () {
       Effect.andThen(transferNow(input)),
       Effect.filterOrElse(Predicate.isNotUndefined, () => afterWork),
     );
-    yield* afterWork.pipe(
+    const moveAfterWork = afterWork.pipe(
       Effect.flatMap((result) => {
         const text = outcomeReport(input, result);
         return text === undefined ? Effect.void : report(input, source.projectId, text);
@@ -334,10 +318,39 @@ const make = Effect.gen(function* () {
           `The ${input.action} of this thread to another environment did not happen: ${error.message} The thread is still here.`,
         ),
       ),
-      Effect.ensuring(release),
-      FiberSet.run(afterTurn),
     );
-    return { status: "after_turn" } as const;
+    // The claim is held from here until the move ends, so a second request cannot make a second
+    // copy. Taking it, releasing it, and handing it to the deferred fiber cannot be cut by interruption.
+    return yield* Effect.uninterruptibleMask((restore) =>
+      Effect.gen(function* () {
+        const claimed = yield* Ref.modify(waiting, (current) =>
+          current.has(input.threadId)
+            ? [false, current]
+            : [true, new Set(current).add(input.threadId)],
+        );
+        if (!claimed) {
+          return yield* failure(
+            "invalid_request",
+            "This thread is already being moved. Wait for that move to finish.",
+          );
+        }
+        const moved = yield* restore(
+          runsOf(source.projectId, source.id).pipe(
+            Effect.flatMap((runs) => (hasWork(runs) ? Effect.undefined : transferNow(input))),
+          ),
+        ).pipe(
+          Effect.onExit((exit) =>
+            Exit.isSuccess(exit) && exit.value === undefined ? Effect.void : release,
+          ),
+        );
+        if (moved !== undefined) return moved;
+        yield* Effect.interruptible(moveAfterWork).pipe(
+          Effect.ensuring(release),
+          FiberSet.run(afterTurn),
+        );
+        return { status: "after_turn" } as const;
+      }),
+    );
   });
 
   return ThreadEnvironmentMover.of({ moveThread });

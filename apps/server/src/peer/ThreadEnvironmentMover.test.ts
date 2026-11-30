@@ -11,6 +11,7 @@ import {
 } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 
@@ -58,6 +59,8 @@ const setup = Effect.fn(function* (options: {
   /** Someone runs a turn on the source while it is exported. */
   readonly turnDuringExport?: boolean;
   readonly sourceRuntimeMode?: "auto" | "full-access";
+  /** The first export hangs until the move is interrupted. */
+  readonly firstExportHangs?: boolean;
 }) {
   const steps = yield* Ref.make<ReadonlyArray<string>>([]);
   const step = (name: string) => Ref.update(steps, (all) => [...all, name]);
@@ -65,6 +68,8 @@ const setup = Effect.fn(function* (options: {
   const turnEnded = yield* Deferred.make<void>();
   const archived = yield* Deferred.make<void>();
   const notified = yield* Deferred.make<string>();
+  const exportStarted = yield* Deferred.make<void>();
+  const exports = yield* Ref.make(0);
   const run = (status: RunStatus, index: number) =>
     ({ id: `run:source:${index}`, status }) as OrchestrationV2Run;
 
@@ -119,7 +124,12 @@ const setup = Effect.fn(function* (options: {
   });
   const bundles = Layer.mock(ThreadBundleService.ThreadBundleService)({
     exportThread: () =>
-      step("export").pipe(
+      Ref.getAndUpdate(exports, (count) => count + 1).pipe(
+        Effect.tap(() => Deferred.succeed(exportStarted, undefined)),
+        Effect.flatMap((count) =>
+          options.firstExportHangs === true && count === 0 ? Effect.never : Effect.void,
+        ),
+        Effect.andThen(step("export")),
         Effect.andThen(
           options.turnDuringExport === true
             ? Ref.update(runs, (all) => [...all, "completed" as const])
@@ -131,7 +141,7 @@ const setup = Effect.fn(function* (options: {
   const layer = ThreadEnvironmentMover.layer.pipe(
     Layer.provide(Layer.mergeAll(threads, links, peers, bundles, NodeCrypto.layer)),
   );
-  return { steps, layer, turnEnded, archived, notified };
+  return { steps, layer, turnEnded, archived, notified, exportStarted };
 });
 
 it.effect("archives the source only after the destination imported it", () =>
@@ -243,5 +253,22 @@ it.effect("refuses a thread whose modes are above the caller's", () =>
     );
     expect(error.code).toBe("runtime_mode_escalation_denied");
     expect(yield* Ref.get(steps)).toEqual([]);
+  }),
+);
+
+it.effect("an interrupted move lets the thread be moved again", () =>
+  Effect.gen(function* () {
+    const { layer, exportStarted } = yield* setup({
+      initial: ["completed"],
+      firstExportHangs: true,
+    });
+    const result = yield* Effect.gen(function* () {
+      const mover = yield* ThreadEnvironmentMover.ThreadEnvironmentMover;
+      const first = yield* Effect.forkChild(mover.moveThread(input));
+      yield* Deferred.await(exportStarted);
+      yield* Fiber.interrupt(first);
+      return yield* mover.moveThread(input);
+    }).pipe(Effect.provide(layer));
+    expect(result).toMatchObject({ status: "moved", sourceArchived: true });
   }),
 );
