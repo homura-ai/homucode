@@ -27,5 +27,9 @@ beforeEach(async () => {
   await commands.resetPointer();
 });
 
+// Files share one origin, so a store's debounced write from an earlier file would hydrate into
+// this one's stores. Setup files run before the test file imports them.
+localStorage.clear();
+
 // The app initializes GT at startup; components using its hooks need the same here.
 initializeI18n(() => {});
