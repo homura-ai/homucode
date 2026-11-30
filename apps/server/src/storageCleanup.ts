@@ -2142,7 +2142,9 @@ const make = Effect.gen(function* () {
     yield* cleanCheckpointRefs().pipe(
       Effect.catch((cause) => Effect.logWarning("checkpoint ref cleanup failed", { cause })),
     );
-    yield* retryLeftovers(entries).pipe(
+    const backgroundGitEnabled = yield* BackgroundGitEnabled;
+    const automaticGitPaused = trigger !== "manual" && !backgroundGitEnabled;
+    yield* (automaticGitPaused ? Effect.void : retryLeftovers(entries)).pipe(
       Effect.catch((error) =>
         Effect.gen(function* () {
           entries.push({
@@ -2162,9 +2164,8 @@ const make = Effect.gen(function* () {
         }),
       ),
     );
-    const backgroundGitEnabled = yield* BackgroundGitEnabled;
     const deletedWorktrees = yield* Effect.gen(function* () {
-      if (trigger !== "manual" && !backgroundGitEnabled) {
+      if (automaticGitPaused) {
         return { waiting: false, kept: [] as string[] };
       }
       return yield* cleanWorktrees(serverSettings, now, entries, trigger);
