@@ -178,6 +178,29 @@ mark-unread, move-project (`--project`, an id or a folder inside it),
 move-under (`--parent`), move-to-root, auto-settle-on and auto-settle-off,
 stop-session and close-guest-share.
 
+### Any server method
+
+`t3 rpc` calls any method the app's windows call on the server, with its
+input as JSON (or `-` to read it from stdin). Agents in a thread can do the
+same with the `t3_rpc` tool, which asks you first below Full access.
+
+```sh
+t3 rpc --list
+t3 rpc server.getSettings
+t3 rpc projects.mutate --schema
+t3 rpc projects.listEntries '{"cwd": "/home/me/app"}'
+```
+
+`--list` names each method and the permission it needs. `--schema` prints a
+method's input as JSON Schema instead of calling it. A subscription prints
+one JSON line per update until you stop it, or until `--limit` updates.
+
+By default these calls can do anything the app can. In **Settings → Sharing &
+access → Agent access**, turn off what agents may not do: sharing and access,
+settings, provider accounts and secrets, terminals, approval requests and
+questions, saving files, updates and restarts, and deleting projects and threads. Agents can turn more of these
+off themselves, but only you can turn one back on there.
+
 ## Remove an agent
 
 Approved agents appear under **Settings → Sharing & access** like other clients.

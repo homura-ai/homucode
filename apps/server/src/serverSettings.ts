@@ -144,6 +144,8 @@ const normalizeServerSettings = (
 export interface SettingsClient {
   readonly secretReferences: boolean;
   readonly unboundedSnoozePresets?: boolean;
+  /** An agent session, which may add agent restrictions but never lift one. */
+  readonly keepsAgentRpcRestrictions?: boolean;
 }
 
 function legacySnoozePresets(presets: ReadonlyArray<SnoozePresetSetting>) {
@@ -172,6 +174,30 @@ function ensureSnoozePresetWriteAllowed(
     );
   }
   return Effect.void;
+}
+
+// Checked under the write lock, so a concurrent addition is never overwritten.
+function ensureAgentRpcRestrictionsKept(
+  current: ServerSettings,
+  patch: ServerSettingsPatch,
+  settingsPath: string,
+  client?: SettingsClient,
+): Effect.Effect<void, ServerSettingsError> {
+  const next = patch.agentRpcRestrictions;
+  if (
+    client?.keepsAgentRpcRestrictions !== true ||
+    next === undefined ||
+    current.agentRpcRestrictions.every((restriction) => next.includes(restriction))
+  ) {
+    return Effect.void;
+  }
+  return Effect.fail(
+    new ServerSettingsError({
+      settingsPath,
+      operation: "write-file",
+      cause: new Error("Only a person in Settings can lift agent restrictions."),
+    }),
+  );
 }
 
 export function redactServerSettingsForClient(
@@ -373,6 +399,9 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
     updateSettings: (patch, client) =>
       updateTestSettings((currentSettings) =>
         ensureSnoozePresetWriteAllowed(patch, "test settings", client).pipe(
+          Effect.andThen(
+            ensureAgentRpcRestrictionsKept(currentSettings, patch, "test settings", client),
+          ),
           Effect.as(applyServerSettingsPatch(currentSettings, patch)),
         ),
       ),
@@ -380,6 +409,7 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
       updateTestSettings((currentSettings) =>
         Effect.gen(function* () {
           yield* ensureSnoozePresetWriteAllowed(patch, "test settings", client);
+          yield* ensureAgentRpcRestrictionsKept(currentSettings, patch, "test settings", client);
           yield* ensureProviderInstanceMutationAllowed(currentSettings, mutation, "test settings");
           const patched = applyServerSettingsPatch(currentSettings, patch);
           return applyProviderInstanceMutation(patched, mutation);
@@ -1516,6 +1546,7 @@ const make = Effect.gen(function* () {
     updateSettings: (patch, client) =>
       updateAndPersistSettings(patch, (current) =>
         ensureSnoozePresetWriteAllowed(patch, settingsPath, client).pipe(
+          Effect.andThen(ensureAgentRpcRestrictionsKept(current, patch, settingsPath, client)),
           Effect.andThen(ensureSecretProviderWritesAllowed(patch, settingsPath)),
           Effect.as(applyServerSettingsPatch(current, patch)),
         ),
@@ -1524,6 +1555,7 @@ const make = Effect.gen(function* () {
       updateAndPersistSettings(patch, (current) =>
         Effect.gen(function* () {
           yield* ensureSnoozePresetWriteAllowed(patch, settingsPath, client);
+          yield* ensureAgentRpcRestrictionsKept(current, patch, settingsPath, client);
           yield* ensureSecretProviderWritesAllowed(patch, settingsPath);
           yield* ensureProviderInstanceMutationAllowed(current, mutation, settingsPath);
           const patched = applyServerSettingsPatch(current, patch);

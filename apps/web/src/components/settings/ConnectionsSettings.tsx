@@ -49,6 +49,7 @@ import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
+import { AgentRpcRestrictionsSettings } from "./AgentRpcRestrictionsSettings";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
 import { usePeerLinkHosts } from "~/state/peerLinks";
 import { LoadBalancingSettings } from "./LoadBalancingSettings";
@@ -1481,6 +1482,12 @@ function ConnectionsSettingsContent({
               devices={connectDevices}
               canWrite={canWriteAccess}
               requestRevoke={requestConnectRevoke}
+            />
+          ) : null}
+          {accessServerConfig ? (
+            <AgentRpcRestrictionsSettings
+              environmentId={accessEnvironmentId}
+              restrictions={accessServerConfig.settings.agentRpcRestrictions}
             />
           ) : null}
           <RevokeConnectDeviceDialog

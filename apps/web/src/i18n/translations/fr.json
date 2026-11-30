@@ -12821,5 +12821,38 @@
   "1b17092d65288499": "{environment} : {status}",
   "45343434acec067e": "Work assistance · {environment}",
   "0b88ad81302b12fc": "Choisissez un environnement pour configurer Work assistance.",
-  "732f31af4b8fa024": "Choisissez un environnement pour modifier ses barres personnalisées."
+  "732f31af4b8fa024": "Choisissez un environnement pour modifier ses barres personnalisées.",
+  "f8df7f3521298b7a": "Partage et accès",
+  "27984ca1aa5de85d": "Liens d'appairage, sessions, liens invités et partage, environnements liés et T3 Connect.",
+  "7eeb4fed222d789b": "Modifier les réglages et les raccourcis clavier de cet environnement.",
+  "c0699f2acb5c31f9": "Comptes des fournisseurs et secrets",
+  "fcf7f7f7e2d972f1": "Connecter et déconnecter les fournisseurs, gérer les clés d'API et répondre aux demandes de secrets.",
+  "726d1f803c763478": "Terminaux",
+  "69e2b16f0a4ee127": "Ouvrir des terminaux et y taper, ce qui peut exécuter n'importe quelle commande.",
+  "de47769b2bfb0196": "Enregistrer des fichiers",
+  "f848bb135ec4a671": "Écrire des fichiers avec l'éditeur de fichiers de l'app.",
+  "d9d499038d635b6b": "Mises à jour et redémarrages",
+  "418fe84cbb788268": "Mettre à jour ou redémarrer le serveur et arrêter ses processus.",
+  "3d675b857083e763": "Supprimer des projets et des fils",
+  "f70db1aa9e16f484": "Retirer des projets et supprimer des fils.",
+  "0a0ddfdfe506c238": "Autoriser les agents à : {action}",
+  "1590e067730cf819": [
+    "Via ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 rpc"
+    },
+    " et l'outil ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3_rpc"
+    },
+    " ",
+    "les agents peuvent faire tout ce que fait cette app. Désactivez ce qu'ils ne doivent pas faire. Les agents peuvent aussi désactiver ces options, mais vous seul pouvez les réactiver ici."
+  ],
+  "6394132bf526664b": "t3 rpc mcp agents restreindre désactiver terminaux shell identifiants secrets supprimer fichiers",
+  "eb02fa861ac5ca21": "Demandes d'approbation",
+  "1f38f1319734fa99": "Approuver ou refuser les commandes, les modifications de fichiers et les autres demandes d'autorisation, et répondre aux questions des agents."
 }

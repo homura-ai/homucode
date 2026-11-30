@@ -12829,5 +12829,38 @@
   "1b17092d65288499": "{environment}: {status}",
   "45343434acec067e": "Work assistance · {environment}",
   "0b88ad81302b12fc": "Välj en miljö för att konfigurera Work assistance.",
-  "732f31af4b8fa024": "Välj en miljö för att redigera dess anpassade staplar."
+  "732f31af4b8fa024": "Välj en miljö för att redigera dess anpassade staplar.",
+  "f8df7f3521298b7a": "Delning och åtkomst",
+  "27984ca1aa5de85d": "Parkopplingslänkar, sessioner, gästlänkar och delning, länkade miljöer och T3 Connect.",
+  "7eeb4fed222d789b": "Ändra den här miljöns inställningar och kortkommandon.",
+  "c0699f2acb5c31f9": "Leverantörskonton och hemligheter",
+  "fcf7f7f7e2d972f1": "Logga in och ut leverantörer, hantera API-nycklar och svara på förfrågningar om hemligheter.",
+  "726d1f803c763478": "Terminaler",
+  "69e2b16f0a4ee127": "Öppna terminaler och skriva i dem, vilket kan köra vilket kommando som helst.",
+  "de47769b2bfb0196": "Spara filer",
+  "f848bb135ec4a671": "Skriva filer via appens filredigerare.",
+  "d9d499038d635b6b": "Uppdateringar och omstarter",
+  "418fe84cbb788268": "Uppdatera eller starta om servern och stoppa dess processer.",
+  "3d675b857083e763": "Ta bort projekt och trådar",
+  "f70db1aa9e16f484": "Ta bort projekt och radera trådar.",
+  "0a0ddfdfe506c238": "Låt agenter: {action}",
+  "1590e067730cf819": [
+    "Via ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 rpc"
+    },
+    " och verktyget ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3_rpc"
+    },
+    " ",
+    "kan agenter göra allt den här appen gör. Stäng av det de inte får göra. Agenter kan också stänga av dessa, men bara du kan slå på dem igen här."
+  ],
+  "6394132bf526664b": "t3 rpc mcp agenter begränsa stäng av terminaler skal inloggningsuppgifter hemligheter ta bort filer",
+  "eb02fa861ac5ca21": "Godkännandeförfrågningar",
+  "1f38f1319734fa99": "Godkänna eller neka kommandon, filändringar och andra behörighetsförfrågningar, och svara på frågor från agenter."
 }
