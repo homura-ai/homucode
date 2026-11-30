@@ -75,11 +75,22 @@ export interface ApprovalTextPart {
 
 // Control, format, separator and ignorable characters draw as nothing or as a blank box, and some
 // reorder the text beside them. A line feed and a tab draw as themselves and are not in the set.
-const UNDRAWN = /[\0-\x08\x0B-\x1F\x7F-\x9F\p{Zl}\p{Zp}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
-const UNDRAWN_NAMES: Readonly<Record<string, string>> = {
-  "\r": "\\r",
-  "\b": "\\b",
-  "\u001B": "\\e",
+// Matches whole runs: a match per character costs more than the scan of the run.
+const UNDRAWN = /[\0-\x08\x0B-\x1F\x7F-\x9F\p{Zl}\p{Zp}\p{Cf}\p{Default_Ignorable_Code_Point}]+/gu;
+const UNDRAWN_NAMES: Readonly<Record<number, string>> = {
+  0x0d: "\\r",
+  0x08: "\\b",
+  0x1b: "\\e",
+};
+// Bounded by the code points there are; a long run repeats the same few.
+const undrawnNames = new Map<number, string>();
+const undrawnName = (codePoint: number) => {
+  let name = undrawnNames.get(codePoint);
+  if (name === undefined) {
+    name = UNDRAWN_NAMES[codePoint] ?? `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
+    undrawnNames.set(codePoint, name);
+  }
+  return name;
 };
 const PICTOGRAPH = /^\p{Extended_Pictographic}$/u;
 // The pictographic range also holds code points reserved for emoji that do not exist yet.
@@ -92,10 +103,16 @@ const KEYCAP = 0x20e3;
 
 const isSkinTone = (codePoint: number) => codePoint >= 0x1f3fb && codePoint <= 0x1f3ff;
 // An emoji that is not a skin tone, which only colours the emoji before it.
+const pictures = new Map<number, boolean>();
 const isPicture = (codePoint: number) => {
   if (codePoint < 0 || isSkinTone(codePoint)) return false;
-  const character = String.fromCodePoint(codePoint);
-  return PICTOGRAPH.test(character) && EMOJI.test(character);
+  let picture = pictures.get(codePoint);
+  if (picture === undefined) {
+    const character = String.fromCodePoint(codePoint);
+    picture = PICTOGRAPH.test(character) && EMOJI.test(character);
+    pictures.set(codePoint, picture);
+  }
+  return picture;
 };
 // A digit, # or *.
 const isKeycapBase = (codePoint: number) =>
@@ -191,38 +208,42 @@ function scanApprovalText(shown: string, namedRuns: number) {
   const starts: number[] = [];
   let stop = shown.length;
   let end = 0;
-  let names = "";
+  // Joined once per run: appending a name per character leaves a string object per character.
+  const names: string[] = [];
   let namesStart = 0;
   let runs = 0;
-  for (const match of shown.matchAll(UNDRAWN)) {
-    const [character] = match;
-    const codePoint = character.codePointAt(0) ?? 0;
-    if (isInsideEmoji(shown, match.index, codePoint)) continue;
-    if (match.index > end || names === "") {
-      if (runs === namedRuns) {
-        stop = match.index;
-        break;
-      }
-      if (names !== "") {
-        parts.push({ text: names, named: true });
-        starts.push(namesStart);
-      }
-      if (match.index > end) {
-        parts.push({ text: shown.slice(end, match.index) });
-        starts.push(end);
-      }
-      names = "";
-      namesStart = match.index;
-      runs += 1;
-    }
-    names +=
-      UNDRAWN_NAMES[character] ?? `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
-    end = match.index + character.length;
-  }
-  if (names !== "") {
-    parts.push({ text: names, named: true });
+  const pushNames = () => {
+    parts.push({ text: names.length === 1 ? (names[0] ?? "") : names.join(""), named: true });
     starts.push(namesStart);
+  };
+  scan: for (const match of shown.matchAll(UNDRAWN)) {
+    const matchEnd = match.index + match[0].length;
+    for (let index = match.index; index < matchEnd;) {
+      const codePoint = shown.codePointAt(index) ?? 0;
+      const next = index + (codePoint > 0xffff ? 2 : 1);
+      if (isInsideEmoji(shown, index, codePoint)) {
+        index = next;
+        continue;
+      }
+      if (index > end || names.length === 0) {
+        if (runs === namedRuns) {
+          stop = index;
+          break scan;
+        }
+        if (names.length > 0) pushNames();
+        if (index > end) {
+          parts.push({ text: shown.slice(end, index) });
+          starts.push(end);
+        }
+        names.length = 0;
+        namesStart = index;
+        runs += 1;
+      }
+      names.push(undrawnName(codePoint));
+      end = index = next;
+    }
   }
+  if (names.length > 0) pushNames();
   if (end < stop) {
     parts.push({ text: shown.slice(end, stop) });
     starts.push(end);
