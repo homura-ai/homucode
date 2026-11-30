@@ -1926,6 +1926,7 @@ export const FEATURE_OFFER_SETTINGS: Readonly<Partial<Record<string, SettingsSea
   subagents: "prefer-native-subagents",
   "bare-stop-wait": "bare-stop-wait",
   "claude-steer-recovery": "claude-steer-recovery",
+  "claude-steer-interrupts-reply": "claude-steer-interrupts-reply",
   "reask-after-restart": "reask-after-restart",
   "apply-model-change-now": "apply-model-change-now",
   "sent-from": "sent-from",
