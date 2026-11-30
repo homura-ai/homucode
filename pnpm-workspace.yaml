@@ -325,6 +325,11 @@ packageExtensions:
     peerDependenciesMeta:
       expo-app-metrics: { optional: true }
       expo-observe: { optional: true }
+  electron-store@*:
+    peerDependencies:
+      electron: "*"
+    peerDependenciesMeta:
+      electron: { optional: true }
   electron-updater@*:
     peerDependencies:
       electron: "*"
