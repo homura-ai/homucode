@@ -486,6 +486,14 @@ ends, as for any delegated task. It keeps following the task across restarts.
 If the other machine revokes the link, or the link is removed here, the task
 fails with that reason.
 
+Ask an agent to "move yourself to my vps" and it can move or copy a thread,
+its own or another one, into a project on a linked machine, as **Move to
+project** does. The original is archived only after the other machine has the
+thread, so unarchive it to undo the move. A thread that is working moves when
+its turn ends, and the agent can leave itself a prompt to carry on over there.
+The moved thread is marked **From** this machine there, like any thread a link
+starts.
+
 ## Manage or revoke access
 
 On the host, **Settings → Sharing & access** lets authorized administrators create

@@ -33,12 +33,14 @@ import { Keybindings } from "../keybindings.ts";
 import { AgentSessionImporter } from "../project/AgentSessionImporter.ts";
 import { AgentSessionScanner } from "../project/AgentSessionScanner.ts";
 import { ScratchThreadPromotion } from "../project/ScratchThreadPromotion.ts";
+import { ThreadBundleService } from "../project/ThreadBundleService.ts";
 import { WorktreeSetupTracker } from "../project/WorktreeSetupTracker.ts";
 import { UsageService } from "../usage/UsageService.ts";
 import { PeerForwarding } from "../peer/PeerForwarding.ts";
 import { PeerLinkRequests } from "../peer/PeerLinkRequests.ts";
 import { PeerLinks } from "../peer/PeerLinks.ts";
 import { RemoteDelegation } from "../peer/RemoteDelegation.ts";
+import { ThreadEnvironmentMover } from "../peer/ThreadEnvironmentMover.ts";
 import { PreviewManager } from "../preview/Manager.ts";
 import { PreviewBrowser } from "../preview/PreviewBrowser.ts";
 import { ManagedProjectFolders } from "../project/ManagedProjectFolders.ts";
@@ -97,6 +99,8 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(GitManager)({}),
   Layer.mock(RemoteDelegation)({}),
   Layer.mock(ScheduledTaskService)({}),
+  Layer.mock(ThreadBundleService)({}),
+  Layer.mock(ThreadEnvironmentMover)({}),
   Layer.mock(ThreadFolderService)({}),
   Layer.mock(SecretRequests)({}),
   ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-context-budget-" }),
