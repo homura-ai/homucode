@@ -6219,6 +6219,21 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))("thread mov
       );
       assert.equal(task?.status, "cancelled");
       assert.equal(task?.completionDelivery?.state, "disposed");
+      // The old parent can no longer stop the thread through its old task.
+      const stopped = yield* orchestrator
+        .cancelDelegatedTask({
+          parentThreadId,
+          taskId: child.taskId,
+          command: {
+            type: "thread.stop",
+            commandId: CommandId.make("command:move-running-cancel"),
+            threadId: child.childThreadId,
+            stopDelegatedTasks: false,
+          },
+          stopDescendants: () => Effect.void,
+        })
+        .pipe(Effect.flip);
+      assert.include(String("cause" in stopped ? stopped.cause : stopped), "was moved away");
     }),
   );
 
