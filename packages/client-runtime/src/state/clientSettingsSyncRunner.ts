@@ -46,6 +46,7 @@ export interface ClientSettingsSyncAdapter {
   readonly isEnabled: () => boolean;
   /** Each connected server whose copy has loaded. */
   readonly targets: () => ReadonlyArray<ClientSettingsSyncTarget>;
+  readonly readRemote: (environmentId: EnvironmentId) => Promise<SyncedClientSettings | null>;
   readonly readLocal: () => SyncedValues;
   /** Applies only the values the merge changed, so edits made meanwhile survive. */
   readonly applyLocal: (changed: SyncedValues) => Promise<void>;
@@ -114,11 +115,17 @@ export function createClientSettingsSyncRunner(
 
   /** False when this server's conflicts need the user, which leaves it unsynced for now. */
   const syncTarget = async (
-    { environmentId, remote }: ClientSettingsSyncTarget,
+    { environmentId, remote: observed }: ClientSettingsSyncTarget,
     mayPrompt: boolean,
   ) => {
-    const local = adapter.readLocal();
     const base = await adapter.readBase(environmentId);
+    // A lower revision can come from a delayed config update or a restored server.
+    const remote =
+      base !== null && observed.revision < base.revision
+        ? await adapter.readRemote(environmentId)
+        : observed;
+    if (remote === null) return true;
+    const local = adapter.readLocal();
     // Keys this client does not have are not its opinion, so they cannot make it out of date.
     if (
       base?.revision === remote.revision &&

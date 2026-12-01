@@ -113,6 +113,15 @@ const runner = createClientSettingsSyncRunner({
       appAtomRegistry.get(environmentSummaries.connectedEnvironmentIdsAtom),
       appAtomRegistry.get(environmentServerConfigsAtom),
     ),
+  readRemote: async (environmentId) => {
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.getSettings,
+      { environmentId, input: {} },
+      { label: "settings sync", reportFailure: false },
+    );
+    return result._tag === "Success" ? result.value.syncedClientSettings : null;
+  },
   readLocal: readLocalSyncedValues,
   applyLocal: applyLocally,
   readBase,

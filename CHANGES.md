@@ -95,7 +95,7 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 ## Composer and messages
 
-- **Apply model picker changes instantly or on close.** On web and desktop, check **Apply instantly** next to the permissions control to apply changes to the running turn, or opt in to applying only the final pick when you close the picker. With both picker options off, the environment's setting still applies.
+- **Apply model picker changes instantly or on close.** On web and desktop, check **Apply instantly** next to the permissions control to apply changes to the running turn, or opt in to applying only the final pick when you close the picker. Both choices persist with settings sync enabled. With both picker options off, the environment's setting still applies.
 
 - **Smoother chat resizing on web and desktop.** Resizing the chat or toggling a panel no longer makes the browser recalculate styles for every timeline row when the chat insets change.
 

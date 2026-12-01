@@ -19,6 +19,7 @@ function device(input: {
     local: { ...input.local },
     servers: { ...input.servers },
     bases: { ...input.bases },
+    observed: {} as Record<string, SyncedClientSettings | undefined>,
   };
   const adapter: ClientSettingsSyncAdapter = {
     isReady: () => true,
@@ -26,8 +27,9 @@ function device(input: {
     targets: () =>
       Object.entries(state.servers).map(([environmentId, remote]) => ({
         environmentId: environmentId as EnvironmentId,
-        remote,
+        remote: state.observed[environmentId] ?? remote,
       })),
+    readRemote: async (environmentId) => state.servers[environmentId] ?? null,
     readLocal: () => state.local,
     applyLocal: async (changed) => {
       state.local = { ...state.local, ...changed };
@@ -60,6 +62,7 @@ describe("createClientSettingsSyncRunner", () => {
       isReady: () => true,
       isEnabled: () => true,
       targets: () => [{ environmentId: "environment-1" as never, remote }],
+      readRemote: async () => remote,
       readLocal: () => local,
       applyLocal: async () => {
         calls.applyLocal += 1;
@@ -99,6 +102,52 @@ describe("createClientSettingsSyncRunner", () => {
     expect(state.local).toEqual({ wordWrap: false });
     expect(state.servers.own?.values).toEqual({ wordWrap: false });
     expect(runner.getPrompt()).toBeNull();
+  });
+
+  it("keeps both model picker toggles when config delivery trails a saved revision", async () => {
+    const previous = {
+      revision: 1,
+      values: { applyModelPickerInstantly: false, applyModelPickerOnClose: true },
+    };
+    const updated = { applyModelPickerInstantly: true, applyModelPickerOnClose: false };
+    const { state, runner } = device({
+      local: updated,
+      servers: { own: previous },
+      bases: { own: previous },
+    });
+
+    await runner.requestSync();
+    const saved = { revision: 2, values: updated };
+    expect(state.servers.own).toEqual(saved);
+
+    state.observed.own = previous;
+    await runner.requestSync();
+    expect(state.local).toEqual(updated);
+    expect(state.bases.own).toEqual(saved);
+
+    const next = { revision: 3, values: { ...updated, applyModelPickerOnClose: true } };
+    delete state.observed.own;
+    state.servers.own = next;
+    await runner.requestSync();
+    expect(state.local).toEqual(next.values);
+  });
+
+  it("still syncs after a server restores an earlier revision", async () => {
+    const base = { revision: 10, values: { wordWrap: true } };
+    const restored = { revision: 4, values: { wordWrap: false } };
+    const { state, runner } = device({
+      local: base.values,
+      servers: { own: restored },
+      bases: { own: base },
+    });
+
+    await runner.requestSync();
+    expect(state.local).toEqual(restored.values);
+    expect(state.bases.own).toEqual(restored);
+
+    state.local = { wordWrap: true };
+    await runner.requestSync();
+    expect(state.servers.own).toEqual({ revision: 5, values: state.local });
   });
 
   it("asks about one server at a time while the others keep syncing", async () => {
