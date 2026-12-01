@@ -624,8 +624,6 @@ export function applySidebarThreadDrop<
   if (section === "settled") {
     return {
       ...awake,
-      pinnedAt: null,
-      pinOrderKey: null,
       activeOrderKey: null,
       settledOverride: "settled",
       settledAt: wasSettled ? (thread.settledAt ?? now) : now,

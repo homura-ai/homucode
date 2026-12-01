@@ -3216,7 +3216,7 @@ it.effect("assistance transient locked refusal permits the same identity after w
 );
 
 it.effect(
-  "persists device pin memberships and union protection through shell reads and global settle",
+  "persists device pin memberships and union protection through shell reads and keeps them when settled",
   () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -3315,13 +3315,9 @@ it.effect(
         threadId,
       });
       const settled = yield* projections.getThread(threadId);
-      assert.deepInclude(settled, {
-        pinnedAt: null,
-        pinOrderKey: null,
-        legacyPin: null,
-        devicePins: {},
-        settledOverride: "settled",
-      });
+      assert.equal(settled.settledOverride, "settled");
+      assert.isNotNull(settled.pinnedAt);
+      assert.hasAllKeys(settled.devicePins, ["phone", "desktop"]);
     }).pipe(Effect.provide(layerTest)),
 );
 

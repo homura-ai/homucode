@@ -102,8 +102,9 @@ files directly; see [Attach files](./composer.md#attach-files).
 On web and desktop, pinning or unpinning a thread keeps the sidebar at your current
 scroll position instead of following the thread to its new place in the list.
 
-A thread pinned on any device is protected from automatic settlement. Explicitly
-settling a thread clears its pins on every device.
+A thread pinned on any device is protected from automatic settlement. Settling a
+pinned thread yourself keeps its pins: it sits at the top of **Settled**, and
+un-settling it puts it back in the pinned section.
 
 Pin commands that do not name a device, such as the `t3` CLI, apply to every
 device. Each device can hide a shared pin independently. A shared pin protects

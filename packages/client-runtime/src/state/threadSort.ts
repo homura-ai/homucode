@@ -55,16 +55,23 @@ export function resolveThreadActivityTimestamp(
   return toSortableTimestamp(thread.updatedAt) === null ? null : thread.updatedAt;
 }
 
-export function sortSettledThreads<T extends SettledThreadTimestampInput & { readonly id: string }>(
-  threads: readonly T[],
-): T[] {
+/** Pinned threads lead the settled list; within each group, the newest settle comes first. */
+export function sortSettledThreads<
+  T extends SettledThreadTimestampInput &
+    Partial<Pick<EnvironmentThreadShell, "pinnedAt">> & { readonly id: string },
+>(threads: readonly T[]): T[] {
   return threads
     .map((thread) => {
       const timestamp = resolveSettledThreadTimestamp(thread);
-      return { thread, timestampMs: timestamp === null ? 0 : Date.parse(timestamp) };
+      return {
+        thread,
+        pinned: thread.pinnedAt != null,
+        timestampMs: timestamp === null ? 0 : Date.parse(timestamp),
+      };
     })
     .sort(
       (left, right) =>
+        Number(right.pinned) - Number(left.pinned) ||
         right.timestampMs - left.timestampMs ||
         // Plain order, as the server pages ties (ids mix upper and lower case).
         (left.thread.id < right.thread.id ? -1 : left.thread.id > right.thread.id ? 1 : 0),
