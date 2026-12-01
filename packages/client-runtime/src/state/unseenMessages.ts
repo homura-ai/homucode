@@ -8,7 +8,7 @@ export interface UnseenMessagesRow {
 /**
  * What a reader who scrolled away from a thread's end had already been shown:
  * the messages present when they left, and the oldest row then loaded. Rows
- * older than that come from history paging, not from new activity.
+ * no newer than that come from history paging, not from new activity.
  */
 export interface UnseenMessagesMark {
   readonly scope: string;
@@ -51,6 +51,6 @@ export function countUnseenMessages(
   mark: UnseenMessagesMark | null,
 ): number {
   if (mark === null) return 0;
-  return rows.filter((row) => row.isMessage && row.order >= mark.oldest && !mark.seen.has(row.id))
+  return rows.filter((row) => row.isMessage && row.order > mark.oldest && !mark.seen.has(row.id))
     .length;
 }

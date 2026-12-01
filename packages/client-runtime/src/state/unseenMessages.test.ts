@@ -16,6 +16,8 @@ describe("unseen messages", () => {
     expect(countUnseenMessages(later, kept)).toBe(2);
     // Older history loaded above, or earlier rows dropped, do not change the count.
     expect(countUnseenMessages([msg("x", 0), msg("y", 1), ...later], kept)).toBe(2);
+    // Imported records share one timestamp, so a paged row can tie the oldest loaded row.
+    expect(countUnseenMessages([msg("tied", 2), ...later], kept)).toBe(2);
     expect(countUnseenMessages([msg("c", 7), msg("d", 9)], kept)).toBe(2);
   });
 
