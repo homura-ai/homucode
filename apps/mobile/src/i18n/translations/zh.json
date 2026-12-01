@@ -6142,5 +6142,6 @@
   "fb8b5756c8502834": "用量计算依据",
   "79190f1433dc5a4b": "配额百分比",
   "fa3f55f85c7deede": "仅统计 HomuCode 用量",
-  "035aab5e99159bd8": "{count, plural, other {… 中间的 {hidden} 个字符未显示。}} 文本结尾为："
+  "035aab5e99159bd8": "{count, plural, other {… 中间的 {hidden} 个字符未显示。}} 文本结尾为：",
+  "c7cb67612f057a4e": "{count, plural, other {滚动到底部，{count} 条新消息}}"
 }

@@ -6163,5 +6163,6 @@
   "fb8b5756c8502834": "Usage basis",
   "79190f1433dc5a4b": "Quota percentages",
   "fa3f55f85c7deede": "HomuCode usage only",
-  "035aab5e99159bd8": "{count, plural, one {… {hidden} character in the middle is not shown.} other {… {hidden} characters in the middle are not shown.}} The text ends with:"
+  "035aab5e99159bd8": "{count, plural, one {… {hidden} character in the middle is not shown.} other {… {hidden} characters in the middle are not shown.}} The text ends with:",
+  "c7cb67612f057a4e": "{count, plural, one {Scroll to end, {count} new message} other {Scroll to end, {count} new messages}}"
 }
