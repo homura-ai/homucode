@@ -1875,11 +1875,13 @@ describe("groupSidebarThreadsByProject", () => {
 
 describe("resolveThreadFolderNewThreadProjectId", () => {
   it("starts in the newest member's project, then the rule's, skipping missing projects", () => {
-    const thread = (id: string, projectId: string, updatedAt: string) => ({
+    const thread = (id: string, projectId: string, latestUserMessageAt: string) => ({
       environmentId: localEnvironmentId,
       id: ThreadId.make(id),
       projectId: ProjectId.make(projectId),
-      updatedAt,
+      latestUserMessageAt,
+      latestRun: null,
+      updatedAt: latestUserMessageAt,
     });
     const folder = {
       environmentId: localEnvironmentId,
@@ -1887,7 +1889,11 @@ describe("resolveThreadFolderNewThreadProjectId", () => {
       rule: { projectIds: [ProjectId.make("ruled")] },
     };
     const threads = [
-      thread("old", "older", "2026-03-09T10:00:00.000Z"),
+      // Snoozing bumps updatedAt, which is not activity.
+      {
+        ...thread("old", "older", "2026-03-09T10:00:00.000Z"),
+        updatedAt: "2026-03-09T14:00:00.000Z",
+      },
       thread("new", "newer", "2026-03-09T11:00:00.000Z"),
       thread("outsider", "elsewhere", "2026-03-09T12:00:00.000Z"),
       {

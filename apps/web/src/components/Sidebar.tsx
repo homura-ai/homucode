@@ -167,7 +167,7 @@ import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
-import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
+import { startNewThreadFromContext } from "../lib/chatThreadActions";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -1463,18 +1463,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const environmentId = folder.environmentId;
     const hasProject = (projectId: ProjectId) =>
       readProject(scopeProjectRef(environmentId, projectId)) !== null;
+    const { activeThread, activeDraftThread, defaultProjectRef } = newThreadContext;
     // A thread can only join a folder in its own environment.
-    const contextRef = resolveThreadActionProjectRef({
-      activeThread: newThreadContext.activeThread ?? undefined,
-      activeDraftThread: newThreadContext.activeDraftThread,
-      defaultProjectRef: newThreadContext.defaultProjectRef,
-      handleNewThread,
-    });
+    const contextProjectId = [
+      activeThread && scopeProjectRef(activeThread.environmentId, activeThread.projectId),
+      activeDraftThread &&
+        scopeProjectRef(activeDraftThread.environmentId, activeDraftThread.projectId),
+      defaultProjectRef,
+    ].find((ref) => ref?.environmentId === environmentId && hasProject(ref.projectId))?.projectId;
     const projectId =
       resolveThreadFolderNewThreadProjectId(folder, threads, hasProject) ??
-      (contextRef?.environmentId === environmentId && hasProject(contextRef.projectId)
-        ? contextRef.projectId
-        : null) ??
+      contextProjectId ??
       readProjects().find((project) => project.environmentId === environmentId)?.id ??
       null;
     if (isMobile) setOpenMobile(false);

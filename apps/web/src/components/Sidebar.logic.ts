@@ -1118,14 +1118,17 @@ export function resolveWindowTitleThreadStatus(
 export function resolveThreadFolderNewThreadProjectId(
   folder: Pick<EnvironmentThreadFolder, "environmentId" | "threadIds" | "rule">,
   threads: ReadonlyArray<
-    Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId" | "updatedAt">
+    Pick<
+      EnvironmentThreadShell,
+      "environmentId" | "id" | "projectId" | "latestUserMessageAt" | "latestRun" | "updatedAt"
+    >
   >,
   hasProject: (projectId: ProjectId) => boolean,
 ): ProjectId | null {
   const memberIds = new Set<string>(folder.threadIds);
   const members = threads
     .filter((thread) => thread.environmentId === folder.environmentId && memberIds.has(thread.id))
-    .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    .toSorted((left, right) => threadActivityMs(right) - threadActivityMs(left));
   const candidates = [
     ...members.map((thread) => thread.projectId),
     ...(folder.rule?.projectIds ?? []),
