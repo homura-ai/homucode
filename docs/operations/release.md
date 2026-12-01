@@ -4,16 +4,17 @@
 
 ## HomuCode releases
 
-[Homu desktop (Linux)](../../.github/workflows/homu-desktop-linux.yml) builds a Linux x86_64
-AppImage on pushes to `main` and manual dispatches in `homura-ai/homucode`. It publishes a
-GitHub release with the AppImage and `latest-linux.yml`, and embeds this fork's update feed.
-The workflow checks that the manifest resolves to the built AppImage, then uploads both files
-to a draft before publishing. An older build stays out of Latest when a newer Linux build holds it.
-PRs changing the workflow build and validate without publishing.
+[Homu desktop release](../../.github/workflows/homu-desktop-linux.yml) builds a Linux x86_64
+AppImage and Windows x64 and ARM64 installers on pushes to `main` and manual dispatches from
+`main` in `homura-ai/homucode`. Each Windows installer embeds its architecture’s Linux
+runtime for WSL. The workflow runs Windows native checks and verifies both update manifests
+against the installers before uploading the assets to a GitHub release draft and publishing it.
+PRs changing the release workflow build and validate the same assets.
 
-The AppImage updater reads GitHub's Latest release. Publish release candidates with
-`--prerelease=false --latest=false` so they appear in the release list while Linux builds
-continue to supply the updater. Other platforms can be [built locally](./development.md#desktop-artifacts).
+The desktop updater reads GitHub's Latest release. Older numbered desktop builds stay out of
+Latest when a newer build holds it. Publish manual release candidates with
+`--prerelease=false --latest=false` so they appear in the release list while numbered desktop
+builds supply the updater. Other platforms can be [built locally](./development.md#desktop-artifacts).
 
 ## Upstream release workflow
 
