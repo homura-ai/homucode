@@ -298,6 +298,34 @@ it.layer(layer)("ThreadFolderService", (it) => {
       assert.isTrue(emitted[1]?.folders.some((folder) => folder.id === "folder:stream") ?? false);
     }),
   );
+
+  it.effect("re-emits the folder list when a member thread is deleted", () =>
+    Effect.gen(function* () {
+      yield* seedThreads;
+      const sql = yield* SqlClient.SqlClient;
+      const folders = yield* ThreadFolderService.ThreadFolderService;
+      const folderId = ThreadFolderId.make("folder:deleted-member");
+      yield* folders.mutate({
+        type: "folder.create",
+        folderId,
+        name: "Deleted",
+        threadIds: [live],
+      });
+      const subscribed = yield* Deferred.make<void>();
+      const fiber = yield* folders.subscribeList().pipe(
+        Stream.tap(() => Deferred.succeed(subscribed, undefined)),
+        Stream.take(2),
+        Stream.runCollect,
+        Effect.forkChild,
+      );
+      yield* Deferred.await(subscribed);
+      yield* sql`UPDATE orchestration_v2_projection_threads SET deleted_at = '2026-01-03T00:00:00.000Z' WHERE thread_id = ${live}`;
+      yield* folders.threadDeleted(live);
+      const emitted = Array.from(yield* Fiber.join(fiber));
+      const after = emitted[1]?.folders.find((folder) => folder.id === folderId);
+      assert.deepStrictEqual(after?.threadIds, []);
+    }),
+  );
 });
 
 it.effect("orders folders and validates, defaults, and clears rules", () =>

@@ -29,6 +29,17 @@ export const layer = Layer.effectDiscard(
                   }),
               ),
             );
+          case "thread.deleted":
+            return folders.threadDeleted(event.threadId).pipe(
+              Effect.catchCauseIf(
+                (cause) => !Cause.hasInterruptsOnly(cause),
+                (cause) =>
+                  Effect.logWarning("thread folder delete refresh skipped", {
+                    threadId: event.threadId,
+                    cause,
+                  }),
+              ),
+            );
           default:
             return Effect.void;
         }

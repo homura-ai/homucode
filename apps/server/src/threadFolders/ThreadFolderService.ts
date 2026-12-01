@@ -43,6 +43,8 @@ export class ThreadFolderService extends Context.Service<
   ThreadFolderService,
   {
     readonly autoFile: (threadId: ThreadId) => Effect.Effect<void, ThreadFolderError>;
+    /** Re-emits the list when a deleted thread was a member, since `list` drops deleted threads. */
+    readonly threadDeleted: (threadId: ThreadId) => Effect.Effect<void, ThreadFolderError>;
     readonly list: () => Effect.Effect<ThreadFolderListResult, ThreadFolderError>;
     readonly subscribeList: () => Stream.Stream<ThreadFolderListResult, ThreadFolderError>;
     /** `inferRules: false` keeps a folder's name from turning on a rule, for callers that may not set one. */
@@ -668,11 +670,22 @@ const make = Effect.gen(function* () {
     yield* PubSub.publish(changes, undefined);
   });
 
+  const threadDeleted = Effect.fn("ThreadFolderService.threadDeleted")(function* (
+    threadId: ThreadId,
+  ) {
+    const member =
+      yield* sql`SELECT 1 FROM thread_folder_members WHERE thread_id = ${threadId}`.pipe(
+        Effect.mapError((cause) => folderError("Could not read placement.", { cause })),
+      );
+    if (member.length > 0) yield* PubSub.publish(changes, undefined);
+  });
+
   return ThreadFolderService.of({
     list,
     subscribeList,
     mutate,
     autoFile,
+    threadDeleted,
     smartCandidates,
     applySmartPick,
   });
