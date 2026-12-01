@@ -6139,5 +6139,6 @@
   "fb8b5756c8502834": "사용량 계산 기준",
   "79190f1433dc5a4b": "할당량 사용률",
   "fa3f55f85c7deede": "HomuCode 사용량만",
-  "035aab5e99159bd8": "{count, plural, other {… 중간의 {hidden}자는 표시되지 않습니다.}} 텍스트의 끝부분:"
+  "035aab5e99159bd8": "{count, plural, other {… 중간의 {hidden}자는 표시되지 않습니다.}} 텍스트의 끝부분:",
+  "c7cb67612f057a4e": "{count, plural, other {끝으로 스크롤, 새 메시지 {count}개}}"
 }

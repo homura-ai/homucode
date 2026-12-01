@@ -6161,5 +6161,6 @@
   "fb8b5756c8502834": "Berechnungsgrundlage",
   "79190f1433dc5a4b": "Kontingentprozentsätze",
   "fa3f55f85c7deede": "Nur HomuCode-Nutzung",
-  "035aab5e99159bd8": "{count, plural, one {… {hidden} Zeichen in der Mitte wird nicht angezeigt.} other {… {hidden} Zeichen in der Mitte werden nicht angezeigt.}} Der Text endet mit:"
+  "035aab5e99159bd8": "{count, plural, one {… {hidden} Zeichen in der Mitte wird nicht angezeigt.} other {… {hidden} Zeichen in der Mitte werden nicht angezeigt.}} Der Text endet mit:",
+  "c7cb67612f057a4e": "{count, plural, one {Zum Ende scrollen, {count} neue Nachricht} other {Zum Ende scrollen, {count} neue Nachrichten}}"
 }

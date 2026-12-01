@@ -6161,5 +6161,6 @@
   "fb8b5756c8502834": "Beräkningsgrund för användningen",
   "79190f1433dc5a4b": "Kvotens procentsatser",
   "fa3f55f85c7deede": "Endast HomuCode-användning",
-  "035aab5e99159bd8": "{count, plural, one {… {hidden} tecken i mitten visas inte.} other {… {hidden} tecken i mitten visas inte.}} Texten slutar med:"
+  "035aab5e99159bd8": "{count, plural, one {… {hidden} tecken i mitten visas inte.} other {… {hidden} tecken i mitten visas inte.}} Texten slutar med:",
+  "c7cb67612f057a4e": "{count, plural, one {Rulla till slutet, {count} nytt meddelande} other {Rulla till slutet, {count} nya meddelanden}}"
 }

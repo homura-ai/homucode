@@ -1,4 +1,4 @@
-import { T } from "gt-react";
+import { T, useGT } from "gt-react";
 import { ChevronDownIcon, PaperclipIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
@@ -22,13 +22,17 @@ export function WorkspaceFileDropOverlay() {
 
 /**
  * Sits `bottom` pixels up, clear of the composer and its attached banners. The summary names
- * what waits at the end of the timeline, which is out of view while it shows.
+ * what waits at the end of the timeline, which is out of view while it shows. New assistant
+ * messages since the reader scrolled away turn it primary and show their count.
  */
 export function ScrollToEndButton(props: {
   readonly bottom: number;
   readonly summary: string | null;
+  readonly newMessageCount: number;
   readonly onScrollToEnd: () => void;
 }) {
+  const gt = useGT();
+  const hasNewMessages = props.newMessageCount > 0;
   return (
     <div
       className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex justify-center py-1.5"
@@ -36,16 +40,24 @@ export function ScrollToEndButton(props: {
     >
       <Button
         data-scroll-to-end="true"
+        data-new-messages={hasNewMessages ? props.newMessageCount : undefined}
         onPointerDown={(event) => event.preventDefault()}
         onClick={props.onScrollToEnd}
         className="pointer-events-auto"
         size="xs"
-        variant="glass"
+        variant={hasNewMessages ? "glass-primary" : "glass"}
       >
         <ChevronDownIcon className="size-3.5" />
         <T>Scroll to end</T>
+        {hasNewMessages ? (
+          <span className="rounded-full bg-primary-foreground/20 px-1.5 font-medium tabular-nums">
+            {gt("{count, plural, one {{count} new} other {{count} new}}", {
+              count: props.newMessageCount,
+            })}
+          </span>
+        ) : null}
         {props.summary === null ? null : (
-          <span className="text-muted-foreground">
+          <span className={hasNewMessages ? "opacity-80" : "text-muted-foreground"}>
             <span aria-hidden>· </span>
             {props.summary}
           </span>

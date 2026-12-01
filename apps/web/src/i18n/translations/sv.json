@@ -13684,5 +13684,6 @@
   ],
   "6394132bf526664b": "t3 rpc mcp agenter begränsa stäng av terminaler skal inloggningsuppgifter hemligheter ta bort filer",
   "eb02fa861ac5ca21": "Godkännandeförfrågningar",
-  "1f38f1319734fa99": "Godkänna eller neka kommandon, filändringar och andra behörighetsförfrågningar, och svara på frågor från agenter."
+  "1f38f1319734fa99": "Godkänna eller neka kommandon, filändringar och andra behörighetsförfrågningar, och svara på frågor från agenter.",
+  "97c0b0c6e873dc89": "{count, plural, one {{count} ny} other {{count} nya}}"
 }

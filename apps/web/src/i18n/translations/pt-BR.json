@@ -13676,5 +13676,6 @@
   ],
   "6394132bf526664b": "t3 rpc mcp agentes restringir desativar terminais shell credenciais segredos excluir arquivos",
   "eb02fa861ac5ca21": "Pedidos de aprovação",
-  "1f38f1319734fa99": "Aprovar ou negar comandos, alterações de arquivos e outros pedidos de permissão, e responder perguntas dos agentes."
+  "1f38f1319734fa99": "Aprovar ou negar comandos, alterações de arquivos e outros pedidos de permissão, e responder perguntas dos agentes.",
+  "97c0b0c6e873dc89": "{count, plural, one {{count} nova} other {{count} novas}}"
 }

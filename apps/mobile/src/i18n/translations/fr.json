@@ -6155,5 +6155,6 @@
   "fb8b5756c8502834": "Base de calcul de l’utilisation",
   "79190f1433dc5a4b": "Pourcentages de quota",
   "fa3f55f85c7deede": "Utilisation de HomuCode uniquement",
-  "035aab5e99159bd8": "{count, plural, one {… {hidden} caractère au milieu n’est pas affiché.} other {… {hidden} caractères au milieu ne sont pas affichés.}} Le texte se termine par :"
+  "035aab5e99159bd8": "{count, plural, one {… {hidden} caractère au milieu n’est pas affiché.} other {… {hidden} caractères au milieu ne sont pas affichés.}} Le texte se termine par :",
+  "c7cb67612f057a4e": "{count, plural, one {Faire défiler jusqu’à la fin, {count} nouveau message} other {Faire défiler jusqu’à la fin, {count} nouveaux messages}}"
 }
