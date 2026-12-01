@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs on the Boat box: prepares the source, builds a signed APK, or publishes from the prepared source.
-# Usage: box-build.sh COMMIT VARIANT APP_NAME [apk|ota|publish]
+# Prepares the source, builds or signs an APK, or publishes an OTA from the prepared source.
+# Usage: box-build.sh COMMIT VARIANT APP_NAME [apk|assemble|sign|ota|publish]
 set -euo pipefail
 build_root=$(cd "$(dirname "$0")" && pwd)
 revision=${1:?full commit required}; variant=${2:?variant required}; app_name=${3:?app name required}; mode=${4:-apk}
@@ -8,6 +8,27 @@ revision=${1:?full commit required}; variant=${2:?variant required}; app_name=${
 export PATH="$build_root/node-v26.13.1-linux-x64/bin:$build_root/tools/bin:$PATH"
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ANDROID_HOME="$build_root/android-sdk" ANDROID_SDK_ROOT="$build_root/android-sdk"
 export CI=1 EXPO_NO_TELEMETRY=1 EXPO_NO_GIT_STATUS=1 EXPO_NO_TYPESCRIPT_SETUP=1 NODE_OPTIONS=--max-old-space-size=6144
+sign_apk() {
+  local tools apk runtime
+  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+  apk="$build_root/artifacts/app.apk"
+  "$tools/apksigner" sign --ks "$build_root/signing/t3-preview.p12" --ks-key-alias t3-preview --ks-pass "file:$build_root/signing/store-password" --out "$apk" "$build_root/src/apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+  "$tools/apksigner" verify --print-certs "$apk" > "$apk.signing.txt"
+  "$tools/zipalign" -c -P 16 4 "$apk"
+  "$tools/aapt2" dump badging "$apk" > "$apk.badging.txt"
+  unzip -l "$apk" assets/index.android.bundle > /dev/null  # fails if the JS bundle is missing
+  if grep -q T3CODE_EAS_PROJECT_ID "$build_root/src/apps/mobile/app.config.ts"; then
+    runtime=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["runtimeVersion"])' "$build_root/artifacts/runtime-version.json")
+    python3 "$build_root/verify-apk-updates.py" "$tools/aapt2" "$apk" \
+      "$build_root/public.env" "$runtime"
+  fi
+  (cd "$build_root/artifacts" && sha256sum app.apk > app.apk.sha256)
+  echo "BUILT $revision $variant"
+}
+if [[ $mode == sign ]]; then
+  sign_apk
+  exit 0
+fi
 if [[ $mode == publish ]]; then
   cd "$build_root/src/apps/mobile"
   channel=$(python3 - "$build_root/artifacts/config.json" <<'PY'
@@ -29,14 +50,13 @@ PY
     > "$build_root/artifacts/update.json"
   exit 0
 fi
-[[ $mode == apk || $mode == ota ]]
+[[ $mode == apk || $mode == assemble || $mode == ota ]]
 mkdir -p "$build_root/src" "$build_root/artifacts"
 cd "$build_root/src"
 tar -xzf "$build_root/source-$revision.tar.gz"
 { cat "$build_root/public.env"; echo "APP_VARIANT=$variant"; } > .env
-updates=1
 if ! grep -q T3CODE_EAS_PROJECT_ID apps/mobile/app.config.ts; then  # ref predates HomuCode's EAS project
-  [[ $mode == apk ]]; echo "T3CODE_MOBILE_UPDATES_ENABLED=0" >> .env; updates=0
+  [[ $mode != ota ]]; echo "T3CODE_MOBILE_UPDATES_ENABLED=0" >> .env
 fi
 python3 - "$app_name" <<'PY'
 import json,pathlib,re,sys
@@ -63,16 +83,4 @@ p.write_text(s)
 PY
 cd android
 ./gradlew :app:assembleRelease --no-daemon --max-workers=4 -PreactNativeArchitectures=arm64-v8a,x86_64
-tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-apk="$build_root/artifacts/app.apk"
-"$tools/apksigner" sign --ks "$build_root/signing/t3-preview.p12" --ks-key-alias t3-preview --ks-pass "file:$build_root/signing/store-password" --out "$apk" app/build/outputs/apk/release/app-release.apk
-"$tools/apksigner" verify --print-certs "$apk" > "$apk.signing.txt"
-"$tools/zipalign" -c -P 16 4 "$apk"
-"$tools/aapt2" dump badging "$apk" > "$apk.badging.txt"
-unzip -l "$apk" assets/index.android.bundle > /dev/null  # fails if the JS bundle is missing
-if [[ $updates == 1 ]]; then
-  python3 "$build_root/verify-apk-updates.py" "$tools/aapt2" "$apk" \
-    "$build_root/public.env" "$runtime"
-fi
-(cd "$build_root/artifacts" && sha256sum app.apk > app.apk.sha256)
-echo "BUILT $revision $variant"
+if [[ $mode == apk ]]; then sign_apk; fi

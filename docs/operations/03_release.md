@@ -2,17 +2,25 @@
 
 ## HomuCode releases
 
-[Homu desktop release](../../.github/workflows/homu-desktop-linux.yml) builds a Linux x86_64
-AppImage and Windows x64 and ARM64 installers on pushes to `main` and manual dispatches from
-`main` in `homura-ai/homucode`. Each Windows installer embeds its architecture’s Linux
-runtime for WSL. The workflow runs Windows native checks and verifies both update manifests
-against the installers before uploading the assets to a GitHub release draft and publishing it.
-PRs changing the release workflow build and validate the same assets.
+[HomuCode release](../../.github/workflows/homu-desktop-linux.yml) publishes one GitHub release
+on pushes to `main` and manual dispatches from `main` in `homura-ai/homucode`. It includes
+Linux x64 and ARM64 AppImages, macOS Intel and Apple Silicon DMGs, Windows x64 and ARM64
+installers, a signed Android APK, and an Apple Silicon iOS Simulator app with bundled JavaScript.
+Each Windows installer embeds the Linux runtime for its architecture for WSL.
+
+Unzip the iOS Simulator download and drag the `.app` onto a booted Simulator window. For
+Android, use the APK to install or upgrade the development package. See
+[Android development](./android-development.md#releasing-android-updates) for OTA delivery.
+
+The `android-release` GitHub environment grants `main` access to the existing Android key via
+`HOMUCODE_ANDROID_KEYSTORE_BASE64` and `HOMUCODE_ANDROID_KEYSTORE_PASSWORD`. The repository
+variables `T3CODE_EAS_PROJECT_ID` and `T3CODE_EAS_OWNER` identify the fork's EAS project. PR
+builds validate the same release assets with a temporary Android signing key.
 
 The desktop updater reads GitHub's Latest release. Older numbered desktop builds stay out of
 Latest when a newer build holds it. Publish manual release candidates with
-`--prerelease=false --latest=false` so they appear in the release list while numbered desktop
-builds supply the updater. Other platforms can be [built locally](./00_development.md#desktop-artifacts).
+`--prerelease=false --latest=false` so they appear in the release list while numbered builds
+supply the desktop updater.
 
 ## Upstream release workflow
 
