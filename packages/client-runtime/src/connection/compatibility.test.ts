@@ -34,6 +34,7 @@ describe("orchestration protocol compatibility", () => {
     expect(socketUrl.searchParams.get("clientCapabilities")?.split(",")).toEqual([
       "settingsSecretReferences",
       "unboundedSnoozePresets",
+      "httpUsageLimitSources",
     ]);
     expect(socketUrl.searchParams.get("wsTicket")).toBe("secret");
     expect(socketUrl.searchParams.get("connectionMethod")).toBe("relay");

@@ -230,6 +230,7 @@ export interface SnoozePreset {
 export interface SnoozePresetOptions {
   readonly presets?: ReadonlyArray<SnoozePresetSetting>;
   readonly formatTime?: (date: Date) => string;
+  readonly locale?: string | undefined;
 }
 
 function snoozeTimeOfDayLabel(date: Date): string {
@@ -333,6 +334,7 @@ export function resolveSnoozePreset(
   now: Date,
   formatTime: (date: Date) => string = snoozeTimeOfDayLabel,
   resolve: MFunctionType = mFallback,
+  locale?: string,
 ): SnoozePreset | null {
   let wake: Date;
   let daysAhead = 0;
@@ -362,7 +364,7 @@ export function resolveSnoozePreset(
       labelNamesDay || wake.toDateString() === now.toDateString()
         ? time
         : `${wake.toLocaleDateString(
-            undefined,
+            locale,
             weekOrMoreAhead
               ? { weekday: "short", month: "short", day: "numeric" }
               : { weekday: "short" },
@@ -382,7 +384,13 @@ export function resolveSnoozePresets(
   return (
     (options.presets ?? DEFAULT_SNOOZE_PRESETS)
       .flatMap((setting) => {
-        const preset = resolveSnoozePreset(setting, now, options.formatTime, resolve);
+        const preset = resolveSnoozePreset(
+          setting,
+          now,
+          options.formatTime,
+          resolve,
+          options.locale,
+        );
         if (!preset) return [];
         const wake = Date.parse(preset.snoozedUntil);
         const minute = Math.floor(wake / 60_000);
@@ -411,6 +419,7 @@ export function pickSnoozePreset(input: {
   readonly now: Date;
   readonly presets?: ReadonlyArray<SnoozePresetSetting>;
   readonly formatTime?: (date: Date) => string;
+  readonly locale?: string | undefined;
   readonly resolve?: MFunctionType;
 }): SnoozePreset | undefined {
   const original = input.shown.find((preset) => preset.id === input.id);
@@ -420,7 +429,9 @@ export function pickSnoozePreset(input: {
     (candidate) => candidate.kind === "after" && snoozePresetId(candidate) === input.id,
   );
   return (
-    (setting && resolveSnoozePreset(setting, input.now, input.formatTime, input.resolve)) ?? ahead
+    (setting &&
+      resolveSnoozePreset(setting, input.now, input.formatTime, input.resolve, input.locale)) ??
+    ahead
   );
 }
 

@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { FolderPlusIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -14,7 +14,7 @@ import {
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Marks the search's menus and results, so using them keeps the search controls shown. */
 const SIDEBAR_SEARCH_ATTRIBUTE = "data-sidebar-search";
@@ -23,9 +23,8 @@ export const SIDEBAR_SEARCH_PROPS = { [SIDEBAR_SEARCH_ATTRIBUTE]: "" };
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
   projectScope: ReactNode;
-  /** Replaces the project scope and the new project and thread buttons while searching. */
+  /** Replaces the project scope and the new thread button while searching. */
   searchControls: ReactNode;
-  onNewProject: () => void;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
@@ -48,7 +47,6 @@ export function SidebarThreadHeader({
   hasProjects,
   projectScope,
   searchControls,
-  onNewProject,
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
@@ -171,14 +169,7 @@ export function SidebarThreadHeader({
           searchControls
         ) : (
           <>
-            {hasProjects ? (
-              <>
-                {projectScope}
-                <SidebarHeaderIconButton label={gt("Add project")} onClick={onNewProject}>
-                  <FolderPlusIcon />
-                </SidebarHeaderIconButton>
-              </>
-            ) : null}
+            {hasProjects ? projectScope : null}
             <SidebarHeaderIconButton
               label={gt("New thread")}
               tooltip={
@@ -225,25 +216,23 @@ export function SidebarHeaderIconButton({
   "children" | "className" | "tooltip" | "isActive" | "aria-label"
 >) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <SidebarMenuButton
-            size="icon"
-            type="button"
-            aria-label={label}
-            {...rest}
-            className={cn("relative size-7 shrink-0", className)}
-          />
-        }
-      >
-        {children}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+    <SharedTooltipTrigger
+      render={
+        <SidebarMenuButton
+          size="icon"
+          type="button"
+          aria-label={label}
+          {...rest}
+          className={cn("relative size-7 shrink-0", className)}
         />
-      </TooltipTrigger>
-      <TooltipPopup side="top">{tooltip}</TooltipPopup>
-    </Tooltip>
+      }
+      label={tooltip}
+    >
+      {children}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+      />
+    </SharedTooltipTrigger>
   );
 }

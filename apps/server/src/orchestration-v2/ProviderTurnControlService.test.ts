@@ -150,6 +150,7 @@ function layerProjectionStore(
       listOlderSettledThreads: () => Effect.die("unused listOlderSettledThreads"),
       readShellSnapshot: () => Effect.die("unused readShellSnapshot"),
       getThreadShell: () => Effect.die("unused getThreadShell"),
+      getForkSourceRunIds: () => Effect.die("unused getForkSourceRunIds"),
       getThreadTitles: () => Effect.die("unused getThreadTitles"),
       getThreadLinkMetadata: () => Effect.die("unused getThreadLinkMetadata"),
       findGuestShareThreadId: () => Effect.die("unused findGuestShareThreadId"),
@@ -619,6 +620,7 @@ it.effect("steers a running turn with its sender and the thread's MCP app model 
                   server: "tools",
                   tool: "picker",
                   text: "Pressed: blue",
+                  updatedAt: "2026-11-23T14:02:17.000Z",
                 },
               ]),
           }),
@@ -643,7 +645,11 @@ it.effect("steers a running turn with its sender and the thread's MCP app model 
       `${DateTime.formatIso(DateTime.add(now, { minutes: -DateTime.toDateUtc(now).getTimezoneOffset() })).slice(0, 19)}: What did the app report?\n\n[T3] Automatic message from the agent in thread thread:steer-sender. No human sent this message.`,
     );
     assert.deepEqual("appContext" in steered[0]! ? steered[0].appContext : undefined, [
-      { key: "mcp_app_turn-item_call-1", text: "Pressed: blue" },
+      {
+        key: "mcp_app_turn-item_call-1",
+        text: "Pressed: blue",
+        updatedAt: "2026-11-23T14:02:17.000Z",
+      },
     ]);
   }),
 );

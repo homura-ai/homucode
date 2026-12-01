@@ -22,6 +22,7 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
@@ -404,6 +405,22 @@ const messagesTo = (threadId: ThreadId, prefix: string) =>
     const orchestrator = yield* Orchestrator.OrchestratorV2;
     const projection = yield* orchestrator.getThreadProjection(threadId);
     return projection.messages.filter((message) => message.id.startsWith(prefix));
+  });
+
+// A paced batch goes out from its own timer fiber, so a test awaits its persisted message.
+const awaitNextBatch = (reviewerThreadId: ThreadId) =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    return yield* orchestrator.streamDomainEvents.pipe(
+      Stream.filter(
+        (event) =>
+          event.type === "message.updated" &&
+          event.threadId === reviewerThreadId &&
+          event.payload.id.startsWith(AUTOREVIEW_BATCH_MESSAGE_PREFIX),
+      ),
+      Stream.runHead,
+      Effect.forkChild({ startImmediately: true }),
+    );
   });
 
 type DispatchCommand = Parameters<Orchestrator.OrchestratorV2["Service"]["dispatch"]>[0];
@@ -1931,7 +1948,9 @@ it.layer(layerTest)("autoreview", (it) => {
         yield* service.handle(ended);
         // A short turn ending inside the interval does not wake the reviewer early.
         assert.lengthOf(yield* batches(), 0);
+        const sent = yield* awaitNextBatch(reviewerThreadId);
         yield* TestClock.adjust("10 minutes");
+        yield* Fiber.join(sent);
         assert.lengthOf(yield* batches(), 1);
         assert.include((yield* batches())[0]!.text, "Step interval-paced:a.");
         assert.include((yield* batches())[0]!.text, "Step interval-paced:b.");
@@ -1979,10 +1998,14 @@ it.layer(layerTest)("autoreview", (it) => {
         messagesTo(reviewerThreadId, AUTOREVIEW_BATCH_MESSAGE_PREFIX);
       assert.lengthOf(yield* batches(fast.reviewerThreadId), 0);
 
+      const fastSent = yield* awaitNextBatch(fast.reviewerThreadId);
       yield* TestClock.adjust("61 seconds");
+      yield* Fiber.join(fastSent);
       assert.lengthOf(yield* batches(fast.reviewerThreadId), 1);
       assert.lengthOf(yield* batches(slow.reviewerThreadId), 0);
+      const slowSent = yield* awaitNextBatch(slow.reviewerThreadId);
       yield* TestClock.adjust("10 minutes");
+      yield* Fiber.join(slowSent);
       assert.lengthOf(yield* batches(slow.reviewerThreadId), 1);
     }),
   );

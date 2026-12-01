@@ -6,6 +6,16 @@ import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Ref from "effect/Ref";
+import * as Logger from "effect/Logger";
+import * as Console from "effect/Console";
+import * as NodeUtil from "node:util";
+import type { DatabaseMigrationProgress as Progress } from "@t3tools/contracts";
+import {
+  databaseMigrationProgress,
+  DATABASE_MIGRATION_PROGRESS_MESSAGE,
+} from "@t3tools/shared/databaseMigrationLog";
+import * as DatabaseMigrationProgress from "./DatabaseMigrationProgress.ts";
 
 import { migrationManifest, runMigrations } from "./Migrations.ts";
 
@@ -16,6 +26,23 @@ import BackgroundRecoveryIndexes from "./Migrations/105_BackgroundRecoveryIndexe
 import TurnStartReadIndexes from "./Migrations/106_TurnStartReadIndexes.ts";
 import DelegatedTaskReadIndexes from "./Migrations/107_DelegatedTaskReadIndexes.ts";
 import ThreadItemCounts from "./Migrations/108_ThreadItemCounts.ts";
+import IssueTrackerAdditionalScopes from "./Migrations/109_IssueTrackerAdditionalScopes.ts";
+import ProjectionProjectsTrackedFolders from "./Migrations/110_ProjectionProjectsTrackedFolders.ts";
+import TaskFolders from "./Migrations/111_TaskFolders.ts";
+import WorktreePathKeyIndex from "./Migrations/112_WorktreePathKeyIndex.ts";
+import DeferredSlashCommandIndex from "./Migrations/113_DeferredSlashCommandIndex.ts";
+import AgentFeedback from "./Migrations/114_AgentFeedback.ts";
+import IssueTrackerAccounts from "./Migrations/115_IssueTrackerAccounts.ts";
+import Workflows from "./Migrations/116_Workflows.ts";
+import SupersededRunAttemptIndex from "./Migrations/117_SupersededRunAttemptIndex.ts";
+import LayoutCommandApprovals from "./Migrations/118_LayoutCommandApprovals.ts";
+import WorkflowSkippedRuns from "./Migrations/119_WorkflowSkippedRuns.ts";
+import WorkflowRunIndexes from "./Migrations/120_WorkflowRunIndexes.ts";
+import WorkflowRunTags from "./Migrations/121_WorkflowRunTags.ts";
+import ForkHistoryMembership from "./Migrations/122_ForkHistoryMembership.ts";
+import WorkflowMailSender from "./Migrations/123_WorkflowMailSender.ts";
+import WorkflowPools from "./Migrations/124_WorkflowPools.ts";
+import WorkflowRunSubject from "./Migrations/125_WorkflowRunSubject.ts";
 import HomuCompletion from "./Migrations/096_ThreadCompletionOutbox.ts";
 import HomuAssistance from "./Migrations/097_WorkAssistanceContinuity.ts";
 import HomuRouter from "./Migrations/098_ProjectRouterNotices.ts";
@@ -86,7 +113,44 @@ describe("runMigrations", () => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations({ toMigrationInclusive: 54 });
-      assert.deepStrictEqual(yield* runMigrations(), v2Migrations);
+      const current = yield* Ref.make<Progress | null>(null);
+      const steps: Array<Progress | null> = [];
+      const loggedSteps: Array<Progress | null> = [];
+      let output = "";
+      const pretty = Logger.consolePretty({ mode: "tty", colors: false });
+      const logger = Logger.make((options) => {
+        pretty.log(options);
+        if (String(options.message).startsWith(DATABASE_MIGRATION_PROGRESS_MESSAGE)) {
+          steps.push(Ref.getUnsafe(current));
+          loggedSteps.push(databaseMigrationProgress(output.slice(-4_000)));
+        }
+      });
+      assert.deepStrictEqual(
+        yield* runMigrations().pipe(
+          Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
+          Effect.provide(Logger.layer([logger], { mergeWithExisting: false })),
+          Effect.provideService(Console.Console, {
+            ...globalThis.console,
+            log: (...args) => {
+              output += `${NodeUtil.format(...args)}\n`;
+            },
+          }),
+        ),
+        v2Migrations,
+      );
+      assert.deepStrictEqual(
+        steps,
+        v2Migrations.map((_, index) => ({ current: index + 1, total: v2Migrations.length })),
+      );
+      assert.deepStrictEqual(loggedSteps, steps);
+      assert.isNull(yield* Ref.get(current));
+      assert.deepStrictEqual(
+        yield* runMigrations().pipe(
+          Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
+        ),
+        [],
+      );
+      assert.isNull(yield* Ref.get(current));
       assert.deepStrictEqual(yield* history, migrationManifest);
       assert.isAbove(yield* v2TableCount, 0);
 
@@ -138,47 +202,76 @@ describe("runMigrations", () => {
       }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
-  it.effect.each(["upstream-title-repair", "upstream-v0.1.11", "homu"] as const)(
-    "upgrades the shipped %s migration ledger into the combined history",
-    (source) =>
-      Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        yield* runMigrations({ toMigrationInclusive: source === "homu" ? 102 : 95 });
-        const upstream = [
-          [96, "RepairStaleTitleRegeneration", RepairStaleTitleRegeneration],
-          [97, "IssueTrackerBindings", IssueTrackerBindings],
-          [98, "ActiveShellIndexIndexes", ActiveShellIndexIndexes],
-          [99, "BackgroundRecoveryIndexes", BackgroundRecoveryIndexes],
-          [100, "TurnStartReadIndexes", TurnStartReadIndexes],
-          [101, "DelegatedTaskReadIndexes", DelegatedTaskReadIndexes],
-          [102, "ThreadItemCounts", ThreadItemCounts],
-        ] as const;
-        const alreadyApplied =
-          source === "upstream-v0.1.11"
-            ? upstream
+  it.effect.each([
+    "upstream-title-repair",
+    "upstream-v0.1.11",
+    "upstream-v0.1.13",
+    "homu",
+  ] as const)("upgrades the shipped %s migration ledger into the combined history", (source) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: source === "homu" ? 102 : 95 });
+      const upstream = [
+        [96, "RepairStaleTitleRegeneration", RepairStaleTitleRegeneration],
+        [97, "IssueTrackerBindings", IssueTrackerBindings],
+        [98, "ActiveShellIndexIndexes", ActiveShellIndexIndexes],
+        [99, "BackgroundRecoveryIndexes", BackgroundRecoveryIndexes],
+        [100, "TurnStartReadIndexes", TurnStartReadIndexes],
+        [101, "DelegatedTaskReadIndexes", DelegatedTaskReadIndexes],
+        [102, "ThreadItemCounts", ThreadItemCounts],
+        [103, "IssueTrackerAdditionalScopes", IssueTrackerAdditionalScopes],
+        [104, "ProjectionProjectsTrackedFolders", ProjectionProjectsTrackedFolders],
+        [105, "TaskFolders", TaskFolders],
+        [106, "WorktreePathKeyIndex", WorktreePathKeyIndex],
+        [107, "DeferredSlashCommandIndex", DeferredSlashCommandIndex],
+        [108, "AgentFeedback", AgentFeedback],
+        [109, "IssueTrackerAccounts", IssueTrackerAccounts],
+        [110, "Workflows", Workflows],
+        [111, "SupersededRunAttemptIndex", SupersededRunAttemptIndex],
+        [112, "LayoutCommandApprovals", LayoutCommandApprovals],
+        [113, "WorkflowSkippedRuns", WorkflowSkippedRuns],
+        [114, "WorkflowRunIndexes", WorkflowRunIndexes],
+        [115, "WorkflowRunTags", WorkflowRunTags],
+        [116, "ForkHistoryMembership", ForkHistoryMembership],
+        [117, "WorkflowMailSender", WorkflowMailSender],
+        [118, "WorkflowPools", WorkflowPools],
+        [119, "WorkflowRunSubject", WorkflowRunSubject],
+      ] as const;
+      const alreadyApplied =
+        source === "upstream-v0.1.13"
+          ? upstream
+          : source === "upstream-v0.1.11"
+            ? upstream.slice(0, 7)
             : source === "upstream-title-repair"
               ? upstream.slice(0, 1)
               : [];
-        for (const [id, name, migration] of alreadyApplied) {
-          yield* sql.withTransaction(
-            migration.pipe(
-              Effect.andThen(
-                sql`INSERT INTO effect_sql_migrations(migration_id, name) VALUES (${id}, ${name})`,
-              ),
+      for (const [id, name, migration] of alreadyApplied) {
+        yield* sql.withTransaction(
+          migration.pipe(
+            Effect.andThen(
+              sql`INSERT INTO effect_sql_migrations(migration_id, name) VALUES (${id}, ${name})`,
             ),
-          );
-        }
-        const migrated = yield* runMigrations();
-        if (source === "homu") {
-          assert.deepStrictEqual(
-            migrated,
-            migrationManifest.filter(([id]) => id > 102),
-          );
-        }
-        assert.deepStrictEqual(yield* history, migrationManifest);
-        yield* sql`PRAGMA query_only = ON`;
-        assert.deepStrictEqual(yield* runMigrations(), []);
-      }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+          ),
+        );
+      }
+      const migrated = yield* runMigrations();
+      if (source === "homu") {
+        assert.deepStrictEqual(
+          migrated,
+          migrationManifest.filter(([id]) => id > 102),
+        );
+      }
+      // Upstream's v0.1.13 entries are not safe to rerun, so only HomuCode's own run.
+      if (source === "upstream-v0.1.13") {
+        assert.deepStrictEqual(
+          migrated,
+          migrationManifest.filter(([id]) => id > 95 && id < 102),
+        );
+      }
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      yield* sql`PRAGMA query_only = ON`;
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
   it.effect("takes no write transaction when the schema is already current", () =>
@@ -274,9 +367,15 @@ describe("runMigrations", () => {
       yield* runMigrations({ toMigrationInclusive: 81 });
       yield* sql`CREATE TABLE orchestration_v2_projection_turn_item_counts (thread_id TEXT)`;
 
-      const exit = yield* Effect.exit(runMigrations());
+      const current = yield* Ref.make<Progress | null>(null);
+      const exit = yield* Effect.exit(
+        runMigrations().pipe(
+          Effect.provideService(DatabaseMigrationProgress.DatabaseMigrationProgress, { current }),
+        ),
+      );
 
       assert.isTrue(Exit.isFailure(exit));
+      assert.isNull(yield* Ref.get(current));
       assert.deepStrictEqual(
         yield* history,
         migrationManifest.filter(([id]) => id <= 84),

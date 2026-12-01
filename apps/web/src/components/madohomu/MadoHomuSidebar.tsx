@@ -295,7 +295,6 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
   const rangeSelectTo = useThreadSelectionStore((s) => s.rangeSelectTo);
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
-  const setSelectionAnchor = useThreadSelectionStore((s) => s.setAnchor);
 
   const shownThreads = (group: Group) => {
     if (!isExpanded(group)) return group.threads.filter((t) => t.id === selectedId);
@@ -350,7 +349,6 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       const ref = parseScopedThreadKey(key);
       if (!ref || !threads.some((t) => t.id === ref.threadId)) return false;
       clearSelection();
-      setSelectionAnchor(key);
       open(ref.threadId);
       return true;
     },
@@ -372,19 +370,20 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     if (isSidebarNestedLinkClick(event.target)) return;
     const key = scopedThreadKey(threadRef);
     const isModClick = isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey;
+    const openKey = selectedRef ? scopedThreadKey(selectedRef) : null;
+    const openThreadKey = openKey !== null && orderedKeys.includes(openKey) ? openKey : null;
     if (isModClick) {
       event.preventDefault();
-      toggleThreadSelection(key);
+      toggleThreadSelection(key, openThreadKey);
       return;
     }
     if (event.shiftKey) {
       event.preventDefault();
-      rangeSelectTo(key, orderedKeys);
+      rangeSelectTo(key, orderedKeys, openThreadKey);
       return;
     }
     if (isTrailingDoubleClick(event.detail)) return;
     clearSelection();
-    setSelectionAnchor(key);
     open(threadRef.threadId);
   });
   const handleActivate = useStableCallback((threadRef: ScopedThreadRef) =>
@@ -905,10 +904,8 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
         isRouteThread={isActive}
         readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
         jumpLabel={jumpLabels.get(key) ?? null}
-        currentEnvironmentId={environmentId}
         environmentLabel={null}
         environmentMachine="server"
-        scratchMachineLabel={null}
         project={project}
         projectDisplayName={null}
         providerEntryByInstanceId={providerEntries}

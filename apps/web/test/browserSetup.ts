@@ -12,6 +12,10 @@ declare module "vite-plus/test/browser" {
     /** Defined in vite.config.ts. Press and release the mouse as separate steps. */
     holdPointer: () => Promise<void>;
     releasePointer: () => Promise<void>;
+    /** Defined in vite.config.ts. Presses the primary button where the mouse is, without releasing. */
+    pointerDown: () => Promise<void>;
+    /** Defined in vite.config.ts. Releases the primary button. */
+    pointerUp: () => Promise<void>;
   }
 }
 
@@ -22,6 +26,10 @@ declare module "vite-plus/test/browser" {
 beforeEach(async () => {
   await commands.resetPointer();
 });
+
+// Files share one origin, so a store's debounced write from an earlier file would hydrate into
+// this one's stores. Setup files run before the test file imports them.
+localStorage.clear();
 
 // The app initializes GT at startup; components using its hooks need the same here.
 initializeI18n(() => {});

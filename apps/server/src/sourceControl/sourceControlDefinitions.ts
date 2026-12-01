@@ -6,17 +6,22 @@ import * as ForgejoDriver from "@t3tools/source-control-forgejo/server/driver";
 import * as GitCafeDriver from "@t3tools/source-control-gitcafe/server/driver";
 import * as GitHubDriver from "@t3tools/source-control-github/server/driver";
 import * as GitLabDriver from "@t3tools/source-control-gitlab/server/driver";
+import * as TanStackSourceDriver from "@t3tools/source-control-tanstack-source/server/driver";
 
-/** In the shared registry's order, which is the order hosts are listed and probed in. */
+/**
+ * In the shared registry's order, which is the order hosts are listed and probed in. Feature
+ * flags leave some out; see `builtInDrivers.ts`.
+ */
 export const BUILT_IN_SOURCE_CONTROL_DRIVER_LIST = [
   GitHubDriver.driver,
   CursorOriginDriver.driver,
   GitLabDriver.driver,
   GitCafeDriver.driver,
+  TanStackSourceDriver.driver,
   ForgejoDriver.driver,
   BitbucketDriver.driver,
   AzureDevOpsDriver.driver,
-] as const;
+];
 
 export const sourceControlDefinitions = builtInSourceControlDefinitions;
 
@@ -30,8 +35,10 @@ export const isChangeRequestCloseCommand = (command: string) =>
 const SHELL_TOKEN = /[;&|\n]|(?:\\[^\n]|"(?:\\[\s\S]|[^"\\])*"?|'[^']*'?|[^\s"'\\;&|])+/gu;
 const SHELL_QUOTING = /"((?:\\[\s\S]|[^"\\])*)"?|'([^']*)'?|\\([\s\S])/gu;
 const SHELL_SEPARATOR = /^[;&|\n]$/u;
-// A whole word that names one, so a number inside `--subject "Release 20"` does not.
-const NAMED_CHANGE_REQUEST = /^(?:--?[\w-]+=)?#?(\d+)$|^\S*\/(?:pulls?|merge_requests)\/(\d+)\/?$/u;
+// A whole word that names one, so a number inside `--subject "Release 20"` does not. Of the
+// hosts' close commands only Azure's selects one with a flag, so `--subject=2026` and
+// `--body=<pull request URL>` are option text.
+const NAMED_CHANGE_REQUEST = /^(?:--id=)?#?(\d+)$|^(?!-)\S*\/(?:pulls?|merge_requests)\/(\d+)\/?$/u;
 
 const CLOSE_OPTION_VALUES = new Set([
   "--body",
@@ -40,6 +47,7 @@ const CLOSE_OPTION_VALUES = new Set([
   "-F",
   "--subject",
   "-t",
+  "--title",
   "--match-head-commit",
   "--message",
   "--comment",
@@ -56,7 +64,13 @@ export function changeRequestsClosedBy(command: string): {
     if (close === undefined) continue;
     for (const match of command.matchAll(new RegExp(close.source, `${close.flags}g`))) {
       // Start at the match: Azure's pattern runs through --id to --status.
-      const args = command.slice(match.index);
+      let args = command.slice(match.index);
+      // A wrapper such as `zsh -lc "gh pr merge 19" > "log"` ends the command at its closing quote.
+      const opener = command[match.index - 1];
+      if (opener === '"' || opener === "'") {
+        const end = args.search(opener === '"' ? /(?<!\\)"/u : /'/u);
+        if (end >= 0) args = args.slice(0, end);
+      }
       const words: string[] = [];
       for (const [raw] of args.matchAll(SHELL_TOKEN)) {
         if (SHELL_SEPARATOR.test(raw) || /^#(?!\d+$)/u.test(raw)) break;

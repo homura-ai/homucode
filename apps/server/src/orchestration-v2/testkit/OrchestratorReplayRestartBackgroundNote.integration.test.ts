@@ -133,7 +133,10 @@ const readRestartTranscript = Effect.fn("readRestartTranscript")(function* (
           ...resumedPrompts.flatMap((prompt, index) => resumedTurn(String(index + 1), prompt)),
         ],
       },
-      [CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT, ...resumedPrompts],
+      // Slash commands reach the provider as typed, without a timestamp or sender line.
+      [CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT, ...resumedPrompts].filter(
+        (prompt) => !prompt.startsWith("/"),
+      ),
       DateTime.makeUnsafe(0),
       UNKNOWN_DEVICE_HUMAN_LINE,
     ),
@@ -305,5 +308,27 @@ describe("restart-cancelled background work", () => {
           Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         ),
       ),
+  );
+
+  it.effect("sends a slash command verbatim and tells the next user turn instead", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const slashCommand = "/review the diff";
+        const projection = yield* runRestart({
+          resumedPrompts: [slashCommand, `${NOTE}\n\nUser message:\n${SECOND_AFTER_RESTART}`],
+          userMessagesAfterRestart: [slashCommand, SECOND_AFTER_RESTART],
+          continueThreadsAfterServerUpdate: false,
+        });
+        assert.deepEqual(
+          projection.runs.map((run) => run.status),
+          ["completed", "completed", "completed"],
+        );
+      }).pipe(
+        provideDeterministicTestRuntime,
+        Effect.provide(
+          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        ),
+      ),
+    ),
   );
 });

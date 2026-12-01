@@ -12,6 +12,7 @@ import {
 } from "@t3tools/shared/paletteSearch";
 import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
+import type { DraftId } from "../composerDraftStore";
 import {
   addProjectRemoteSourceLabel,
   addProjectRemoteSourcePathHint,
@@ -89,6 +90,8 @@ export type CommandPaletteOpenIntent =
   | { readonly kind: "new-thread-in" | "change-theme" }
   | {
       readonly kind: "add-project";
+      /** The draft a project is being picked for; one with user content moves to it. */
+      readonly draftId?: DraftId;
       /** Limits the flow to these environments (MadoHomu's picker). */
       readonly environmentIds?: ReadonlyArray<EnvironmentId>;
       /** Replaces opening a new thread in the project once it exists (MadoHomu's picker). */
@@ -121,6 +124,7 @@ export type CommandPaletteUiAction =
     }
   | {
       readonly _tag: "OpenAddProject";
+      readonly draftId?: DraftId;
       readonly environmentIds?: ReadonlyArray<EnvironmentId>;
       readonly onProjectAdded?: CommandPaletteProjectAdded;
     }
@@ -180,6 +184,7 @@ export function reduceCommandPaletteUiState(
     case "OpenAddProject":
       return openWithIntent({
         kind: "add-project",
+        ...(action.draftId ? { draftId: action.draftId } : {}),
         ...(action.environmentIds ? { environmentIds: action.environmentIds } : {}),
         ...(action.onProjectAdded ? { onProjectAdded: action.onProjectAdded } : {}),
       });

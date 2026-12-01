@@ -1,131 +1,77 @@
 # Appearance and themes
 
-On web and desktop, open **Settings → Appearance** to choose a theme and follow the system
-appearance or stay in light or dark mode. To use different themes for light and dark mode, select
-the corresponding preview within each theme. Appearance preferences follow
-[Settings sync](./project-settings.md#settings-sync).
+Customize T3 Code's theme, light/dark appearance, math rendering, motion, and custom CSS. Appearance settings follow [Settings sync](./project-settings.md#settings-sync).
 
 To keep shared preferences the same across web, desktop and phone, opt into
 **Settings → HomuCode → Interface → Settings sync** on each device. If two devices change the
 same preference, choose which value to keep in the sync dialog. Device-specific
 choices, including the sync switch and Faster phone launch, stay on that device.
 
-On web and desktop, use **Change theme** in the command palette to select a theme without leaving chat.
-Press **Cmd+Option+A** on macOS or **Ctrl+Alt+A** on Windows/Linux to open the theme picker directly.
-Use **Change appearance** in the command palette to choose System, Light, or Dark independently of
-the theme. **Cmd+Option+Shift+A** on macOS or **Ctrl+Alt+Shift+A** on Windows/Linux cycles through
-those modes. Customize these shortcuts under **Settings → Keybindings**.
+## Switch themes and appearance
 
-On mobile, open **Settings → Appearance**. Alongside built-in themes, mobile offers published
-themes from your first enabled saved environment. It applies their colors only, without CSS.
-Text, code, and terminal preferences remain specific to the device.
-
-On Android 12 or newer, choose the **Material You** theme in Appearance to use colors from
-your wallpaper. Selecting another theme replaces those colors. Like other themes, Material You
-can be selected separately for light and dark appearances.
-Android uses **Material You Layout** by default unless you have turned it off in Appearance.
-It changes shapes, spacing, and controls independently
-of the selected theme.
+- **Web and desktop**: Open **Settings → Appearance** to choose a theme and light, dark, or system mode. Select the light or dark preview on a theme card to pair different themes with each mode.
+  - Open theme picker from anywhere: `Cmd+Option+A` (macOS) or `Ctrl+Alt+A` (Windows/Linux), or **Change theme** in the command palette.
+  - Cycle System / Light / Dark: `Cmd+Option+Shift+A` (macOS) or `Ctrl+Alt+Shift+A` (Windows/Linux), or **Change appearance** in the command palette.
+- **Mobile**: Open **Settings → Appearance**. Alongside built-in themes, mobile offers published themes from your first enabled saved environment, applying their colors only, without CSS. Text, code, and terminal preferences remain specific to the device.
+  - On Android 12+, **Material You** pulls colors from your wallpaper (configurable separately for light and dark), and **Material You Layout** controls Material You shapes and spacing independently of the theme.
 
 ## Composer context
 
-Git-backed projects show branch and worktree controls below the composer while you create a thread.
-The controls retreat as the composer docks after you send the first message.
-
-Turn on **Composer context** to keep those controls visible after the thread starts. This preference
-applies to the web and desktop clients.
+Git-backed projects show branch and worktree controls below the composer before the first message. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep those controls visible after the thread starts.
 
 ## Math
 
-Turn on **Render math** in **Settings → Appearance** to typeset LaTeX in messages and Markdown
-previews on web, desktop, and mobile. It reads `$…$`, `$$…$$`, `\(…\)`, and `\[…\]`, outside of code.
-Fenced `math` blocks also render. Formulas work in tables, including absolute-value bars.
-Dollar amounts such as `$5 and $10` stay text; write `\$` to keep any other dollar sign literal.
-Wide formulas scroll horizontally while the surrounding text wraps. Copying a formula or
-exporting a table preserves the TeX.
+Turn on **Settings → Appearance → Render math** (it follows Settings sync, including on mobile) to render LaTeX in messages and Markdown previews on web, desktop, and mobile.
 
-The composer keeps TeX source editable, including when rich text is enabled. The Render math
-preference also follows Settings sync, including on mobile.
+- Supports `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and fenced `math` blocks outside of code.
+- Currency like `$5 and $10` stays plain text; use `\$` to escape other literal dollar signs.
+- Copying a formula or exporting a table preserves the raw TeX. The composer keeps TeX source editable.
 
 ## Motion
 
-The main sidebar, right panel, and terminal drawer open and close immediately by default. Move the
-**Panel animations** slider above 0 ms to add motion, up to 400 ms, unless reduced motion is enabled
-in your operating system. Moving between threads always snaps to the selected thread's panel state
-without replaying its transitions.
+Sidebars, the right panel, and the terminal drawer open immediately by default. Adjust **Settings → Appearance → Panel animations** (0–400 ms) to enable transitions, unless OS reduced motion is enabled.
 
 ## Custom themes
 
-On web and desktop, choose **Create theme** to adjust a palette, or import a T3 Code or VS Code
-theme. The theme editor's color picker lets you select an area of the app to find the color to
-change. Export your theme as JSON to share it.
+On web and desktop, choose **Create theme** in **Settings → Appearance** to edit a palette, import a T3 Code or VS Code theme, or export your theme as JSON.
 
 ### Custom CSS
 
-For a change that colors cannot make, open **Custom CSS** in the theme editor. The CSS is saved with
-the theme, applies after T3 Code's own styles on web and desktop, and is included in exports. Use
-`.dark` or `:root:not(.dark)` to target one appearance.
+Open **Custom CSS** in the theme editor for styling beyond palette colors. Custom CSS is saved with the theme and included in exports.
 
-Custom CSS cannot load files. `@import`, `image-set()`, and `url()` are ignored, except `url()`
-with a `data:` address or an `#id`. This keeps an imported theme from sending what is on your screen
-to another site. For a full-size image, use a [background image](#background-image).
-
-Class names in the app change between releases. For rules that keep working, target `data-slot`
-and other `data-` attributes, such as `[data-chat-header]` or `[data-slot="button"]`.
-
-If a rule hides something you need, run `t3 theme set t3-chat` on the server to switch to a
-built-in theme, or press **Cmd+Option+A** on macOS or **Ctrl+Alt+A** on Windows/Linux to pick
-another theme.
+- Use `.dark` or `:root:not(.dark)` to target one appearance.
+- Target `data-slot` and other `data-` attributes (such as `[data-chat-header]` or `[data-slot="button"]`) rather than class names, which change between releases.
+- External resource loading (`@import`, `image-set()`, and non-`data:`/`#id` `url()`) is blocked for security. Use a [background image](#background-image) for full-size images.
+- **Recovery**: If custom CSS hides something you need, run `t3 theme set t3-chat` on the server or press `Cmd+Option+A` / `Ctrl+Alt+A` to switch themes.
 
 ### Ask an agent
 
-An agent on the same machine as the server can restyle T3 Code for you. Ask it to change the look,
-for example "make T3 Code's chat header taller" or "give T3 Code a solarized theme". It publishes
-an [environment theme](#environment-themes) with colors and CSS, and web and desktop clients of that
-server switch to it. It can also switch them to light, dark, or system mode. Below Full access,
-T3 Code asks for your approval before changing the theme. When you ask for a small change, such
-as darker message bubbles, it builds on the
-theme you are using, so everything else stays as it was. To undo, ask it to set the theme you had
-before. HomuTheme is the default.
+An agent running on the same machine as the server can restyle T3 Code for you (for example, "give T3 Code a solarized theme"). It publishes an [environment theme](#environment-themes) and switches connected web and desktop clients to it. Below Full access, T3 Code asks for your approval before changing the theme. When you ask for a small change, such as darker message bubbles, it builds on the theme you are using, so everything else stays as it was. To undo, ask it to set the theme you had before. HomuTheme is the default.
 
 ## Environment themes
 
-Environment themes and defaults come from the server serving your web app or the desktop app's
-main local environment. With the desktop app's local environment off, they come from the
-[background service](./background-service.md) on the same machine while the app is connected to
-it. app.t3.codes and other connections do not use them.
+Environment themes come from the server serving your web app or the desktop app's local environment (or local [background service](./background-service.md) when the built-in local environment is off). Hosted `app.t3.codes` and remote connections do not apply them.
+
+Select a published theme in **Settings → Appearance** to track server updates. On web and desktop, **Duplicate** makes an independent editable copy, and a saved custom theme with the same ID takes precedence. If the server stops publishing the selected theme, T3 Code falls back to its standard theme.
 
 On mobile, published themes and defaults come from the first enabled saved environment, even
 when you view a thread on another machine. The picker names the source machine. While a selected
 theme is unavailable, mobile uses its default colors and remembers your selection for when the
 theme becomes available again.
 
-Select a published theme in **Settings → Appearance** to follow its palette as the server updates
-it. On web and desktop, **Duplicate** makes an independent copy you can edit, and a saved custom
-theme with the same ID takes precedence. If the server stops publishing the selected theme,
-T3 Code falls back to its standard theme.
-
-Run this on the server to set a default and switch connected clients to it:
+Manage the server default from the CLI:
 
 ```bash
-t3 theme set nightfall
+t3 theme set nightfall   # Set default and switch connected/reconnecting clients once
+t3 theme clear           # Remove the default without changing current client themes
+t3 theme show            # List the default and all published themes
 ```
-
-Clients that are offline apply it when they reconnect. Each client applies the setting once;
-choosing another theme afterward sticks until the next `t3 theme set`. Run the command again to
-reapply it, even if the name is unchanged.
-
-`t3 theme clear` removes the default without changing anyone's current theme. `t3 theme show` lists
-the default and published themes.
 
 ### Publish a theme
 
-Save a theme exported from T3 Code into `~/.t3/userdata/themes/` on the server, or the `themes`
-directory under your custom state directory. The filename supplies the theme ID: `nightfall.json`
-can be selected with `t3 theme set nightfall`. Keep the filename stable when updating its colors.
-Do not use `system`, `light`, `dark`, or a built-in theme's ID.
+Save an exported theme JSON into `~/.t3/userdata/themes/` on the server (or `themes/` under your custom state directory). The filename sets the theme ID (e.g. `nightfall.json` → `t3 theme set nightfall`). Avoid reserved IDs (`system`, `light`, `dark`, or built-in theme IDs).
 
-For an integration that generates a palette, this shorter format also works:
+You can also use a minimal palette format—T3 Code generates the remaining tokens:
 
 ```json
 {
@@ -140,9 +86,7 @@ For an integration that generates a palette, this shorter format also works:
 }
 ```
 
-Set `appearance` to `light` or `dark` and supply hex colors for `canvas` and `accent`. T3 Code
-generates the rest. The optional `colors` overrides use the names in the theme editor's advanced
-view. An optional `css` string adds [custom CSS](#custom-css).
+Include an optional `css` string for [custom CSS](#custom-css).
 
 To change only a few colors of a built-in or published theme, put just those in a file and
 publish it on top of that theme:
@@ -155,15 +99,11 @@ The published theme keeps the base theme's other colors and its CSS, and the fil
 comes after the base's. `colors` describes the file's `appearance`, so a file with
 `"appearance": "dark"` changes the dark side of a light theme such as HomuTheme (id `lavender`).
 
-Write updates to a temporary file and rename it into place so clients never read a partial theme.
-Invalid files are not published.
+Write updates atomically (temp file + rename) so clients never read a partial file.
 
 ### Background image
 
-A published theme can have a full-size background image. Ask an agent, for example "use
-~/Pictures/wallpaper.jpg as T3 Code's background", or save a JPEG, PNG, or WebP file of up to
-16 MB beside the theme file: `nightfall.jpg` beside `nightfall.json`. The theme's CSS decides
-where the image shows:
+Place a JPEG, PNG, or WebP file (up to 16 MB) next to a published theme file with the same base name (e.g. `nightfall.jpg` beside `nightfall.json`), or ask an agent to set one. Reference it in the theme's CSS:
 
 ```css
 [data-workspace-area="conversation"] {

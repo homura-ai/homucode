@@ -587,6 +587,22 @@ it.live.each(["pooled", "exclusive"] as const)(
             Stream.runDrain,
             Effect.forkScoped,
           );
+        // The continuation starts from an async run.updated reaction, which drain alone does not await.
+        const continuationRunning = yield* eventSink
+          .stream({
+            threadId,
+            afterSequence: yield* eventSink.latestSequence({ threadId }),
+          })
+          .pipe(
+            Stream.map((stored) => stored.event),
+            Stream.filter(
+              (event) =>
+                event.type === "provider-turn.updated" && event.payload.status === "running",
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped,
+          );
         // What t3_worktree_handoff dispatches while the calling turn is still running.
         const bound = yield* orchestrator.dispatch({
           type: "thread.metadata.update",
@@ -607,6 +623,7 @@ it.live.each(["pooled", "exclusive"] as const)(
           ["queued"],
         );
         yield* Fiber.join(settled);
+        yield* Fiber.join(continuationRunning);
         yield* worker.drain();
         return yield* orchestrator.getThreadProjection(threadId);
       }).pipe(
@@ -746,6 +763,8 @@ it.live.each([
         text: "first",
         attachments: [],
         modelSelection: high,
+        // The replacement run still owes the result the stopped run was asked for.
+        ...(mode === "as the next turn" ? { outputSchema: { type: "object" } } : {}),
         dispatchMode: { type: "start_immediately" },
       });
       yield* worker.drain();
@@ -871,6 +890,10 @@ it.live.each([
           ["interrupted", "high"],
           ["running", "low"],
         ],
+      );
+      assert.deepEqual(
+        projection.runs.map((run) => run.outputSchema),
+        [{ type: "object" }, { type: "object" }],
       );
     }
     assert.deepEqual(
