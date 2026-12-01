@@ -2055,10 +2055,11 @@ describe("interleaveSettledFolders", () => {
       threads: [settledAt("r1", "07:00"), settledAt("r2", "11:00")],
     };
     const stale = { name: "stale", threads: [settledAt("s1", "06:00")] };
-    const entries = interleaveSettledFolders([newest, middle, oldest], [stale, recent]);
+    const pinned = { ...settledAt("pinned", "05:00"), pinnedAt: "2026-03-01T00:00:00Z" };
+    const entries = interleaveSettledFolders([pinned, newest, middle, oldest], [stale, recent]);
     expect(
       entries.map((entry) => (entry.kind === "thread" ? entry.thread.id : entry.block.name)),
-    ).toEqual(["newest", "recent", "middle", "oldest", "stale"]);
+    ).toEqual(["pinned", "newest", "recent", "middle", "oldest", "stale"]);
   });
 });
 

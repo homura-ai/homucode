@@ -3309,6 +3309,13 @@ it.effect(
         threadId,
         deviceId: "desktop",
       });
+      const pins = ({ pinnedAt, pinOrderKey, devicePins, legacyPin }: typeof settledBefore) => ({
+        pinnedAt,
+        pinOrderKey,
+        devicePins,
+        legacyPin,
+      });
+      const settledBefore = yield* projections.getThread(threadId);
       yield* orchestrator.dispatch({
         type: "thread.settle",
         commandId: CommandId.make("settle-device-pins"),
@@ -3316,8 +3323,8 @@ it.effect(
       });
       const settled = yield* projections.getThread(threadId);
       assert.equal(settled.settledOverride, "settled");
-      assert.isNotNull(settled.pinnedAt);
       assert.hasAllKeys(settled.devicePins, ["phone", "desktop"]);
+      assert.deepEqual(pins(settled), pins(settledBefore));
     }).pipe(Effect.provide(layerTest)),
 );
 
