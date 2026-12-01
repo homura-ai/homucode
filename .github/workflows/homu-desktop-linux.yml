@@ -1,15 +1,13 @@
-name: Homu desktop (Linux)
+name: Homu desktop release
 
-# Publishes the Linux AppImage of every main commit as this fork's latest
-# GitHub release. The build bakes this repository in as its update feed, so an
-# installed build offers the next one in Settings → Updates.
+# Keep this workflow's filename so GITHUB_RUN_NUMBER continues the update version sequence.
 
 on:
   push:
     branches: [main]
   # A change to this build is built, not published, on its PR.
   pull_request:
-    paths: [.github/workflows/homu-desktop-linux.yml]
+    paths: [.github/workflows/homu-desktop-linux.yml, .github/workflows/release-desktop.yml]
   workflow_dispatch:
 
 # A newer main replaces a waiting run; a running one finishes so the latest
@@ -19,18 +17,26 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  actions: read
+  contents: read
 
 jobs:
-  build:
-    name: Build and publish AppImage
-    if: github.repository == 'homura-ai/homucode'
+  bundle:
+    name: Build JS bundle
+    if: github.repository == 'homura-ai/homucode' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      clerk_publishable_key: ${{ steps.public_config.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ steps.public_config.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ steps.public_config.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ steps.public_config.outputs.relay_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           sparse-checkout: |
             /*
             !/.repos/
@@ -50,39 +56,151 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building $version"
 
+      - name: Load public T3 Connect config
+        id: public_config
+        run: |
+          for key in CLERK_PUBLISHABLE_KEY CLERK_JWT_TEMPLATE CLERK_CLI_OAUTH_CLIENT_ID RELAY_URL; do
+            value=$(sed -n "s/^T3CODE_${key}=//p" .env.example)
+            echo "T3CODE_$key=$value" >> "$GITHUB_ENV"
+            echo "${key,,}=$value" >> "$GITHUB_OUTPUT"
+          done
+
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@t3tools/desktop... --filter=t3... --filter=@t3tools/scripts...
 
-      - uses: ./.github/actions/setup-apt-mirrors
-
-      - name: Install Linux desktop build libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1
-          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
-            sudo apt-get install -y imagemagick
-          fi
-
-      # .env.example holds the public T3 Connect identifiers official builds bake in.
-      - name: Load public T3 Connect config
-        run: grep -E '^T3CODE_(CLERK_PUBLISHABLE_KEY|CLERK_JWT_TEMPLATE|CLERK_CLI_OAUTH_CLIENT_ID|RELAY_URL)=' .env.example >> "$GITHUB_ENV"
-
       - name: Align package versions
-        run: node scripts/update-release-package-versions.ts "${{ steps.version.outputs.version }}"
-
-      # GITHUB_REPOSITORY makes the build write this repository into app-update.yml
-      # and emit latest-linux.yml.
-      - name: Build AppImage
-        run: |
-          vp run dist:desktop:artifact \
-            --platform linux --target AppImage --arch x64 \
-            --build-version "${{ steps.version.outputs.version }}" --verbose
-
-      - name: Check update feed
         env:
           VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/update-release-package-versions.ts "$VERSION"
+
+      - name: Build desktop bundle
+        run: vp run build:desktop:bundle
+
+      - name: Upload JS bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: js-bundle
+          path: |
+            apps/server/dist
+            apps/desktop/dist-electron
+          if-no-files-found: error
+
+  linux:
+    name: Desktop Linux ${{ matrix.arch }}
+    needs: bundle
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            rust_target: x86_64-unknown-linux-gnu
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            rust_target: aarch64-unknown-linux-gnu
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      label: Linux ${{ matrix.arch }}
+      runner: ${{ matrix.runner }}
+      platform: linux
+      target: AppImage
+      arch: ${{ matrix.arch }}
+      rust_target: ${{ matrix.rust_target }}
+      resource_key: linux-${{ matrix.arch }}
+      cli_archive: true
+      version: ${{ needs.bundle.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      clerk_publishable_key: ${{ needs.bundle.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.bundle.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.bundle.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.bundle.outputs.relay_url }}
+
+  windows:
+    name: Desktop Windows ${{ matrix.arch }}
+    needs: bundle
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            verify_runner: windows-2025
+            rust_target: x86_64-pc-windows-msvc
+          - arch: arm64
+            verify_runner: windows-11-arm
+            rust_target: aarch64-pc-windows-msvc
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      label: Windows ${{ matrix.arch }}
+      runner: ubuntu-24.04
+      verify_runner: ${{ matrix.verify_runner }}
+      platform: win
+      target: nsis
+      arch: ${{ matrix.arch }}
+      rust_target: ${{ matrix.rust_target }}
+      resource_key: win32-${{ matrix.arch }}
+      version: ${{ needs.bundle.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      clerk_publishable_key: ${{ needs.bundle.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.bundle.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.bundle.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.bundle.outputs.relay_url }}
+
+  release:
+    name: Verify release assets
+    needs: [bundle, linux, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+          save-pnpm-store: false
+
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-{linux-x64,win-*}
+          path: desktop-artifacts
+
+      - name: Stage required release assets
+        env:
+          VERSION: ${{ needs.bundle.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          linux=desktop-artifacts/desktop-linux-x64
+          cp "$linux"/{T3-Code-x86_64.AppImage,latest-linux.yml} release-assets/
+          shopt -s nullglob
+          for blockmap in "$linux"/*.AppImage.blockmap; do
+            cp "$blockmap" release-assets/
+          done
+          for arch in x64 arm64; do
+            windows="desktop-artifacts/desktop-win-$arch"
+            installer="T3-Code-$VERSION-$arch.exe"
+            cp "$windows"/{"$installer","$installer.blockmap","latest-win-$arch.yml"} release-assets/
+          done
+          node scripts/merge-update-manifests.ts --platform win \
+            release-assets/latest-win-x64.yml release-assets/latest-win-arm64.yml release-assets/latest.yml
+          rm release-assets/latest-win-{x64,arm64}.yml
+
+      - name: Check update feeds
+        env:
+          VERSION: ${{ needs.bundle.outputs.version }}
         run: |
           set -euo pipefail
           (
@@ -91,45 +209,52 @@ jobs:
           import assert from "node:assert/strict";
           import { createHash } from "node:crypto";
           import { createReadStream, readFileSync, statSync } from "node:fs";
-          import { findFile, parseUpdateInfo, resolveFiles } from "electron-updater/out/providers/Provider.js";
+          import { parseUpdateInfo, resolveFiles } from "electron-updater/out/providers/Provider.js";
 
-          const release = "../../release";
-          const filename = "T3-Code-x86_64.AppImage";
-          const artifact = `${release}/${filename}`;
-          const baseUrl = new URL(`https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${process.env.VERSION}/`);
-          const manifest = parseUpdateInfo(
-            readFileSync(`${release}/latest-linux.yml`, "utf8"),
-            "latest-linux.yml",
-            new URL("latest-linux.yml", baseUrl),
-          );
-          const image = findFile(resolveFiles(manifest, baseUrl), "AppImage", ["rpm", "deb", "pacman"]);
-          assert.equal(manifest.version, process.env.VERSION);
-          assert.equal(image.url.href, new URL(filename, baseUrl).href);
-          assert.equal(image.info.size, statSync(artifact).size);
-          const hash = createHash("sha512");
-          for await (const chunk of createReadStream(artifact)) hash.update(chunk);
-          assert.equal(image.info.sha512, hash.digest("base64"));
+          const { GITHUB_REPOSITORY, VERSION } = process.env;
+          const release = "../../release-assets";
+          const baseUrl = new URL(`https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/`);
+          const manifests = [
+            ["latest-linux.yml", ["T3-Code-x86_64.AppImage"]],
+            ["latest.yml", [`T3-Code-${VERSION}-x64.exe`, `T3-Code-${VERSION}-arm64.exe`]],
+          ];
+          for (const [name, filenames] of manifests) {
+            const manifest = parseUpdateInfo(
+              readFileSync(`${release}/${name}`, "utf8"),
+              name,
+              new URL(name, baseUrl),
+            );
+            assert.equal(manifest.version, VERSION);
+            const files = resolveFiles(manifest, baseUrl);
+            for (const filename of filenames) {
+              const file = files.find(({ url }) => url.href === new URL(filename, baseUrl).href);
+              assert.ok(file, `${name} is missing ${filename}`);
+              const artifact = `${release}/${filename}`;
+              assert.equal(file.info.size, statSync(artifact).size);
+              const hash = createHash("sha512");
+              for await (const chunk of createReadStream(artifact)) hash.update(chunk);
+              assert.equal(file.info.sha512, hash.digest("base64"));
+            }
+          }
           NODE
           )
-          cat release/latest-linux.yml
+          appimage="$GITHUB_WORKSPACE/release-assets/T3-Code-x86_64.AppImage"
+          chmod +x "$appimage"
           cd "$RUNNER_TEMP"
-          "$GITHUB_WORKSPACE"/release/*.AppImage --appimage-extract >/dev/null
-          cat squashfs-root/resources/app-update.yml
+          "$appimage" --appimage-extract >/dev/null
           grep -qx "owner: homura-ai" squashfs-root/resources/app-update.yml
           grep -qx "repo: homucode" squashfs-root/resources/app-update.yml
 
       - name: Publish release
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.bundle.outputs.version }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
           tag="v$VERSION"
-          files=(release/T3-Code-x86_64.AppImage release/latest-linux.yml release/*.blockmap)
 
-          # Only numbered Linux builds participate in the update version ordering.
+          # Only numbered desktop builds participate in the update version ordering.
           if ! current=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>&1); then
             if [[ "$current" != *'(HTTP 404)'* ]]; then
               echo "$current" >&2
@@ -142,8 +267,8 @@ jobs:
             latest=false
           fi
           # gh uploads the required assets to a draft before publishing it.
-          gh release create "$tag" "${files[@]}" \
+          gh release create "$tag" release-assets/* \
             --target "$GITHUB_SHA" \
             --title "HomuCode $VERSION (${GITHUB_SHA::12})" \
-            --notes "Linux AppImage built from $GITHUB_SHA on main." \
+            --notes "Linux x64 and Windows x64 and ARM64 desktop builds from $GITHUB_SHA on main." \
             --latest="$latest"
