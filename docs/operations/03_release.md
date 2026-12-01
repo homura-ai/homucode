@@ -8,8 +8,7 @@ Linux x64 and ARM64 AppImages, macOS Intel and Apple Silicon DMGs, Windows x64 a
 installers, a signed Android APK, and an Apple Silicon iOS Simulator app with bundled JavaScript.
 Each Windows installer embeds the Linux runtime for its architecture for WSL.
 
-Unzip the iOS Simulator download and drag the `.app` onto a booted Simulator window. For
-Android, use the APK to install or upgrade the development package. See
+See [HomuCode builds](../user/install.md#homucode-builds) for installation and
 [Android development](./android-development.md#releasing-android-updates) for OTA delivery.
 
 The `android-release` GitHub environment grants `main` access to the existing Android key via
@@ -17,10 +16,10 @@ The `android-release` GitHub environment grants `main` access to the existing An
 variables `T3CODE_EAS_PROJECT_ID` and `T3CODE_EAS_OWNER` identify the fork's EAS project. PR
 builds validate the same release assets with a temporary Android signing key.
 
-The desktop updater reads GitHub's Latest release. Older numbered desktop builds stay out of
-Latest when a newer build holds it. Publish manual release candidates with
-`--prerelease=false --latest=false` so they appear in the release list while numbered builds
-supply the desktop updater.
+The Linux and Windows desktop updater reads GitHub's Latest release. macOS releases use
+manual DMG updates until Developer ID signing is configured. Older numbered builds stay out
+of Latest when a newer build holds it. Publish manual release candidates with
+`--prerelease=false --latest=false` so the updater continues to use the numbered builds.
 
 ## Upstream release workflow
 
