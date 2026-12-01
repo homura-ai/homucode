@@ -211,7 +211,8 @@ Otherwise, it uses the open thread or draft, or the primary environment if neith
 To start one from several threads, select them and right-click → **New folder from selection**.
 Type the name right away, or double-click a folder later to rename it. Drag a thread onto a folder
 to file it, or drag it onto a loose thread to take it out. Press `mod+g` again, or choose
-**Remove from folder**, to do the same from the keyboard or menu. Drag a folder to reorder it.
+**Remove from folder**, to do the same from the keyboard or menu. Drag an open folder to reorder it.
+**Move to folder** lists settled folders under **Settled folders**.
 
 To start a thread in a folder, hover the folder and click the pen, or right-click it and choose
 **New thread in folder**. The thread starts in the project of the folder's most recent thread and
@@ -220,8 +221,8 @@ joins the folder when you send its first message.
 A folder holds all of its threads, including pinned, snoozed, and settled ones, so they collapse
 with it. Choose **Customize…** in its menu to set an icon (any Lucide icon, an emoji, or letters)
 and a color. Hover a folder and click the check to settle every thread in it. When every thread in
-a folder is settled, the folder moves to **Settled**, collapsed, still holding its threads; click
-the undo arrow to bring it back. **Delete folder** asks whether to keep its threads, which move
+a folder is settled, the folder moves to **Settled**, collapsed, still holding its threads. There
+it sits among the settled threads by its most recent thread. Click the undo arrow to bring it back. **Delete folder** asks whether to keep its threads, which move
 back to your thread list, or to delete them too. To show folders as tab groups, with a colored
 name and a line beside their threads, set **Settings → General → Folder style** to **Tab groups**.
 

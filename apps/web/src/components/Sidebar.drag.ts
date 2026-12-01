@@ -211,11 +211,21 @@ export function createSidebarSortingStrategy(input: {
     const settledPlaceholder = items.findIndex(
       (item) => item.kind === "marker" && item.marker === "settled-placeholder",
     );
-    const afterPlaceholder = rects[settledPlaceholder + 1];
-    let settledFolderSpace =
-      settledPlaceholder >= 0 && afterPlaceholder
-        ? Math.max(0, afterPlaceholder.top - rects[settledPlaceholder]!.bottom - 1)
-        : 0;
+    // Settled folders are not sortable rows; each keeps its space above the thread after it.
+    const settledFolderGaps: { readonly key: string; readonly space: number }[] = [];
+    for (
+      let index = settledPlaceholder + 1;
+      settledPlaceholder >= 0 && index < items.length;
+      index++
+    ) {
+      const item = items[index];
+      const rect = rects[index];
+      const previous = rects[index - 1];
+      if (item?.kind !== "thread" || !rect || !previous) continue;
+      settledFolderGaps.push({ key: item.key, space: Math.max(0, rect.top - previous.bottom - 1) });
+    }
+    const settledFolderSpace = settledFolderGaps.reduce((sum, gap) => sum + gap.space, 0);
+    let settledGapsPlaced = 0;
     const firstShelf = items.findIndex(isShelfHeader);
     const shelfRect = rects[firstShelf];
     const beforeShelf = rects[firstShelf - 1];
@@ -238,8 +248,12 @@ export function createSidebarSortingStrategy(input: {
         shelfSpace = 0;
       }
       if (item.kind === "thread" && item.section === "settled") {
-        top += settledFolderSpace;
-        settledFolderSpace = 0;
+        const gap = settledFolderGaps.findIndex(
+          (candidate, index) => index >= settledGapsPlaced && candidate.key === item.key,
+        );
+        for (; settledGapsPlaced <= gap; settledGapsPlaced++) {
+          top += settledFolderGaps[settledGapsPlaced]!.space;
+        }
       }
       const index = indices.get(sidebarListItemId(item));
       const rect = index === undefined ? undefined : rects[index];
