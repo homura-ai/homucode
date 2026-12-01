@@ -36,8 +36,15 @@ test(
 
     const environment = await runPromise(environmentId(app.baseUrl ?? ""));
     await browser.evaluate(
-      async ({ environment, middle, newest }) => {
-        const folders = await import(/* @vite-ignore */ "/src/state/threadFolders.ts");
+      async ({ environment, middle, newest, modulePath }) => {
+        // The web dev server serves the app's own module, so this is the folder state it renders.
+        const folders: {
+          readonly createThreadFolder: (input: {
+            readonly environmentId: string;
+            readonly threadIds: readonly string[];
+            readonly name: string;
+          }) => Promise<unknown>;
+        } = await import(/* @vite-ignore */ modulePath);
         await folders.createThreadFolder({
           environmentId: environment,
           threadIds: middle,
@@ -54,6 +61,7 @@ test(
         environment,
         middle: [middleA.threadId, middleB.threadId],
         newest: newest.threadId,
+        modulePath: "/src/state/threadFolders.ts",
       },
     );
     await browser.evaluate(() => {
