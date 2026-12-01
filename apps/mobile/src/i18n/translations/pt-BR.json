@@ -6155,5 +6155,6 @@
   "fb8b5756c8502834": "Base de cálculo do uso",
   "79190f1433dc5a4b": "Percentuais da cota",
   "fa3f55f85c7deede": "Apenas uso do HomuCode",
-  "035aab5e99159bd8": "{count, plural, one {… {hidden} caractere do meio não é exibido.} other {… {hidden} caracteres do meio não são exibidos.}} O texto termina com:"
+  "035aab5e99159bd8": "{count, plural, one {… {hidden} caractere do meio não é exibido.} other {… {hidden} caracteres do meio não são exibidos.}} O texto termina com:",
+  "c7cb67612f057a4e": "{count, plural, one {Rolar até o fim, {count} nova mensagem} other {Rolar até o fim, {count} novas mensagens}}"
 }

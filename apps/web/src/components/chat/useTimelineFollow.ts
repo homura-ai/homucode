@@ -1,7 +1,13 @@
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type MessageId, type RunId } from "@t3tools/contracts";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
+import {
+  countUnseenMessages,
+  nextUnseenMessagesMark,
+  type UnseenMessagesMark,
+} from "@t3tools/client-runtime/state/unseen-messages";
 import { Debouncer } from "@tanstack/react-pacer";
+import * as DateTime from "effect/DateTime";
 import {
   type SetStateAction,
   useLayoutEffect,
@@ -207,6 +213,34 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const follow =
     followSnapshot.visit === visit ? followSnapshot.follow : initialTimelineFollow(visit.followEnd);
   const timelineLiveFollowEnabled = follow.mode === "following";
+  // Marked as soon as follow lets go, so a reply landing before the pill shows still counts.
+  const readerLeftEnd = !timelineLiveFollowEnabled;
+  // Server threads keep assistant rows out of timelineEntries; the structure has them. Start
+  // time tells history paging apart from new rows; positions are renumbered by paging.
+  const unseenRows = !readerLeftEnd
+    ? []
+    : isServerThread
+      ? (serverProjection?.visibleTurnItems ?? []).map((row) => {
+          const at = row.item.startedAt ?? ("updatedAt" in row.item ? row.item.updatedAt : null);
+          return {
+            id: row.item.id,
+            order: at === null ? Number.POSITIVE_INFINITY : DateTime.toEpochMillis(at),
+            isMessage: row.item.type === "assistant_message",
+          };
+        })
+      : timelineEntries.map((entry) => ({
+          id: entry.id,
+          order: Date.parse(entry.createdAt),
+          isMessage: entry.kind === "message" && entry.message.role === "assistant",
+        }));
+  const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
+  const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
+    scope: routeThreadKey,
+    awayFromEnd: readerLeftEnd,
+    rows: unseenRows,
+  });
+  if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
+  const unseenMessageCount = countUnseenMessages(unseenRows, nextUnseenMark);
   const readFollow = () => followStore.read(visit);
   // Async settles outlive their render; this reads the visit shown now.
   const readCurrentFollow = useStableCallback(readFollow);
@@ -532,6 +566,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
 
   return {
     showScrollToBottom,
+    unseenMessageCount,
     timelineLiveFollowEnabled,
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,

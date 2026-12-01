@@ -291,6 +291,10 @@
       "types": "./src/state/threadStream.ts",
       "default": "./src/state/threadStream.ts"
     },
+    "./state/unseen-messages": {
+      "types": "./src/state/unseenMessages.ts",
+      "default": "./src/state/unseenMessages.ts"
+    },
     "./state/thread-history-merge": {
       "types": "./src/state/threadHistoryMerge.ts",
       "default": "./src/state/threadHistoryMerge.ts"

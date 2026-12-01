@@ -135,6 +135,7 @@ export function ReadOnlyThreadTimeline(props: {
         {follow.showScrollToBottom ? (
           <ScrollToEndButton
             summary={null}
+            newMessageCount={follow.unseenMessageCount}
             bottom={4}
             onScrollToEnd={() => follow.scrollToEnd(true)}
           />

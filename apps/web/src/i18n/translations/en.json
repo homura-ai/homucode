@@ -13685,5 +13685,6 @@
   ],
   "6394132bf526664b": "t3 rpc mcp agents restrict turn off terminals shell credentials secrets delete files",
   "eb02fa861ac5ca21": "Approval requests",
-  "1f38f1319734fa99": "Approve or deny commands, file changes and other permission requests, and answer questions from agents."
+  "1f38f1319734fa99": "Approve or deny commands, file changes and other permission requests, and answer questions from agents.",
+  "97c0b0c6e873dc89": "{count, plural, one {{count} new} other {{count} new}}"
 }

@@ -6132,5 +6132,6 @@
   "fb8b5756c8502834": "使用量の計算基準",
   "79190f1433dc5a4b": "クォータの使用率",
   "fa3f55f85c7deede": "HomuCode の使用量のみ",
-  "035aab5e99159bd8": "{count, plural, other {… 途中の {hidden} 文字は表示されていません。}} テキストの末尾:"
+  "035aab5e99159bd8": "{count, plural, other {… 途中の {hidden} 文字は表示されていません。}} テキストの末尾:",
+  "c7cb67612f057a4e": "{count, plural, other {末尾までスクロール、新着メッセージ {count} 件}}"
 }
