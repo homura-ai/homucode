@@ -1211,7 +1211,7 @@ it("requestSecret returns the unsaved note for a declined, cancelled or timed-ou
   ]);
 });
 
-it("assistance metadata and launches refuse agent, OAuth, linked and non-MAIN clients before reading content", async () => {
+it("activity reads any project for local clients; agent, OAuth and linked clients and non-target launches are refused", async () => {
   const main = EnvironmentId.make("00000000-0000-4000-8000-0000000000e1");
   const project = ProjectId.make("00000000-0000-4000-8000-0000000000a1");
   const client = {
@@ -1288,16 +1288,39 @@ it("assistance metadata and launches refuse agent, OAuth, linked and non-MAIN cl
       makeScope(),
       { ...client, requestNamespace: "client:oauth" },
       { ...client, client: { ...client.client, linked: true } },
-      { ...client, environmentId },
       { ...client, thread: makeScope().thread },
     ]) {
       const error = yield* service.threadActivity(scope, project).pipe(Effect.flip);
       expect(error.code).toBe("capability_denied");
     }
-    const denied = yield* service
-      .assistThread(
-        { ...client, client: { ...client.client, access: "read-only" } },
-        {
+    const sql = yield* SqlClient.SqlClient;
+    const at = "2026-08-04T12:00:00.000Z";
+    for (const [id, owner] of [
+      ["activity-unconfigured", project],
+      ["activity-elsewhere", ProjectId.make("other-project")],
+    ] as const) {
+      yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
+        thread_id: id,
+        project_id: owner,
+        title: id,
+        default_provider: "codex",
+        runtime_mode: "full-access",
+        interaction_mode: "default",
+        created_at: at,
+        updated_at: at,
+        payload_json: "{}",
+      })}`;
+    }
+    const activity = yield* service.threadActivity({ ...client, environmentId }, project);
+    expect(activity.projectId).toBe(project);
+    expect(activity.threads.map((thread) => thread.threadId)).toEqual(["activity-unconfigured"]);
+    const launchScopes: ReadonlyArray<McpInvocationContext.McpInvocationScope> = [
+      client,
+      { ...client, client: { ...client.client, access: "read-only" } },
+    ];
+    for (const scope of launchScopes) {
+      const denied = yield* service
+        .assistThread(scope, {
           projectId: project,
           threadId: parentThreadId,
           runId: activeRunId,
@@ -1305,10 +1328,10 @@ it("assistance metadata and launches refuse agent, OAuth, linked and non-MAIN cl
           providerInstanceId: parentInstanceId,
           model: "gpt-6.1-sol",
           options: [{ id: "reasoningEffort", value: "low" }],
-        },
-      )
-      .pipe(Effect.flip);
-    expect(denied.code).toBe("capability_denied");
+        })
+        .pipe(Effect.flip);
+      expect(denied.code).toBe("capability_denied");
+    }
   }).pipe(
     Effect.provide(registration.pipe(Layer.provideMerge(SqlitePersistence.layerMemory))),
     Effect.runPromise,

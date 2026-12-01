@@ -2,6 +2,7 @@ import {
   CommandId,
   IsoDateTime,
   NodeId,
+  type ProjectId,
   ProviderInstanceId,
   RunId,
   ThreadId,
@@ -98,13 +99,13 @@ function activityItem(row: State, now: DateTime.Utc): ThreadActivityItem {
 }
 
 export const readLatestHumanMessageAt = Effect.fn("WorkAssistance.readLatestHumanMessageAt")(
-  function* () {
+  function* (projectId?: ProjectId) {
     const sql = yield* SqlClient.SqlClient;
     const [row] = yield* sql<{ latest_human_message_at: string | null }>`
       SELECT MAX(m.created_at) AS latest_human_message_at
       FROM orchestration_v2_projection_messages m
       JOIN orchestration_v2_projection_threads t ON t.thread_id = m.thread_id
-      WHERE t.project_id = ${yield* configuredProject} AND t.deleted_at IS NULL
+      WHERE t.project_id = ${projectId ?? (yield* configuredProject)} AND t.deleted_at IS NULL
         AND m.role = 'user'
         AND json_extract(m.payload_json, '$.createdBy') = 'user'
         AND json_extract(m.payload_json, '$.creationSource') IN ('web', 'mobile')
@@ -117,6 +118,7 @@ export const readLatestHumanMessageAt = Effect.fn("WorkAssistance.readLatestHuma
 
 export const readActivity = Effect.fn("WorkAssistance.readActivity")(function* (
   threadId?: ThreadId,
+  projectId?: ProjectId,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const now = yield* DateTime.now;
@@ -190,7 +192,7 @@ export const readActivity = Effect.fn("WorkAssistance.readActivity")(function* (
     LEFT JOIN orchestration_v2_projection_provider_threads root_provider
       ON root_provider.provider_thread_id = r.provider_thread_id
     LEFT JOIN work_assistance_continuity c ON c.thread_id = t.thread_id
-    WHERE t.project_id = ${yield* configuredProject} AND t.deleted_at IS NULL
+    WHERE t.project_id = ${projectId ?? (yield* configuredProject)} AND t.deleted_at IS NULL
       AND (${threadId ?? null} IS NULL OR t.thread_id = ${threadId ?? null})
     ORDER BY t.thread_id
   `;
