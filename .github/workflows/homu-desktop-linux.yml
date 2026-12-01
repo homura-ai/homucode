@@ -136,7 +136,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-26
+            runner: xcode-27
             rust_target: aarch64-apple-darwin
           - arch: x64
             runner: macos-26-intel
