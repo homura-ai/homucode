@@ -1,3 +1,8 @@
+import {
+  countUnseenMessages,
+  nextUnseenMessagesMark,
+  type UnseenMessagesMark,
+} from "@t3tools/client-runtime/state/unseen-messages";
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
@@ -1481,6 +1486,19 @@ function ThreadDetailBody(
   };
 
   const showScrollToEndButton = !props.draftMode && contentPresentationKind === "ready" && !isAtEnd;
+  const assistantMessageIds = !showScrollToEndButton
+    ? []
+    : selectedThreadFeed.flatMap((entry) =>
+        entry.type === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
+      );
+  const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
+  const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
+    scope: selectedThreadKey,
+    awayFromEnd: showScrollToEndButton,
+    messageIds: assistantMessageIds,
+  });
+  if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
+  const unseenMessageCount = countUnseenMessages(assistantMessageIds, nextUnseenMark);
   const { themeAppearance } = useAppearancePreferences();
   const isDarkMode = themeAppearance === "dark";
 
@@ -1716,6 +1734,7 @@ function ThreadDetailBody(
                         : null
                     }
                     showScrollToEnd={showScrollToEndButton}
+                    newMessageCount={unseenMessageCount}
                     onScrollToEnd={handleScrollToEnd}
                     agents={agentsSegment}
                     onOpenAgents={() => {

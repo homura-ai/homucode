@@ -2328,6 +2328,7 @@ export default function ChatView(props: ChatViewProps) {
 
   const {
     showScrollToBottom,
+    unseenMessageCount,
     timelineLiveFollowEnabled,
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,
@@ -3881,6 +3882,7 @@ export default function ChatView(props: ChatViewProps) {
                 <ScrollToEndButton
                   bottom={scrollToEndClearance + 4}
                   summary={scrollToEndSummary}
+                  newMessageCount={unseenMessageCount}
                   onScrollToEnd={() => scrollToEnd(true)}
                 />
               )}

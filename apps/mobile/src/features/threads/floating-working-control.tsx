@@ -66,6 +66,7 @@ export function FloatingWorkingControl(props: {
   readonly devicePreview: { readonly count: number; readonly onPress: () => void } | null;
   readonly browserPreview: { readonly count: number; readonly onPress: () => void } | null;
   readonly showScrollToEnd: boolean;
+  readonly newMessageCount: number;
   readonly onScrollToEnd: () => void;
   readonly agents: SubagentPillSegment | null;
   readonly onOpenAgents: () => void;
@@ -335,7 +336,12 @@ export function FloatingWorkingControl(props: {
             style={arrowTransformStyle}
           >
             <Animated.View style={arrowContentStyle}>
-              <ScrollToEndButton disabled={!props.showScrollToEnd} onPress={props.onScrollToEnd} />
+              <ScrollToEndButton
+                glass
+                disabled={!props.showScrollToEnd}
+                newMessageCount={props.newMessageCount}
+                onPress={props.onScrollToEnd}
+              />
             </Animated.View>
           </AnimatedGlassView>
         </UniwindGlassContainer>
@@ -355,12 +361,10 @@ export function FloatingWorkingControl(props: {
             importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
             style={[arrowTransformStyle, arrowContentStyle]}
           >
-            <ControlPill
-              accessibilityLabel={gt("Scroll to end")}
-              activateOnPressIn
-              className="h-11 w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
+            <ScrollToEndButton
+              glass={false}
               disabled={!props.showScrollToEnd}
-              icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
+              newMessageCount={props.newMessageCount}
               onPress={props.onScrollToEnd}
             />
           </Animated.View>
@@ -372,14 +376,16 @@ export function FloatingWorkingControl(props: {
           isInteractive
           className="h-11 w-11 items-center justify-center overflow-hidden rounded-full"
         >
-          <ScrollToEndButton onPress={props.onScrollToEnd} />
+          <ScrollToEndButton
+            glass
+            newMessageCount={props.newMessageCount}
+            onPress={props.onScrollToEnd}
+          />
         </UniwindGlassView>
       ) : (
-        <ControlPill
-          accessibilityLabel={gt("Scroll to end")}
-          activateOnPressIn
-          className="h-11 w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
-          icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
+        <ScrollToEndButton
+          glass={false}
+          newMessageCount={props.newMessageCount}
           onPress={props.onScrollToEnd}
         />
       )}
@@ -551,13 +557,51 @@ function StatusLabelRow(props: {
   );
 }
 
-function ScrollToEndButton(props: { readonly disabled?: boolean; readonly onPress: () => void }) {
+/** New assistant messages since the reader scrolled away fill it with primary and show their count. */
+function ScrollToEndButton(props: {
+  readonly glass: boolean;
+  readonly disabled?: boolean;
+  readonly newMessageCount: number;
+  readonly onPress: () => void;
+}) {
   const gt = useGT();
+  if (props.newMessageCount > 0) {
+    return (
+      <Pressable
+        accessibilityLabel={gt(
+          "{count, plural, one {Scroll to end, {count} new message} other {Scroll to end, {count} new messages}}",
+          { count: props.newMessageCount },
+        )}
+        accessibilityRole="button"
+        disabled={props.disabled}
+        onPressIn={props.onPress}
+        className={
+          props.glass
+            ? "h-11 w-11 items-center justify-center rounded-full bg-primary"
+            : "h-11 w-11 items-center justify-center rounded-full bg-primary shadow-md shadow-black/10"
+        }
+      >
+        <Text className="font-t3-bold text-xs text-primary-foreground">
+          {props.newMessageCount > 99 ? "99+" : props.newMessageCount}
+        </Text>
+        <SymbolView
+          name={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
+          size={10}
+          tintColorClassName="accent-primary-foreground"
+          type="monochrome"
+        />
+      </Pressable>
+    );
+  }
   return (
     <ControlPill
       accessibilityLabel={gt("Scroll to end")}
       activateOnPressIn
-      className="h-11 w-11 bg-transparent"
+      className={
+        props.glass
+          ? "h-11 w-11 bg-transparent"
+          : "h-11 w-11 border border-border bg-glass-fallback shadow-md shadow-black/10"
+      }
       disabled={props.disabled}
       icon={{ ios: "chevron.down", android: "keyboard_arrow_down" }}
       onPress={props.onPress}

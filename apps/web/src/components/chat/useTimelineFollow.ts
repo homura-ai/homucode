@@ -1,6 +1,11 @@
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type MessageId, type RunId } from "@t3tools/contracts";
 import { CHAT_LIST_ANCHOR_OFFSET } from "@t3tools/shared/chatList";
+import {
+  countUnseenMessages,
+  nextUnseenMessagesMark,
+  type UnseenMessagesMark,
+} from "@t3tools/client-runtime/state/unseen-messages";
 import { Debouncer } from "@tanstack/react-pacer";
 import {
   type SetStateAction,
@@ -202,6 +207,20 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     setPill((current) =>
       current.visit === visit && current.show === show ? current : { visit, show },
     );
+  // Only read while the reader is away from the end; streaming at the end skips the scan.
+  const assistantMessageIds = !showScrollToBottom
+    ? []
+    : timelineEntries.flatMap((entry) =>
+        entry.kind === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
+      );
+  const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
+  const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
+    scope: routeThreadKey,
+    awayFromEnd: showScrollToBottom,
+    messageIds: assistantMessageIds,
+  });
+  if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
+  const unseenMessageCount = countUnseenMessages(assistantMessageIds, nextUnseenMark);
   const [followStore] = useState(createTimelineFollowStore);
   const followSnapshot = useSyncExternalStore(followStore.subscribe, followStore.snapshot);
   const follow =
@@ -532,6 +551,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
 
   return {
     showScrollToBottom,
+    unseenMessageCount,
     timelineLiveFollowEnabled,
     onComposerPageScrollKeyDownStable,
     onComposerPageScrollKeyUpStable,
