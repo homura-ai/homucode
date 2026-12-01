@@ -3,12 +3,18 @@
 # Publishes an OTA for updates-enabled APKs on the same box after saving the signed APK.
 # MODE=ota instead publishes REF's JS as an over-the-air update to installed APKs (see ota.sh).
 # Usage: scripts/homu-android/build.sh [REF]   (default origin/main; run from pbox)
+# OTA_PLATFORM and OTA_RUNTIME select the platform and the runtime embedded in a release.
+# HOMUCODE_REPO locates the checkout when running scripts extracted from a release commit.
 # Env: MODE (apk), PUBLISH_OTA (1; set 0 for APK only), VARIANT (development), APP_NAME (HomuCode), OUT (~/app/mobile),
 #      SIGNING_DIR (~/credentials/android-signing), EXPO_TOKEN_FILE (~/credentials/expo/token),
 #      WORK (~/hold/homu-android), HOMUCODE_ANDROID_ENV (config file with EAS owner and project ID)
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); repo=$(git -C "$here" rev-parse --show-toplevel)
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(git -C "${HOMUCODE_REPO:-$here}" rev-parse --show-toplevel)
 MODE=${MODE:-apk}; [[ $MODE == apk || $MODE == ota ]]; VARIANT=${VARIANT:-development}; APP_NAME=${APP_NAME:-HomuCode}
+platform=${OTA_PLATFORM:-android}; pin=${OTA_RUNTIME:-}
+[[ $platform == android || ( $MODE == ota && $platform == ios ) ]]
+[[ -z $pin || ( $MODE == ota && $pin =~ ^[[:alnum:]_.-]+$ ) ]]
 PUBLISH_OTA=${PUBLISH_OTA:-1}; [[ $PUBLISH_OTA == 0 || $PUBLISH_OTA == 1 ]]
 OUT=${OUT:-$HOME/app/mobile}; SIGNING_DIR=${SIGNING_DIR:-$HOME/credentials/android-signing}
 EXPO_TOKEN_FILE=${EXPO_TOKEN_FILE:-$HOME/credentials/expo/token}
@@ -30,6 +36,7 @@ elif [[ $MODE == ota || $PUBLISH_OTA == 1 ]]; then
   exit 1
 fi
 suffix=$VARIANT; [[ $MODE == apk ]] || suffix+=-$MODE
+[[ $platform == android ]] || suffix+=-$platform
 work_root=${WORK:-$HOME/hold/homu-android}/${rev:0:10}-$suffix
 mkdir -p "$work_root"
 work=$(mktemp -d "$work_root/run.XXXXXX")
@@ -52,16 +59,33 @@ else
   setup="chmod 600 $R/signing/* && bash $R/box-setup.sh"
 fi
 "${B[@]}" ssh "$box" -- "$setup" > setup.log 2>&1
-printf -v box_build 'bash %q %q %q %q' "$R/box-build.sh" "$rev" "$VARIANT" "$APP_NAME"
+printf -v box_build 'OTA_PLATFORM=%q OTA_RUNTIME=%q bash %q %q %q %q' \
+  "$platform" "$pin" "$R/box-build.sh" "$rev" "$VARIANT" "$APP_NAME"
 "${B[@]}" ssh "$box" -- "$box_build $MODE" > build.log 2>&1
 
 for f in config.json runtime-version.json; do "${B[@]}" scp "$box:$R/artifacts/$f" "$f"; done
 runtime=$(python3 -c 'import json; print(json.load(open("runtime-version.json"))["runtimeVersion"])')
-publish_ota() {
-  if ! {
-    "${B[@]}" scp "$EXPO_TOKEN_FILE" "$box:$R/signing/expo-token" &&
-      "${B[@]}" ssh "$box" -- "chmod 600 $R/signing/expo-token && $box_build publish"
-  } > ota.log 2>&1; then
+[[ -z $pin || $runtime == "$pin" ]]
+publish_ota() (
+  lock_dir=${XDG_STATE_HOME:-$HOME/.local/state}/homucode
+  mkdir -p "$lock_dir" || return 1
+  exec 8>"$lock_dir/ota-publish.lock"
+  flock 8 || return 1
+  local current
+  if ! "${B[@]}" scp "$EXPO_TOKEN_FILE" "$box:$R/signing/expo-token"; then
+    return 1
+  fi
+  if [[ -n $pin ]]; then
+    "${B[@]}" ssh "$box" -- "chmod 600 $R/signing/expo-token && $box_build latest" > latest-update.log 2>&1 || return 1
+    "${B[@]}" scp "$box:$R/artifacts/latest-update.txt" latest-update.txt || return 1
+    current=$(<latest-update.txt)
+    if [[ -n $current ]] && { [[ $current == "$rev" || ! $current =~ ^[0-9a-f]{40}$ ]] ||
+      ! git -C "$repo" merge-base --is-ancestor "$current" "$rev"; }; then
+      echo "Keeping the existing $platform OTA for runtime $runtime."
+      return 0
+    fi
+  fi
+  if ! "${B[@]}" ssh "$box" -- "chmod 600 $R/signing/expo-token && $box_build publish" > ota.log 2>&1; then
     printf 'OTA publish failed for %s (runtime %s). See %s/ota.log.\n' "$rev" "$runtime" "$work" >&2
     return 1
   fi
@@ -69,17 +93,17 @@ publish_ota() {
     printf 'OTA was published, but downloading its update receipt failed.\n' >&2
     return 1
   fi
-  group=$(python3 - "$runtime" <<'PYTHON'
+  group=$(python3 - "$runtime" "$platform" <<'PYTHON'
 import json, sys
 updates = json.load(open("update.json"))
-match = next((update for update in updates if update.get("platform") == "android"), {})
+match = next((update for update in updates if update.get("platform") == sys.argv[2]), {})
 if match.get("runtimeVersion") != sys.argv[1] or not match.get("group"):
-    sys.exit("Published OTA receipt does not match the expected Android runtime.")
+    sys.exit("Published OTA receipt does not match the expected mobile runtime.")
 print(match["group"])
 PYTHON
 ) || return 1
   echo "PUBLISHED $rev for runtime $runtime (group $group)"
-}
+)
 
 if [[ $MODE == ota ]]; then
   publish_ota

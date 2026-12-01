@@ -42,12 +42,14 @@ case "$1" in
     [[ $2 == "$box" && $3 == -- ]]
     case "$4" in
       *box-setup.sh) ;;
-      *box-build.sh*" publish") bash -c "${4//"$remote"/"$sandbox"}";;
+      *box-build.sh*" publish"|*box-build.sh*" latest") bash -c "${4//"$remote"/"$sandbox"}";;
       *box-build.sh*)
         mode=${4##* }
         mkdir -p "$sandbox/artifacts" "$sandbox/src/apps/mobile" "$sandbox/tools/bin"
-        echo T3CODE_MOBILE_RUNTIME_VERSION=fixture-runtime > "$sandbox/src/.env"
-        echo '{"runtimeVersion":"fixture-runtime"}' > "$sandbox/artifacts/runtime-version.json"
+        runtime="fixture-runtime"
+        if [[ $4 == OTA_PLATFORM=ios* ]]; then runtime=ios-runtime; fi
+        echo "T3CODE_MOBILE_RUNTIME_VERSION=$runtime" > "$sandbox/src/.env"
+        printf '{"runtimeVersion":"%s"}\n' "$runtime" > "$sandbox/artifacts/runtime-version.json"
         printf '{"updates":{"enabled":%s,"requestHeaders":{"expo-channel-name":"fixture-channel"}}}\n' \
           "${updates_enabled:-true}" > "$sandbox/artifacts/config.json"
         cp "$fixture_pnpm" "$sandbox/tools/bin/pnpm"
@@ -69,16 +71,33 @@ cat > "$temp/pnpm" <<'PNPM'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $PWD == "$sandbox/src/apps/mobile" && $EAS_PROJECT_ROOT == "$PWD" && $EXPO_TOKEN == fixture ]]
-[[ $(cat ../../.env) == T3CODE_MOBILE_RUNTIME_VERSION=fixture-runtime ]]
-[[ $* == "dlx eas-cli@27.10.0 update --platform android --channel fixture-channel --message $revision --non-interactive --json" ]]
+[[ $(cat ../../.env) == "T3CODE_MOBILE_RUNTIME_VERSION=${OTA_RUNTIME:-fixture-runtime}" ]]
+case "${3:-}" in
+  env:exec)
+    [[ ${4:-} == development ]]
+    cat "$sandbox/artifacts/config.json"
+    exit 0;;
+  channel:view)
+    echo '{"currentPage":{"updateBranches":[{"name":"fixture-channel"}]}}'
+    exit 0;;
+  update:list)
+    jq -n --arg sha "${latest_commit:-}" '{currentPage: (if $sha == "" then [] else [{group: "fixture-group", message: ("\"" + $sha + "\" (an hour ago by tester)")} ] end)}'
+    exit 0;;
+  update:view)
+    [[ ${4:-} == fixture-group ]]
+    jq -n --arg sha "$latest_commit" --arg platform "$OTA_PLATFORM" --arg runtime "$OTA_RUNTIME" \
+      '[{message: $sha, platform: $platform, runtimeVersion: $runtime}]'
+    exit 0;;
+esac
+[[ $* == "dlx eas-cli@27.10.0 update --platform ${OTA_PLATFORM:-android} --channel fixture-channel --environment development --message $revision --non-interactive --json" ]]
 if [[ ${expect_apk:-0} == 1 ]]; then [[ -f "$OUT/HomuCode-development-${revision:0:10}.apk" ]]; fi
 echo publish >> "$trace"
 if [[ ${fail_publish:-0} == 1 ]]; then echo 'fixture EAS failure' >&2; exit 9; fi
-printf '[{"platform":"android","group":"fixture-group","runtimeVersion":"%s"}]\n' "${receipt_runtime:-fixture-runtime}"
+printf '[{"platform":"%s","group":"fixture-group","runtimeVersion":"%s"}]\n' "${OTA_PLATFORM:-android}" "${receipt_runtime:-fixture-runtime}"
 PNPM
 chmod +x "$temp/boat" "$temp/pnpm"
 export T3_BUILD_BOAT_CLI="$temp/boat" SIGNING_DIR="$temp/signing" EXPO_TOKEN_FILE="$temp/token"
-export HOMUCODE_ANDROID_ENV="$temp/android.env" fixture_pnpm="$temp/pnpm" VARIANT=development
+export XDG_STATE_HOME="$temp/state" HOMUCODE_ANDROID_ENV="$temp/android.env" fixture_pnpm="$temp/pnpm" VARIANT=development
 export revision
 revision=$(git -C "$repo" rev-parse HEAD)
 run() {
@@ -95,7 +114,7 @@ PUBLISH_OTA=0 run build-only "$scripts/build.sh" HEAD
 [[ $(<"$trace") == $'apk\ndelete' ]]
 if updates_enabled=false run updates-disabled "$scripts/build.sh" HEAD; then exit 1; fi
 [[ $(<"$trace") == $'apk\ntoken\ndelete' ]]
-grep -q 'Android OTA requires enabled updates' "$temp/updates-disabled-work/${revision:0:10}-development"/run.*/ota.log
+grep -q 'OTA requires enabled updates' "$temp/updates-disabled-work/${revision:0:10}-development"/run.*/ota.log
 if run pre-eas-release "$scripts/build.sh" pre-eas; then exit 1; fi
 [[ ! -e $trace ]]
 grep -q 'This ref has no fork EAS configuration' "$temp/pre-eas-release.log"
@@ -105,6 +124,10 @@ if run pre-eas-ota "$scripts/ota.sh" pre-eas; then exit 1; fi
 [[ ! -e "$trace" ]]
 run standalone "$scripts/ota.sh" HEAD
 [[ $(<"$trace") == $'ota\ntoken\npublish\ndelete' ]]
+OTA_PLATFORM=ios OTA_RUNTIME=ios-runtime receipt_runtime=ios-runtime run ios-release "$scripts/ota.sh" HEAD
+[[ $(<"$trace") == $'ota\ntoken\npublish\ndelete' ]]
+grep -q 'PUBLISHED.*ios-runtime' "$temp/ios-release.log"
+
 
 if corrupt_apk=1 run corrupt-apk "$scripts/build.sh" HEAD; then exit 1; fi
 [[ $(<"$trace") == $'apk\ndelete' && ! -d "$OUT" ]]
@@ -119,6 +142,16 @@ if expect_apk=1 fail_publish=1 run publish-failed "$scripts/build.sh" HEAD; then
 grep -q 'OTA publish failed' "$temp/publish-failed.log"
 grep -q 'Signed APK saved at' "$temp/publish-failed.log"
 grep -q 'fixture EAS failure' "$temp/publish-failed-work/${revision:0:10}-development"/run.*/ota.log
+
+git -C "$repo" -c user.name=fixture -c user.email=fixture@example.invalid commit -qm newer --allow-empty
+newer=$(git -C "$repo" rev-parse HEAD)
+OTA_PLATFORM=ios OTA_RUNTIME=ios-runtime latest_commit="$newer" run newer-ota "$scripts/ota.sh" "$revision"
+[[ $(<"$trace") == $'ota\ntoken\ndelete' ]]
+grep -q 'Keeping the existing ios OTA' "$temp/newer-ota.log"
+OTA_PLATFORM=ios OTA_RUNTIME=ios-runtime receipt_runtime=ios-runtime latest_commit="$revision" revision="$newer" \
+  run older-ota "$scripts/ota.sh" "$newer"
+[[ $(<"$trace") == $'ota\ntoken\npublish\ndelete' ]]
+
 
 cd "$repo"
 packages="$temp/store"

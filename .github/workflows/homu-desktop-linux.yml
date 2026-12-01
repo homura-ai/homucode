@@ -46,6 +46,12 @@ jobs:
 
       - uses: ./.github/actions/drop-checkout-credentials
 
+      - name: Test mobile release automation
+        if: github.event_name == 'pull_request'
+        run: |
+          bash scripts/homu-android/test-release.sh
+          bash scripts/homu-android/test-numbered-release.sh
+
       # Builds sit under the newest hand-made HomuCode RC (homucode-v0.0.0-rc.R),
       # so the next RC outranks them; the run number orders builds.
       - name: Resolve version
@@ -130,19 +136,20 @@ jobs:
       matrix:
         include:
           - arch: arm64
+            runner: macos-26
             rust_target: aarch64-apple-darwin
           - arch: x64
+            runner: macos-26-intel
             rust_target: x86_64-apple-darwin
     uses: ./.github/workflows/release-desktop.yml
     with:
       label: macOS ${{ matrix.arch }}
-      runner: macos-26
+      runner: ${{ matrix.runner }}
       platform: mac
       target: dmg
       arch: ${{ matrix.arch }}
       rust_target: ${{ matrix.rust_target }}
       resource_key: darwin-${{ matrix.arch }}
-      save_pnpm_store: ${{ matrix.arch == 'x64' }}
       version: ${{ needs.bundle.outputs.version }}
       ref: ${{ github.sha }}
       release_channel: stable
@@ -189,6 +196,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: ${{ github.ref == 'refs/heads/main' && 'android-release' || '' }}
+    outputs:
+      runtime: ${{ steps.apk.outputs.runtime }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -220,6 +229,7 @@ jobs:
         run: bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode assemble
 
       - name: Sign and verify APK
+        id: apk
         env:
           RELEASE_BUILD: ${{ github.ref == 'refs/heads/main' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.HOMUCODE_ANDROID_KEYSTORE_BASE64 }}
@@ -243,6 +253,8 @@ jobs:
           unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD
           bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode sign
           cp "$ANDROID_BUILD/artifacts/app.apk" "HomuCode-$VERSION-android.apk"
+          runtime=$(jq -er '.runtimeVersion | strings | select(length > 0)' "$ANDROID_BUILD/artifacts/runtime-version.json")
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -257,6 +269,8 @@ jobs:
     needs: bundle
     runs-on: xcode-27
     timeout-minutes: 55
+    outputs:
+      runtime: ${{ steps.app.outputs.runtime }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -274,16 +288,21 @@ jobs:
           install-args: --filter=@t3tools/mobile...
 
       - name: Build iOS Simulator app with bundled JavaScript
+        id: app
         env:
           APP_VARIANT: development
-          T3CODE_MOBILE_UPDATES_ENABLED: "0"
+          T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
+          T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
           EXPO_NO_TELEMETRY: "1"
           VERSION: ${{ needs.bundle.outputs.version }}
         run: |
           set -euo pipefail
+          [[ -n "$T3CODE_EAS_OWNER" && -n "$T3CODE_EAS_PROJECT_ID" ]]
           cp scripts/homu-android/public.env .env
           node scripts/homu-android/link-widget-deps.cjs
           cd apps/mobile
+          runtime=$(vp exec expo-updates runtimeversion:resolve --platform ios | jq -er '.runtimeVersion | strings | select(length > 0)')
+          printf '\nT3CODE_MOBILE_RUNTIME_VERSION=%s\n' "$runtime" >> ../../.env
           vp exec expo prebuild --clean --platform ios --no-install
           (cd ios && pod install)
           workspaces=(ios/*.xcworkspace)
@@ -297,7 +316,20 @@ jobs:
           [[ ${#apps[@]} == 1 && -s "${apps[0]}/main.jsbundle" ]]
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${apps[0]}/Info.plist")
           lipo -verify_arch arm64 "${apps[0]}/$executable"
+          python3 - "${apps[0]}/Expo.plist" "$runtime" <<'PY'
+          import os
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as file:
+              config = plistlib.load(file)
+          assert config["EXUpdatesEnabled"] is True
+          assert config["EXUpdatesURL"] == "https://u.expo.dev/" + os.environ["T3CODE_EAS_PROJECT_ID"]
+          assert config["EXUpdatesRuntimeVersion"] == sys.argv[2]
+          assert config["EXUpdatesRequestHeaders"]["expo-channel-name"] == "homucode"
+          PY
           ditto -c -k --sequesterRsrc --keepParent "${apps[0]}" "$GITHUB_WORKSPACE/HomuCode-$VERSION-ios-simulator-arm64.zip"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
 
       - name: Upload simulator app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -423,6 +455,20 @@ jobs:
           "$appimage" --appimage-extract >/dev/null
           grep -qx "owner: homura-ai" squashfs-root/resources/app-update.yml
           grep -qx "repo: homucode" squashfs-root/resources/app-update.yml
+
+      - name: Record mobile update runtimes
+        env:
+          ANDROID_RUNTIME: ${{ needs.android.outputs.runtime }}
+          IOS_RUNTIME: ${{ needs.ios.outputs.runtime }}
+          T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
+          T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$ANDROID_RUNTIME" && -n "$IOS_RUNTIME" ]]
+          jq -n --arg commit "$GITHUB_SHA" --arg android "$ANDROID_RUNTIME" --arg ios "$IOS_RUNTIME" \
+            --arg owner "$T3CODE_EAS_OWNER" --arg id "$T3CODE_EAS_PROJECT_ID" \
+            '{commit: $commit, project: {owner: $owner, id: $id}, channel: "homucode", runtimes: {android: $android, ios: $ios}}' \
+            > release-assets/mobile-update-runtimes.json
 
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

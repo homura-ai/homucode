@@ -9,7 +9,21 @@ installers, a signed Android APK, and an Apple Silicon iOS Simulator app with bu
 Each Windows installer embeds the Linux runtime for its architecture for WSL.
 
 See [HomuCode builds](../user/install.md#homucode-builds) for installation and
-[Android development](./android-development.md#releasing-android-updates) for OTA delivery.
+[Android development](./android-development.md#releasing-android-updates) for manual OTA delivery.
+
+The pbox release timer reads `mobile-update-runtimes.json` from the latest numbered GitHub
+release. It sends the tagged source to Boat to publish Android and iOS Simulator updates
+to the `homucode` EAS channel. Each publication uses the runtime embedded in its download.
+The Expo publishing credential stays on pbox and Boat. To install the timer on pbox from
+a HomuCode checkout:
+
+```sh
+install -Dm755 scripts/homu-android/publish-numbered-release.sh ~/.local/bin/homucode-release-ota
+install -Dm644 scripts/homu-android/pbox/homucode-release-ota.service ~/.config/systemd/user/homucode-release-ota.service
+install -Dm644 scripts/homu-android/pbox/homucode-release-ota.timer ~/.config/systemd/user/homucode-release-ota.timer
+systemctl --user daemon-reload
+systemctl --user enable --now homucode-release-ota.timer
+```
 
 The `android-release` GitHub environment grants `main` access to the existing Android key via
 `HOMUCODE_ANDROID_KEYSTORE_BASE64` and `HOMUCODE_ANDROID_KEYSTORE_PASSWORD`. The repository
