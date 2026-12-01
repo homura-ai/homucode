@@ -1,16 +1,19 @@
 /** A timeline row ordered by when it started; history paging never changes it. */
 export interface UnseenMessagesRow {
+  readonly id: string;
   readonly order: number;
   readonly isMessage: boolean;
 }
 
 /**
- * Where a reader who scrolled away from a thread's end stopped seeing new
- * rows: the latest row order present when they left, in that thread.
+ * What a reader who scrolled away from a thread's end had already been shown:
+ * the messages present when they left, and the oldest row then loaded. Rows
+ * older than that come from history paging, not from new activity.
  */
 export interface UnseenMessagesMark {
   readonly scope: string;
-  readonly after: number;
+  readonly oldest: number;
+  readonly seen: ReadonlySet<string>;
 }
 
 /**
@@ -30,19 +33,24 @@ export function nextUnseenMessagesMark(
   if (!input.awayFromEnd) return null;
   if (current !== null && current.scope === input.scope) return current;
   if (input.rows.length === 0) return null;
-  let after = Number.NEGATIVE_INFINITY;
-  for (const row of input.rows) after = Math.max(after, row.order);
-  return { scope: input.scope, after };
+  let oldest = Number.POSITIVE_INFINITY;
+  for (const row of input.rows) oldest = Math.min(oldest, row.order);
+  return {
+    scope: input.scope,
+    oldest,
+    seen: new Set(input.rows.flatMap((row) => (row.isMessage ? [row.id] : []))),
+  };
 }
 
 /**
- * Messages that arrived after the mark, by their row order. Older history
- * loaded later sorts before the mark and does not count.
+ * Messages published since the mark. A message can start before rows the
+ * reader saw yet appear after them, so it counts by identity, not by time.
  */
 export function countUnseenMessages(
   rows: ReadonlyArray<UnseenMessagesRow>,
   mark: UnseenMessagesMark | null,
 ): number {
   if (mark === null) return 0;
-  return rows.filter((row) => row.isMessage && row.order > mark.after).length;
+  return rows.filter((row) => row.isMessage && row.order >= mark.oldest && !mark.seen.has(row.id))
+    .length;
 }

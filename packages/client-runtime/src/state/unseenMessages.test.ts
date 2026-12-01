@@ -2,44 +2,45 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { countUnseenMessages, nextUnseenMessagesMark } from "./unseenMessages.ts";
 
-const msg = (order: number) => ({ order, isMessage: true });
-const other = (order: number) => ({ order, isMessage: false });
+const msg = (id: string, order: number) => ({ id, order, isMessage: true });
+const other = (id: string, order: number) => ({ id, order, isMessage: false });
 
 describe("unseen messages", () => {
-  it("counts messages that arrive after the reader leaves the end", () => {
-    const left = nextUnseenMessagesMark(null, {
-      scope: "t1",
-      awayFromEnd: true,
-      rows: [msg(2), msg(4), other(5)],
-    });
-    expect(left).toEqual({ scope: "t1", after: 5 });
-    expect(countUnseenMessages([msg(2), msg(4), other(5)], left)).toBe(0);
-    const kept = nextUnseenMessagesMark(left, {
-      scope: "t1",
-      awayFromEnd: true,
-      rows: [msg(2), msg(4), other(5), other(6), msg(7), msg(9)],
-    });
+  it("counts messages published after the reader leaves the end", () => {
+    const shown = [msg("a", 2), msg("b", 4), other("t1", 5)];
+    const left = nextUnseenMessagesMark(null, { scope: "t1", awayFromEnd: true, rows: shown });
+    expect(countUnseenMessages(shown, left)).toBe(0);
+    const later = [...shown, other("t2", 6), msg("c", 7), msg("d", 9)];
+    const kept = nextUnseenMessagesMark(left, { scope: "t1", awayFromEnd: true, rows: later });
     expect(kept).toBe(left);
-    expect(countUnseenMessages([msg(2), msg(4), other(5), other(6), msg(7), msg(9)], kept)).toBe(2);
-    // Older history loaded above the mark, or earlier rows dropped, do not change the count.
-    expect(
-      countUnseenMessages([msg(0), msg(1), msg(2), msg(4), other(5), msg(7), msg(9)], kept),
-    ).toBe(2);
-    expect(countUnseenMessages([msg(7), msg(9)], kept)).toBe(2);
+    expect(countUnseenMessages(later, kept)).toBe(2);
+    // Older history loaded above, or earlier rows dropped, do not change the count.
+    expect(countUnseenMessages([msg("x", 0), msg("y", 1), ...later], kept)).toBe(2);
+    expect(countUnseenMessages([msg("c", 7), msg("d", 9)], kept)).toBe(2);
+  });
+
+  it("counts a message that started before rows already shown but was published after", () => {
+    const shown = [msg("a", 2), other("tool", 6)];
+    const left = nextUnseenMessagesMark(null, { scope: "t1", awayFromEnd: true, rows: shown });
+    expect(countUnseenMessages([msg("a", 2), msg("late", 5), other("tool", 6)], left)).toBe(1);
   });
 
   it("clears at the end and restarts on another thread", () => {
-    const left = nextUnseenMessagesMark(null, { scope: "t1", awayFromEnd: true, rows: [msg(1)] });
+    const left = nextUnseenMessagesMark(null, {
+      scope: "t1",
+      awayFromEnd: true,
+      rows: [msg("a", 1)],
+    });
     expect(
-      nextUnseenMessagesMark(left, { scope: "t1", awayFromEnd: false, rows: [msg(1), msg(3)] }),
+      nextUnseenMessagesMark(left, { scope: "t1", awayFromEnd: false, rows: [msg("a", 1)] }),
     ).toBeNull();
     const switched = nextUnseenMessagesMark(left, {
       scope: "t2",
       awayFromEnd: true,
-      rows: [msg(3), msg(8)],
+      rows: [msg("p", 3), msg("q", 8)],
     });
-    expect(switched).toEqual({ scope: "t2", after: 8 });
-    expect(countUnseenMessages([msg(3), msg(8)], switched)).toBe(0);
+    expect(switched?.scope).toBe("t2");
+    expect(countUnseenMessages([msg("p", 3), msg("q", 8)], switched)).toBe(0);
   });
 
   it("waits for the thread's rows before marking", () => {
@@ -48,8 +49,8 @@ describe("unseen messages", () => {
     const loaded = nextUnseenMessagesMark(loading, {
       scope: "t1",
       awayFromEnd: true,
-      rows: [msg(1), msg(2)],
+      rows: [msg("a", 1), msg("b", 2)],
     });
-    expect(countUnseenMessages([msg(1), msg(2)], loaded)).toBe(0);
+    expect(countUnseenMessages([msg("a", 1), msg("b", 2)], loaded)).toBe(0);
   });
 });

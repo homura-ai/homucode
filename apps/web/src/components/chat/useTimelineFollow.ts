@@ -215,19 +215,21 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const timelineLiveFollowEnabled = follow.mode === "following";
   // Marked as soon as follow lets go, so a reply landing before the pill shows still counts.
   const readerLeftEnd = !timelineLiveFollowEnabled;
-  // Server threads keep assistant rows out of timelineEntries; the structure has them. Rows
-  // order by start time, which history paging leaves alone (it renumbers positions).
+  // Server threads keep assistant rows out of timelineEntries; the structure has them. Start
+  // time tells history paging apart from new rows; positions are renumbered by paging.
   const unseenRows = !readerLeftEnd
     ? []
     : isServerThread
       ? (serverProjection?.visibleTurnItems ?? []).map((row) => {
           const at = row.item.startedAt ?? ("updatedAt" in row.item ? row.item.updatedAt : null);
           return {
-            order: at === null ? Number.NEGATIVE_INFINITY : DateTime.toEpochMillis(at),
+            id: row.item.id,
+            order: at === null ? Number.POSITIVE_INFINITY : DateTime.toEpochMillis(at),
             isMessage: row.item.type === "assistant_message",
           };
         })
       : timelineEntries.map((entry) => ({
+          id: entry.id,
           order: Date.parse(entry.createdAt),
           isMessage: entry.kind === "message" && entry.message.role === "assistant",
         }));

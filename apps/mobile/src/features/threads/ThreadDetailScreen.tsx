@@ -1489,6 +1489,7 @@ function ThreadDetailBody(
   const unseenRows = !showScrollToEndButton
     ? []
     : selectedThreadFeed.map((entry) => ({
+        id: entry.id,
         order: Date.parse(entry.createdAt),
         isMessage: entry.type === "message" && entry.message.role === "assistant",
       }));
