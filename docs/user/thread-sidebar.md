@@ -211,7 +211,7 @@ Otherwise, it uses the open thread or draft, or the primary environment if neith
 To start one from several threads, select them and right-click → **New folder from selection**.
 Type the name right away, or double-click a folder later to rename it. Drag a thread onto a folder
 to file it, or drag it onto a loose thread to take it out. Press `mod+g` again, or choose
-**Remove from folder**, to do the same from the keyboard or menu. Drag a folder to reorder it.
+**Remove from folder**, to do the same from the keyboard or menu. Drag an open folder to reorder it.
 **Move to folder** lists settled folders under **Settled folders**.
 
 To start a thread in a folder, hover the folder and click the pen, or right-click it and choose

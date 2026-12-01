@@ -12,7 +12,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 
-import { isShelvedSettled } from "@t3tools/client-runtime/state/thread-settled";
+import { effectiveSnoozed, isShelvedSettled } from "@t3tools/client-runtime/state/thread-settled";
 
 import { readThreadShell } from "../state/entities";
 import {
@@ -109,7 +109,11 @@ function isFolderSettled(folder: EnvironmentThreadFolder): boolean {
     const shell = readThreadShell({ environmentId: folder.environmentId, threadId });
     return shell === null ? [] : [shell];
   });
-  return members.length > 0 && members.every(isShelvedSettled);
+  const now = new Date().toISOString();
+  return (
+    members.length > 0 &&
+    members.every((member) => isShelvedSettled(member) && !effectiveSnoozed(member, { now }))
+  );
 }
 
 export function buildMoveToFolderMenuItem(

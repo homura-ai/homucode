@@ -2326,6 +2326,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (!event.isPrimary || event.button !== 0) return;
       const key = scopedThreadFolderKey(folder);
       const { order, shown } = folderSection(folder);
+      if (shown.length < 2) return;
       const siblingKeys = shown.map(scopedThreadFolderKey);
       let index: number | null = null;
       const indexAt = (y: number) => {

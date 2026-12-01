@@ -67,21 +67,18 @@ test(
       browser.evaluate(() => {
         const header = document.querySelector('[data-sidebar-row="shelf:settled"]');
         if (!header) throw new Error("Missing Settled shelf");
-        return [
-          ...document.querySelectorAll<HTMLElement>(
-            '[data-testid="sidebar-thread-folder"], [data-sidebar-row][aria-label]',
-          ),
-        ]
+        return [...document.querySelectorAll<HTMLElement>("[data-sidebar-row][aria-label]")]
           .filter(
             (element) =>
               element.offsetParent !== null &&
               header.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
           )
-          .map((element) =>
-            element.dataset.testid === "sidebar-thread-folder"
-              ? `folder:${element.getAttribute("aria-label")?.split(" folder,")[0]}`
-              : (element.getAttribute("aria-label")?.split(",")[0] ?? ""),
-          );
+          .map((element) => {
+            const label = element.getAttribute("aria-label") ?? "";
+            return element.dataset.sidebarRow?.startsWith("thread-folder:")
+              ? `folder:${label.split(" folder,")[0]}`
+              : (label.split(",")[0] ?? "");
+          });
       });
     try {
       await expect
