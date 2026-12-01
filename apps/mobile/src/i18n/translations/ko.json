@@ -70,7 +70,7 @@
   "0b1ce221ab7d93c4": "Ask again after a restart",
   "ab27ac5c3cf07697": "When HomuCode restarts while a thread waits on an approval, question or secret, the thread resumes and asks again instead of staying stopped.",
   "05f2e388978b01d3": "Apply model and effort changes now",
-  "0c6a02300262964d": "Changing a working thread's model or effort restarts its turn on the new setting, and it carries on without a new message. Codex loses most of its prompt cache when effort changes.",
+  "6d7612efa6a4790c": "Changing a working thread's model or effort restarts its turn on the new setting, and it carries on without a new message.",
   "a192ed37f6d266bb": "Faster phone launch",
   "0969b2d9c1c39472": "Connect to T3 Connect machines using the last signed-in account before sign-in loads.",
   "60e67881f85a0df3": "Tell agents who sent each message",

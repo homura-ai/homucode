@@ -99,8 +99,7 @@ message you steer to Claude while it runs a tool: Claude reads it only after the
 finishes, so pressing Stop first would lose it, and this sends it again for you. It starts on. **Apply model and effort
 changes now** makes a model or effort change on a working thread restart its turn on the
 new setting, and the agent carries on without a new message; otherwise the change waits for
-the next turn. Codex loses most of its prompt cache when effort changes. The other two
-options start off.
+the next turn. The other two options start off.
 
 On web and desktop, check **Apply instantly** in the model picker to apply each change to the
 running turn regardless of the environment's setting. To apply only the final selection, leave
