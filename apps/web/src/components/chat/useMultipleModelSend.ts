@@ -44,6 +44,7 @@ import {
   startFanoutThread,
 } from "./chatViewSend";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
+import { fileThreadInDraftFolder } from "../../state/threadFolders";
 
 interface MultipleModelSendInput {
   readonly environmentId: EnvironmentId;
@@ -169,8 +170,8 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
             ]),
             model: target.selection.model,
             uncertainSubmissions: uncertainSubmissionsRef.current,
-            start: (targetThreadId) => {
-              return startThreadTurn({
+            start: async (targetThreadId) => {
+              const result = await startThreadTurn({
                 environmentId,
                 input: {
                   threadId: targetThreadId,
@@ -210,6 +211,10 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                   createdAt: createdAt,
                 },
               });
+              if (result._tag === "Success") {
+                fileThreadInDraftFolder(scopeThreadRef(environmentId, threadId), targetThreadId);
+              }
+              return result;
             },
             openThread: (threadId) =>
               void navigate({

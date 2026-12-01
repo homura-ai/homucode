@@ -44,6 +44,7 @@ import {
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
   resolveSidebarFolderDot,
+  resolveThreadFolderNewThreadProjectId,
   sidebarFolderExpansionKeys,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -1869,6 +1870,39 @@ describe("groupSidebarThreadsByProject", () => {
       { projectKey: "t3code", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
     ]);
+  });
+});
+
+describe("resolveThreadFolderNewThreadProjectId", () => {
+  it("starts in the newest member's project, then the rule's, skipping missing projects", () => {
+    const thread = (id: string, projectId: string, updatedAt: string) => ({
+      environmentId: localEnvironmentId,
+      id: ThreadId.make(id),
+      projectId: ProjectId.make(projectId),
+      updatedAt,
+    });
+    const folder = {
+      environmentId: localEnvironmentId,
+      threadIds: [ThreadId.make("old"), ThreadId.make("new")],
+      rule: { projectIds: [ProjectId.make("ruled")] },
+    };
+    const threads = [
+      thread("old", "older", "2026-03-09T10:00:00.000Z"),
+      thread("new", "newer", "2026-03-09T11:00:00.000Z"),
+      thread("outsider", "elsewhere", "2026-03-09T12:00:00.000Z"),
+      {
+        ...thread("new", "other-env", "2026-03-09T13:00:00.000Z"),
+        environmentId: EnvironmentId.make("environment-remote"),
+      },
+    ];
+    const all = () => true;
+
+    expect(resolveThreadFolderNewThreadProjectId(folder, threads, all)).toBe("newer");
+    expect(resolveThreadFolderNewThreadProjectId(folder, threads, (id) => id !== "newer")).toBe(
+      "older",
+    );
+    expect(resolveThreadFolderNewThreadProjectId(folder, [], all)).toBe("ruled");
+    expect(resolveThreadFolderNewThreadProjectId({ ...folder, rule: null }, [], all)).toBeNull();
   });
 });
 

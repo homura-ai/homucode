@@ -213,6 +213,10 @@ Type the name right away, or double-click a folder later to rename it. Drag a th
 to file it, or drag it onto a loose thread to take it out. Press `mod+g` again, or choose
 **Remove from folder**, to do the same from the keyboard or menu. Drag a folder to reorder it.
 
+To start a thread in a folder, hover the folder and click the pen, or right-click it and choose
+**New thread in folder**. The thread starts in the project of the folder's most recent thread and
+joins the folder when you send its first message.
+
 A folder holds all of its threads, including pinned, snoozed, and settled ones, so they collapse
 with it. Choose **Customize…** in its menu to set an icon (any Lucide icon, an emoji, or letters)
 and a color. Hover a folder and click the check to settle every thread in it. When every thread in

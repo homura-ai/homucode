@@ -31,6 +31,7 @@ import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/sh
 import {
   type ContextMenuItem,
   type EnvironmentId,
+  type ProjectId,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
   type ThreadId,
@@ -1110,6 +1111,28 @@ export function resolveWindowTitleThreadStatus(
  * The dot on a closed boring-sidebar folder: the most urgent state among its
  * hidden threads. Waiting threads stay quiet, like their rows.
  */
+/**
+ * The project a new thread in a folder starts in: that of its most recently active member,
+ * else the first project its rule names. Null when none of them still exists.
+ */
+export function resolveThreadFolderNewThreadProjectId(
+  folder: Pick<EnvironmentThreadFolder, "environmentId" | "threadIds" | "rule">,
+  threads: ReadonlyArray<
+    Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId" | "updatedAt">
+  >,
+  hasProject: (projectId: ProjectId) => boolean,
+): ProjectId | null {
+  const memberIds = new Set<string>(folder.threadIds);
+  const members = threads
+    .filter((thread) => thread.environmentId === folder.environmentId && memberIds.has(thread.id))
+    .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const candidates = [
+    ...members.map((thread) => thread.projectId),
+    ...(folder.rule?.projectIds ?? []),
+  ];
+  return candidates.find(hasProject) ?? null;
+}
+
 export function resolveSidebarFolderDot(
   threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
 ): "attention" | "failed" | "unread" | "working" | null {

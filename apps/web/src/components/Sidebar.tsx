@@ -167,7 +167,7 @@ import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
-import { startNewThreadFromContext } from "../lib/chatThreadActions";
+import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -179,6 +179,8 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import {
+  readProject,
+  readProjects,
   readQuietThreadShells,
   readThreadShell,
   readThreadShells,
@@ -249,6 +251,7 @@ import {
   resolveSidebarReorderableThreadKeys,
   filterSidebarSearchThreads,
   NO_SIDEBAR_SEARCH_FILTERS,
+  resolveThreadFolderNewThreadProjectId,
   resolveThreadLastVisitedAt,
   searchSidebarThreads,
   shouldCreateNewThreadInCurrentProject,
@@ -1456,6 +1459,31 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (isMobile) setOpenMobile(false);
     void handleNewThread(scopeProjectRef(group.environmentId, group.id));
   });
+  const startThreadInThreadFolder = useStableCallback((folder: EnvironmentThreadFolder) => {
+    const environmentId = folder.environmentId;
+    const hasProject = (projectId: ProjectId) =>
+      readProject(scopeProjectRef(environmentId, projectId)) !== null;
+    // A thread can only join a folder in its own environment.
+    const contextRef = resolveThreadActionProjectRef({
+      activeThread: newThreadContext.activeThread ?? undefined,
+      activeDraftThread: newThreadContext.activeDraftThread,
+      defaultProjectRef: newThreadContext.defaultProjectRef,
+      handleNewThread,
+    });
+    const projectId =
+      resolveThreadFolderNewThreadProjectId(folder, threads, hasProject) ??
+      (contextRef?.environmentId === environmentId && hasProject(contextRef.projectId)
+        ? contextRef.projectId
+        : null) ??
+      readProjects().find((project) => project.environmentId === environmentId)?.id ??
+      null;
+    if (isMobile) setOpenMobile(false);
+    if (projectId === null) {
+      openCommandPalette({ open: "new-thread-in" });
+      return;
+    }
+    void handleNewThread(scopeProjectRef(environmentId, projectId), { folderId: folder.id });
+  });
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -2052,7 +2080,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const clicked = await settlePromise(() =>
         api.contextMenu.show(
           [
-            { id: "rename", label: gt("Rename folder"), icon: "pencil", disabled: !canOperate },
+            {
+              id: "new-thread",
+              label: gt("New thread in folder"),
+              icon: "message-square-plus",
+              disabled: !canOperate,
+            },
+            {
+              id: "rename",
+              label: gt("Rename folder"),
+              icon: "pencil",
+              disabled: !canOperate,
+              separatorBefore: true,
+            },
             { id: "customize", label: gt("Customize…"), icon: "folder", disabled: !canOperate },
             {
               id: "collect",
@@ -2169,6 +2209,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       switch (clicked.value) {
+        case "new-thread":
+          startThreadInThreadFolder(folder);
+          return;
         case "rename":
           requestThreadFolderRename(scopedThreadFolderKey(folder));
           return;
@@ -4558,6 +4601,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     : "settle"
                               }
                               onSettle={handleThreadFolderSettle}
+                              onNewThread={startThreadInThreadFolder}
                               onToggle={handleToggleThreadFolder}
                               onRename={handleThreadFolderRename}
                               onContextMenu={handleThreadFolderContextMenu}

@@ -1854,6 +1854,8 @@
   "3a163697598a2390": "Connecter un environnement",
   "181677cda4d3fd0a": "Aucun environnement connecté ne peut ajouter de projet",
   "3a0bf3d17f31584e": "Nouveau fil dans {project}",
+  "4ea142374b5f95c3": "Nouveau fil dans {folder}",
+  "af638ae21a6d024d": "Nouveau fil dans le dossier",
   "4b4b64cc95acb8da": "Nouveau fil dans...",
   "3f581e98c86df72a": "Nouveau fil sans projet",
   "e510d9a7b684fbfe": "Trier un ticket",

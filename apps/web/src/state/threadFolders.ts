@@ -31,6 +31,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { randomUUID } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { readDraftThreadFolder } from "./draftThreadFolders";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 import { readEnvironmentScope } from "./session";
 import { environmentSnapshotAtom } from "./shell";
@@ -186,6 +187,17 @@ export function moveThreadsToFolder(input: {
     { type: "folder.move", threadIds: [...input.threadIds], folderId: input.folderId },
     input.folderId === null ? "Could not remove from folder" : "Could not move to folder",
   );
+}
+
+/** Files a thread a draft started into the folder the draft was opened from. */
+export function fileThreadInDraftFolder(draftRef: ScopedThreadRef, threadId: ThreadId): void {
+  const folderId = readDraftThreadFolder(draftRef);
+  if (folderId === null) return;
+  void moveThreadsToFolder({
+    environmentId: draftRef.environmentId,
+    threadIds: [threadId],
+    folderId,
+  });
 }
 
 /** Folder ids the inline rename should open on; a header renders its input while its key is here. */

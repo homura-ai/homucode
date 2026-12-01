@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
   FolderClosedIcon,
   FolderOpenIcon,
+  SquarePenIcon,
   Undo2Icon,
 } from "lucide-react";
 import {
@@ -148,6 +149,7 @@ export const SidebarThreadFolderHeader = memo(function SidebarThreadFolderHeader
   /** Settles every thread, or un-settles a settled folder; null hides the button. */
   settleAction: "settle" | "unsettle" | null;
   onSettle: (folder: EnvironmentThreadFolder, action: "settle" | "unsettle") => void;
+  onNewThread: (folder: EnvironmentThreadFolder) => void;
   onToggle: (folderKey: string) => void;
   onRename: (folder: EnvironmentThreadFolder, name: string) => void;
   onContextMenu: (folder: EnvironmentThreadFolder, position: { x: number; y: number }) => void;
@@ -155,6 +157,7 @@ export const SidebarThreadFolderHeader = memo(function SidebarThreadFolderHeader
   const gt = useGT();
   const settleLabel =
     props.settleAction === "settle" ? gt("Settle folder") : gt("Un-settle folder");
+  const newThreadLabel = gt("New thread in {folder}", { folder: props.folder.name });
   const { folder, folderKey, collapsed, threads, hiddenThreads, onToggle } = props;
   const canOperate = useEnvironmentScope(folder.environmentId, AuthOrchestrationOperateScope);
   const isRenaming = useThreadFolderRenameKey() === folderKey;
@@ -320,6 +323,28 @@ export const SidebarThreadFolderHeader = memo(function SidebarThreadFolderHeader
             className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}
           />
         ) : null}
+        {isRenaming || !canOperate ? null : (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={newThreadLabel}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    props.onNewThread(folder);
+                  }}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                  className="hidden size-5 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground hover:text-sidebar-foreground group-has-focus-visible/thread-folder:inline-flex group-hover/thread-folder:inline-flex pointer-coarse:inline-flex"
+                />
+              }
+            >
+              <SquarePenIcon aria-hidden className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipPopup side="top">{newThreadLabel}</TooltipPopup>
+          </Tooltip>
+        )}
         {isRenaming || props.settleAction === null || !canOperate ? null : (
           <Tooltip>
             <TooltipTrigger
