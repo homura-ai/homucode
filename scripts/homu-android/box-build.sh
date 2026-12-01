@@ -59,7 +59,10 @@ PY
       "${eas[@]}" update:view "$group" --json \
         | jq -er --arg platform "$platform" --arg runtime "$pin" '
             first(.[] | select(.platform == $platform and .runtimeVersion == $runtime))
-            | if .isRollBackToEmbedded then "rollback" else (.message // "unknown") end
+            | if .isRollBackToEmbedded then "rollback"
+              elif ((.message // "") | length == 40 and test("^[0-9a-f]{40}$")) then .message
+              else "unknown"
+              end
           ' > "$latest"
     else
       : > "$latest"

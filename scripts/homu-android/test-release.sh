@@ -85,7 +85,9 @@ case "${3:-}" in
     exit 0;;
   update:view)
     [[ ${4:-} == fixture-group ]]
-    jq -n --arg sha "$latest_commit" --arg platform "$OTA_PLATFORM" --arg runtime "$OTA_RUNTIME" \
+    message=$latest_commit
+    if [[ $message == blank ]]; then message=""; fi
+    jq -n --arg sha "$message" --arg platform "$OTA_PLATFORM" --arg runtime "$OTA_RUNTIME" \
       '[{message: $sha, platform: $platform, runtimeVersion: $runtime}]'
     exit 0;;
 esac
@@ -151,6 +153,10 @@ grep -q 'Keeping the existing ios OTA' "$temp/newer-ota.log"
 OTA_PLATFORM=ios OTA_RUNTIME=ios-runtime receipt_runtime=ios-runtime latest_commit="$revision" revision="$newer" \
   run older-ota "$scripts/ota.sh" "$newer"
 [[ $(<"$trace") == $'ota\ntoken\npublish\ndelete' ]]
+
+OTA_PLATFORM=ios OTA_RUNTIME=ios-runtime latest_commit=blank run unknown-ota "$scripts/ota.sh" "$revision"
+[[ $(<"$trace") == $'ota\ntoken\ndelete' ]]
+grep -q 'Keeping the existing ios OTA' "$temp/unknown-ota.log"
 
 
 cd "$repo"
