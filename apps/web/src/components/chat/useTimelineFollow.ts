@@ -7,6 +7,7 @@ import {
   type UnseenMessagesMark,
 } from "@t3tools/client-runtime/state/unseen-messages";
 import { Debouncer } from "@tanstack/react-pacer";
+import * as DateTime from "effect/DateTime";
 import {
   type SetStateAction,
   useLayoutEffect,
@@ -214,14 +215,18 @@ export function useTimelineFollow(input: TimelineFollowInput) {
   const timelineLiveFollowEnabled = follow.mode === "following";
   // Marked as soon as follow lets go, so a reply landing before the pill shows still counts.
   const readerLeftEnd = !timelineLiveFollowEnabled;
-  // Server threads keep assistant rows out of timelineEntries; the structure has them.
+  // Server threads keep assistant rows out of timelineEntries; the structure has them. Rows
+  // order by start time, which history paging leaves alone (it renumbers positions).
   const unseenRows = !readerLeftEnd
     ? []
-    : serverProjection
-      ? serverProjection.visibleTurnItems.map((row) => ({
-          order: row.position,
-          isMessage: row.item.type === "assistant_message",
-        }))
+    : isServerThread
+      ? (serverProjection?.visibleTurnItems ?? []).map((row) => {
+          const at = row.item.startedAt ?? ("updatedAt" in row.item ? row.item.updatedAt : null);
+          return {
+            order: at === null ? Number.NEGATIVE_INFINITY : DateTime.toEpochMillis(at),
+            isMessage: row.item.type === "assistant_message",
+          };
+        })
       : timelineEntries.map((entry) => ({
           order: Date.parse(entry.createdAt),
           isMessage: entry.kind === "message" && entry.message.role === "assistant",

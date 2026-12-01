@@ -42,8 +42,14 @@ describe("unseen messages", () => {
     expect(countUnseenMessages([msg(3), msg(8)], switched)).toBe(0);
   });
 
-  it("counts every message when the thread had no rows at the mark", () => {
-    const left = nextUnseenMessagesMark(null, { scope: "t1", awayFromEnd: true, rows: [] });
-    expect(countUnseenMessages([msg(1), msg(2)], left)).toBe(2);
+  it("waits for the thread's rows before marking", () => {
+    const loading = nextUnseenMessagesMark(null, { scope: "t1", awayFromEnd: true, rows: [] });
+    expect(loading).toBeNull();
+    const loaded = nextUnseenMessagesMark(loading, {
+      scope: "t1",
+      awayFromEnd: true,
+      rows: [msg(1), msg(2)],
+    });
+    expect(countUnseenMessages([msg(1), msg(2)], loaded)).toBe(0);
   });
 });
