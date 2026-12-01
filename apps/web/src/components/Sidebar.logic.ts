@@ -113,8 +113,13 @@ export function foldSidebarThreadFolders<T extends EnvironmentThreadShell>(input
     settledThreads: input.settledThreads.filter((thread) => unfiled.has(thread)),
     blocks: layout.blocks.map((block) => {
       const rows = block.threads.map((thread) => ({ thread, section: sectionOf.get(thread)! }));
-      // A folder whose every member is settled moves to the Settled shelf, card and all.
-      const settled = rows.length > 0 && rows.every((row) => row.section === "settled");
+      // A folder whose every shown member is settled moves to the Settled shelf, card and all.
+      // With none shown, the server's member list decides, so project scopes and other
+      // filters never strand a folder that holds threads elsewhere among the active ones.
+      const settled =
+        rows.length > 0
+          ? rows.every((row) => row.section === "settled")
+          : block.folder.threadIds.length > 0;
       // Settled folders start collapsed, so a stored key flips each folder from its default.
       const collapsed =
         input.collapsedKeys.has(block.key) !== settled || (settled && !input.settledShelfExpanded);

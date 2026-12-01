@@ -1990,6 +1990,12 @@ describe("foldSidebarThreadFolders", () => {
       { thread: settled, section: "settled" },
     ]);
     expect(result.blocks.map((block) => block.settled)).toEqual([false, false]);
+    // Members outside the shown threads (another project, a later filter) settle the folder.
+    const elsewhere = foldSidebarThreadFolders({
+      ...input,
+      folders: [{ ...folder, threadIds: [ThreadId.make("elsewhere")] }],
+    });
+    expect(elsewhere.blocks[0]?.settled).toBe(true);
     expect(result.blocks[1]?.threads).toEqual([]);
     expect(result.activeThreads).toEqual([unfiled]);
     const allSettled = foldSidebarThreadFolders({
