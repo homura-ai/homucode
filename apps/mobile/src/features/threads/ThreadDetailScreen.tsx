@@ -1486,19 +1486,20 @@ function ThreadDetailBody(
   };
 
   const showScrollToEndButton = !props.draftMode && contentPresentationKind === "ready" && !isAtEnd;
-  const assistantMessageIds = !showScrollToEndButton
+  const unseenRows = !showScrollToEndButton
     ? []
-    : selectedThreadFeed.flatMap((entry) =>
-        entry.type === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
-      );
+    : selectedThreadFeed.map((entry) => ({
+        order: Date.parse(entry.createdAt),
+        isMessage: entry.type === "message" && entry.message.role === "assistant",
+      }));
   const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
   const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
     scope: selectedThreadKey,
     awayFromEnd: showScrollToEndButton,
-    messageIds: assistantMessageIds,
+    rows: unseenRows,
   });
   if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
-  const unseenMessageCount = countUnseenMessages(assistantMessageIds, nextUnseenMark);
+  const unseenMessageCount = countUnseenMessages(unseenRows, nextUnseenMark);
   const { themeAppearance } = useAppearancePreferences();
   const isDarkMode = themeAppearance === "dark";
 

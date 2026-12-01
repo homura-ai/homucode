@@ -565,6 +565,8 @@ function ScrollToEndButton(props: {
   readonly onPress: () => void;
 }) {
   const gt = useGT();
+  // Press-in scrolls at once, like ControlPill; onPress still serves screen readers.
+  const activatedOnPressInRef = useRef(false);
   if (props.newMessageCount > 0) {
     return (
       <Pressable
@@ -574,7 +576,18 @@ function ScrollToEndButton(props: {
         )}
         accessibilityRole="button"
         disabled={props.disabled}
-        onPressIn={props.onPress}
+        onPressIn={() => {
+          activatedOnPressInRef.current = true;
+          props.onPress();
+        }}
+        onPressOut={() => {
+          setTimeout(() => {
+            activatedOnPressInRef.current = false;
+          }, 0);
+        }}
+        onPress={() => {
+          if (!activatedOnPressInRef.current) props.onPress();
+        }}
         className={
           props.glass
             ? "h-11 w-11 items-center justify-center rounded-full bg-primary"

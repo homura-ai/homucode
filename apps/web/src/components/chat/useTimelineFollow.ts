@@ -207,30 +207,33 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     setPill((current) =>
       current.visit === visit && current.show === show ? current : { visit, show },
     );
-  // Only read while the reader is away from the end; streaming at the end skips the scan.
-  // Server threads keep assistant rows out of timelineEntries, so they come from the structure.
-  const assistantMessageIds = !showScrollToBottom
-    ? []
-    : serverProjection
-      ? serverProjection.visibleTurnItems.flatMap((row) =>
-          row.item.type === "assistant_message" ? [row.item.id] : [],
-        )
-      : timelineEntries.flatMap((entry) =>
-          entry.kind === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
-        );
-  const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
-  const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
-    scope: routeThreadKey,
-    awayFromEnd: showScrollToBottom,
-    messageIds: assistantMessageIds,
-  });
-  if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
-  const unseenMessageCount = countUnseenMessages(assistantMessageIds, nextUnseenMark);
   const [followStore] = useState(createTimelineFollowStore);
   const followSnapshot = useSyncExternalStore(followStore.subscribe, followStore.snapshot);
   const follow =
     followSnapshot.visit === visit ? followSnapshot.follow : initialTimelineFollow(visit.followEnd);
   const timelineLiveFollowEnabled = follow.mode === "following";
+  // Marked as soon as follow lets go, so a reply landing before the pill shows still counts.
+  const readerLeftEnd = !timelineLiveFollowEnabled;
+  // Server threads keep assistant rows out of timelineEntries; the structure has them.
+  const unseenRows = !readerLeftEnd
+    ? []
+    : serverProjection
+      ? serverProjection.visibleTurnItems.map((row) => ({
+          order: row.position,
+          isMessage: row.item.type === "assistant_message",
+        }))
+      : timelineEntries.map((entry) => ({
+          order: Date.parse(entry.createdAt),
+          isMessage: entry.kind === "message" && entry.message.role === "assistant",
+        }));
+  const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
+  const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
+    scope: routeThreadKey,
+    awayFromEnd: readerLeftEnd,
+    rows: unseenRows,
+  });
+  if (nextUnseenMark !== unseenMark) setUnseenMark(nextUnseenMark);
+  const unseenMessageCount = countUnseenMessages(unseenRows, nextUnseenMark);
   const readFollow = () => followStore.read(visit);
   // Async settles outlive their render; this reads the visit shown now.
   const readCurrentFollow = useStableCallback(readFollow);

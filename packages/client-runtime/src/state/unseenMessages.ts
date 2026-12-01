@@ -1,10 +1,16 @@
 /**
  * Where a reader who scrolled away from a thread's end stopped seeing new
- * messages: the latest one present when they left, in that thread.
+ * rows: the latest row order (turn item position or creation time) present
+ * when they left, in that thread.
  */
+export interface UnseenMessagesRow {
+  readonly order: number;
+  readonly isMessage: boolean;
+}
+
 export interface UnseenMessagesMark {
   readonly scope: string;
-  readonly lastSeenId: string | null;
+  readonly after: number | null;
 }
 
 /**
@@ -17,24 +23,25 @@ export function nextUnseenMessagesMark(
   input: {
     readonly scope: string;
     readonly awayFromEnd: boolean;
-    readonly messageIds: ReadonlyArray<string>;
+    readonly rows: ReadonlyArray<UnseenMessagesRow>;
   },
 ): UnseenMessagesMark | null {
   if (!input.awayFromEnd) return null;
   if (current !== null && current.scope === input.scope) return current;
-  return { scope: input.scope, lastSeenId: input.messageIds.at(-1) ?? null };
+  let after: number | null = null;
+  for (const row of input.rows) if (after === null || row.order > after) after = row.order;
+  return { scope: input.scope, after };
 }
 
 /**
- * Messages after the mark, given the ids in timeline order. Older history
- * loaded above the mark does not count.
+ * Messages that arrived after the mark, by their row order. Older history
+ * loaded later sorts before the mark and does not count.
  */
 export function countUnseenMessages(
-  messageIds: ReadonlyArray<string>,
+  rows: ReadonlyArray<UnseenMessagesRow>,
   mark: UnseenMessagesMark | null,
 ): number {
   if (mark === null) return 0;
-  if (mark.lastSeenId === null) return messageIds.length;
-  const seenIndex = messageIds.lastIndexOf(mark.lastSeenId);
-  return seenIndex < 0 ? 0 : messageIds.length - 1 - seenIndex;
+  const after = mark.after;
+  return rows.filter((row) => row.isMessage && (after === null || row.order > after)).length;
 }
