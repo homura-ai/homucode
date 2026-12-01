@@ -12,6 +12,9 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 
+import { isShelvedSettled } from "@t3tools/client-runtime/state/thread-settled";
+
+import { readThreadShell } from "../state/entities";
 import {
   createThreadFolder,
   moveThreadsToFolder,
@@ -25,6 +28,7 @@ export type ThreadFolderMenuId =
   | "folder:new"
   | "folder:new-from-selection"
   | "folder:remove"
+  | "folder:settled"
   | `folder:id:${string}`;
 
 const FOLDER_ID_PREFIX = "folder:id:";
@@ -35,6 +39,7 @@ export function isThreadFolderMenuId(id: string): id is ThreadFolderMenuId {
     id === "folder:new" ||
     id === "folder:new-from-selection" ||
     id === "folder:remove" ||
+    id === "folder:settled" ||
     id.startsWith(FOLDER_ID_PREFIX)
   );
 }
@@ -46,12 +51,25 @@ interface FolderMenuInput {
 }
 
 export function moveToFolderMenuItem(
-  input: FolderMenuInput & { readonly folders: ReadonlyArray<EnvironmentThreadFolder> },
+  input: FolderMenuInput & {
+    readonly folders: ReadonlyArray<EnvironmentThreadFolder>;
+    readonly isSettled: (folder: EnvironmentThreadFolder) => boolean;
+  },
 ): ContextMenuItem<ThreadFolderMenuId> {
   const folders = input.folders.filter((folder) => folder.environmentId === input.environmentId);
   const targets = new Set<string>(input.threadIds);
   const isFiled = folders.some((folder) => folder.threadIds.some((id) => targets.has(id)));
   const disabled = !input.canOperate;
+  const openFolders = folders.filter((folder) => !input.isSettled(folder));
+  const settledFolders = folders.filter((folder) => input.isSettled(folder));
+  const folderItem = (folder: EnvironmentThreadFolder, separatorBefore: boolean) => ({
+    id: `${FOLDER_ID_PREFIX}${folder.id}` as const,
+    label: folder.name,
+    checked:
+      input.threadIds.length > 0 && input.threadIds.every((id) => folder.threadIds.includes(id)),
+    separatorBefore,
+    disabled,
+  });
   return {
     id: "folder",
     label: m(msg("Move to folder")),
@@ -59,15 +77,18 @@ export function moveToFolderMenuItem(
     disabled,
     children: [
       { id: "folder:new", label: m(msg("New folder…")), disabled },
-      ...folders.map((folder, index) => ({
-        id: `${FOLDER_ID_PREFIX}${folder.id}` as const,
-        label: folder.name,
-        checked:
-          input.threadIds.length > 0 &&
-          input.threadIds.every((id) => folder.threadIds.includes(id)),
-        separatorBefore: index === 0,
-        disabled,
-      })),
+      ...openFolders.map((folder, index) => folderItem(folder, index === 0)),
+      ...(settledFolders.length > 0
+        ? [
+            {
+              id: "folder:settled" as const,
+              label: m(msg("Settled folders")),
+              separatorBefore: true,
+              disabled,
+              children: settledFolders.map((folder) => folderItem(folder, false)),
+            },
+          ]
+        : []),
       ...(isFiled
         ? [
             {
@@ -82,11 +103,24 @@ export function moveToFolderMenuItem(
   };
 }
 
+/** Matches the sidebar: a folder whose every loaded member is settled sits on the Settled shelf. */
+function isFolderSettled(folder: EnvironmentThreadFolder): boolean {
+  const members = folder.threadIds.flatMap((threadId) => {
+    const shell = readThreadShell({ environmentId: folder.environmentId, threadId });
+    return shell === null ? [] : [shell];
+  });
+  return members.length > 0 && members.every(isShelvedSettled);
+}
+
 export function buildMoveToFolderMenuItem(
   input: FolderMenuInput,
 ): ContextMenuItem<ThreadFolderMenuId> | null {
   if (!readEnvironmentSupportsThreadFolders(input.environmentId)) return null;
-  return moveToFolderMenuItem({ ...input, folders: readThreadFolders() });
+  return moveToFolderMenuItem({
+    ...input,
+    folders: readThreadFolders(),
+    isSettled: isFolderSettled,
+  });
 }
 
 export function buildMultiSelectFolderMenuItems(
@@ -155,5 +189,5 @@ export function runThreadFolderMenuAction(
     void moveThreadBatches({ environmentId, threadIds, folderId });
     return true;
   }
-  return id === "folder";
+  return id === "folder" || id === "folder:settled";
 }

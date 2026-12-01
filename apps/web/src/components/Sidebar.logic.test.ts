@@ -8,6 +8,7 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import {
   foldSidebarThreadFolders,
+  interleaveSettledFolders,
   shouldCreateNewThreadInCurrentProject,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
@@ -2033,6 +2034,25 @@ describe("foldSidebarThreadFolders", () => {
     });
     expect(collapsed.blocks[0]?.rows).toEqual([{ thread: settled, section: "settled" }]);
     expect(collapsed.blocks[0]?.hiddenThreads).toEqual([pinned, working, active, snoozed]);
+  });
+});
+
+describe("interleaveSettledFolders", () => {
+  it("places each settled folder by its newest member among the settled threads", () => {
+    const settledAt = (id: string, at: string) =>
+      makeThread({ id: ThreadId.make(id), settledAt: `2026-03-09T${at}:00Z` });
+    const newest = settledAt("newest", "12:00");
+    const middle = settledAt("middle", "10:00");
+    const oldest = settledAt("oldest", "08:00");
+    const recent = {
+      name: "recent",
+      threads: [settledAt("r1", "07:00"), settledAt("r2", "11:00")],
+    };
+    const stale = { name: "stale", threads: [settledAt("s1", "06:00")] };
+    const entries = interleaveSettledFolders([newest, middle, oldest], [stale, recent]);
+    expect(
+      entries.map((entry) => (entry.kind === "thread" ? entry.thread.id : entry.block.name)),
+    ).toEqual(["newest", "recent", "middle", "oldest", "stale"]);
   });
 });
 
