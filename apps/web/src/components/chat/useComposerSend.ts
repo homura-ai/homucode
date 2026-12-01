@@ -145,6 +145,8 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { Dispatch } from "react";
+import { readDraftThreadFolder, setDraftThreadFolder } from "../../state/draftThreadFolders";
+import { fileThreadInFolder } from "../../state/threadFolders";
 import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import type { SessionPhase } from "../../types";
@@ -1628,6 +1630,9 @@ export function useComposerSend(input: ComposerSendInput) {
             draftId === null ? null : useComposerDraftStore.getState().getDraftSession(draftId),
           )
         : null;
+      const sentDraftFolderId = sentDraftThreadRef
+        ? readDraftThreadFolder(sentDraftThreadRef)
+        : null;
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
       const startPromise = startThreadTurn({
         environmentId,
@@ -1683,6 +1688,10 @@ export function useComposerSend(input: ComposerSendInput) {
         failure = startResult;
       } else {
         turnStartSucceeded = true;
+        if (sentDraftThreadRef) {
+          fileThreadInFolder(environmentId, threadIdForSend, sentDraftFolderId);
+          setDraftThreadFolder(sentDraftThreadRef, null);
+        }
         if (checkoutPullRequestUrl) {
           linkCheckoutPullRequest(
             scopeThreadRef(environmentId, threadIdForSend),

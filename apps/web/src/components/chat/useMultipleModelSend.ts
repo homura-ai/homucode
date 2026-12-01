@@ -44,6 +44,8 @@ import {
   startFanoutThread,
 } from "./chatViewSend";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
+import { readDraftThreadFolder } from "../../state/draftThreadFolders";
+import { fileThreadInFolder } from "../../state/threadFolders";
 
 interface MultipleModelSendInput {
   readonly environmentId: EnvironmentId;
@@ -159,6 +161,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
           clearedDraftSnapshot &&
         appAtomRegistry.get(fanoutSelectionsAtom) === submittedSelections;
       setThreadError(threadId, null);
+      const folderId = readDraftThreadFolder(scopeThreadRef(environmentId, threadId));
       const starts = Promise.all(
         targets.map(async (target) => {
           const started = await startFanoutThread({
@@ -169,8 +172,8 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
             ]),
             model: target.selection.model,
             uncertainSubmissions: uncertainSubmissionsRef.current,
-            start: (targetThreadId) => {
-              return startThreadTurn({
+            start: async (targetThreadId) => {
+              const result = await startThreadTurn({
                 environmentId,
                 input: {
                   threadId: targetThreadId,
@@ -210,6 +213,10 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                   createdAt: createdAt,
                 },
               });
+              if (result._tag === "Success") {
+                fileThreadInFolder(environmentId, targetThreadId, folderId);
+              }
+              return result;
             },
             openThread: (threadId) =>
               void navigate({

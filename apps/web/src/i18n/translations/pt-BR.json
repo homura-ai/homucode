@@ -1854,6 +1854,8 @@
   "3a163697598a2390": "Conectar um ambiente",
   "181677cda4d3fd0a": "Nenhum ambiente conectado pode adicionar um projeto",
   "3a0bf3d17f31584e": "Nova thread em {project}",
+  "4ea142374b5f95c3": "Nova thread em {folder}",
+  "af638ae21a6d024d": "Nova thread na pasta",
   "4b4b64cc95acb8da": "Nova thread em...",
   "3f581e98c86df72a": "Nova thread sem projeto",
   "e510d9a7b684fbfe": "Fazer a triagem de um problema",

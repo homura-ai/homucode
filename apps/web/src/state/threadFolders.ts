@@ -188,6 +188,15 @@ export function moveThreadsToFolder(input: {
   );
 }
 
+export function fileThreadInFolder(
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  folderId: ThreadFolderId | null,
+): void {
+  if (folderId === null) return;
+  void moveThreadsToFolder({ environmentId, threadIds: [threadId], folderId });
+}
+
 /** Folder ids the inline rename should open on; a header renders its input while its key is here. */
 const pendingRenameAtom = Atom.make<string | null>(null).pipe(
   Atom.keepAlive,
