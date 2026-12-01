@@ -208,11 +208,16 @@ export function useTimelineFollow(input: TimelineFollowInput) {
       current.visit === visit && current.show === show ? current : { visit, show },
     );
   // Only read while the reader is away from the end; streaming at the end skips the scan.
+  // Server threads keep assistant rows out of timelineEntries, so they come from the structure.
   const assistantMessageIds = !showScrollToBottom
     ? []
-    : timelineEntries.flatMap((entry) =>
-        entry.kind === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
-      );
+    : serverProjection
+      ? serverProjection.visibleTurnItems.flatMap((row) =>
+          row.item.type === "assistant_message" ? [row.item.id] : [],
+        )
+      : timelineEntries.flatMap((entry) =>
+          entry.kind === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
+        );
   const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
   const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
     scope: routeThreadKey,
