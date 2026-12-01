@@ -115,7 +115,7 @@ export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
     page: 2,
     title: msg("Apply model and effort changes now"),
     description: msg(
-      "Changing a working thread's model or effort restarts its turn on the new setting, and it carries on without a new message. Codex loses most of its prompt cache when effort changes.",
+      "Changing a working thread's model or effort restarts its turn on the new setting, and it carries on without a new message.",
     ),
     setting: "applyModelChangeNow",
   },

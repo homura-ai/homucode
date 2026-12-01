@@ -66,8 +66,10 @@ describe("sortSettledThreads", () => {
     latestUserMessageAt?: string | null;
     latestRun?: SettledThreadTimestampInput["latestRun"];
     updatedAt?: string;
+    pinnedAt?: string;
   }) => ({
     id: input.id,
+    pinnedAt: input.pinnedAt ?? null,
     settledAt: input.settledAt ?? null,
     latestUserMessageAt: input.latestUserMessageAt ?? null,
     latestRun: input.latestRun ?? null,
@@ -101,6 +103,30 @@ describe("sortSettledThreads", () => {
     ]);
 
     expect(sorted.map((thread) => thread.id)).toEqual(["a", "b"]);
+  });
+
+  it("puts pinned threads first, newest settle first within each group", () => {
+    const sorted = sortSettledThreads([
+      settled({ id: "newest", settledAt: "2026-03-09T12:00:00.000Z" }),
+      settled({
+        id: "pinned-old",
+        settledAt: "2026-03-09T08:00:00.000Z",
+        pinnedAt: "2026-03-01T00:00:00.000Z",
+      }),
+      settled({
+        id: "pinned-new",
+        settledAt: "2026-03-09T10:00:00.000Z",
+        pinnedAt: "2026-03-01T00:00:00.000Z",
+      }),
+      settled({ id: "older", settledAt: "2026-03-09T09:00:00.000Z" }),
+    ]);
+
+    expect(sorted.map((thread) => thread.id)).toEqual([
+      "pinned-new",
+      "pinned-old",
+      "newest",
+      "older",
+    ]);
   });
 });
 

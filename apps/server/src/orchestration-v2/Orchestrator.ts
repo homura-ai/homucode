@@ -5263,9 +5263,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.unarchive":
           return { ...thread, archivedAt: null, titleId: null, updatedAt: now };
         case "thread.settle": {
-          const wasPinned = thread.pinnedAt != null;
-          const alreadySettled =
-            thread.settledOverride === "settled" && thread.settledAt !== null && !wasPinned;
+          const alreadySettled = thread.settledOverride === "settled" && thread.settledAt !== null;
           return {
             ...thread,
             settledOverride: "settled",
@@ -5276,10 +5274,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               : thread.limitRecovery,
             pullRequests: thread.pullRequests?.map((link) => withPullRequestWatch(link, undefined)),
             unsettledAt: null,
-            pinnedAt: null,
-            pinOrderKey: null,
-            devicePins: {},
-            legacyPin: null,
             activeOrderKey: null,
             snoozedUntil: null,
             snoozedAt: null,

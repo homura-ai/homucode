@@ -180,6 +180,8 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import {
+  readProject,
+  readProjects,
   readQuietThreadShells,
   readThreadShell,
   readThreadShells,
@@ -229,6 +231,7 @@ import {
 } from "./threadActionMenu.logic";
 import {
   foldSidebarThreadFolders,
+  interleaveSettledFolders,
   applySidebarThreadDrop,
   filterSidebarV2VisibleThreads,
   groupSidebarThreadsByProject,
@@ -251,6 +254,7 @@ import {
   resolveSidebarReorderableThreadKeys,
   filterSidebarSearchThreads,
   NO_SIDEBAR_SEARCH_FILTERS,
+  resolveThreadFolderNewThreadProjectId,
   resolveThreadLastVisitedAt,
   searchSidebarThreads,
   shouldCreateNewThreadInCurrentProject,
@@ -644,6 +648,13 @@ function useSidebarThreads(input: {
   const renderedSettledThreads = settledShelfExpanded
     ? visibleSettledThreads
     : routeThreadOnly(visibleSettledThreads, shelfRouteThreadKey);
+  // Settled folders fold away with the shelf, except the one holding the open thread.
+  const settledShelfEntries = interleaveSettledFolders(
+    renderedSettledThreads,
+    threadFolderBlocks.filter(
+      (block) => block.settled && (settledShelfExpanded || block.rows.length > 0),
+    ),
+  );
   const visibleSnoozedThreads = snoozedShelfExpanded
     ? snoozedThreads
     : routeThreadOnly(snoozedThreads, shelfRouteThreadKey);
@@ -671,21 +682,20 @@ function useSidebarThreads(input: {
           };
         });
   const folderRows = threadFolderBlocks.flatMap((block) => block.rows);
-  // Keyboard order follows the screen: settled folders sit under the Settled header.
-  const members = (settled: boolean) =>
-    threadFolderBlocks
-      .filter((block) => block.settled === settled)
-      .flatMap((block) => block.rows.map((row) => row.thread));
+  // Keyboard order follows the screen, settled folders among the settled threads.
   const orderedThreads = [
-    ...members(false),
+    ...threadFolderBlocks
+      .filter((block) => !block.settled)
+      .flatMap((block) => block.rows.map((row) => row.thread)),
     ...pinnedThreads,
     ...(projectFolders === null
       ? activeThreads
       : projectFolders.flatMap((folder) => folder.threads)),
     ...visibleWorkingThreads,
     ...visibleSnoozedThreads,
-    ...members(true),
-    ...renderedSettledThreads,
+    ...settledShelfEntries.flatMap((entry) =>
+      entry.kind === "thread" ? [entry.thread] : entry.block.rows.map((row) => row.thread),
+    ),
   ];
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const row of folderRows) sectionByThreadKey.set(threadShellKey(row.thread), row.section);
@@ -757,6 +767,7 @@ function useSidebarThreads(input: {
       setProjectExpanded(keys, !resolveProjectExpanded(projectExpandedById, keys));
     },
     renderedSettledThreads,
+    settledShelfEntries,
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys: orderedThreads.map(threadShellKey),
@@ -947,10 +958,10 @@ function isOptimisticDropReleased(input: {
     return true;
   }
   if (optimisticDrop.order === null) {
-    // Settle emits unpin/unsnooze too; hold projected fields and sort times until the whole move completes.
+    // A drop out of Pinned also unpins and unsnoozes; hold projected fields until the whole move completes.
     if (
       canonicalSection === optimisticDrop.section &&
-      thread.pinnedAt == null &&
+      (optimisticDrop.section === "settled" || thread.pinnedAt == null) &&
       (!optimisticDrop.clearsSnooze || thread.snoozedUntil == null)
     ) {
       return true;
@@ -1481,6 +1492,30 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
+  const startThreadInThreadFolder = useStableCallback((folder: EnvironmentThreadFolder) => {
+    const environmentId = folder.environmentId;
+    const hasProject = (projectId: ProjectId) =>
+      readProject(scopeProjectRef(environmentId, projectId)) !== null;
+    const { activeThread, activeDraftThread, defaultProjectRef } = newThreadContext;
+    // A thread can only join a folder in its own environment.
+    const contextProjectId = [
+      activeThread && scopeProjectRef(activeThread.environmentId, activeThread.projectId),
+      activeDraftThread &&
+        scopeProjectRef(activeDraftThread.environmentId, activeDraftThread.projectId),
+      defaultProjectRef,
+    ].find((ref) => ref?.environmentId === environmentId && hasProject(ref.projectId))?.projectId;
+    const projectId =
+      resolveThreadFolderNewThreadProjectId(folder, threads, hasProject) ??
+      contextProjectId ??
+      readProjects().find((project) => project.environmentId === environmentId)?.id ??
+      null;
+    if (isMobile) setOpenMobile(false);
+    if (projectId === null) {
+      openCommandPalette({ open: "new-thread-in" });
+      return;
+    }
+    void handleNewThread(scopeProjectRef(environmentId, projectId), { folderId: folder.id });
+  });
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1559,6 +1594,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectFolders,
     toggleProjectFolder,
     renderedSettledThreads,
+    settledShelfEntries,
     visibleSnoozedThreads,
     visibleWorkingThreads,
     orderedThreadKeys,
@@ -1991,7 +2027,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       });
     },
   );
-  // Settled folders show below the open ones, so a folder moves within its own section.
+  // Open folders keep their own order; settled folders sit by time, so they never move.
   const folderSection = (folder: EnvironmentThreadFolder) => {
     const blocks = threadFolderBlocksRef.current.filter(
       (block) => block.folder.environmentId === folder.environmentId,
@@ -1999,7 +2035,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const settled = blocks.find((block) => block.folder.id === folder.id)?.settled ?? false;
     return {
       order: blocks.map((block) => block.folder.id),
-      shown: blocks.filter((block) => block.settled === settled).map((block) => block.folder),
+      shown: settled
+        ? [folder]
+        : blocks.filter((block) => !block.settled).map((block) => block.folder),
     };
   };
   const moveThreadFolder = (folder: EnvironmentThreadFolder, index: number) => {
@@ -2099,7 +2137,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       const clicked = await settlePromise(() =>
         api.contextMenu.show(
           [
-            { id: "rename", label: gt("Rename folder"), icon: "pencil", disabled: !canOperate },
+            {
+              id: "new-thread",
+              label: gt("New thread in folder"),
+              icon: "message-square-plus",
+              disabled: !canOperate,
+            },
+            {
+              id: "rename",
+              label: gt("Rename folder"),
+              icon: "pencil",
+              disabled: !canOperate,
+              separatorBefore: true,
+            },
             { id: "customize", label: gt("Customize…"), icon: "folder", disabled: !canOperate },
             {
               id: "collect",
@@ -2216,6 +2266,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       switch (clicked.value) {
+        case "new-thread":
+          startThreadInThreadFolder(folder);
+          return;
         case "rename":
           requestThreadFolderRename(scopedThreadFolderKey(folder));
           return;
@@ -2320,6 +2373,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (!event.isPrimary || event.button !== 0) return;
       const key = scopedThreadFolderKey(folder);
       const { order, shown } = folderSection(folder);
+      if (shown.length < 2) return;
       const siblingKeys = shown.map(scopedThreadFolderKey);
       let index: number | null = null;
       const indexAt = (y: number) => {
@@ -2745,15 +2799,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
     items.push({ kind: "marker", marker: "settled-header" });
-    const settledRows = rowsOf(renderedSettledThreads, "settled");
     items.push({ kind: "marker", marker: "settled-placeholder" });
-    // Settled folders fold away with the shelf, except the one holding the open thread.
-    items.push(
-      ...threadFolderBlocks
-        .filter((block) => block.settled && (settledShelfExpanded || block.rows.length > 0))
-        .map(folderMarker),
-    );
-    items.push(...settledRows);
+    for (const entry of settledShelfEntries) {
+      items.push(
+        entry.kind === "folder" ? folderMarker(entry.block) : rowsOf([entry.thread], "settled")[0]!,
+      );
+    }
     return items;
   })();
   // Preserve the list while streamed updates leave order unchanged to retain row memoization.
@@ -4645,6 +4696,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   : "settle"
                             }
                             onSettle={handleThreadFolderSettle}
+                            onNewThread={startThreadInThreadFolder}
                             onToggle={handleToggleThreadFolder}
                             onRename={handleThreadFolderRename}
                             onContextMenu={handleThreadFolderContextMenu}

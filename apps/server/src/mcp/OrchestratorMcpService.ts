@@ -1468,17 +1468,21 @@ const make = Effect.gen(function* () {
         Effect.gen(function* () {
           const target = (yield* serverSettings.getSettings.pipe(Effect.orDie))
             .workAssistanceTarget;
+          // Activity reads cover any project; launching assistance stays limited to the target.
           return yield* scope.thread !== undefined ||
           scope.client === undefined ||
           scope.requestNamespace !== "local-cli" ||
           scope.client.linked === true ||
-          scope.environmentId !== target?.environmentId ||
-          projectId !== target?.projectId ||
-          (writing && scope.client.access === "read-only")
+          (writing &&
+            (scope.environmentId !== target?.environmentId ||
+              projectId !== target?.projectId ||
+              scope.client.access === "read-only"))
             ? Effect.fail(
                 failure(
                   "capability_denied",
-                  "Assistance control requires an authenticated local client for the configured project.",
+                  writing
+                    ? "Assistance control requires an authenticated local client for the configured project."
+                    : "Thread activity requires an authenticated local client.",
                 ),
               )
             : Effect.void;
@@ -3010,7 +3014,7 @@ const make = Effect.gen(function* () {
     threadActivity: Effect.fn("OrchestratorMcpService.threadActivity")(
       function* (scope, projectId) {
         yield* assertAssistanceClient(scope, projectId, false);
-        const state = yield* WorkAssistance.readActivity().pipe(
+        const state = yield* WorkAssistance.readActivity(undefined, projectId).pipe(
           Effect.mapError(() =>
             failure("orchestration_error", "Unable to read activity metadata."),
           ),
@@ -3019,7 +3023,7 @@ const make = Effect.gen(function* () {
           environmentId: scope.environmentId,
           projectId,
           observedAt: DateTime.formatIso(state.now),
-          latestHumanMessageAt: yield* WorkAssistance.readLatestHumanMessageAt().pipe(
+          latestHumanMessageAt: yield* WorkAssistance.readLatestHumanMessageAt(projectId).pipe(
             Effect.provideService(ServerSettings.ServerSettingsService, serverSettings),
             Effect.mapError(() =>
               failure("orchestration_error", "Unable to read human activity timestamp."),

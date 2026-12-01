@@ -31,6 +31,7 @@ import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/sh
 import {
   type ContextMenuItem,
   type EnvironmentId,
+  type ProjectId,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
   type ThreadId,
@@ -46,7 +47,9 @@ import {
 import {
   getThreadSortTimestamp,
   planPinnedReorder,
+  resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
+  type SettledThreadTimestampInput,
   sortThreads,
   toSortableTimestamp,
   type ThreadSortInput,
@@ -110,8 +113,13 @@ export function foldSidebarThreadFolders<T extends EnvironmentThreadShell>(input
     settledThreads: input.settledThreads.filter((thread) => unfiled.has(thread)),
     blocks: layout.blocks.map((block) => {
       const rows = block.threads.map((thread) => ({ thread, section: sectionOf.get(thread)! }));
-      // A folder whose every member is settled moves to the Settled shelf, card and all.
-      const settled = rows.length > 0 && rows.every((row) => row.section === "settled");
+      // A folder whose every shown member is settled moves to the Settled shelf, card and all.
+      // With none shown, the server's member list decides, so project scopes and other
+      // filters never strand a folder that holds threads elsewhere among the active ones.
+      const settled =
+        rows.length > 0
+          ? rows.every((row) => row.section === "settled")
+          : block.folder.threadIds.length > 0;
       // Settled folders start collapsed, so a stored key flips each folder from its default.
       const collapsed =
         input.collapsedKeys.has(block.key) !== settled || (settled && !input.settledShelfExpanded);
@@ -129,6 +137,37 @@ export function foldSidebarThreadFolders<T extends EnvironmentThreadShell>(input
       };
     }),
   };
+}
+
+export type SettledShelfEntry<T, B> =
+  | { readonly kind: "thread"; readonly thread: T }
+  | { readonly kind: "folder"; readonly block: B };
+
+/**
+ * Settled folders sit among the time-sorted settled threads by their newest member, so a
+ * folder reads like one thread. Folders older than every listed thread follow the last one.
+ * Pinned threads lead the shelf, so folders interleave only after them.
+ */
+export function interleaveSettledFolders<
+  T extends SettledThreadTimestampInput & { readonly pinnedAt?: string | null },
+  B extends { readonly threads: readonly SettledThreadTimestampInput[] },
+>(threads: readonly T[], folders: readonly B[]): SettledShelfEntry<T, B>[] {
+  const timeOf = (thread: SettledThreadTimestampInput) =>
+    toSortableTimestamp(resolveSettledThreadTimestamp(thread) ?? undefined) ?? 0;
+  const pending = folders
+    .map((block) => ({ block, time: Math.max(0, ...block.threads.map(timeOf)) }))
+    .sort((left, right) => right.time - left.time);
+  const entries: SettledShelfEntry<T, B>[] = [];
+  let next = 0;
+  for (const thread of threads) {
+    const time = timeOf(thread);
+    while (thread.pinnedAt == null && next < pending.length && pending[next]!.time >= time) {
+      entries.push({ kind: "folder", block: pending[next++]!.block });
+    }
+    entries.push({ kind: "thread", thread });
+  }
+  for (const { block } of pending.slice(next)) entries.push({ kind: "folder", block });
+  return entries;
 }
 
 export function shouldNavigateAfterThreadPark(input: {
@@ -593,8 +632,6 @@ export function applySidebarThreadDrop<
   if (section === "settled") {
     return {
       ...awake,
-      pinnedAt: null,
-      pinOrderKey: null,
       activeOrderKey: null,
       settledOverride: "settled",
       settledAt: wasSettled ? (thread.settledAt ?? now) : now,
@@ -1146,6 +1183,31 @@ export function resolveWindowTitleThreadStatus(
  * The dot on a closed boring-sidebar folder: the most urgent state among its
  * hidden threads. Waiting threads stay quiet, like their rows.
  */
+/**
+ * The project a new thread in a folder starts in: that of its most recently active member,
+ * else the first project its rule names. Null when none of them still exists.
+ */
+export function resolveThreadFolderNewThreadProjectId(
+  folder: Pick<EnvironmentThreadFolder, "environmentId" | "threadIds" | "rule">,
+  threads: ReadonlyArray<
+    Pick<
+      EnvironmentThreadShell,
+      "environmentId" | "id" | "projectId" | "latestUserMessageAt" | "latestRun" | "updatedAt"
+    >
+  >,
+  hasProject: (projectId: ProjectId) => boolean,
+): ProjectId | null {
+  const memberIds = new Set<string>(folder.threadIds);
+  const members = threads
+    .filter((thread) => thread.environmentId === folder.environmentId && memberIds.has(thread.id))
+    .toSorted((left, right) => threadActivityMs(right) - threadActivityMs(left));
+  const candidates = [
+    ...members.map((thread) => thread.projectId),
+    ...(folder.rule?.projectIds ?? []),
+  ];
+  return candidates.find(hasProject) ?? null;
+}
+
 export function resolveSidebarFolderDot(
   threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
 ): "attention" | "failed" | "unread" | "working" | null {

@@ -145,13 +145,13 @@ export function settledShelfFrontier(
 /**
  * Whether the Settled shelf may list a row: at or above the shelf's frontier. So a row that turns
  * older mid-session (a backdated auto-settle, a snooze that ends, an unarchive) waits for the
- * range that holds it.
+ * range that holds it. Pinned rows lead the shelf and every snapshot holds them, so they always list.
  */
 export function isListedSettledThread(
-  thread: Pick<OrchestrationV2ThreadShell, "id" | "settledAt">,
+  thread: Pick<OrchestrationV2ThreadShell, "id" | "settledAt" | "pinnedAt">,
   frontier: OrchestrationV2OlderSettledCursor | null,
 ): boolean {
-  return frontier === null || atOrAboveCursor(thread, frontier);
+  return frontier === null || thread.pinnedAt != null || atOrAboveCursor(thread, frontier);
 }
 
 /**

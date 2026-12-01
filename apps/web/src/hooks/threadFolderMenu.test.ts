@@ -36,12 +36,17 @@ const folder = (id: string, threadIds: string[]): EnvironmentThreadFolder => ({
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
-const menu = (threadIds: string[], canOperate = true) =>
+vi.mock("../state/entities", () => ({ readThreadShell: vi.fn() }));
+
+const menu = (threadIds: string[], canOperate = true, settled: readonly string[] = []) =>
   moveToFolderMenuItem({
     environmentId,
     threadIds: threadIds.map((threadId) => ThreadId.make(threadId)),
     canOperate,
-    folders: [folder("a", ["t1", "t2"]), folder("b", [])],
+    folders: [folder("a", ["t1", "t2"]), folder("b", []), folder("c", ["t4"])].filter(
+      (candidate) => candidate.id !== "c" || settled.length > 0,
+    ),
+    isSettled: (candidate) => settled.includes(candidate.id),
   });
 
 describe("moveToFolderMenuItem", () => {
@@ -54,6 +59,20 @@ describe("moveToFolderMenuItem", () => {
       ["folder:remove", false],
     ]);
     expect(menu(["t1", "t3"]).children!.find((c) => c.id === "folder:id:a")?.checked).toBe(false);
+  });
+
+  it("lists settled folders in their own submenu", () => {
+    const children = menu(["t4"], true, ["c"]).children!;
+    expect(children.map((child) => child.id)).toEqual([
+      "folder:new",
+      "folder:id:a",
+      "folder:id:b",
+      "folder:settled",
+      "folder:remove",
+    ]);
+    expect(children.find((child) => child.id === "folder:settled")?.children).toEqual([
+      expect.objectContaining({ id: "folder:id:c", checked: true }),
+    ]);
   });
 
   it("hides removal when no target is filed and disables everything without permission", () => {

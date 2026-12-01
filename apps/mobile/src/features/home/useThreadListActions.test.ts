@@ -536,7 +536,7 @@ describe("thread action undo", () => {
     expect(state.requests.map(({ action }) => action)).toEqual(["settle", "unsettle", "settle"]);
   });
 
-  it("restores pin placement and snooze after settling, only once", async () => {
+  it("restores snooze after settling, only once, and leaves the kept pin alone", async () => {
     const thread = makeThread({
       pinnedAt: "2026-09-02T00:00:00.000Z",
       pinOrderKey: "m",
@@ -547,14 +547,8 @@ describe("thread action undo", () => {
     expect(readThreadUndoNotice()?.action).toBe("Settled");
     await undo();
     await undo();
-    expect(state.requests.map(({ action }) => action)).toEqual([
-      "settle",
-      "unsettle",
-      "pin",
-      "snooze",
-    ]);
-    expect(state.requests[2]?.input).toEqual({ threadId: thread.id, orderKey: "m" });
-    expect(state.requests[3]?.input).toEqual({
+    expect(state.requests.map(({ action }) => action)).toEqual(["settle", "unsettle", "snooze"]);
+    expect(state.requests[2]?.input).toEqual({
       threadId: thread.id,
       snoozedUntil: thread.snoozedUntil,
     });
@@ -616,8 +610,11 @@ describe("thread action undo", () => {
       state.shells = [live];
       await useThreadListActions()[handler](held);
       await readThreadUndoNotice()!.undo();
+      // Settling keeps the pin, so only an unpin restores it.
       expect(state.requests.slice(-2)).toMatchObject([
-        { action: "pin", input: { threadId: live.id, orderKey: "t" } },
+        handler === "unpinThread"
+          ? { action: "pin", input: { threadId: live.id, orderKey: "t" } }
+          : { action: "unsettle", input: { threadId: live.id } },
         { action: "snooze", input: { threadId: live.id, snoozedUntil: live.snoozedUntil } },
       ]);
     },

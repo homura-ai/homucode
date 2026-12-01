@@ -52,6 +52,15 @@ const runner = createClientSettingsSyncRunner({
   isReady: () => readPreferences() !== null,
   isEnabled: () => appAtomRegistry.get(mobileSettingsSyncEnabledAtom),
   targets: () => appAtomRegistry.get(syncTargetsAtom),
+  readRemote: async (environmentId) => {
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      serverEnvironment.getSettings,
+      { environmentId, input: {} },
+      { label: "settings sync", reportFailure: false },
+    );
+    return result._tag === "Success" ? result.value.syncedClientSettings : null;
+  },
   readLocal: () => syncedValuesFromMobilePreferences(readPreferences() ?? {}),
   applyLocal: async (changed) => {
     const preferences = readPreferences();

@@ -9,6 +9,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type ScopedProjectRef,
   type T3ProjectFile,
+  type ThreadFolderId,
   type ThreadId,
 } from "@t3tools/contracts";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
@@ -59,6 +60,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
+import { setDraftThreadFolder } from "../state/draftThreadFolders";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 
@@ -107,7 +109,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     return resolveThreadRouteTarget(currentRouteParams);
   };
 
-  return (
+  const open = (
     projectRef: ScopedProjectRef,
     options?: {
       branch?: string | null;
@@ -118,6 +120,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       replace?: boolean;
       /** Composer text for the draft, set before it shows. A draft with user text keeps it. */
       prompt?: string;
+      /** Folder the thread joins once its first message creates it. */
+      folderId?: ThreadFolderId;
     },
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
     const madohomu = readMadoHomuContext(router);
@@ -451,6 +455,18 @@ export function createNewThreadHandler(router: AnyRouter) {
       });
       return { draftId, threadId };
     })();
+  };
+
+  return async (...args: Parameters<typeof open>) => {
+    const result = await open(...args);
+    // A reused draft opened another way stops being headed for a folder.
+    if (result !== null) {
+      setDraftThreadFolder(
+        scopeThreadRef(args[0].environmentId, result.threadId),
+        args[1]?.folderId ?? null,
+      );
+    }
+    return result;
   };
 }
 

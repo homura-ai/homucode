@@ -329,7 +329,7 @@ const ThreadActivityTool = Tool.make("t3_thread_activity", {
   parameters: ThreadActivityInput,
   success: ThreadActivityResult,
   description:
-    "Local authenticated MAIN automation inventory. Metadata only; includes subagents and verified continuous working time.",
+    "Local authenticated project activity list. Metadata only; includes subagents and verified continuous working time.",
   dependencies: [
     ...commandTool.dependencies,
     SqlClient.SqlClient,

@@ -497,6 +497,31 @@ describe("sidebar drag projection", () => {
     expect(strategy({ ...args, index: 5 })?.y).toBe(36);
   });
 
+  it("keeps a settled folder's space between the settled rows around it", () => {
+    const items = [
+      pinnedHeader,
+      divider,
+      thread("a", "active"),
+      settledHeader,
+      marker("settled-placeholder"),
+      thread("s1", "settled"),
+      thread("s2", "settled"),
+    ];
+    const args = layout(items, "a", "s1");
+    for (const rect of args.rects.slice(6)) {
+      rect.top += 50;
+      rect.bottom += 50;
+    }
+    const strategy = createSidebarSortingStrategy({
+      items,
+      settledOrder: ["a", "s1", "s2"],
+      settledExpanded: true,
+    });
+    const shift = (key: string) =>
+      strategy({ ...args, index: items.findIndex((item) => sidebarListItemId(item) === key) })?.y;
+    expect(shift("s2")).toBe(shift("s1"));
+  });
+
   it("removes the snoozed header when its last row leaves", () => {
     const items = [
       pinnedHeader,

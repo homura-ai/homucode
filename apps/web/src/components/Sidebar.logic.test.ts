@@ -10,6 +10,7 @@ import {
   ADD_PROJECT_SCOPE_ITEM_VALUE,
   filterSidebarProjectScopeItems,
   foldSidebarThreadFolders,
+  interleaveSettledFolders,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
@@ -47,6 +48,7 @@ import {
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
   resolveSidebarFolderDot,
+  resolveThreadFolderNewThreadProjectId,
   sidebarFolderExpansionKeys,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
@@ -1942,6 +1944,45 @@ describe("groupSidebarThreadsByProject", () => {
   });
 });
 
+describe("resolveThreadFolderNewThreadProjectId", () => {
+  it("starts in the newest member's project, then the rule's, skipping missing projects", () => {
+    const thread = (id: string, projectId: string, latestUserMessageAt: string) => ({
+      environmentId: localEnvironmentId,
+      id: ThreadId.make(id),
+      projectId: ProjectId.make(projectId),
+      latestUserMessageAt,
+      latestRun: null,
+      updatedAt: latestUserMessageAt,
+    });
+    const folder = {
+      environmentId: localEnvironmentId,
+      threadIds: [ThreadId.make("old"), ThreadId.make("new")],
+      rule: { projectIds: [ProjectId.make("ruled")] },
+    };
+    const threads = [
+      // Snoozing bumps updatedAt, which is not activity.
+      {
+        ...thread("old", "older", "2026-03-09T10:00:00.000Z"),
+        updatedAt: "2026-03-09T14:00:00.000Z",
+      },
+      thread("new", "newer", "2026-03-09T11:00:00.000Z"),
+      thread("outsider", "elsewhere", "2026-03-09T12:00:00.000Z"),
+      {
+        ...thread("new", "other-env", "2026-03-09T13:00:00.000Z"),
+        environmentId: EnvironmentId.make("environment-remote"),
+      },
+    ];
+    const all = () => true;
+
+    expect(resolveThreadFolderNewThreadProjectId(folder, threads, all)).toBe("newer");
+    expect(resolveThreadFolderNewThreadProjectId(folder, threads, (id) => id !== "newer")).toBe(
+      "older",
+    );
+    expect(resolveThreadFolderNewThreadProjectId(folder, [], all)).toBe("ruled");
+    expect(resolveThreadFolderNewThreadProjectId({ ...folder, rule: null }, [], all)).toBeNull();
+  });
+});
+
 describe("resolveSidebarFolderDot", () => {
   it("flags the most urgent hidden thread and stays quiet otherwise", () => {
     const idle = {
@@ -2019,6 +2060,12 @@ describe("foldSidebarThreadFolders", () => {
       { thread: settled, section: "settled" },
     ]);
     expect(result.blocks.map((block) => block.settled)).toEqual([false, false]);
+    // Members outside the shown threads (another project, a later filter) settle the folder.
+    const elsewhere = foldSidebarThreadFolders({
+      ...input,
+      folders: [{ ...folder, threadIds: [ThreadId.make("elsewhere")] }],
+    });
+    expect(elsewhere.blocks[0]?.settled).toBe(true);
     expect(result.blocks[1]?.threads).toEqual([]);
     expect(result.activeThreads).toEqual([unfiled]);
     const allSettled = foldSidebarThreadFolders({
@@ -2063,6 +2110,26 @@ describe("foldSidebarThreadFolders", () => {
     });
     expect(collapsed.blocks[0]?.rows).toEqual([{ thread: settled, section: "settled" }]);
     expect(collapsed.blocks[0]?.hiddenThreads).toEqual([pinned, working, active, snoozed]);
+  });
+});
+
+describe("interleaveSettledFolders", () => {
+  it("places each settled folder by its newest member among the settled threads", () => {
+    const settledAt = (id: string, at: string) =>
+      makeThread({ id: ThreadId.make(id), settledAt: `2026-03-09T${at}:00Z` });
+    const newest = settledAt("newest", "12:00");
+    const middle = settledAt("middle", "10:00");
+    const oldest = settledAt("oldest", "08:00");
+    const recent = {
+      name: "recent",
+      threads: [settledAt("r1", "07:00"), settledAt("r2", "11:00")],
+    };
+    const stale = { name: "stale", threads: [settledAt("s1", "06:00")] };
+    const pinned = { ...settledAt("pinned", "05:00"), pinnedAt: "2026-03-01T00:00:00Z" };
+    const entries = interleaveSettledFolders([pinned, newest, middle, oldest], [stale, recent]);
+    expect(
+      entries.map((entry) => (entry.kind === "thread" ? entry.thread.id : entry.block.name)),
+    ).toEqual(["pinned", "newest", "recent", "middle", "oldest", "stale"]);
   });
 });
 

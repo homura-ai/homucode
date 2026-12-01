@@ -100,8 +100,6 @@ function applySettle(
         settledAt: thread.settledOverride === "settled" ? (thread.settledAt ?? now) : now,
         unsettledAt: null,
         activeOrderKey: null,
-        pinnedAt: null,
-        pinOrderKey: null,
         snoozedAt: null,
         snoozedUntil: null,
       };

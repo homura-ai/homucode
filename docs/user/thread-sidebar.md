@@ -46,7 +46,7 @@ checkpoints, and the worktree stay behind.
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices.
   - Thread and project pins belong to the device you are using, including their pinned order. Pinning or unpinning on your phone does not change your desktop pins.
   - New subagents start unpinned. Turn on **Settings → HomuCode → Misc.+Agent behavior → Subagents → Subagents inherit parent pin** to pin new subagents on the same server on each device where their parent is pinned.
-  - A thread pinned on any device is protected from automatic settlement. Explicitly settling a thread clears its pins on every device.
+  - A thread pinned on any device is protected from automatic settlement. Settling a pinned thread yourself keeps its pins: it sits at the top of **Settled**, and un-settling it puts it back in the pinned section.
   - Pin commands that do not name a device, such as the `t3` CLI, apply to every device. Each device can hide a shared pin independently. A shared pin protects the thread from automatic settlement, and a shared unpin clears the thread's pins on every device.
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
@@ -78,13 +78,18 @@ Otherwise, it uses the open thread or draft, or the primary environment if neith
 To start one from several threads, select them and right-click → **New folder from selection**.
 Type the name right away, or double-click a folder later to rename it. Drag a thread onto a folder
 to file it, or drag it onto a loose thread to take it out. Press `mod+g` again, or choose
-**Remove from folder**, to do the same from the keyboard or menu. Drag a folder to reorder it.
+**Remove from folder**, to do the same from the keyboard or menu. Drag an open folder to reorder it.
+**Move to folder** lists settled folders under **Settled folders**.
+
+To start a thread in a folder, hover the folder and click the pen, or right-click it and choose
+**New thread in folder**. The thread starts in the project of the folder's most recent thread and
+joins the folder when you send its first message.
 
 A folder holds all of its threads, including pinned, snoozed, and settled ones, so they collapse
 with it. Choose **Customize…** in its menu to set an icon (any Lucide icon, an emoji, or letters)
 and a color. Hover a folder and click the check to settle every thread in it. When every thread in
-a folder is settled, the folder moves to **Settled**, collapsed, still holding its threads; click
-the undo arrow to bring it back. **Delete folder** asks whether to keep its threads, which move
+a folder is settled, the folder moves to **Settled**, collapsed, still holding its threads. There
+it sits among the settled threads by its most recent thread. Click the undo arrow to bring it back. **Delete folder** asks whether to keep its threads, which move
 back to your thread list, or to delete them too. To show folders as tab groups, with a colored
 name and a line beside their threads, set **Settings → General → Folder style** to **Tab groups**.
 

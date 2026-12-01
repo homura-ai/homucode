@@ -1572,7 +1572,7 @@ const threadActivityCommand = Command.make("activity", {
   json: jsonFlag,
 }).pipe(
   Command.withDescription(
-    "Read MAIN activity metadata, including subagents; never reads messages.",
+    "Read a project's thread activity metadata, including subagents; never reads messages.",
   ),
   Command.withHandler((flags) =>
     withThreadTools(
