@@ -146,9 +146,10 @@ export type SettledShelfEntry<T, B> =
 /**
  * Settled folders sit among the time-sorted settled threads by their newest member, so a
  * folder reads like one thread. Folders older than every listed thread follow the last one.
+ * Pinned threads lead the shelf, so folders interleave only after them.
  */
 export function interleaveSettledFolders<
-  T extends SettledThreadTimestampInput,
+  T extends SettledThreadTimestampInput & { readonly pinnedAt?: string | null },
   B extends { readonly threads: readonly SettledThreadTimestampInput[] },
 >(threads: readonly T[], folders: readonly B[]): SettledShelfEntry<T, B>[] {
   const timeOf = (thread: SettledThreadTimestampInput) =>
@@ -160,7 +161,7 @@ export function interleaveSettledFolders<
   let next = 0;
   for (const thread of threads) {
     const time = timeOf(thread);
-    while (next < pending.length && pending[next]!.time >= time) {
+    while (thread.pinnedAt == null && next < pending.length && pending[next]!.time >= time) {
       entries.push({ kind: "folder", block: pending[next++]!.block });
     }
     entries.push({ kind: "thread", thread });
@@ -624,8 +625,6 @@ export function applySidebarThreadDrop<
   if (section === "settled") {
     return {
       ...awake,
-      pinnedAt: null,
-      pinOrderKey: null,
       activeOrderKey: null,
       settledOverride: "settled",
       settledAt: wasSettled ? (thread.settledAt ?? now) : now,

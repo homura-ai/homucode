@@ -124,6 +124,12 @@ describe("settled shelf listing", () => {
     const loaded = settledShelfFrontier([{ older, pages: pages({ settledAt: at(20) }) }]);
     expect(isListedSettledThread(row("old", { settledDay: 30 }), loaded)).toBe(true);
     expect(isListedSettledThread(row("older", { settledDay: 10 }), loaded)).toBe(false);
+    // Pinned rows lead the shelf, so they list before their page loads.
+    const pinned = {
+      ...row("pinned-older", { settledDay: 10 }),
+      pinnedAt: DateTime.makeUnsafe(DAY),
+    };
+    expect(isListedSettledThread(pinned, loaded)).toBe(true);
     // All loaded, or a shell that keeps every settled thread: everything lists.
     expect(settledShelfFrontier([{ older, pages: pages(null) }])).toBeNull();
     expect(settledShelfFrontier([{ older: null, pages: pages(null) }])).toBeNull();
