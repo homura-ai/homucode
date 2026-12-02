@@ -1626,10 +1626,12 @@ const make = Effect.gen(function* () {
         .pipe(Effect.mapError(threadManagementFailure));
       const humans = humanMessagesSince(messages, senderThreadId);
       const newest = humans.at(-1);
-      if (newest === undefined || input.confirmHumanMessages === newest.id) return;
+      const quoted = quoteHumanMessages(humans, "Read them before you send:");
+      if (newest === undefined || quoted === undefined) return;
+      if (input.confirmHumanMessages === newest.id) return;
       return yield* failure(
         "human_messages_unconfirmed",
-        `Not sent. Since your last message to thread ${input.threadId}, a human sent it ${humans.length === 1 ? "a message" : `${humans.length} messages`}. ${quoteHumanMessages(humans, "Read them before you send:")}\n\nTo send anyway, call t3_thread_send again with confirmHumanMessages: ${JSON.stringify(newest.id)}.`,
+        `Not sent. Since your last message to thread ${input.threadId}, a human sent it ${humans.length === 1 ? "a message" : `${humans.length} messages`}. ${quoted}\n\nTo send anyway, call t3_thread_send again with confirmHumanMessages: "${newest.id}".`,
       );
     },
   );
