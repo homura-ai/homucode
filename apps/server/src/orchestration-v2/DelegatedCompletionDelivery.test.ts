@@ -13,6 +13,7 @@ import {
   MessageId,
   type ModelSelection,
   NodeId,
+  type OrchestrationV2ConversationMessage,
   type OrchestrationV2Run,
   ProjectId,
   ProviderDriverKind,
@@ -186,6 +187,7 @@ const seedParentWithTerminalTask = (input: {
     readonly id: NodeId;
     readonly deliveryState: "delivered" | "claimed";
   }>;
+  readonly humanMessages?: string;
   readonly now: DateTime.Utc;
 }) =>
   Effect.gen(function* () {
@@ -322,6 +324,9 @@ const seedParentWithTerminalTask = (input: {
             },
             status: "completed" as const,
             result: "child finished",
+            ...(task.id === input.taskId && input.humanMessages !== undefined
+              ? { humanMessages: input.humanMessages }
+              : {}),
             startedAt: input.now,
             completedAt: input.now,
             updatedAt: input.now,
@@ -711,6 +716,54 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
       assert.include(message?.text ?? "", "task_status");
       assert.include(message?.text ?? "", "child finished");
     }),
+  );
+
+  it.effect(
+    "quotes a task's human messages in its wake and flags the wake for its sender line",
+    () =>
+      Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const now = yield* DateTime.now;
+        const threadId = ThreadId.make("thread:delegated-delivery-human");
+        const runId = RunId.make("run:delegated-delivery-human");
+        const taskId = NodeId.make("node:delegated-delivery-human-task");
+        const messageId = MessageId.make(`message:delegated-delivery:${threadId}`);
+        const humanMessages = "Human messages: quoted\n\n> stop";
+        yield* seedParentWithTerminalTask({
+          threadId,
+          projectId: ProjectId.make("project:delegated-delivery-human"),
+          runId,
+          rootNodeId: NodeId.make("node:delegated-delivery-human-root"),
+          taskId,
+          deliveryState: "claimed",
+          completionWake: "always",
+          deliveryTaskIds: [taskId],
+          humanMessages,
+          now,
+        });
+
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("command:delegated-delivery-human"),
+          threadId,
+          messageId,
+          text: `Delegated task ${taskId} reached a terminal state.`,
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+          createdBy: "agent",
+          creationSource: "server",
+          delegatedCompletion: { parentRunId: runId, generation: 1, taskIds: [taskId] },
+        });
+
+        const message = (yield* orchestrator.getThreadProjection(threadId)).messages.find(
+          (candidate) => candidate.id === messageId,
+        );
+        assert.equal(
+          message?.text,
+          `Delegated task ${taskId} [completed]:\nchild finished\n\n${humanMessages}`,
+        );
+        assert.equal(message?.delegatedCompletion?.includesHumanMessages, true);
+      }),
   );
 
   it.effect("counts already delivered siblings in the completion notice", () =>
@@ -5458,6 +5511,91 @@ it.layer(layerTest)("delegated tasks across a server restart", (it) => {
       );
       assert.equal(task?.status, "completed");
       assert.equal(task?.result, "REPORT-OK");
+    }),
+  );
+
+  it.effect("records the human messages sent to the child since the parent's last message", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const now = yield* DateTime.now;
+      const threadId = ThreadId.make("thread:human-child-parent");
+      const projectId = ProjectId.make("project:human-child-parent");
+      const runId = RunId.make("run:human-child-parent");
+      const rootNodeId = NodeId.make("node:human-child-parent-root");
+      yield* seedParentWithTerminalTask({
+        threadId,
+        projectId,
+        runId,
+        rootNodeId,
+        taskId: NodeId.make("node:human-child-parent-settled"),
+        deliveryState: "delivered",
+        now,
+      });
+      const child = yield* seedRestartCancelledChild({
+        parentThreadId: threadId,
+        projectId,
+        parentRunId: runId,
+        rootNodeId,
+        name: "human-child",
+        completionWake: "always",
+        continuationPending: false,
+        runStatus: "completed",
+        now,
+      });
+      const message = (
+        name: string,
+        offsetMs: number,
+        fields: Partial<OrchestrationV2ConversationMessage>,
+      ) => ({
+        id: EventId.make(`event:human-child:${name}`),
+        type: "message.updated" as const,
+        threadId: child.childThreadId,
+        runId: child.childRunId,
+        occurredAt: now,
+        payload: {
+          id: MessageId.make(`message:human-child:${name}`),
+          threadId: child.childThreadId,
+          runId: child.childRunId,
+          nodeId: null,
+          role: "user" as const,
+          text: name,
+          attachments: [],
+          streaming: false,
+          createdBy: "agent" as const,
+          creationSource: "server" as const,
+          createdAt: DateTime.add(now, { milliseconds: offsetMs }),
+          updatedAt: now,
+          ...fields,
+        },
+      });
+      const human = {
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+        context: {
+          version: 1 as const,
+          records: [],
+          sentFrom: { surface: "desktop" as const, os: "Linux" as const, deviceName: "o" },
+        },
+      };
+      yield* eventSink.write({
+        commandId: CommandId.make("command:human-child:messages"),
+        events: [
+          message("earlier human note", 1, human),
+          message("do the work", 2, { creationSource: "mcp", senderThreadId: threadId }),
+          message("stop and change nothing", 3, human),
+          message("I've stopped.", 4, { role: "assistant" }),
+        ],
+      });
+      yield* orchestrator.recoverDelegatedTask(child.childThreadId);
+      const task = (yield* orchestrator.getThreadProjection(threadId)).subagents.find(
+        (row) => row.id === child.taskId,
+      );
+      assert.equal(task?.status, "completed");
+      assert.equal(
+        task?.humanMessages,
+        `Human messages: since your last message to child thread ${child.childThreadId}, a human sent it this message, quoted verbatim:\n\nHuman message 1 of 1, sent from o (T3 desktop, Linux):\n> stop and change nothing`,
+      );
     }),
   );
 

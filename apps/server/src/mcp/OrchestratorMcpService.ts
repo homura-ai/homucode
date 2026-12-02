@@ -116,6 +116,7 @@ import type {
   ProjectionRecordField,
   ProjectionRecordFilter,
 } from "../orchestration-v2/ProjectionStore.ts";
+import { humanMessagesSince, quoteHumanMessages } from "../orchestration-v2/ChildHumanMessages.ts";
 import {
   delegatedTaskAwaitsWork,
   delegatedTaskResultRun,
@@ -1611,6 +1612,28 @@ const make = Effect.gen(function* () {
       ? Effect.void
       : assertLiveCaller(scope, parent);
 
+  /**
+   * A child's human messages newer than its parent's last message must reach the parent before
+   * the parent's send does, so an agent cannot override what a human told its child unseen.
+   */
+  const assertHumanMessagesSeen = Effect.fn("OrchestratorMcpService.assertHumanMessagesSeen")(
+    function* (
+      senderThreadId: ThreadId,
+      input: Pick<OrchestratorMcpThreadSendInput, "threadId" | "confirmHumanMessages">,
+    ) {
+      const { messages } = yield* threadManagement
+        .getThreadRecords(input.threadId, ["messages"], { messageRoles: ["user"] })
+        .pipe(Effect.mapError(threadManagementFailure));
+      const humans = humanMessagesSince(messages, senderThreadId);
+      const newest = humans.at(-1);
+      if (newest === undefined || input.confirmHumanMessages === newest.id) return;
+      return yield* failure(
+        "human_messages_unconfirmed",
+        `Not sent. Since your last message to thread ${input.threadId}, a human sent it ${humans.length === 1 ? "a message" : `${humans.length} messages`}. ${quoteHumanMessages(humans, "Read them before you send:")}\n\nTo send anyway, call t3_thread_send again with confirmHumanMessages: ${JSON.stringify(newest.id)}.`,
+      );
+    },
+  );
+
   const assertLiveCallerForOtherProject = (
     scope: McpInvocationScope,
     parent: Pick<OrchestrationV2ThreadProjection, "thread" | "runs"> | undefined,
@@ -2140,6 +2163,7 @@ const make = Effect.gen(function* () {
       latestTerminalStatus:
         terminalStatus !== null && isTerminalTaskStatus(terminalStatus) ? terminalStatus : null,
       latestTerminalSummary: latestTerminalSummary === derivedResult ? null : latestTerminalSummary,
+      ...(task.humanMessages === undefined ? {} : { humanMessages: task.humanMessages }),
       latestTerminalResultContextTransferId:
         latestTerminalResultContextTransferId === resultContextTransferId
           ? null
@@ -4072,6 +4096,9 @@ const make = Effect.gen(function* () {
       const { parent, limits, target } = yield* loadScopedThread(scope, input.threadId, ["runs"]);
       yield* assertLiveCallerForOtherThread(scope, parent, target);
       yield* assertTargetWithinLimits(limits, target.thread);
+      if (parent !== undefined && target.thread.lineage.parentThreadId === parent.thread.id) {
+        yield* assertHumanMessagesSeen(parent.thread.id, input);
+      }
 
       const mode = input.mode ?? "auto";
       const key = yield* requestKey(input.clientRequestId);

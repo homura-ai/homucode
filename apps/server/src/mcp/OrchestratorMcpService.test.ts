@@ -5651,6 +5651,107 @@ describe("OrchestratorMcpService thread lookup", () => {
     }),
   );
 
+  it.effect("shows a parent the human messages its child got before delivering its send", () =>
+    Effect.gen(function* () {
+      const parentId = ThreadId.make("thread:human-parent");
+      const parentShell = liveThreadShell(parentId);
+      const childShell = {
+        ...liveThreadShell(ThreadId.make("thread:human-child")),
+        lineage: {
+          rootThreadId: parentId,
+          parentThreadId: parentId,
+          relationshipToParent: "subagent" as const,
+        },
+      };
+      const scope: McpInvocationScope = {
+        environmentId: client.environmentId,
+        requestNamespace: "provider-session:human-parent",
+        thread: {
+          threadId: parentId,
+          providerSessionId: "provider-session:human-parent",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration"]),
+        issuedAt: 1,
+      };
+      let clock = 0;
+      const userMessage = (id: string, text: string, fromParent: boolean) => ({
+        id: MessageId.make(id),
+        threadId: childShell.id,
+        runId: null,
+        nodeId: null,
+        role: "user" as const,
+        text,
+        attachments: [],
+        streaming: false,
+        createdBy: fromParent ? ("agent" as const) : ("user" as const),
+        creationSource: fromParent ? ("mcp" as const) : ("web" as const),
+        ...(fromParent ? { senderThreadId: parentId } : {}),
+        context: {
+          version: 1 as const,
+          records: [],
+          ...(fromParent
+            ? {}
+            : { sentFrom: { surface: "desktop" as const, os: "Linux" as const, deviceName: "o" } }),
+        },
+        createdAt: DateTime.makeUnsafe((clock += 1000)),
+        updatedAt: DateTime.makeUnsafe(clock),
+      });
+      const childMessages = [
+        userMessage("message:task", "do the work", true),
+        userMessage("message:stop", "stop and change nothing", false),
+      ];
+      const sent = yield* Ref.make(0);
+      yield* Effect.gen(function* () {
+        const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const send = (confirmHumanMessages?: MessageId) =>
+          mcp.sendToThread(scope, {
+            threadId: childShell.id,
+            message: "continue",
+            ...(confirmHumanMessages === undefined ? {} : { confirmHumanMessages }),
+          });
+        const blocked = yield* send().pipe(Effect.flip);
+        assert.equal(blocked.code, "human_messages_unconfirmed");
+        assert.include(
+          blocked.message,
+          "Human message 1 of 1, sent from o (T3 desktop, Linux):\n> stop and change nothing",
+        );
+        assert.include(blocked.message, 'confirmHumanMessages: "message:stop"');
+        assert.equal(yield* Ref.get(sent), 0);
+        // A stale confirmation names an older message, so a newer one blocks again.
+        childMessages.push(userMessage("message:why", "and say why", false));
+        const stale = yield* send(MessageId.make("message:stop")).pipe(Effect.flip);
+        assert.equal(stale.code, "human_messages_unconfirmed");
+        assert.include(stale.message, "> and say why");
+        assert.equal(yield* Ref.get(sent), 0);
+        yield* send(MessageId.make("message:why"));
+        assert.equal(yield* Ref.get(sent), 1);
+      }).pipe(
+        Effect.provide(
+          service([parentShell, childShell], sent, {
+            getProjectThreadRecords: ({ threadId }) =>
+              Effect.succeed(
+                idleThreadProjection(threadId === parentId ? parentShell : childShell),
+              ),
+            getThreadRecords: (threadId) =>
+              Effect.succeed({
+                ...idleThreadProjection(threadId === parentId ? parentShell : childShell),
+                messages: threadId === parentId ? [] : [...childMessages],
+              } as never),
+            sendToThread: () =>
+              Ref.update(sent, (count) => count + 1).pipe(
+                Effect.as({
+                  run: { id: RunId.make("run:sent"), status: "running" },
+                  delivery: "started",
+                } as never),
+              ),
+          }),
+        ),
+      );
+    }),
+  );
+
   it.effect("tells an agent steering a finished thread to start a new turn instead", () =>
     Effect.gen(function* () {
       const sent = yield* Ref.make(0);

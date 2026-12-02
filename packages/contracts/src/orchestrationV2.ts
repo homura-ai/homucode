@@ -1144,6 +1144,11 @@ export const OrchestrationV2Subagent = Schema.Struct({
   progress: Schema.optional(Schema.String),
   workflow: Schema.optional(OrchestrationV2SubagentWorkflow),
   result: Schema.NullOr(Schema.String),
+  /**
+   * App-owned tasks: the human messages sent to the child thread since the parent's last
+   * message to it, quoted verbatim with their devices for the parent's result notice.
+   */
+  humanMessages: Schema.optional(Schema.String),
   startedAt: Schema.NullOr(Schema.DateTimeUtc),
   completedAt: Schema.NullOr(Schema.DateTimeUtc),
   updatedAt: Schema.DateTimeUtc,
@@ -1650,6 +1655,8 @@ export const OrchestrationV2ConversationMessage = Schema.Struct({
       parentRunId: RunId,
       generation: PositiveInt,
       taskIds: Schema.Array(NodeId),
+      /** A task's result quotes human messages sent to its child thread. */
+      includesHumanMessages: Schema.optional(Schema.Literal(true)),
     }),
   ),
 });
