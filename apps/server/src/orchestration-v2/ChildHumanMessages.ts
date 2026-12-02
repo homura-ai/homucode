@@ -67,11 +67,16 @@ export function quoteHumanMessages(
       remaining -= bytes;
       continue;
     }
-    // The newest message always shows, cut to fit.
+    // The newest message always shows; its end, where a closing instruction sits, is kept.
     if (kept.length === 0) {
-      const cut = Buffer.from(message.text).subarray(0, remaining).toString().replace(/�$/u, "");
+      const bytes = Buffer.from(message.text);
+      const tail = bytes
+        .subarray(Math.max(0, bytes.length - remaining))
+        .toString()
+        .replace(/^\uFFFD/u, "");
+      const omitted = bytes.length - Buffer.byteLength(tail);
       kept.unshift(
-        `${header}\n${quote(cut)}\n[${Buffer.byteLength(message.text) - Buffer.byteLength(cut)} more bytes of this message omitted; read the thread for all of it.]`,
+        `${header}\n[The first ${omitted} bytes of this message are omitted; read the thread for all of it.]\n${quote(tail)}`,
       );
     }
     break;
@@ -82,4 +87,17 @@ export function quoteHumanMessages(
       ? ""
       : `\n${omitted} older human ${omitted === 1 ? "message is" : "messages are"} omitted; read the thread for ${omitted === 1 ? "it" : "them"}.`;
   return `${intro}${omittedLine}\n\n${kept.join("\n\n")}`;
+}
+
+/** The note on a delegated task's result quoting the human messages its child got. */
+export function childHumanMessagesNote(
+  messages: ReadonlyArray<ChildMessage>,
+  parentThreadId: ThreadId,
+  childThreadId: ThreadId,
+): string | undefined {
+  const humans = humanMessagesSince(messages, parentThreadId);
+  return quoteHumanMessages(
+    humans,
+    `Human messages: since your last message to child thread ${childThreadId}, a human sent it ${humans.length === 1 ? "this message" : `these ${humans.length} messages`}, quoted verbatim:`,
+  );
 }

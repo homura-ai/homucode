@@ -69,11 +69,11 @@ describe("quoteHumanMessages", () => {
     expect(quoted).toContain("Human message 3 of 3, sent from o (T3 desktop, Linux):\n> newest");
   });
 
-  it("cuts a single message too long to quote whole", () => {
-    const quoted = quoteHumanMessages([message("a", "z".repeat(20_000), { from: "human" })], "I:")!;
-    expect(quoted).toContain("Human message 1 of 1");
+  it("keeps the end of a single message too long to quote whole", () => {
+    const text = `${"z".repeat(20_000)}\nnow stop`;
+    const quoted = quoteHumanMessages([message("a", text, { from: "human" })], "I:")!;
     expect(quoted).toMatch(
-      /\[\d+ more bytes of this message omitted; read the thread for all of it\.\]$/,
+      /Human message 1 of 1, sent from o \(T3 desktop, Linux\):\n\[The first \d+ bytes of this message are omitted; read the thread for all of it\.\]\n> z+\n> now stop$/,
     );
   });
 });

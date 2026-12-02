@@ -146,6 +146,16 @@ describe("OrchestratorMcpService", () => {
         ],
         messages: [
           {
+            id: MessageId.make("message:mcp-ack-human"),
+            runId: childRunId,
+            role: "user",
+            text: "wrap up now",
+            createdBy: "user",
+            context: { version: 1, records: [], sentFrom: { surface: "mobile" } },
+            createdAt: DateTime.makeUnsafe("2026-10-03T10:09:00Z"),
+            updatedAt: DateTime.makeUnsafe("2026-10-03T10:09:00Z"),
+          },
+          {
             id: MessageId.make("message:mcp-ack-result"),
             runId: childRunId,
             role: "assistant",
@@ -250,6 +260,8 @@ describe("OrchestratorMcpService", () => {
         const result = yield* service.taskStatus(scope, taskId);
         assert.equal(result.status, "completed");
         assert.equal(result.summary, "terminal result");
+        // The task row read before completion carries no quote; task_status reads the child's.
+        assert.include(result.humanMessages, "sent from T3 mobile:\n> wrap up now");
         assert.equal(result.latestTerminalRunId, childRunId);
         assert.equal(result.latestTerminalStatus, "completed");
         assert.equal(result.resultContextTransferId, resultTransferId);

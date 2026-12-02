@@ -1,7 +1,7 @@
 import * as WorkAssistance from "./WorkAssistance.ts";
 import { withOriginalSentFrom, withoutNonUserSentFrom } from "./MessageSentFrom.ts";
 import { messageStopActor, stoppedBy } from "./StopAttribution.ts";
-import { humanMessagesSince, quoteHumanMessages } from "./ChildHumanMessages.ts";
+import { childHumanMessagesNote } from "./ChildHumanMessages.ts";
 import { isAutoreviewFindingsMessageId } from "./autoreviewBatch.ts";
 import type {
   OrchestrationV2ThreadLinkMetadata,
@@ -11485,8 +11485,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const now = message.createdAt;
     const adapter = yield* providerAdapters.get(run.providerInstanceId);
     const taskId = idAllocator.derive.delegatedTaskNode({ commandId: command.commandId });
+    const { humanMessages: _originalHumans, ...originalFields } = original;
     const task: OrchestrationV2Subagent = {
-      ...original,
+      ...originalFields,
       createdBy: command.createdBy,
       driver: adapter.driver,
       id: taskId,
@@ -16859,10 +16860,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           messageRoles: ["user"],
         },
       );
-      const humans = humanMessagesSince(childUserMessages.messages, parentThreadId);
-      const humanMessages = quoteHumanMessages(
-        humans,
-        `Human messages: since your last message to child thread ${childThreadId}, a human sent it ${humans.length === 1 ? "this message" : `these ${humans.length} messages`}, quoted verbatim:`,
+      const humanMessages = childHumanMessagesNote(
+        childUserMessages.messages,
+        parentThreadId,
+        childThreadId,
       );
       const { parentRun, ...parentProjection } = yield* readDelegatedCompletionPlanRecords(
         parentThreadId,

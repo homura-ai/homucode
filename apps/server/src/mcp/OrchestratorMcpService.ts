@@ -116,7 +116,11 @@ import type {
   ProjectionRecordField,
   ProjectionRecordFilter,
 } from "../orchestration-v2/ProjectionStore.ts";
-import { humanMessagesSince, quoteHumanMessages } from "../orchestration-v2/ChildHumanMessages.ts";
+import {
+  childHumanMessagesNote,
+  humanMessagesSince,
+  quoteHumanMessages,
+} from "../orchestration-v2/ChildHumanMessages.ts";
 import {
   delegatedTaskAwaitsWork,
   delegatedTaskResultRun,
@@ -2143,6 +2147,11 @@ const make = Effect.gen(function* () {
         instanceId: task.providerInstanceId,
         model: task.model,
       };
+    // Read now, not from the task row: a result can show before the task records its own.
+    const humanMessages =
+      derivedResult === null
+        ? undefined
+        : childHumanMessagesNote(childControls.messages, scope.thread.threadId, task.childThreadId);
     const result = {
       taskId: task.id,
       childThreadId: task.childThreadId,
@@ -2165,7 +2174,7 @@ const make = Effect.gen(function* () {
       latestTerminalStatus:
         terminalStatus !== null && isTerminalTaskStatus(terminalStatus) ? terminalStatus : null,
       latestTerminalSummary: latestTerminalSummary === derivedResult ? null : latestTerminalSummary,
-      ...(task.humanMessages === undefined ? {} : { humanMessages: task.humanMessages }),
+      ...(humanMessages === undefined ? {} : { humanMessages }),
       latestTerminalResultContextTransferId:
         latestTerminalResultContextTransferId === resultContextTransferId
           ? null
