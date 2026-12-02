@@ -5813,6 +5813,7 @@ interface ClaudeLiveQueryContext {
   readonly launchArgSettings: ClaudeSdkSettings | undefined;
   readonly query: ClaudeAgentSdkQuerySession;
   readonly queryPolicyKey: string;
+  readonly workspace: ProviderAdapter.ProviderAdapterV2RuntimePolicy["workspace"];
   readonly preferNativeSubagents: boolean;
   selection: CompiledClaudeModelSelection;
   readonly program: string | undefined;
@@ -14202,13 +14203,26 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ? {}
               : { allowedTools: queryPolicy.allowedTools }),
           });
-          const queryPolicyKey = claudeEffectiveQueryPolicyKey(
+          let queryPolicyKey = claudeEffectiveQueryPolicyKey(
             queryPolicy,
             mcpOverrides,
             turnInput.runtimePolicy.workspace,
           );
           const resumeSessionAt = yield* getNativeConversationHeadId(turnInput.providerThread);
           const existing = yield* Ref.get(queryContext);
+          // Moving a thread to another project changes its folders; keep the live process while it
+          // runs background work rather than refuse the turn, such as a delegated completion wake.
+          if (
+            existing !== null &&
+            existing.nativeThreadId === nativeThreadId &&
+            !existing.stopping &&
+            existing.queryPolicyKey !== queryPolicyKey &&
+            existing.queryPolicyKey ===
+              claudeEffectiveQueryPolicyKey(queryPolicy, mcpOverrides, existing.workspace) &&
+            (yield* liveProcessRunsBackgroundWork(existing))
+          ) {
+            queryPolicyKey = existing.queryPolicyKey;
+          }
           const preferNativeSubagents = mcpSession?.preferNativeSubagents ?? false;
           // Subagent guidance lives in the system prompt, so a changed setting needs a new process;
           // keep the live one while it runs background work rather than refuse the turn.
@@ -14500,6 +14514,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             launchArgSettings,
             query: querySession,
             queryPolicyKey,
+            workspace: turnInput.runtimePolicy.workspace,
             preferNativeSubagents,
             selection: compiledSelection,
             program,
