@@ -2148,10 +2148,11 @@ const make = Effect.gen(function* () {
         model: task.model,
       };
     // Read now, not from the task row: a result can show before the task records its own.
-    const humanMessages =
-      derivedResult === null
-        ? undefined
-        : childHumanMessagesNote(childControls.messages, scope.thread.threadId, task.childThreadId);
+    const humanMessages = childHumanMessagesNote(
+      childControls.messages,
+      scope.thread.threadId,
+      task.childThreadId,
+    );
     const result = {
       taskId: task.id,
       childThreadId: task.childThreadId,

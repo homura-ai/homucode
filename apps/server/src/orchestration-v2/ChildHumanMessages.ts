@@ -70,10 +70,10 @@ export function quoteHumanMessages(
     // The newest message always shows; its end, where a closing instruction sits, is kept.
     if (kept.length === 0) {
       const bytes = Buffer.from(message.text);
-      const tail = bytes
-        .subarray(Math.max(0, bytes.length - remaining))
-        .toString()
-        .replace(/^\uFFFD/u, "");
+      let start = Math.max(0, bytes.length - remaining);
+      // Start on a character boundary, never inside a multi-byte one.
+      while (start < bytes.length && (bytes[start]! & 0xc0) === 0x80) start += 1;
+      const tail = bytes.subarray(start).toString();
       const omitted = bytes.length - Buffer.byteLength(tail);
       kept.unshift(
         `${header}\n[The first ${omitted} bytes of this message are omitted; read the thread for all of it.]\n${quote(tail)}`,
