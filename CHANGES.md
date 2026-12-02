@@ -8,7 +8,7 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Unavailable chat models.** Web and desktop keep a missing model visible and ask you to choose an available model before sending.
 
-- **Windows desktop releases.** HomuCode releases include Windows installers for x64 and ARM64, with in-app updates and a bundled WSL runtime.
+- **HomuCode releases.** GitHub releases include desktop downloads for Linux, macOS, and Windows on x64 and ARM64, a signed Android APK, and an Apple Silicon iOS Simulator app.
 
 - **Linux desktop updates.** The AppImage update feed points to a verified Linux build. If you installed `homucode-v0.0.0-rc.1`, download the [latest Linux AppImage](https://github.com/homura-ai/homucode/releases/latest) and replace your existing AppImage once to get automatic updates.
 

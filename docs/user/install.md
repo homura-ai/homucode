@@ -4,16 +4,13 @@ T3 Code runs coding agents on your computer (or server) and lets you control the
 
 ## HomuCode builds
 
-For HomuCode on Linux x86_64, download `T3-Code-x86_64.AppImage` from
-[HomuCode releases](https://github.com/homura-ai/homucode/releases/latest). In the download folder, run:
+Choose the download for your device from [HomuCode releases](https://github.com/homura-ai/homucode/releases/latest).
 
-```bash
-chmod +x ./T3-Code-x86_64.AppImage
-./T3-Code-x86_64.AppImage
-```
-
-The AppImage uses the HomuCode update feed.
-For other platforms, [build from this repository](../operations/00_development.md#desktop-artifacts).
+- **Linux** — On x64, run `chmod +x T3-Code-x86_64.AppImage && ./T3-Code-x86_64.AppImage`. On ARM64, use `T3-Code-arm64.AppImage` in the same command. Both use the HomuCode update feed.
+- **macOS** — Open the `.dmg` for Apple Silicon (ARM64) or Intel (x64) and drag the app into Applications. These builds ship without Apple notarization, so macOS may show a [Gatekeeper prompt](https://support.apple.com/en-us/102445). Update by downloading a new DMG.
+- **Windows** — Run the `.exe` for x64 or ARM64.
+- **Android** — Open the signed `.apk` on your phone. It can upgrade HomuCode installations signed with the same key.
+- **iOS Simulator** — On Apple Silicon, unzip the simulator download and drag the `.app` onto a booted Simulator window.
 
 The installers, package managers, and app-store links below install upstream T3 Code.
 They do not include HomuCode's changes. The desktop build includes its own `t3` command;

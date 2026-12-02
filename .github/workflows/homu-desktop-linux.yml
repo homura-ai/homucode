@@ -1,4 +1,4 @@
-name: Homu desktop release
+name: HomuCode release
 
 # Keep this workflow's filename so GITHUB_RUN_NUMBER continues the update version sequence.
 
@@ -7,7 +7,10 @@ on:
     branches: [main]
   # A change to this build is built, not published, on its PR.
   pull_request:
-    paths: [.github/workflows/homu-desktop-linux.yml, .github/workflows/release-desktop.yml]
+    paths:
+      - .github/workflows/homu-desktop-linux.yml
+      - .github/workflows/release-desktop.yml
+      - scripts/homu-android/**
   workflow_dispatch:
 
 # A newer main replaces a waiting run; a running one finishes so the latest
@@ -42,6 +45,12 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - uses: ./.github/actions/drop-checkout-credentials
+
+      - name: Test mobile release automation
+        if: github.event_name == 'pull_request'
+        run: |
+          bash scripts/homu-android/test-release.sh
+          bash scripts/homu-android/test-numbered-release.sh
 
       # Builds sit under the newest hand-made HomuCode RC (homucode-v0.0.0-rc.R),
       # so the next RC outranks them; the run number orders builds.
@@ -120,6 +129,36 @@ jobs:
       clerk_cli_oauth_client_id: ${{ needs.bundle.outputs.clerk_cli_oauth_client_id }}
       relay_url: ${{ needs.bundle.outputs.relay_url }}
 
+  macos:
+    name: Desktop macOS ${{ matrix.arch }}
+    needs: bundle
+    strategy:
+      matrix:
+        include:
+          - arch: arm64
+            runner: xcode-27
+            rust_target: aarch64-apple-darwin
+          - arch: x64
+            runner: macos-26-intel
+            rust_target: x86_64-apple-darwin
+    uses: ./.github/workflows/release-desktop.yml
+    with:
+      label: macOS ${{ matrix.arch }}
+      runner: ${{ matrix.runner }}
+      platform: mac
+      target: dmg
+      arch: ${{ matrix.arch }}
+      rust_target: ${{ matrix.rust_target }}
+      resource_key: darwin-${{ matrix.arch }}
+      version: ${{ needs.bundle.outputs.version }}
+      ref: ${{ github.sha }}
+      release_channel: stable
+      relay_client_tracing: false
+      clerk_publishable_key: ${{ needs.bundle.outputs.clerk_publishable_key }}
+      clerk_jwt_template: ${{ needs.bundle.outputs.clerk_jwt_template }}
+      clerk_cli_oauth_client_id: ${{ needs.bundle.outputs.clerk_cli_oauth_client_id }}
+      relay_url: ${{ needs.bundle.outputs.relay_url }}
+
   windows:
     name: Desktop Windows ${{ matrix.arch }}
     needs: bundle
@@ -151,9 +190,158 @@ jobs:
       clerk_cli_oauth_client_id: ${{ needs.bundle.outputs.clerk_cli_oauth_client_id }}
       relay_url: ${{ needs.bundle.outputs.relay_url }}
 
+  android:
+    name: Android APK
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: ${{ github.ref == 'refs/heads/main' && 'android-release' || '' }}
+    outputs:
+      runtime: ${{ steps.apk.outputs.runtime }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - uses: ./.github/actions/drop-checkout-credentials
+
+      - name: Set up Android toolchain and source
+        env:
+          T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
+          T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$T3CODE_EAS_OWNER" && -n "$T3CODE_EAS_PROJECT_ID" ]]
+          ANDROID_BUILD="$RUNNER_TEMP/homucode-android"
+          echo "ANDROID_BUILD=$ANDROID_BUILD" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_BUILD"
+          cp scripts/homu-android/{box-build.sh,link-widget-deps.cjs,verify-apk-updates.py,public.env} "$ANDROID_BUILD/"
+          printf '\nT3CODE_EAS_OWNER=%s\nT3CODE_EAS_PROJECT_ID=%s\n' \
+            "$T3CODE_EAS_OWNER" "$T3CODE_EAS_PROJECT_ID" >> "$ANDROID_BUILD/public.env"
+          git archive --format=tar.gz -o "$ANDROID_BUILD/source-$GITHUB_SHA.tar.gz" HEAD -- . ':(exclude).repos'
+          bash scripts/homu-android/box-setup.sh "$ANDROID_BUILD"
+
+      - name: Assemble release APK
+        run: bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode assemble
+
+      - name: Sign and verify APK
+        id: apk
+        env:
+          RELEASE_BUILD: ${{ github.ref == 'refs/heads/main' }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.HOMUCODE_ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.HOMUCODE_ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ needs.bundle.outputs.version }}
+        run: |
+          set -euo pipefail
+          umask 077
+          signing="$ANDROID_BUILD/signing"
+          mkdir "$signing"
+          trap 'rm -f "$signing/t3-preview.p12" "$signing/store-password"' EXIT
+          if [[ "$RELEASE_BUILD" == true ]]; then
+            [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" ]]
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing/t3-preview.p12"
+            printf '%s\n' "$ANDROID_KEYSTORE_PASSWORD" > "$signing/store-password"
+          else
+            openssl rand -hex 24 > "$signing/store-password"
+            keytool -genkeypair -alias t3-preview -dname 'CN=HomuCode Test' -keyalg RSA -keysize 2048 \
+              -storetype PKCS12 -keystore "$signing/t3-preview.p12" -storepass:file "$signing/store-password"
+          fi
+          unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD
+          bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode sign
+          cp "$ANDROID_BUILD/artifacts/app.apk" "HomuCode-$VERSION-android.apk"
+          runtime=$(jq -er '.runtimeVersion | strings | select(length > 0)' "$ANDROID_BUILD/artifacts/runtime-version.json")
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-android
+          path: HomuCode-*-android.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  ios:
+    name: iOS Simulator app
+    needs: bundle
+    runs-on: xcode-27
+    timeout-minutes: 55
+    outputs:
+      runtime: ${{ steps.app.outputs.runtime }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - uses: ./.github/actions/drop-checkout-credentials
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/mobile...
+
+      - name: Build iOS Simulator app with bundled JavaScript
+        id: app
+        env:
+          APP_VARIANT: development
+          T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
+          T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
+          EXPO_NO_TELEMETRY: "1"
+          VERSION: ${{ needs.bundle.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ -n "$T3CODE_EAS_OWNER" && -n "$T3CODE_EAS_PROJECT_ID" ]]
+          cp scripts/homu-android/public.env .env
+          node scripts/homu-android/link-widget-deps.cjs
+          cd apps/mobile
+          runtime=$(vp exec expo-updates runtimeversion:resolve --platform ios | jq -er '.runtimeVersion | strings | select(length > 0)')
+          printf '\nT3CODE_MOBILE_RUNTIME_VERSION=%s\n' "$runtime" >> ../../.env
+          vp exec expo prebuild --clean --platform ios --no-install
+          (cd ios && pod install)
+          workspaces=(ios/*.xcworkspace)
+          [[ ${#workspaces[@]} == 1 && -d "${workspaces[0]}" ]]
+          scheme=${workspaces[0]##*/}
+          scheme=${scheme%.xcworkspace}
+          xcodebuild -workspace "${workspaces[0]}" -scheme "$scheme" -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            -jobs 2 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+          apps=("$RUNNER_TEMP"/ios-build/Build/Products/Release-iphonesimulator/*.app)
+          [[ ${#apps[@]} == 1 && -s "${apps[0]}/main.jsbundle" ]]
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${apps[0]}/Info.plist")
+          lipo -verify_arch arm64 "${apps[0]}/$executable"
+          python3 - "${apps[0]}/Expo.plist" "$runtime" <<'PY'
+          import os
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as file:
+              config = plistlib.load(file)
+          assert config["EXUpdatesEnabled"] is True
+          assert config["EXUpdatesURL"] == "https://u.expo.dev/" + os.environ["T3CODE_EAS_PROJECT_ID"]
+          assert config["EXUpdatesRuntimeVersion"] == sys.argv[2]
+          assert config["EXUpdatesRequestHeaders"]["expo-channel-name"] == "homucode"
+          PY
+          ditto -c -k --sequesterRsrc --keepParent "${apps[0]}" "$GITHUB_WORKSPACE/HomuCode-$VERSION-ios-simulator-arm64.zip"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-ios
+          path: HomuCode-*-ios-simulator-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+
   release:
     name: Verify release assets
-    needs: [bundle, linux, windows]
+    needs: [bundle, linux, macos, windows, android, ios]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -177,8 +365,15 @@ jobs:
       - name: Download desktop artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: desktop-{linux-x64,win-*}
+          pattern: desktop-*
           path: desktop-artifacts
+
+      - name: Download mobile artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mobile-*
+          merge-multiple: true
+          path: mobile-artifacts
 
       - name: Stage required release assets
         env:
@@ -186,20 +381,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir release-assets
-          linux=desktop-artifacts/desktop-linux-x64
-          cp "$linux"/{T3-Code-x86_64.AppImage,latest-linux.yml} release-assets/
+          cp mobile-artifacts/HomuCode-"$VERSION"-{android.apk,ios-simulator-arm64.zip} release-assets/
           shopt -s nullglob
-          for blockmap in "$linux"/*.AppImage.blockmap; do
-            cp "$blockmap" release-assets/
-          done
           for arch in x64 arm64; do
+            linux="desktop-artifacts/desktop-linux-$arch"
+            mac="desktop-artifacts/desktop-mac-$arch"
             windows="desktop-artifacts/desktop-win-$arch"
-            installer="T3-Code-$VERSION-$arch.exe"
-            cp "$windows"/{"$installer","$installer.blockmap","latest-win-$arch.yml"} release-assets/
+            basename="T3-Code-$VERSION-$arch"
+            case "$arch" in
+              x64) image="T3-Code-x86_64.AppImage"; linux_feed=latest-linux.yml; mac_feed=latest-mac-x64.yml ;;
+              arm64) image="T3-Code-arm64.AppImage"; linux_feed=latest-linux-arm64.yml; mac_feed=latest-mac.yml ;;
+            esac
+            cp "$linux"/{"$image","$linux_feed"} release-assets/
+            cp "$mac"/{"$basename.dmg","$basename.zip","$mac_feed"} release-assets/
+            cp "$windows"/{"$basename.exe","$basename.exe.blockmap","latest-win-$arch.yml"} release-assets/
+            for blockmap in "$linux"/"$image".blockmap "$mac"/*.blockmap; do
+              if [[ -f "$blockmap" ]]; then cp "$blockmap" release-assets/; fi
+            done
           done
-          node scripts/merge-update-manifests.ts --platform win \
-            release-assets/latest-win-x64.yml release-assets/latest-win-arm64.yml release-assets/latest.yml
-          rm release-assets/latest-win-{x64,arm64}.yml
+          node scripts/merge-release-update-manifests.ts release-assets
 
       - name: Check update feeds
         env:
@@ -219,6 +419,14 @@ jobs:
           const baseUrl = new URL(`https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/`);
           const manifests = [
             ["latest-linux.yml", ["T3-Code-x86_64.AppImage"]],
+            ["latest-linux-arm64.yml", ["T3-Code-arm64.AppImage"]],
+            [
+              "latest-mac.yml",
+              ["arm64", "x64"].flatMap((arch) => [
+                `T3-Code-${VERSION}-${arch}.dmg`,
+                `T3-Code-${VERSION}-${arch}.zip`,
+              ]),
+            ],
             ["latest.yml", [`T3-Code-${VERSION}-x64.exe`, `T3-Code-${VERSION}-arm64.exe`]],
           ];
           for (const [name, filenames] of manifests) {
@@ -248,6 +456,20 @@ jobs:
           grep -qx "owner: homura-ai" squashfs-root/resources/app-update.yml
           grep -qx "repo: homucode" squashfs-root/resources/app-update.yml
 
+      - name: Record mobile update runtimes
+        env:
+          ANDROID_RUNTIME: ${{ needs.android.outputs.runtime }}
+          IOS_RUNTIME: ${{ needs.ios.outputs.runtime }}
+          T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
+          T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$ANDROID_RUNTIME" && -n "$IOS_RUNTIME" ]]
+          jq -n --arg commit "$GITHUB_SHA" --arg android "$ANDROID_RUNTIME" --arg ios "$IOS_RUNTIME" \
+            --arg owner "$T3CODE_EAS_OWNER" --arg id "$T3CODE_EAS_PROJECT_ID" \
+            '{commit: $commit, project: {owner: $owner, id: $id}, channel: "homucode", runtimes: {android: $android, ios: $ios}}' \
+            > release-assets/mobile-update-runtimes.json
+
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -273,5 +495,5 @@ jobs:
           gh release create "$tag" release-assets/* \
             --target "$GITHUB_SHA" \
             --title "HomuCode $VERSION (${GITHUB_SHA::12})" \
-            --notes "Linux x64 and Windows x64 and ARM64 desktop builds from $GITHUB_SHA on main." \
+            --notes "Linux, macOS, Windows, Android, and iOS Simulator builds from $GITHUB_SHA on main." \
             --latest="$latest"
