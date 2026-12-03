@@ -1,10 +1,11 @@
 import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 // Metro namespace imports evaluate unrelated React Native getters, including unavailable native modules.
-import { AppState, Linking, Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { msg } from "gt-react-native";
 
 import { m } from "../../i18n/messages";
+import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { isAppUpdateCheckAvailable } from "./app-updates";
 
 const LATEST_RELEASE_URL = "https://api.github.com/repos/homura-ai/homucode/releases/latest";
@@ -28,7 +29,7 @@ export interface NativeUpdateNotice {
 }
 
 /** Release builds set versionCode to the UTC build hour as yymmddHH (scripts/homu-android/box-build.sh). */
-export function buildHourOf(date: Date): number {
+function buildHourOf(date: Date): number {
   const pad = (value: number) => String(value).padStart(2, "0");
   return Number(
     `${pad(date.getUTCFullYear() % 100)}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}`,
@@ -61,7 +62,7 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json();
 }
 
-export async function checkNativeUpdate(): Promise<NativeUpdateNotice | null> {
+async function checkNativeUpdate(): Promise<NativeUpdateNotice | null> {
   if (Platform.OS !== "android" || !isAppUpdateCheckAvailable()) return null;
   const release = (await fetchJson(LATEST_RELEASE_URL)) as LatestRelease;
   const manifest = release.assets.find((asset) => asset.name === RUNTIMES_ASSET);
@@ -93,7 +94,7 @@ export function subscribeNativeUpdateNotice(
 }
 
 export function openNativeUpdateDownload(notice: NativeUpdateNotice): void {
-  void Linking.openURL(notice.downloadUrl);
+  void tryOpenExternalUrl(notice.downloadUrl);
 }
 
 async function promptNativeUpdate(notice: NativeUpdateNotice): Promise<void> {
@@ -117,7 +118,13 @@ async function promptNativeUpdate(notice: NativeUpdateNotice): Promise<void> {
 const promptedTags = new Set<string>();
 
 async function refreshNativeUpdateNotice(): Promise<void> {
-  const notice = await checkNativeUpdate().catch(() => null);
+  let notice: NativeUpdateNotice | null;
+  try {
+    notice = await checkNativeUpdate();
+  } catch {
+    // Offline or rate-limited: keep showing the last confirmed notice.
+    return;
+  }
   currentNotice = notice;
   for (const listener of Array.from(listeners)) listener(notice);
   // One prompt per release per app run; Settings → About keeps showing it afterwards.

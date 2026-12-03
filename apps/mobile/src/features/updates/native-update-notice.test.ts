@@ -6,7 +6,6 @@ vi.mock("expo-application", () => ({ nativeBuildVersion: null }));
 vi.mock("expo-updates", () => ({ isEnabled: true, runtimeVersion: null }));
 vi.mock("react-native", () => ({
   AppState: { currentState: "active", addEventListener: vi.fn(() => ({ remove: vi.fn() })) },
-  Linking: { openURL: vi.fn() },
   Platform: { OS: "android" },
 }));
 
