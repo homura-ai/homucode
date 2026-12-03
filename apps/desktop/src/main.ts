@@ -1,4 +1,5 @@
 import * as DesktopMadoHomu from "./window/DesktopMadoHomu.ts";
+import * as MadoHomuSatellite from "./window/MadoHomuSatellite.ts";
 import * as MacPermissions from "./permissions/MacPermissions.ts";
 import { handleStdioError } from "./app/stdioErrors.ts";
 
@@ -260,4 +261,8 @@ const layerDesktopRuntime = layerDesktopClerk.pipe(
   Layer.provideMerge(DesktopPreReadyPlatform.layer),
 );
 
-DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);
+if (MadoHomuSatellite.isMadoHomuSatelliteLaunch(process.argv)) {
+  MadoHomuSatellite.runMadoHomuSatellite();
+} else {
+  DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);
+}

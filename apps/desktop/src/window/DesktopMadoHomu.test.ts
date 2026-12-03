@@ -14,6 +14,8 @@ import * as DesktopWindow from "./DesktopWindow.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
+import * as DesktopLocalEnvironmentAuth from "../backend/DesktopLocalEnvironmentAuth.ts";
+import * as DesktopState from "../app/DesktopState.ts";
 
 const layerDesktopEnvironment = (appImagePath?: string) =>
   DesktopEnvironment.layer({
@@ -63,6 +65,8 @@ it.effect("adds and removes the Linux launcher only while both opt-ins are enabl
             Layer.mock(DesktopWindow.DesktopWindow, {}),
             Layer.mock(ElectronShell.ElectronShell, {}),
             Layer.mock(DesktopRendererHistory.DesktopRendererHistory, {}),
+            Layer.mock(DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth, {}),
+            DesktopState.layer,
             Layer.succeed(HostProcess.Arguments, []),
             FileSystem.layerNoop({
               exists: (path) => Effect.succeed(files.has(path)),
@@ -84,7 +88,7 @@ it.effect("adds and removes the Linux launcher only while both opt-ins are enabl
 });
 
 it.effect(
-  "reopens an ordinary window on the saved destination and preserves an explicitly split thread",
+  "reopens an ordinary window on the saved destination, preserves an explicitly split thread and opens a new window per launch when asked",
   () => {
     const loaded: string[] = [];
     const sent: unknown[] = [];
@@ -159,6 +163,13 @@ it.effect(
       expect(closed).toBe(2);
       yield* madohomu.configure({ ...settings, enabled: false });
       expect(closed).toBe(2);
+
+      yield* madohomu.configure({ ...settings, launcherOpensNewWindow: true });
+      yield* madohomu.open;
+      yield* madohomu.open;
+      expect(created).toBe(4);
+      yield* madohomu.setWindowMode({ mode: "merged", ...location });
+      expect(closed).toBe(3);
     }).pipe(
       Effect.provide(
         DesktopMadoHomu.layer.pipe(
@@ -182,6 +193,8 @@ it.effect(
               Layer.mock(DesktopRendererHistory.DesktopRendererHistory, {
                 register: () => Effect.void,
               }),
+              Layer.mock(DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth, {}),
+              DesktopState.layer,
               Layer.succeed(HostProcess.Arguments, ["t3", "--duet"]),
               FileSystem.layerNoop({ exists: () => Effect.succeed(false) }),
             ),

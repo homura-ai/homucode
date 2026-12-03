@@ -13685,5 +13685,9 @@
   "6394132bf526664b": "t3 rpc mcp agenter begränsa stäng av terminaler skal inloggningsuppgifter hemligheter ta bort filer",
   "eb02fa861ac5ca21": "Godkännandeförfrågningar",
   "1f38f1319734fa99": "Godkänna eller neka kommandon, filändringar och andra behörighetsförfrågningar, och svara på frågor från agenter.",
-  "97c0b0c6e873dc89": "{count, plural, one {{count} ny} other {{count} nya}}"
+  "97c0b0c6e873dc89": "{count, plural, one {{count} ny} other {{count} nya}}",
+  "797bed6dd28afe52": "Egen dockikon",
+  "71fcbe0d2ecd2531": "Öppna MadoHomu från dess startare i en egen process, så att dockan visar den som en körande app med egen ikon. Fönstret ansluter till den här datorns HomuCode-server.",
+  "42f8d61a6bf58138": "Nytt fönster vid varje start",
+  "ea17e70b03480bbd": "Varje gång du öppnar MadoHomu från dess startare öppnas ett nytt fönster i stället för det som redan är öppet."
 }

@@ -563,6 +563,22 @@ export const SETTINGS_SEARCH_ITEMS = [
     desktopOnly: true,
   },
   {
+    id: "madohomu-own-process",
+    title: msg("Own dock icon"),
+    to: "/settings/madohomu",
+    searchTerms: ["MadoHomu separate process dock taskbar icon running dot Linux"],
+    environmentOnly: true,
+    desktopOnly: true,
+  },
+  {
+    id: "madohomu-launcher-new-window",
+    title: msg("New window per launch"),
+    to: "/settings/madohomu",
+    searchTerms: ["MadoHomu launcher open another window multiple"],
+    environmentOnly: true,
+    desktopOnly: true,
+  },
+  {
     id: "project-grouping",
     title: msg("Project grouping"),
     to: "/settings/general",

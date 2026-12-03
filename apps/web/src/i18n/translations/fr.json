@@ -13677,5 +13677,9 @@
   "6394132bf526664b": "t3 rpc mcp agents restreindre désactiver terminaux shell identifiants secrets supprimer fichiers",
   "eb02fa861ac5ca21": "Demandes d'approbation",
   "1f38f1319734fa99": "Approuver ou refuser les commandes, les modifications de fichiers et les autres demandes d'autorisation, et répondre aux questions des agents.",
-  "97c0b0c6e873dc89": "{count, plural, one {{count} nouveau} other {{count} nouveaux}}"
+  "97c0b0c6e873dc89": "{count, plural, one {{count} nouveau} other {{count} nouveaux}}",
+  "797bed6dd28afe52": "Icône de dock dédiée",
+  "71fcbe0d2ecd2531": "Ouvrir MadoHomu depuis son lanceur dans son propre processus, pour que le dock l'affiche comme une app en cours d'exécution avec sa propre icône. Cette fenêtre se connecte au serveur HomuCode de cet ordinateur.",
+  "42f8d61a6bf58138": "Nouvelle fenêtre à chaque lancement",
+  "ea17e70b03480bbd": "À chaque ouverture de MadoHomu depuis son lanceur, ouvrir une nouvelle fenêtre au lieu d'afficher celle déjà ouverte."
 }

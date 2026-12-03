@@ -8,7 +8,10 @@ import {
   canUpdateMadoHomuDesktopLauncherAtom,
   madohomuDestinationEnvironmentIdAtom,
   madohomuDesktopLauncherEnabledAtom,
+  madohomuDesktopOwnProcessAtom,
+  madohomuLauncherOpensNewWindowAtom,
   saveMadoHomuDesktopLauncherEnabled,
+  saveMadoHomuDesktopOption,
 } from "../../madohomu";
 import { isElectron } from "../../env";
 import { useMadoHomuActions } from "../madohomu/useMadoHomuActions";
@@ -288,6 +291,7 @@ function EnvironmentMadoHomuSettings({
         </>
       ) : null}
       {isElectron ? <MadoHomuDesktopLauncherSetting busy={busy} run={run} /> : null}
+      {isElectron ? <MadoHomuDesktopLauncherOptions busy={busy} run={run} /> : null}
     </SettingsSection>
   );
 }
@@ -326,5 +330,69 @@ function MadoHomuDesktopLauncherSetting({
         />
       }
     />
+  );
+}
+
+// Electron's Linux app id is per process, so only a separate process gets its own dock icon there.
+const isLinuxDesktop = typeof navigator !== "undefined" && /Linux/.test(navigator.userAgent);
+
+function MadoHomuDesktopLauncherOptions({
+  busy,
+  run,
+}: {
+  busy: boolean;
+  run: (action: () => Promise<boolean>) => Promise<void>;
+}) {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const launcherEnabled = useAtomValue(madohomuDesktopLauncherEnabledAtom);
+  const ownProcess = useAtomValue(madohomuDesktopOwnProcessAtom);
+  const newWindow = useAtomValue(madohomuLauncherOpensNewWindowAtom);
+  const canWrite = useAtomValue(canUpdateMadoHomuDesktopLauncherAtom);
+  if (launcherEnabled !== true) return null;
+  const save =
+    (key: "madohomuDesktopOwnProcess" | "madohomuLauncherOpensNewWindow") => (enabled: boolean) =>
+      void run(() =>
+        saveMadoHomuDesktopOption(key, enabled).catch(() => {
+          toastManager.add({
+            type: "error",
+            title: gt("Could not save the MadoHomu desktop preference"),
+          });
+          return false;
+        }),
+      );
+  return (
+    <>
+      {isLinuxDesktop ? (
+        <SettingsRow
+          {...searchableSetting("madohomu-own-process")}
+          description={gt(
+            "Open MadoHomu from its launcher in its own process, so the dock shows it as a running app with its own icon. That window connects to this computer's HomuCode server.",
+          )}
+          control={
+            <Switch
+              aria-label={gt("Own dock icon")}
+              checked={ownProcess}
+              disabled={busy || !canWrite}
+              onCheckedChange={save("madohomuDesktopOwnProcess")}
+            />
+          }
+        />
+      ) : null}
+      <SettingsRow
+        {...searchableSetting("madohomu-launcher-new-window")}
+        description={gt(
+          "Each time you open MadoHomu from its launcher, open a new window instead of showing the one already open.",
+        )}
+        control={
+          <Switch
+            aria-label={gt("New window per launch")}
+            checked={newWindow}
+            disabled={busy || !canWrite}
+            onCheckedChange={save("madohomuLauncherOpensNewWindow")}
+          />
+        }
+      />
+    </>
   );
 }
