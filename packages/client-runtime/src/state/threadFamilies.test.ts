@@ -8,6 +8,7 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -118,86 +119,101 @@ describe("createThreadFamilyAtoms", () => {
     registry.dispose();
   });
 
+  const harness = Effect.fn(function* (
+    read: (
+      threadId: ThreadId,
+    ) => Effect.Effect<OrchestrationV2ThreadFamily, OrchestrationV2GetShellSnapshotError>,
+  ) {
+    const client = {
+      [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: (input: { readonly threadId: ThreadId }) =>
+        read(input.threadId),
+    } as unknown as WsRpcProtocolClient;
+    const session = {
+      client,
+      initialConfig: Effect.succeed({ shellThreadFamilies: true } as never),
+      ready: Effect.void,
+      probe: Effect.void,
+      closed: Effect.never,
+    } as unknown as RpcSession.RpcSession;
+    const supervisor = EnvironmentSupervisor.EnvironmentSupervisor.of({
+      target: TARGET,
+      state: yield* SubscriptionRef.make<SupervisorConnectionState>({
+        ...AVAILABLE_CONNECTION_STATE,
+        desired: true,
+        network: "online",
+        phase: "connected",
+        attempt: 1,
+        generation: 1,
+      }),
+      session: yield* SubscriptionRef.make(Option.some(session)),
+      prepared: yield* SubscriptionRef.make(Option.none<PreparedConnection>()),
+      connect: Effect.void,
+      disconnect: Effect.void,
+      retryNow: Effect.void,
+    } satisfies EnvironmentSupervisor.EnvironmentSupervisor["Service"]);
+    const run: EnvironmentRegistry.EnvironmentRegistry["Service"]["run"] = (
+      _environmentId,
+      effect,
+    ) => Effect.provideService(effect, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
+    const followStream: EnvironmentRegistry.EnvironmentRegistry["Service"]["followStream"] = (
+      _environmentId,
+      stream,
+    ) => Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
+    const runtime = Atom.runtime(
+      Layer.succeed(
+        EnvironmentRegistry.EnvironmentRegistry,
+        EnvironmentRegistry.EnvironmentRegistry.of({
+          run,
+          followStream,
+        } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]),
+      ),
+    );
+    const parent = row("parent");
+    const child = row("idle-child");
+    const shellSnapshot = {
+      schemaVersion: 1,
+      snapshotSequence: 3,
+      projects: [],
+      threads: [parent],
+      archivedThreads: [],
+    } as OrchestrationV2ShellSnapshot;
+    const shellAt = (generation: number): EnvironmentShellState => ({
+      ...EMPTY_SHELL_STATE,
+      status: "live",
+      snapshot: Option.some(shellSnapshot),
+      generation,
+    });
+    const shellState = Atom.make<AsyncResult.AsyncResult<EnvironmentShellState>>(
+      AsyncResult.success(shellAt(0)),
+    );
+    const families = createThreadFamilyAtoms(runtime, () => shellState);
+    const registry = yield* Effect.acquireRelease(Effect.sync(AtomRegistry.make), (registry) =>
+      Effect.sync(() => registry.dispose()),
+    );
+    const mergedIds = () =>
+      registry.get(families.snapshotAtom(TARGET.environmentId))?.threads.map(({ id }) => id);
+    // Waits for the read to finish either way; the assertions read its outcome.
+    const settle = (threadId: ThreadId) =>
+      AtomRegistry.getResult(registry, families.familyAtom(TARGET.environmentId, threadId), {
+        suspendOnWaiting: true,
+      }).pipe(
+        Effect.ignore,
+        Effect.tap(() => Effect.yieldNow),
+      );
+    registry.mount(families.snapshotAtom(TARGET.environmentId));
+    return { families, registry, parent, child, shellState, shellAt, mergedIds, settle };
+  });
+
   it.effect("reads a family per shell generation and retries a failed read", () =>
     Effect.gen(function* () {
       const replies =
         yield* Queue.unbounded<
           Effect.Effect<OrchestrationV2ThreadFamily, OrchestrationV2GetShellSnapshotError>
         >();
-      const client = {
-        [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: () => Effect.flatten(Queue.take(replies)),
-      } as unknown as WsRpcProtocolClient;
-      const session = {
-        client,
-        initialConfig: Effect.succeed({ shellThreadFamilies: true } as never),
-        ready: Effect.void,
-        probe: Effect.void,
-        closed: Effect.never,
-      } as unknown as RpcSession.RpcSession;
-      const supervisor = EnvironmentSupervisor.EnvironmentSupervisor.of({
-        target: TARGET,
-        state: yield* SubscriptionRef.make<SupervisorConnectionState>({
-          ...AVAILABLE_CONNECTION_STATE,
-          desired: true,
-          network: "online",
-          phase: "connected",
-          attempt: 1,
-          generation: 1,
-        }),
-        session: yield* SubscriptionRef.make(Option.some(session)),
-        prepared: yield* SubscriptionRef.make(Option.none<PreparedConnection>()),
-        connect: Effect.void,
-        disconnect: Effect.void,
-        retryNow: Effect.void,
-      } satisfies EnvironmentSupervisor.EnvironmentSupervisor["Service"]);
-      const run: EnvironmentRegistry.EnvironmentRegistry["Service"]["run"] = (
-        _environmentId,
-        effect,
-      ) => Effect.provideService(effect, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
-      const followStream: EnvironmentRegistry.EnvironmentRegistry["Service"]["followStream"] = (
-        _environmentId,
-        stream,
-      ) => Stream.provideService(stream, EnvironmentSupervisor.EnvironmentSupervisor, supervisor);
-      const runtime = Atom.runtime(
-        Layer.succeed(
-          EnvironmentRegistry.EnvironmentRegistry,
-          EnvironmentRegistry.EnvironmentRegistry.of({
-            run,
-            followStream,
-          } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]),
-        ),
-      );
-      const parent = row("parent");
-      const child = row("idle-child");
-      const shellSnapshot = {
-        schemaVersion: 1,
-        snapshotSequence: 3,
-        projects: [],
-        threads: [parent],
-        archivedThreads: [],
-      } as OrchestrationV2ShellSnapshot;
-      const shellAt = (generation: number): EnvironmentShellState => ({
-        ...EMPTY_SHELL_STATE,
-        status: "live",
-        snapshot: Option.some(shellSnapshot),
-        generation,
-      });
-      const shellState = Atom.make<AsyncResult.AsyncResult<EnvironmentShellState>>(
-        AsyncResult.success(shellAt(0)),
-      );
-      const families = createThreadFamilyAtoms(runtime, () => shellState);
-      const registry = yield* Effect.acquireRelease(Effect.sync(AtomRegistry.make), (registry) =>
-        Effect.sync(() => registry.dispose()),
-      );
+      const { families, registry, parent, child, shellState, shellAt, mergedIds, ...reads } =
+        yield* harness(() => Effect.flatten(Queue.take(replies)));
       const family = families.familyAtom(TARGET.environmentId, parent.id);
-      const mergedIds = () =>
-        registry.get(families.snapshotAtom(TARGET.environmentId))?.threads.map(({ id }) => id);
-      // Waits for the read to finish either way; the assertions read its outcome.
-      const settle = AtomRegistry.getResult(registry, family, { suspendOnWaiting: true }).pipe(
-        Effect.ignore,
-        Effect.tap(() => Effect.yieldNow),
-      );
-      registry.mount(families.snapshotAtom(TARGET.environmentId));
+      const settle = reads.settle(parent.id);
       families.mount(registry, TARGET.environmentId, parent.id);
 
       // A cached shell from before this session's first snapshot reads nothing.
@@ -229,6 +245,46 @@ describe("createThreadFamilyAtoms", () => {
       yield* settle;
       expect(threadFamilyRead(registry.get(family))).toBe("settled");
       expect(mergedIds()).toEqual(["parent", "idle-child"]);
+    }),
+  );
+
+  it.effect("adds a group's rows together, once every read has answered", () =>
+    Effect.gen(function* () {
+      const gates = new Map<ThreadId, Deferred.Deferred<OrchestrationV2ThreadFamily>>();
+      for (const id of ["first", "second", "third"]) {
+        gates.set(ThreadId.make(id), yield* Deferred.make<OrchestrationV2ThreadFamily>());
+      }
+      const answer = (id: string) =>
+        Deferred.succeed(gates.get(ThreadId.make(id))!, {
+          snapshotSequence: 3,
+          threads: [row(id)],
+        }).pipe(Effect.andThen(settle(ThreadId.make(id))));
+      const { families, registry, shellState, shellAt, mergedIds, settle } = yield* harness(
+        (threadId) => Deferred.await(gates.get(threadId)!),
+      );
+      const refs = (...ids: ReadonlyArray<string>) =>
+        ids.map((id) => ({ environmentId: TARGET.environmentId, threadId: ThreadId.make(id) }));
+      registry.set(shellState, AsyncResult.success(shellAt(1)));
+      let changes = 0;
+      registry.subscribe(families.snapshotAtom(TARGET.environmentId), () => {
+        changes += 1;
+      });
+
+      const release = families.mountGroup(registry, refs("first", "second"));
+      yield* answer("first");
+      expect(mergedIds()).toEqual(["parent"]);
+      yield* answer("second");
+      expect(mergedIds()).toEqual(["parent", "first", "second"]);
+      expect(changes).toBe(1);
+
+      // A group that gains a member keeps the rows it already showed while the new read waits.
+      const releaseLarger = families.mountGroup(registry, refs("first", "second", "third"));
+      release();
+      expect(mergedIds()).toEqual(["parent", "first", "second"]);
+      yield* answer("third");
+      expect(mergedIds()).toEqual(["parent", "first", "second", "third"]);
+      releaseLarger();
+      expect(mergedIds()).toEqual(["parent"]);
     }),
   );
 });

@@ -6,6 +6,7 @@ import {
   type OrchestrationV2ShellSnapshot,
   type OrchestrationV2ThreadFamily,
   type OrchestrationV2ThreadShell,
+  type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -198,6 +199,76 @@ export function createThreadFamilyAtoms<R, ER, E>(
     return release;
   };
 
+  // What groups last showed, so a group whose members change keeps the rows it shares with the
+  // one before while its new reads are in flight. A new generation starts empty, like its reads.
+  const shownGroupFamilies = new Map<
+    EnvironmentId,
+    { generation: number; readonly families: Map<ThreadId, OrchestrationV2ThreadFamily> }
+  >();
+  // Every change to the merged rows rebuilds each thread list, so a group's rows change once,
+  // when all of its reads have answered, not once per read.
+  const groupRowsAtom = Atom.family((key: string) => {
+    const [environmentId, threadIds] = JSON.parse(key) as [EnvironmentId, ReadonlyArray<ThreadId>];
+    let previous = EMPTY_READS;
+    return Atom.make((get) => {
+      const generation = get(generationAtom(environmentId));
+      const reads = threadIds.map((threadId) =>
+        get(familyAtom(familyKey(environmentId, threadId))),
+      );
+      let shown = shownGroupFamilies.get(environmentId);
+      if (shown === undefined || shown.generation !== generation) {
+        shown = { generation, families: new Map() };
+        shownGroupFamilies.set(environmentId, shown);
+      }
+      if (!reads.some((read) => threadFamilyRead(read) === "pending")) {
+        for (const [index, read] of reads.entries()) {
+          const family = selectEnvironmentQueryData(read);
+          if (family === null) shown.families.delete(threadIds[index]!);
+          else shown.families.set(threadIds[index]!, family);
+        }
+      }
+      const next: OrchestrationV2ThreadFamily[] = [];
+      for (const threadId of threadIds) {
+        const family = shown.families.get(threadId);
+        if (family !== undefined) next.push(family);
+      }
+      if (!arrayElementsEqual(previous, next)) previous = next;
+      return previous;
+    }).pipe(Atom.withLabel(`environment-thread-family-group-rows:${key}`));
+  });
+
+  /**
+   * Keeps the families of `refs` in the merged rows until the returned release runs, as one
+   * entry per environment whose rows arrive together; see `groupRowsAtom`.
+   */
+  const mountGroup = (
+    registry: AtomRegistry.AtomRegistry,
+    refs: ReadonlyArray<ScopedThreadRef>,
+  ): (() => void) => {
+    const byEnvironment = new Map<EnvironmentId, ThreadId[]>();
+    for (const ref of refs) {
+      const threadIds = byEnvironment.get(ref.environmentId);
+      if (threadIds === undefined) byEnvironment.set(ref.environmentId, [ref.threadId]);
+      else threadIds.push(ref.threadId);
+    }
+    const releases = [...byEnvironment].map(([environmentId, threadIds]) => {
+      const key = JSON.stringify([environmentId, threadIds]);
+      const release = mountRows(registry, environmentId, `group:${key}`, groupRowsAtom(key));
+      for (const threadId of threadIds) {
+        if (
+          threadFamilyRead(registry.get(familyAtom(familyKey(environmentId, threadId)))) ===
+          "failed"
+        ) {
+          refresh(registry, environmentId, threadId);
+        }
+      }
+      return release;
+    });
+    return () => {
+      for (const release of releases) release();
+    };
+  };
+
   const snapshotAtom = Atom.family((environmentId: EnvironmentId) => {
     let previous: {
       readonly snapshot: OrchestrationV2ShellSnapshot;
@@ -253,6 +324,7 @@ export function createThreadFamilyAtoms<R, ER, E>(
     familyAtom: (environmentId: EnvironmentId, threadId: ThreadId) =>
       familyAtom(familyKey(environmentId, threadId)),
     mount,
+    mountGroup,
     mountRows,
     refresh,
   };
