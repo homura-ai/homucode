@@ -291,11 +291,14 @@ jobs:
         with:
           install-args: --filter=@t3tools/mobile...
 
-      # Holds the Hermes tarball, whose host drops downloads.
+      # React Native's podspecs download Hermes and prebuilt cores into the
+      # ReactNative cache, and repo.reactnative.dev stalls those downloads.
       - name: Cache CocoaPods downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/Library/Caches/CocoaPods
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/Library/Caches/ReactNative
           key: cocoapods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: cocoapods-${{ runner.os }}-${{ runner.arch }}-
 
