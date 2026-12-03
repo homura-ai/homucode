@@ -13686,5 +13686,9 @@
   "6394132bf526664b": "t3 rpc mcp agents restrict turn off terminals shell credentials secrets delete files",
   "eb02fa861ac5ca21": "Approval requests",
   "1f38f1319734fa99": "Approve or deny commands, file changes and other permission requests, and answer questions from agents.",
-  "97c0b0c6e873dc89": "{count, plural, one {{count} new} other {{count} new}}"
+  "97c0b0c6e873dc89": "{count, plural, one {{count} new} other {{count} new}}",
+  "797bed6dd28afe52": "Own dock icon",
+  "71fcbe0d2ecd2531": "Open MadoHomu from its launcher in its own process, so the dock shows it as a running app with its own icon. That window connects to this computer's HomuCode server.",
+  "42f8d61a6bf58138": "New window per launch",
+  "ea17e70b03480bbd": "Each time you open MadoHomu from its launcher, open a new window instead of showing the one already open."
 }
