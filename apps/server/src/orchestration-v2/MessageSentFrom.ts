@@ -148,7 +148,12 @@ type SentMessage = Pick<
   OrchestrationV2ConversationMessage,
   "createdBy" | "creationSource" | "context" | "scheduledTaskId" | "senderThreadId"
 > &
-  Partial<Pick<OrchestrationV2ConversationMessage, "notification" | "linkedSender">>;
+  Partial<
+    Pick<
+      OrchestrationV2ConversationMessage,
+      "notification" | "linkedSender" | "delegatedCompletion"
+    >
+  >;
 
 /**
  * The prompt with its sender line after it. Slash commands go verbatim, since providers parse

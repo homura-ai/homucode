@@ -13,6 +13,7 @@ export interface MessageSourceFields {
   readonly senderThreadId?: string | undefined;
   readonly linkedSender?: { readonly title: string } | undefined;
   readonly notification?: Pick<OrchestrationV2Notification, "source" | "summary"> | undefined;
+  readonly delegatedCompletion?: { readonly includesHumanMessages?: true | undefined } | undefined;
   readonly context?:
     | {
         readonly sentFrom?: OrchestrationMessageSentFrom | undefined;
@@ -132,6 +133,9 @@ export function messageSourceLine(message: MessageSourceFields): string {
     return `[T3] Sent from: ${source.device ?? "unknown device"}. ${who} sent this message.`;
   }
   const summary = source.summary === undefined ? "" : `: ${source.summary}`;
+  if (message.delegatedCompletion?.includesHumanMessages === true) {
+    return `[T3] Automatic message from ${source.sender}${summary}, relaying delegated task results. A human sent the human messages quoted above to the child thread.`;
+  }
   return `[T3] Automatic message from ${source.sender}${summary}. No human sent this message.`;
 }
 

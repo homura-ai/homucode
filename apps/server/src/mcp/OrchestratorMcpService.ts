@@ -117,6 +117,11 @@ import type {
   ProjectionRecordFilter,
 } from "../orchestration-v2/ProjectionStore.ts";
 import {
+  childHumanMessagesNote,
+  humanMessagesSince,
+  quoteHumanMessages,
+} from "../orchestration-v2/ChildHumanMessages.ts";
+import {
   delegatedTaskAwaitsWork,
   delegatedTaskResultRun,
   delegatedTaskRuns,
@@ -1611,6 +1616,30 @@ const make = Effect.gen(function* () {
       ? Effect.void
       : assertLiveCaller(scope, parent);
 
+  /**
+   * A child's human messages newer than its parent's last message must reach the parent before
+   * the parent's send does, so an agent cannot override what a human told its child unseen.
+   */
+  const assertHumanMessagesSeen = Effect.fn("OrchestratorMcpService.assertHumanMessagesSeen")(
+    function* (
+      senderThreadId: ThreadId,
+      input: Pick<OrchestratorMcpThreadSendInput, "threadId" | "confirmHumanMessages">,
+    ) {
+      const { messages } = yield* threadManagement
+        .getThreadRecords(input.threadId, ["messages"], { messageRoles: ["user"] })
+        .pipe(Effect.mapError(threadManagementFailure));
+      const humans = humanMessagesSince(messages, senderThreadId);
+      const newest = humans.at(-1);
+      const quoted = quoteHumanMessages(humans, "Read them before you send:");
+      if (newest === undefined || quoted === undefined) return;
+      if (input.confirmHumanMessages === newest.id) return;
+      return yield* failure(
+        "human_messages_unconfirmed",
+        `Not sent. Since your last message to thread ${input.threadId}, a human sent it ${humans.length === 1 ? "a message" : `${humans.length} messages`}. ${quoted}\n\nTo send anyway, call t3_thread_send again with confirmHumanMessages: "${newest.id}".`,
+      );
+    },
+  );
+
   const assertLiveCallerForOtherProject = (
     scope: McpInvocationScope,
     parent: Pick<OrchestrationV2ThreadProjection, "thread" | "runs"> | undefined,
@@ -2118,6 +2147,12 @@ const make = Effect.gen(function* () {
         instanceId: task.providerInstanceId,
         model: task.model,
       };
+    // Read now, not from the task row: a result can show before the task records its own.
+    const humanMessages = childHumanMessagesNote(
+      childControls.messages,
+      scope.thread.threadId,
+      task.childThreadId,
+    );
     const result = {
       taskId: task.id,
       childThreadId: task.childThreadId,
@@ -2140,6 +2175,7 @@ const make = Effect.gen(function* () {
       latestTerminalStatus:
         terminalStatus !== null && isTerminalTaskStatus(terminalStatus) ? terminalStatus : null,
       latestTerminalSummary: latestTerminalSummary === derivedResult ? null : latestTerminalSummary,
+      ...(humanMessages === undefined ? {} : { humanMessages }),
       latestTerminalResultContextTransferId:
         latestTerminalResultContextTransferId === resultContextTransferId
           ? null
@@ -4072,6 +4108,9 @@ const make = Effect.gen(function* () {
       const { parent, limits, target } = yield* loadScopedThread(scope, input.threadId, ["runs"]);
       yield* assertLiveCallerForOtherThread(scope, parent, target);
       yield* assertTargetWithinLimits(limits, target.thread);
+      if (parent !== undefined && target.thread.lineage.parentThreadId === parent.thread.id) {
+        yield* assertHumanMessagesSeen(parent.thread.id, input);
+      }
 
       const mode = input.mode ?? "auto";
       const key = yield* requestKey(input.clientRequestId);

@@ -235,6 +235,8 @@ export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
   latestTerminalRunId: Schema.NullOr(RunId),
   latestTerminalStatus: Schema.NullOr(OrchestratorMcpTerminalDelegatedTaskStatus),
   latestTerminalSummary: Schema.NullOr(Schema.String),
+  /** Human messages sent to the child thread since the parent's last message to it, verbatim. */
+  humanMessages: Schema.optional(Schema.String),
   latestTerminalResultContextTransferId: Schema.NullOr(ContextTransferId),
   providerInstanceId: ProviderInstanceId,
   model: Schema.NullOr(Schema.String),
@@ -651,6 +653,12 @@ export const OrchestratorMcpThreadSendInput = Schema.Struct({
     Schema.Record(Schema.String, Schema.Json).annotate({
       description:
         "JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.",
+    }),
+  ),
+  confirmHumanMessages: Schema.optional(
+    MessageId.annotate({
+      description:
+        "The newest human message id a `human_messages_unconfirmed` failure quoted, after you have read those messages.",
     }),
   ),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
@@ -1106,6 +1114,7 @@ export class OrchestratorMcpFailure extends Schema.TaggedError<OrchestratorMcpFa
       "thread_credential_required",
       "target_required",
       "user_declined",
+      "human_messages_unconfirmed",
     ]),
     message: Schema.String,
   },

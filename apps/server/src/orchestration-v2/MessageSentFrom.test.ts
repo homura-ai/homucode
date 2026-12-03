@@ -109,6 +109,15 @@ describe("sentFromConnection and sentFromLine", () => {
       fields: { createdBy: "agent" as const, creationSource: "server" as const },
       line: "[T3] Automatic message from T3 Code. No human sent this message.",
     },
+    {
+      sender: "a delegated result quoting human messages",
+      fields: {
+        createdBy: "agent" as const,
+        creationSource: "server" as const,
+        delegatedCompletion: { includesHumanMessages: true as const },
+      },
+      line: "[T3] Automatic message from T3 Code, relaying delegated task results. A human sent the human messages quoted above to the child thread.",
+    },
   ])("marks a message from $sender as automatic", ({ fields, line }) => {
     // A device a non-human message claims never makes it read as human.
     const message = { ...userMessage({ surface: "mobile", clientOs: "iOS" }), ...fields };
