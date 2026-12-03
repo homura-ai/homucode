@@ -897,7 +897,7 @@ This permanently clears their conversation history.`,
     else if (clicked.value === "delete") {
       const confirmed = await settlePromise(() =>
         api.dialogs.confirm(
-          gt('Delete section "{name}"? Its threads move back to Pinned.', { name: section.name }),
+          gt`Delete section "${{ name: section.name }}"? Its threads move back to Pinned.`,
           {
             variant: "destructive",
           },

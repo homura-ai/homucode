@@ -1,5 +1,5 @@
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import type {
   MadoHomuThreadSettings,
   EnvironmentId,
@@ -68,7 +68,7 @@ export function groupMadoHomuThreads<
   options: {
     readonly now: string;
     readonly isWorking?: (thread: T) => boolean;
-    readonly resolve?: MFunctionType;
+    readonly resolve?: M;
   },
 ): MadoHomuGroup<T>[] {
   const working = (thread: T) =>
@@ -312,7 +312,7 @@ export function pageMadoHomuRows<T>(
  */
 export function madohomuEmptyPinnedText(
   input: { readonly hasThreads: boolean; readonly canDrag: boolean },
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   if (!input.hasThreads) return resolve(msg("No threads yet. Choose New thread to start one."));
   return input.canDrag
@@ -454,7 +454,7 @@ export function madoHomuProjectSelectionIssue(
   environmentId: EnvironmentId,
   readHost: ReadMadoHomuSettingsHost,
   clear = false,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   const issue = (id: EnvironmentId, isAnchor: boolean) => {
     const host = readHost(id);

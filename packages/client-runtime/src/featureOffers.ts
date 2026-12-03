@@ -1,5 +1,5 @@
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import {
   isManagedSettingPath,
   managedCapabilityDenial,
@@ -218,7 +218,7 @@ type HomuSetupEnvironment = Pick<ExecutionEnvironmentDescriptor, "serverVersion"
 
 function homuUnavailableReason(
   environment: HomuSetupEnvironment | null | undefined,
-  resolve: MFunctionType,
+  resolve: M,
 ): string {
   if (!environment) return resolve(msg("Waiting for server information."));
   if (/-homu\./.test(environment.serverVersion)) {
@@ -232,7 +232,7 @@ function homuUnavailableReason(
 export function getBuildToolsUnavailableReason(
   environment: HomuSetupEnvironment | null | undefined,
   canWrite?: boolean,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   const legacyRelease = legacyHomuRelease(environment?.serverVersion);
   if (!(environment?.capabilities.buildTools ?? legacyRelease >= 32)) {
@@ -258,7 +258,7 @@ interface HomuSetupPermissions {
 function managedHomuSettingReason(
   policy: ManagedPolicySummary | undefined,
   setting: keyof ServerSettings,
-  resolve: MFunctionType,
+  resolve: M,
 ): string | null {
   return policy && isManagedSettingPath(policy, setting)
     ? resolve(msg`${{ organization: policy.organization }} manages this setting.`)
@@ -269,7 +269,7 @@ export function getHomuSettingUnavailableReason(
   environment: HomuSetupEnvironment | null | undefined,
   setting: keyof ServerSettings,
   permissions: HomuSetupPermissions = {},
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   const supported =
     environment?.capabilities.homuSetup ??
@@ -304,7 +304,7 @@ export function supportsHomuSettingsSync(environment: HomuSetupEnvironment): boo
 export function getHomuSetupSupport(
   environment: HomuSetupEnvironment | null | undefined,
   permissions: HomuSetupPermissions = {},
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): {
   readonly supportedFeatureIds: ReadonlySet<string>;
   readonly unavailableFeatureReasons: ReadonlyMap<string, string>;
