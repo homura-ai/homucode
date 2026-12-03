@@ -72,8 +72,8 @@ export function useMadoHomuThreadMenu(environmentId: EnvironmentId) {
 
   // Built on the saved order so snoozed and settled pinned threads keep their places.
   const savedOrder = () => [
-    ...manualIds.filter((id) => !settings.madohomuThreadOrder.includes(id)),
     ...settings.madohomuThreadOrder,
+    ...manualIds.filter((id) => !settings.madohomuThreadOrder.includes(id)),
   ];
   const fileThread = (threadId: ThreadId, section: string | null, before: ThreadId | null) =>
     actions.save({

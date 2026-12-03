@@ -288,6 +288,22 @@ describe("moveMadoHomuThread", () => {
     ).toEqual([a, b, c]);
   });
 
+  it("lists a new pinned thread last and moves it from there", () => {
+    const n = ThreadId.make("n");
+    const created = makeThreadShellFixture({ id: n, title: "N" });
+    const input = {
+      threads: [...threads, created],
+      settings: {
+        ...settings,
+        madohomuThreads: { ...settings.madohomuThreads, [n]: { icon: null, prompt: "" } },
+      },
+      now: NOW,
+      threadId: n,
+    };
+    expect(moveMadoHomuThread({ ...input, direction: "down" })).toBeNull();
+    expect(moveMadoHomuThread({ ...input, direction: "up" })).toEqual([b, n, a, c]);
+  });
+
   it("keeps the saved position of a pinned thread that is snoozed", () => {
     const x = ThreadId.make("x");
     const snoozed = makeThreadShellFixture({

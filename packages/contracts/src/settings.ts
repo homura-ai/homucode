@@ -1754,7 +1754,7 @@ export const ServerSettings = Schema.Struct({
   madohomuSections: Schema.Array(MadoHomuSection).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
-  /** Manual order of pinned threads. Pinned threads not listed here come first, newest made first. */
+  /** Manual order of pinned threads. Pinned threads not listed here come last, oldest made first. */
   madohomuThreadOrder: Schema.Array(ThreadId).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   madohomuCodeVisibility: MadoHomuCodeVisibility.pipe(
     Schema.withDecodingDefault(Effect.succeed("hidden" as const)),

@@ -10,6 +10,7 @@ import {
   madohomuEmptyPinnedText,
   madohomuIconColor,
 } from "@t3tools/client-runtime/madohomu";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { effectiveSnoozed, isShelvedSettled } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -40,7 +41,9 @@ import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useThreadShells, useVisibleThreadShells } from "../../state/entities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
+import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentScope } from "../../state/session";
+import { environmentThreadShells } from "../../state/threads";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { openSettings } from "../settings/settings-navigation";
@@ -53,6 +56,7 @@ import {
   THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
 } from "../threads/threadListV2";
+import { waitForThreadShell } from "../threads/threadForkNavigation";
 import { useThreadRowProviderInstanceResolver } from "../threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../threads/use-open-thread-pull-requests";
 import { useThreadListNow } from "../threads/use-thread-list-now";
@@ -259,7 +263,16 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         settings,
       );
       const threadId = untouched?.id ?? (await actions.createThread());
-      if (threadId) open(threadId);
+      if (!threadId) return;
+      open(threadId);
+      // New thread asks for a name once the thread's shell arrives from the server.
+      const ref = scopeThreadRef(environmentId, threadId);
+      const shell =
+        untouched ??
+        ((await waitForThreadShell(ref))
+          ? appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref))
+          : null);
+      if (shell) listActions.renameThread(shell);
     })().finally(() => {
       pending.current = false;
       setBusy(false);

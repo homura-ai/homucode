@@ -217,7 +217,7 @@ function manualOrder<T extends { readonly id: ThreadId }>(
     .filter((group) => ALWAYS_SHOWN.has(group.kind))
     .flatMap((group) => group.threads.map((thread) => thread.id))
     .filter((id) => !listed.has(id));
-  return [...unlisted, ...saved];
+  return [...saved, ...unlisted];
 }
 
 export function moveMadoHomuThread(input: {
