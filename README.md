@@ -2,6 +2,8 @@
 
 HomuCode is a fork of [T3 Code](https://github.com/pingdotgg/t3code), changed for running many coding agents at once. Linux, macOS, Windows, Android, and iOS Simulator downloads are available from [HomuCode releases](https://github.com/homura-ai/homucode/releases/latest). The app displays the name HomuCode. The command is still `t3`.
 
+![HomuCode in HomuTheme Dark: color-coded sidebar folders, pinned and working threads, a thread that switches to a quick model and back with context handoffs, and the status line with its details panel](docs/images/homucode-demo.png)
+
 ## Changes compared to T3 Code
 
 The full list, with details, is in [CHANGES.md](./CHANGES.md). In short:
