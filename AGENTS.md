@@ -2,6 +2,8 @@
 
 HomuCode is Homura's fork of [T3 Code](https://github.com/pingdotgg/t3code), changed for running many coding agents at once. It lives at `homura-ai/homucode` (`origin`) and merges `pingdotgg/t3code` (`upstream`) from time to time. The app displays HomuCode. Its command is `t3`. Upstream's guidance below applies unless a section here says otherwise.
 
+MadoHomu is HomuCode's opt-in view locked to one project, with its threads in sections. Its code is in `apps/web/src/components/madohomu` and `apps/mobile/src/features/madohomu`, and its user guide is [docs/user/madohomu.md](docs/user/madohomu.md). A request that starts with "madohomu" is about that view.
+
 What is different from upstream is listed in [CHANGES.md](CHANGES.md) and summarized in the [README](README.md#changes-compared-to-t3-code). Keep the fork's changes easy to carry across upstream merges: prefer small, contained edits to upstream code over rewrites.
 
 ## Task-specific instructions

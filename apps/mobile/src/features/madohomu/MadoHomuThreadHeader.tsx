@@ -7,7 +7,7 @@ import type { MadoHomuEditableThread } from "./MadoHomuThreadEditor";
 import { useMadoHomuFiling } from "./useMadoHomuActions";
 import { useMadoHomuThreadMenu } from "./useMadoHomuThreadMenu";
 
-/** The thread header of a thread opened from MadoHomu, with its Move to and Edit… menu. */
+/** The thread header of a thread opened from MadoHomu, with its Edit thread config and Move to menu. */
 export function MadoHomuThreadHeader(
   props: ComponentProps<typeof ThreadHeader> & {
     readonly environmentId: EnvironmentId;

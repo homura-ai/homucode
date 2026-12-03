@@ -47,8 +47,8 @@ export const useMadoHomuRenamingSection = create<{
 }));
 
 /**
- * MadoHomu's own thread menu items ("Move to" and "Edit…") and the editor they open. The sidebar
- * rows and the open thread's title bar both use it, so the two menus match.
+ * MadoHomu's own thread menu items ("Edit thread config" and "Move to") and the editor they
+ * open. The sidebar rows and the open thread's title bar both use it, so the two menus match.
  */
 export function useMadoHomuThreadMenu(environmentId: EnvironmentId) {
   const gt = useGT();
@@ -109,14 +109,15 @@ export function useMadoHomuThreadMenu(environmentId: EnvironmentId) {
       ],
     };
     return {
-      items: [moveTo],
-      afterRename: [
+      items: [
         {
           id: MENU_EDIT,
-          label: gt("Edit…", { $context: "verb, edit a thread" }),
+          label: gt("Edit thread config"),
           icon: "pencil",
           disabled: !canEdit,
         },
+        "rename",
+        moveTo,
       ],
       labels: MADOHOMU_THREAD_MENU_LABELS,
       onSelect: (id) => {
