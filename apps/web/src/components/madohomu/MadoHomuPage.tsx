@@ -169,7 +169,7 @@ function MadoHomuWorkspace({ environmentId }: { environmentId: EnvironmentId }) 
 
 function MadoHomuNoThreads({ environmentId }: { environmentId: EnvironmentId }) {
   const actions = useMadoHomuActions(environmentId);
-  const { createThread, creating } = useMadoHomuNewThread(environmentId);
+  const { createThread, creating } = useMadoHomuNewThread();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <p className="text-sm text-muted-foreground">

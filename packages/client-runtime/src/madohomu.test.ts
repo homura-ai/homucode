@@ -324,7 +324,7 @@ describe("MadoHomu sections", () => {
         group.threads.map((thread: { id: string }) => thread.id),
       ]),
     ).toEqual([
-      ["Pinned", ["new", "gone", "b", "a"]],
+      ["Pinned", ["b", "a", "gone", "new"]],
       ["Work", ["filed"]],
       ["Working", []],
       ["Scratch", ["outside", "unpinned"]],

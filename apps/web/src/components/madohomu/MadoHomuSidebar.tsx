@@ -56,7 +56,14 @@ import {
   ShieldQuestionIcon,
   SquarePenIcon,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -70,7 +77,8 @@ import {
   runThreadFolderMenuAction,
 } from "../../hooks/threadFolderMenu";
 import { readLocalApi } from "../../localApi";
-import { madohomuNeedsUser as needsUser } from "../../madohomu";
+import { madohomuNeedsUser as needsUser, madohomuRenameRequestAtom } from "../../madohomu";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useServerConfigs, useThreadShellsForProjectRefs } from "../../state/entities";
 import {
   SETTLED_TAIL_INITIAL_COUNT,
@@ -117,7 +125,13 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
-import { SidebarContent, SidebarFooter, SidebarHeader, useSidebar } from "../ui/sidebar";
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  useSidebar,
+  useSidebarVisibility,
+} from "../ui/sidebar";
 import { MADOHOMU_THREAD_MENU_LABELS } from "../threadActionMenu.logic";
 import { titleRegenerationToast } from "../threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -186,11 +200,13 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const { canEdit, fileThread } = threadMenu;
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpen, setOpenMobile } = useSidebar();
+  const sidebarVisible = useSidebarVisibility();
   const closeSheet = () => {
     if (isMobile) setOpenMobile(false);
   };
-  const newThread = useMadoHomuNewThread(environmentId, closeSheet);
+  // The phone sheet stays open after New thread, for naming the new thread.
+  const newThread = useMadoHomuNewThread();
   const manualGroups = groups.filter(isManual);
   const manualIds = manualGroups.flatMap((g) => g.threads.map((t) => t.id));
   const groupOf = (id: string) => groups.find((g) => g.threads.some((t) => t.id === id));
@@ -261,6 +277,8 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     id: ThreadId;
     title: string;
     originalTitle: string;
+    /** Opened by New thread: the phone sheet closes once the name is done. */
+    created?: boolean;
   } | null>(null);
   const renamingSection = useMadoHomuRenamingSection((s) => s.id);
   const setRenamingSection = useMadoHomuRenamingSection((s) => s.set);
@@ -354,11 +372,43 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     },
   });
   const startRename = useStableCallback((threadRef: ScopedThreadRef, rowTitle?: string) => {
+    if (renameRequest) appAtomRegistry.set(madohomuRenameRequestAtom, null);
     const title = rowTitle ?? threads.find((t) => t.id === threadRef.threadId)?.title;
     if (canOperate && title !== undefined) {
       setRenaming({ id: threadRef.threadId, title, originalTitle: title });
     }
   });
+  // New thread's row opens for naming once it shows as pinned; the first edit takes it over.
+  const renameRequest = useAtomValue(madohomuRenameRequestAtom);
+  const pendingThread =
+    renameRequest?.environmentId === environmentId &&
+    canOperate &&
+    isMadoHomuThreadPinned(settings.madohomuThreads[renameRequest.threadId])
+      ? threads.find((t) => t.id === renameRequest.threadId)
+      : undefined;
+  const requestedThread = sidebarVisible ? pendingThread : undefined;
+  const revealSidebar = pendingThread !== undefined && !sidebarVisible;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- New thread can start from a shortcut while the sidebar is hidden; the sidebar store is outside this component
+  useEffect(() => {
+    if (!revealSidebar) return;
+    if (isMobile) setOpenMobile(true);
+    else setOpen(true);
+  }, [revealSidebar, isMobile, setOpen, setOpenMobile]);
+  const activeRename =
+    renaming ??
+    (requestedThread
+      ? {
+          id: requestedThread.id,
+          title: requestedThread.title,
+          originalTitle: requestedThread.title,
+          created: true,
+        }
+      : null);
+  const endRename = () => {
+    if (renameRequest) appAtomRegistry.set(madohomuRenameRequestAtom, null);
+    if (activeRename?.created) closeSheet();
+    setRenaming(null);
+  };
   const { openMenu } = useThreadActionMenu({
     threadRef: null,
     projectCwd: project?.workspaceRoot ?? null,
@@ -389,13 +439,14 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const handleActivate = useStableCallback((threadRef: ScopedThreadRef) =>
     open(threadRef.threadId),
   );
-  const handleRenameTitleChange = useStableCallback((title: string) =>
-    setRenaming((current) => (current ? { ...current, title } : current)),
-  );
-  const handleCancelRename = useStableCallback(() => setRenaming(null));
+  const handleRenameTitleChange = useStableCallback((title: string) => {
+    if (renameRequest) appAtomRegistry.set(madohomuRenameRequestAtom, null);
+    setRenaming(activeRename ? { ...activeRename, title } : null);
+  });
+  const handleCancelRename = useStableCallback(endRename);
   const handleCommitRename = useStableCallback((threadRef: ScopedThreadRef, title: string) => {
-    const original = renaming?.originalTitle;
-    setRenaming(null);
+    const original = activeRename?.originalTitle;
+    endRename();
     const trimmed = title.trim();
     if (trimmed.length === 0) {
       toastManager.add({ type: "warning", title: gt("Thread title cannot be empty") });
@@ -916,8 +967,8 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
         onRenameTitleChange={handleRenameTitleChange}
         onCommitRename={handleCommitRename}
         onCancelRename={handleCancelRename}
-        isRenaming={renaming?.id === thread.id}
-        renamingTitle={renaming?.id === thread.id ? renaming.title : ""}
+        isRenaming={activeRename?.id === thread.id}
+        renamingTitle={activeRename?.id === thread.id ? activeRename.title : ""}
         onContextMenu={handleContextMenu}
         showActionsButton
         onSettle={handleSettle}

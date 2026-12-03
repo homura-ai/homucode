@@ -224,6 +224,12 @@ export function forgetCreatedMadoHomuThread(ref: ScopedThreadRef) {
   appAtomRegistry.set(madohomuCreatedThreadIdsAtom, ids);
 }
 
+/** A thread MadoHomu's New thread just opened: the sidebar opens its name for editing once its pinned row shows. */
+export const madohomuRenameRequestAtom = Atom.make<ScopedThreadRef | null>(null).pipe(
+  Atom.keepAlive,
+  Atom.withLabel("madohomu:rename-request"),
+);
+
 type NamedShell = Pick<EnvironmentThreadShell, "projectId" | "deletedAt" | "archivedAt">;
 
 /**
@@ -487,6 +493,7 @@ function startThreadOnCheckout(
     const threadId =
       untouched?.id ?? (await createMadoHomuThread(environmentId, undefined, null, checkout));
     if (!threadId) return false;
+    appAtomRegistry.set(madohomuRenameRequestAtom, scopeThreadRef(environmentId, threadId));
     const open = router.navigate({ to: "/madohomu", search: { environmentId, threadId } });
     if (untouched) {
       await open;

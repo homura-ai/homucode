@@ -103,6 +103,8 @@ export function groupMadoHomuThreads<
     }
   }
   const position = new Map(settings.madohomuThreadOrder.map((id, index) => [id, index]));
+  // A pinned thread missing from the saved order (a new one) goes last, so new pins never push rows down.
+  const unlisted = settings.madohomuThreadOrder.length;
   for (const { kind, threads: members } of groups) {
     // Manual sections never re-sort on activity: a row that jumps when a turn ends is a moving target.
     const manual = kind === "pinned" || kind === "custom";
@@ -111,8 +113,8 @@ export function groupMadoHomuThreads<
     members.sort(
       (a, b) =>
         (manual
-          ? (position.get(a.id) ?? -1) - (position.get(b.id) ?? -1) ||
-            b.createdAt.localeCompare(a.createdAt)
+          ? (position.get(a.id) ?? unlisted) - (position.get(b.id) ?? unlisted) ||
+            a.createdAt.localeCompare(b.createdAt)
           : (kind === "scratch" ? Number(working(b)) - Number(working(a)) : 0) ||
             getThreadSortTimestamp(b, "updated_at") - getThreadSortTimestamp(a, "updated_at")) ||
         a.id.localeCompare(b.id),

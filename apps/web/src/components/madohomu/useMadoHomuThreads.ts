@@ -79,17 +79,13 @@ export function useMadoHomuSelectedThreadId(environmentId: EnvironmentId): Threa
   return useMadoHomuSelection(environmentId).threadId;
 }
 
-/**
- * MadoHomu's "New thread" button, the same path as the keyboard command (`startMadoHomuThread`).
- * `onOpen` runs first (the sidebar closes its phone sheet there).
- */
-export function useMadoHomuNewThread(environmentId: EnvironmentId, onOpen?: () => void) {
+/** MadoHomu's "New thread" button, the same path as the keyboard command (`startMadoHomuThread`). */
+export function useMadoHomuNewThread() {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
   const createThread = () => {
     if (creatingRef.current) return Promise.resolve();
-    onOpen?.();
     creatingRef.current = true;
     setCreating(true);
     return startMadoHomuThread(router)

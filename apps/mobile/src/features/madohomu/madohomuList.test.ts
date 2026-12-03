@@ -269,6 +269,28 @@ describe("madohomuPlacePatch", () => {
       madohomuThreads: { [s]: { icon: null, prompt: "", pinned: true, section: null } },
       madohomuThreadOrder: [b, a, c, s],
     });
+    const n = ThreadId.make("n");
+    const withNew = {
+      ...settings,
+      madohomuThreads: { ...settings.madohomuThreads, [n]: { icon: null, prompt: "" } },
+    };
+    expect(madohomuPlacePatch(withNew, s, { section: null }).madohomuThreadOrder).toEqual([
+      b,
+      a,
+      c,
+      n,
+      s,
+    ]);
+    // Unlisted pins keep the order they show in, oldest made first, whatever their entry order.
+    const older = ThreadId.make("older");
+    const twoNew = {
+      ...withNew,
+      madohomuThreads: { ...withNew.madohomuThreads, [older]: { icon: null, prompt: "" } },
+    };
+    const made: Record<string, string> = { [n]: "2026-06-02", [older]: "2026-06-01" };
+    expect(
+      madohomuPlacePatch(twoNew, s, { section: null }, (id) => made[id]).madohomuThreadOrder,
+    ).toEqual([b, a, c, older, n, s]);
     expect(madohomuPlacePatch(settings, c, { section: "work" })).toEqual({
       madohomuThreads: { [c]: { icon: null, prompt: "", pinned: true, section: "work" } },
     });
@@ -286,6 +308,22 @@ describe("moveMadoHomuThread", () => {
     expect(
       moveMadoHomuThread({ threads, settings, now: NOW, threadId: b, direction: "down" }),
     ).toEqual([a, b, c]);
+  });
+
+  it("lists a new pinned thread last and moves it from there", () => {
+    const n = ThreadId.make("n");
+    const created = makeThreadShellFixture({ id: n, title: "N" });
+    const input = {
+      threads: [...threads, created],
+      settings: {
+        ...settings,
+        madohomuThreads: { ...settings.madohomuThreads, [n]: { icon: null, prompt: "" } },
+      },
+      now: NOW,
+      threadId: n,
+    };
+    expect(moveMadoHomuThread({ ...input, direction: "down" })).toBeNull();
+    expect(moveMadoHomuThread({ ...input, direction: "up" })).toEqual([b, n, a, c]);
   });
 
   it("keeps the saved position of a pinned thread that is snoozed", () => {
