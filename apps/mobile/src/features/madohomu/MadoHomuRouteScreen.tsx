@@ -47,7 +47,10 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadShells } from "../../state/threads";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
-import { getComposerDraftSnapshot } from "../../state/use-composer-drafts";
+import {
+  getComposerDraftSnapshot,
+  waitForComposerDraftsLoaded,
+} from "../../state/use-composer-drafts";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { openSettings } from "../settings/settings-navigation";
@@ -261,6 +264,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
     setBusy(true);
     await (async () => {
       // An untouched empty thread from an earlier "New thread" is reused, not duplicated.
+      await waitForComposerDraftsLoaded();
       const untouched = findUntouchedMadoHomuThread(
         groupMadoHomuThreads(threads, settings, { now })
           .filter((group) => madohomuNewThreadPlace(group) !== null)
