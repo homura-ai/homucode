@@ -238,6 +238,13 @@ jobs:
             ~/.cache/electron-builder/7zip@*/7zip-linux-*.tar.gz
           key: electron-builder-linux-tools-${{ inputs.arch }}-${{ hashFiles('apps/desktop/package.json', 'patches/app-builder-lib@*.patch') }}
 
+      # @electron/rebuild fetches Electron headers here, and the download times out some days.
+      - name: Cache Electron headers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.electron-gyp
+          key: electron-gyp-${{ inputs.platform }}-${{ inputs.arch }}-${{ hashFiles('apps/desktop/package.json') }}
+
       - name: Ensure Rosetta for macOS x64 bytecode generation
         if: inputs.platform == 'mac' && inputs.arch == 'x64'
         shell: bash
