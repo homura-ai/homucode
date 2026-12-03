@@ -6,6 +6,8 @@ MadoHomu is HomuCode's opt-in view locked to one project, with its threads in se
 
 What is different from upstream is listed in [CHANGES.md](CHANGES.md) and summarized in the [README](README.md#changes-compared-to-t3-code). Keep the fork's changes easy to carry across upstream merges: prefer small, contained edits to upstream code over rewrites.
 
+Search upstream first, before anything else. Before fixing a bug or building a feature, run `git fetch upstream` and look through `upstream/main`'s history and the pull requests and issues of `pingdotgg/t3code`, open ones included, for an existing fix or implementation. If upstream has one, bring it in instead of writing a new one. (Homura)
+
 ## Task-specific instructions
 
 - Run Android in-app verification on a Boat emulator through the T3 Device panel. Launch the app and exercise the changed flow before reporting it verified. If an emulator or its host fails, diagnose the failure and try a fresh Boat session or host when there is a viable recovery path before handing back the task. See [Android development](docs/operations/android-development.md).
