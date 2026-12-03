@@ -176,6 +176,28 @@ describe("resolveThreadListV2SnoozePresets", () => {
     // The evening preset is gone by 19:15; a reading from 10:00 would still offer it.
     expect(presets.map((preset) => preset.id)).not.toContain("at:today:18:00");
   });
+
+  it("builds one minute's menu once for every row that asks for it", () => {
+    const input = {
+      secondary: "snooze",
+      now: "2026-05-08T19:15:00.000Z",
+      presets: undefined,
+    } as const;
+
+    const first = resolveThreadListV2SnoozePresets(input);
+    // Rows of another environment, with its own presets, sit between this one's rows.
+    const other = resolveThreadListV2SnoozePresets({
+      ...input,
+      presets: [{ kind: "after", minutes: 5 }],
+    });
+
+    expect(other.map((preset) => preset.id)).toEqual(["after:5"]);
+    expect(resolveThreadListV2SnoozePresets(input)).toBe(first);
+    expect(
+      resolveThreadListV2SnoozePresets({ ...input, now: "2026-05-08T19:16:00.000Z" })[0]
+        ?.snoozedUntil,
+    ).not.toBe(resolveThreadListV2SnoozePresets(input)[0]?.snoozedUntil);
+  });
 });
 
 describe("layoutThreadListV2RowMenuActions", () => {

@@ -97,9 +97,43 @@ export function resolveThreadListV2SnoozePresets(
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<SnoozePreset> {
-  return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
-    : [];
+  if (input.secondary !== "snooze") return [];
+  const language = resolve(msg("Tomorrow"));
+  if (snoozeMenus.language !== language) snoozeMenus = { language, byPresets: new WeakMap() };
+  const presetsKey = input.presets ?? DEFAULT_PRESETS_KEY;
+  let byNow = snoozeMenus.byPresets.get(presetsKey);
+  if (byNow === undefined || byNow.size >= SNOOZE_MENU_MINUTES_KEPT) {
+    byNow = new Map();
+    snoozeMenus.byPresets.set(presetsKey, byNow);
+  }
+  const cached = byNow.get(input.now);
+  const now = new Date(input.now);
+  if (cached !== undefined && cached.zone === snoozeMenuZone(now, cached.presets)) {
+    return cached.presets;
+  }
+  const presets = resolveSnoozePresets(now, presetOptions(input.presets), resolve);
+  byNow.set(input.now, { presets, zone: snoozeMenuZone(now, presets) });
+  return presets;
+}
+
+// Every snoozable row asks for the same minute's menu, and formatting its times takes
+// milliseconds per row on Hermes, so each minute's menu is built once per preset list.
+const SNOOZE_MENU_MINUTES_KEPT = 16;
+const DEFAULT_PRESETS_KEY: ReadonlyArray<SnoozePresetSetting> = [];
+let snoozeMenus: {
+  readonly language: string;
+  readonly byPresets: WeakMap<
+    ReadonlyArray<SnoozePresetSetting>,
+    Map<string, { readonly presets: ReadonlyArray<SnoozePreset>; readonly zone: string }>
+  >;
+} = { language: "", byPresets: new WeakMap() };
+
+// Set-time presets resolve in local time, so a menu holds only while the device's
+// offset is unchanged now and at each of its wake times.
+function snoozeMenuZone(now: Date, presets: ReadonlyArray<SnoozePreset>): string {
+  let zone = `${now.getTimezoneOffset()}`;
+  for (const preset of presets) zone += `,${new Date(preset.snoozedUntil).getTimezoneOffset()}`;
+  return zone;
 }
 
 function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
