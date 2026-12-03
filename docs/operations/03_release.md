@@ -7,6 +7,9 @@ on pushes to `main` and manual dispatches from `main` in `homura-ai/homucode`. I
 Linux x64 and ARM64 AppImages, macOS Intel and Apple Silicon DMGs, Windows x64 and ARM64
 installers, a signed Android APK, and an Apple Silicon iOS Simulator app with bundled JavaScript.
 Each Windows installer embeds the Linux runtime for its architecture for WSL.
+If a platform fails to build, the release still publishes the others and names the missing
+ones in its notes. A release missing a desktop platform has no update feeds and is not marked
+Latest, so every updater stays on the last complete build.
 
 See [HomuCode builds](../user/install.md#homucode-builds) for installation and
 [Android development](./android-development.md#releasing-android-updates) for manual OTA delivery.

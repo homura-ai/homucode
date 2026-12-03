@@ -224,6 +224,10 @@ jobs:
             "$T3CODE_EAS_OWNER" "$T3CODE_EAS_PROJECT_ID" >> "$ANDROID_BUILD/public.env"
           git archive --format=tar.gz -o "$ANDROID_BUILD/source-$GITHUB_SHA.tar.gz" HEAD -- . ':(exclude).repos'
           bash scripts/homu-android/box-setup.sh "$ANDROID_BUILD"
+          # Gradle's default three quick tries lose to brief plugin portal outages.
+          mkdir -p ~/.gradle
+          printf '%s\n' systemProp.org.gradle.internal.repository.max.tentatives=8 \
+            systemProp.org.gradle.internal.repository.initial.backoff=1000 >> ~/.gradle/gradle.properties
 
       - name: Assemble release APK
         run: bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode assemble
@@ -287,6 +291,17 @@ jobs:
         with:
           install-args: --filter=@t3tools/mobile...
 
+      # React Native's podspecs download Hermes and prebuilt cores into the
+      # ReactNative cache, and repo.reactnative.dev stalls those downloads.
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/Library/Caches/ReactNative
+          key: cocoapods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: cocoapods-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Build iOS Simulator app with bundled JavaScript
         id: app
         env:
@@ -304,7 +319,11 @@ jobs:
           runtime=$(vp exec expo-updates runtimeversion:resolve --platform ios | jq -er '.runtimeVersion | strings | select(length > 0)')
           printf '\nT3CODE_MOBILE_RUNTIME_VERSION=%s\n' "$runtime" >> ../../.env
           vp exec expo prebuild --clean --platform ios --no-install
-          (cd ios && pod install)
+          for attempt in 1 2 3; do
+            (cd ios && pod install) && break
+            (( attempt < 3 )) || exit 1
+            sleep 30
+          done
           workspaces=(ios/*.xcworkspace)
           [[ ${#workspaces[@]} == 1 && -d "${workspaces[0]}" ]]
           scheme=${workspaces[0]##*/}
@@ -339,9 +358,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  # Publishes whatever built, so one flaky platform can't hold back the others.
+  # A release missing a desktop platform leaves out the update feeds and Latest.
   release:
     name: Verify release assets
     needs: [bundle, linux, macos, windows, android, ios]
+    if: ${{ !cancelled() && needs.bundle.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -375,13 +397,29 @@ jobs:
           merge-multiple: true
           path: mobile-artifacts
 
-      - name: Stage required release assets
+      - name: Stage release assets
+        id: stage
         env:
           VERSION: ${{ needs.bundle.outputs.version }}
+          LINUX: ${{ needs.linux.result }}
+          MAC: ${{ needs.macos.result }}
+          WINDOWS: ${{ needs.windows.result }}
+          ANDROID: ${{ needs.android.result }}
+          IOS: ${{ needs.ios.result }}
         run: |
           set -euo pipefail
           mkdir release-assets
-          cp mobile-artifacts/HomuCode-"$VERSION"-{android.apk,ios-simulator-arm64.zip} release-assets/
+          missing=()
+          if [[ "$ANDROID" == success ]]; then
+            cp mobile-artifacts/HomuCode-"$VERSION"-android.apk release-assets/
+          else
+            missing+=(Android)
+          fi
+          if [[ "$IOS" == success ]]; then
+            cp mobile-artifacts/HomuCode-"$VERSION"-ios-simulator-arm64.zip release-assets/
+          else
+            missing+=("iOS Simulator")
+          fi
           shopt -s nullglob
           for arch in x64 arm64; do
             linux="desktop-artifacts/desktop-linux-$arch"
@@ -392,16 +430,39 @@ jobs:
               x64) image="T3-Code-x86_64.AppImage"; linux_feed=latest-linux.yml; mac_feed=latest-mac-x64.yml ;;
               arm64) image="T3-Code-arm64.AppImage"; linux_feed=latest-linux-arm64.yml; mac_feed=latest-mac.yml ;;
             esac
-            cp "$linux"/{"$image","$linux_feed"} release-assets/
-            cp "$mac"/{"$basename.dmg","$basename.zip","$mac_feed"} release-assets/
-            cp "$windows"/{"$basename.exe","$basename.exe.blockmap","latest-win-$arch.yml"} release-assets/
-            for blockmap in "$linux"/"$image".blockmap "$mac"/*.blockmap; do
-              if [[ -f "$blockmap" ]]; then cp "$blockmap" release-assets/; fi
-            done
+            if [[ "$LINUX" == success ]]; then
+              cp "$linux"/{"$image","$linux_feed"} release-assets/
+              if [[ -f "$linux/$image.blockmap" ]]; then cp "$linux/$image.blockmap" release-assets/; fi
+            fi
+            if [[ "$MAC" == success ]]; then
+              cp "$mac"/{"$basename.dmg","$basename.zip","$mac_feed"} release-assets/
+              for blockmap in "$mac"/*.blockmap; do cp "$blockmap" release-assets/; done
+            fi
+            if [[ "$WINDOWS" == success ]]; then
+              cp "$windows"/{"$basename.exe","$basename.exe.blockmap","latest-win-$arch.yml"} release-assets/
+            fi
           done
-          node scripts/merge-release-update-manifests.ts release-assets
+          [[ "$LINUX" == success ]] || missing+=(Linux)
+          [[ "$MAC" == success ]] || missing+=(macOS)
+          [[ "$WINDOWS" == success ]] || missing+=(Windows)
+          if [[ "$LINUX" == success && "$MAC" == success && "$WINDOWS" == success ]]; then
+            node scripts/merge-release-update-manifests.ts release-assets
+            echo "desktop_complete=true" >> "$GITHUB_OUTPUT"
+          else
+            # Partial update feeds would send the missing platforms' updaters to a 404.
+            rm -f release-assets/*.yml
+            echo "desktop_complete=false" >> "$GITHUB_OUTPUT"
+          fi
+          assets=(release-assets/*)
+          (( ${#assets[@]} > 0 )) || { echo "::error::no build succeeded"; exit 1; }
+          if (( ${#missing[@]} > 0 )); then
+            echo "::warning::publishing without: ${missing[*]}"
+            missing_list=$(IFS=,; echo "${missing[*]}")
+            echo "missing=${missing_list//,/, }" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check update feeds
+        if: steps.stage.outputs.desktop_complete == 'true'
         env:
           VERSION: ${{ needs.bundle.outputs.version }}
         run: |
@@ -457,6 +518,7 @@ jobs:
           grep -qx "repo: homucode" squashfs-root/resources/app-update.yml
 
       - name: Record mobile update runtimes
+        if: needs.android.result == 'success' && needs.ios.result == 'success'
         env:
           ANDROID_RUNTIME: ${{ needs.android.outputs.runtime }}
           IOS_RUNTIME: ${{ needs.ios.outputs.runtime }}
@@ -475,6 +537,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.bundle.outputs.version }}
+          DESKTOP_COMPLETE: ${{ steps.stage.outputs.desktop_complete }}
+          MISSING: ${{ steps.stage.outputs.missing }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
@@ -487,7 +551,7 @@ jobs:
             fi
             current=
           fi
-          latest=true
+          latest=$DESKTOP_COMPLETE
           if [[ "$current" =~ ^v0\.0\.0-rc\.[0-9]+\.[0-9]+$ && "$(printf '%s\n%s\n' "$current" "$tag" | sort -V | tail -1)" != "$tag" ]]; then
             latest=false
           fi
@@ -495,5 +559,5 @@ jobs:
           gh release create "$tag" release-assets/* \
             --target "$GITHUB_SHA" \
             --title "HomuCode $VERSION (${GITHUB_SHA::12})" \
-            --notes "Linux, macOS, Windows, Android, and iOS Simulator builds from $GITHUB_SHA on main." \
+            --notes "Linux, macOS, Windows, Android, and iOS Simulator builds from $GITHUB_SHA on main.${MISSING:+ Failed to build: $MISSING.}" \
             --latest="$latest"
