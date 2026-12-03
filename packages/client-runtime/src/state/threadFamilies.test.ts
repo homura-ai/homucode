@@ -123,6 +123,7 @@ describe("createThreadFamilyAtoms", () => {
     read: (
       threadId: ThreadId,
     ) => Effect.Effect<OrchestrationV2ThreadFamily, OrchestrationV2GetShellSnapshotError>,
+    groupWaitMs?: number,
   ) {
     const client = {
       [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: (input: { readonly threadId: ThreadId }) =>
@@ -186,7 +187,7 @@ describe("createThreadFamilyAtoms", () => {
     const shellState = Atom.make<AsyncResult.AsyncResult<EnvironmentShellState>>(
       AsyncResult.success(shellAt(0)),
     );
-    const families = createThreadFamilyAtoms(runtime, () => shellState);
+    const families = createThreadFamilyAtoms(runtime, () => shellState, groupWaitMs);
     const registry = yield* Effect.acquireRelease(Effect.sync(AtomRegistry.make), (registry) =>
       Effect.sync(() => registry.dispose()),
     );
@@ -285,6 +286,29 @@ describe("createThreadFamilyAtoms", () => {
       expect(mergedIds()).toEqual(["parent", "first", "second", "third"]);
       releaseLarger();
       expect(mergedIds()).toEqual(["parent"]);
+    }),
+  );
+
+  it.effect("shows a group's answered rows once its wait for the others ends", () =>
+    Effect.gen(function* () {
+      const answered = yield* Deferred.make<OrchestrationV2ThreadFamily>();
+      // No wait at all stands for one that ended; the second read never answers.
+      const { families, registry, shellState, shellAt, mergedIds, settle } = yield* harness(
+        (threadId) => (threadId === "first" ? Deferred.await(answered) : Effect.never),
+        0,
+      );
+      registry.set(shellState, AsyncResult.success(shellAt(1)));
+      families.mountGroup(
+        registry,
+        ["first", "second"].map((id) => ({
+          environmentId: TARGET.environmentId,
+          threadId: ThreadId.make(id),
+        })),
+      );
+      expect(mergedIds()).toEqual(["parent"]);
+      yield* Deferred.succeed(answered, { snapshotSequence: 3, threads: [row("first")] });
+      yield* settle(ThreadId.make("first"));
+      expect(mergedIds()).toEqual(["parent", "first"]);
     }),
   );
 });

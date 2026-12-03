@@ -1,3 +1,4 @@
+// @effect-diagnostics globalTimers:off - The group wait timer runs in web and native clients, outside an Effect runtime.
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import {
@@ -29,6 +30,9 @@ interface MountedRows {
   readonly count: number;
 }
 const EMPTY_MOUNTS: ReadonlyMap<string, MountedRows> = new Map();
+// How long a group holds the reads that answered for the ones that have not. A request has no
+// timeout of its own, so one that never answers must not hide the rest.
+const GROUP_WAIT_MS = 2_000;
 // Generation 0 is the cached shell from before this session's first authoritative snapshot. A read
 // for it would be thrown away once that snapshot lands, so it waits instead.
 const AWAITING_AUTHORITATIVE_SHELL = AsyncResult.initial<never, never>(true);
@@ -79,6 +83,7 @@ export function createThreadFamilyAtoms<R, ER, E>(
   shellStateAtom: (
     environmentId: EnvironmentId,
   ) => Atom.Atom<AsyncResult.AsyncResult<EnvironmentShellState, E>>,
+  groupWaitMs = GROUP_WAIT_MS,
 ) {
   const shellStateValue = (state: AsyncResult.AsyncResult<EnvironmentShellState, E>) =>
     AsyncResult.getOrElse(state, () => null);
@@ -206,10 +211,11 @@ export function createThreadFamilyAtoms<R, ER, E>(
     { generation: number; readonly families: Map<ThreadId, OrchestrationV2ThreadFamily> }
   >();
   // Every change to the merged rows rebuilds each thread list, so a group's rows change once,
-  // when all of its reads have answered, not once per read.
+  // when all of its reads have answered or the wait for them ends, not once per read.
   const groupRowsAtom = Atom.family((key: string) => {
     const [environmentId, threadIds] = JSON.parse(key) as [EnvironmentId, ReadonlyArray<ThreadId>];
     let previous = EMPTY_READS;
+    let waiting: { readonly generation: number; readonly since: number } | null = null;
     return Atom.make((get) => {
       const generation = get(generationAtom(environmentId));
       const reads = threadIds.map((threadId) =>
@@ -220,8 +226,17 @@ export function createThreadFamilyAtoms<R, ER, E>(
         shown = { generation, families: new Map() };
         shownGroupFamilies.set(environmentId, shown);
       }
-      if (!reads.some((read) => threadFamilyRead(read) === "pending")) {
+      // @effect-diagnostics-next-line globalDate:off - The group wait is wall-clock time.
+      const now = Date.now();
+      if (!reads.some((read) => threadFamilyRead(read) === "pending")) waiting = null;
+      else if (waiting?.generation !== generation) waiting = { generation, since: now };
+      const remaining = waiting === null ? 0 : waiting.since + groupWaitMs - now;
+      if (remaining > 0) {
+        const timer = setTimeout(() => get.refreshSelf(), remaining);
+        get.addFinalizer(() => clearTimeout(timer));
+      } else {
         for (const [index, read] of reads.entries()) {
+          if (threadFamilyRead(read) === "pending") continue;
           const family = selectEnvironmentQueryData(read);
           if (family === null) shown.families.delete(threadIds[index]!);
           else shown.families.set(threadIds[index]!, family);
