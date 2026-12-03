@@ -47,6 +47,8 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadShells } from "../../state/threads";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
+import { getComposerDraftSnapshot } from "../../state/use-composer-drafts";
+import { scopedThreadKey } from "../../lib/scopedEntities";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { openSettings } from "../settings/settings-navigation";
 import {
@@ -262,7 +264,11 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
       const untouched = findUntouchedMadoHomuThread(
         groupMadoHomuThreads(threads, settings, { now })
           .filter((group) => madohomuNewThreadPlace(group) !== null)
-          .flatMap((group) => group.threads),
+          .flatMap((group) => group.threads)
+          .filter((thread) => {
+            const draft = getComposerDraftSnapshot(scopedThreadKey(environmentId, thread.id));
+            return draft.text.trim().length === 0 && draft.attachments.length === 0;
+          }),
         settings,
         place,
       );
