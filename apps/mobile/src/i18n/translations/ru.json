@@ -1,4 +1,5 @@
 {
+  "c4573e050789d795": "Новый тред в {name}",
   "4bcfa3b976a421cf": "Боковой чат",
   "23be753133ae6950": "Тред",
   "0001ae5846061bb6": "Тред на {machine}",
@@ -2746,7 +2747,6 @@
   "f210b2d2d74328af": "{title}, {countLabel}",
   "aa998b86fc52a697": "Collapses the section.",
   "0b1b21835c820b54": "Expands the section.",
-  "529d421648d0268a": "{count} loaded",
   "fbecb1ea9c742e62": "{title} section actions",
   "cd9047bb4c235453": "Delete section",
   "167ed0f0201e46bb": "Use Move to in a thread's menu.",

@@ -201,21 +201,43 @@ export function resolveMadoHomuSelection(input: {
 /** The title MadoHomu's "New thread" gives the threads it makes. */
 export const MADOHOMU_NEW_THREAD_TITLE = "New thread";
 
+/** Where "New thread" files a thread: Pinned or a custom section when pinned, Scratch when not. */
+export interface MadoHomuNewThreadPlace {
+  readonly pinned: boolean;
+  readonly section: string | null;
+}
+export const MADOHOMU_PINNED_PLACE: MadoHomuNewThreadPlace = { pinned: true, section: null };
+
+/** The place a section heading's "New thread" uses; null for sections a thread can't be filed in. */
+export function madohomuNewThreadPlace(group: {
+  readonly kind: MadoHomuGroupKind;
+  readonly id: string;
+}): MadoHomuNewThreadPlace | null {
+  if (group.kind === "pinned") return MADOHOMU_PINNED_PLACE;
+  if (group.kind === "custom") return { pinned: true, section: group.id };
+  if (group.kind === "scratch") return { pinned: false, section: null };
+  return null;
+}
+
 /**
  * An untouched thread MadoHomu's "New thread" made (default title, no messages, no run, no icon,
- * colour or prompt, still in Pinned itself), so "New thread" reopens it instead of making another empty one.
+ * colour or prompt, still in `place` itself), so "New thread" reopens it instead of making another empty one.
  */
 export function findUntouchedMadoHomuThread<
   T extends Pick<EnvironmentThreadShell, "id" | "title" | "latestUserMessageAt" | "latestRun">,
->(pinned: ReadonlyArray<T>, settings: Pick<ServerSettings, "madohomuThreads">): T | undefined {
-  return pinned.find((thread) => {
+>(
+  candidates: ReadonlyArray<T>,
+  settings: Pick<ServerSettings, "madohomuThreads">,
+  place: MadoHomuNewThreadPlace = MADOHOMU_PINNED_PLACE,
+): T | undefined {
+  return candidates.find((thread) => {
     const entry = settings.madohomuThreads[thread.id];
     return (
       thread.title === MADOHOMU_NEW_THREAD_TITLE &&
       thread.latestUserMessageAt === null &&
       thread.latestRun === null &&
-      isMadoHomuThreadPinned(entry) &&
-      !entry?.section &&
+      isMadoHomuThreadPinned(entry) === place.pinned &&
+      (!place.pinned || (entry?.section ?? null) === place.section) &&
       !entry?.color &&
       !entry?.icon &&
       !entry?.prompt

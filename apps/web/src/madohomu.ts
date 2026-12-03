@@ -3,6 +3,8 @@ import {
   MADOHOMU_NEW_THREAD_TITLE,
   groupMadoHomuThreads,
   isMadoHomuThreadPinned,
+  MADOHOMU_PINNED_PLACE,
+  type MadoHomuNewThreadPlace,
   madohomuListedThreads,
   madohomuRuntimeMode,
   resolveMadoHomuDestination,
@@ -404,6 +406,7 @@ export async function createMadoHomuThread(
   title: string = MADOHOMU_NEW_THREAD_TITLE,
   icon: string | null = null,
   checkout: MadoHomuCheckout = DEFAULT_CHECKOUT,
+  place: MadoHomuNewThreadPlace = MADOHOMU_PINNED_PLACE,
 ): Promise<ThreadId | null> {
   const config = appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId);
   if (!config?.settings.madohomuEnabled) return null;
@@ -440,7 +443,18 @@ export async function createMadoHomuThread(
   }
   const saved = await runAtomCommand(appAtomRegistry, serverEnvironment.updateSettings, {
     environmentId,
-    input: { patch: { madohomuThreads: { [threadId]: { icon, prompt: "", pinned: true } } } },
+    input: {
+      patch: {
+        madohomuThreads: {
+          [threadId]: {
+            icon,
+            prompt: "",
+            pinned: place.pinned,
+            ...(place.section === null ? {} : { section: place.section }),
+          },
+        },
+      },
+    },
   });
   return saved._tag === "Success" ? threadId : null;
 }
@@ -456,15 +470,19 @@ export async function startMadoHomuBranchThread(
   const context = readMadoHomuContext(router);
   if (context?.environmentId !== source.environmentId) return null;
   if (context.project.id !== source.projectId) return null;
-  return startThreadOnCheckout(router, context, source);
+  return startThreadOnCheckout(router, context, source, MADOHOMU_PINNED_PLACE);
 }
 
 const startingThreads = new Map<string, Promise<boolean>>();
 
-export function startMadoHomuThread(router: AnyRouter): Promise<boolean> {
+/** `place` is where the thread is filed: Pinned by default, or the section whose heading made it. */
+export function startMadoHomuThread(
+  router: AnyRouter,
+  place: MadoHomuNewThreadPlace = MADOHOMU_PINNED_PLACE,
+): Promise<boolean> {
   const context = readMadoHomuContext(router);
   return context
-    ? startThreadOnCheckout(router, context, DEFAULT_CHECKOUT)
+    ? startThreadOnCheckout(router, context, DEFAULT_CHECKOUT, place)
     : Promise.resolve(false);
 }
 
@@ -472,16 +490,26 @@ function startThreadOnCheckout(
   router: AnyRouter,
   context: NonNullable<ReturnType<typeof readMadoHomuContext>>,
   checkout: MadoHomuCheckout,
+  place: MadoHomuNewThreadPlace,
 ) {
   const { environmentId, project, groups, settings } = context;
-  const key = JSON.stringify([environmentId, project.id, checkout.branch, checkout.worktreePath]);
+  const key = JSON.stringify([
+    environmentId,
+    project.id,
+    checkout.branch,
+    checkout.worktreePath,
+    place.pinned,
+    place.section,
+  ]);
   const inFlight = startingThreads.get(key);
   if (inFlight) return inFlight;
   const start = async () => {
-    const pinned = groups.find((group) => group.kind === "pinned")?.threads ?? [];
+    const filed = groups
+      .filter((group) => ["pinned", "custom", "scratch"].includes(group.kind))
+      .flatMap((group) => group.threads);
     const { getComposerDraft } = useComposerDraftStore.getState();
     const untouched = findUntouchedMadoHomuThread(
-      pinned.filter(
+      filed.filter(
         (thread) =>
           thread.branch === checkout.branch &&
           thread.worktreePath === checkout.worktreePath &&
@@ -489,9 +517,11 @@ function startThreadOnCheckout(
           !composerDraftHasUserContent(getComposerDraft(scopeThreadRef(environmentId, thread.id))),
       ),
       settings,
+      place,
     );
     const threadId =
-      untouched?.id ?? (await createMadoHomuThread(environmentId, undefined, null, checkout));
+      untouched?.id ??
+      (await createMadoHomuThread(environmentId, undefined, null, checkout, place));
     if (!threadId) return false;
     appAtomRegistry.set(madohomuRenameRequestAtom, scopeThreadRef(environmentId, threadId));
     const open = router.navigate({ to: "/madohomu", search: { environmentId, threadId } });
@@ -505,8 +535,10 @@ function startThreadOnCheckout(
         waitForAtomValue({
           registry: appAtomRegistry,
           atom: environmentServerConfigsAtom,
-          predicate: (configs) =>
-            isMadoHomuThreadPinned(configs.get(environmentId)?.settings.madohomuThreads[threadId]),
+          predicate: (configs) => {
+            const entry = configs.get(environmentId)?.settings.madohomuThreads[threadId];
+            return entry !== undefined && isMadoHomuThreadPinned(entry) === place.pinned;
+          },
           timeoutMs: 5_000,
         }),
       ]);

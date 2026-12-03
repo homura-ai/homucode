@@ -16,6 +16,8 @@ MadoHomu is one thread list in sections, and threads use your normal chat and co
 
 Every section folds from its heading. A folded section that holds threads waiting on you (an approval, a question or a guest's request) shows how many.
 
+To start a thread straight in Pinned, Scratch or one of your sections, use the New thread button on that section's heading. On web and desktop it shows when you hover over the heading, and right-clicking the heading offers New thread too. An empty New thread you haven't used yet in that section opens again instead of a second one.
+
 On web and desktop, the thread keyboard shortcuts move through MadoHomu's rows, and links to threads in the project open inside MadoHomu.
 
 The thread menu (right-click or the row's … button, or long-press on mobile) has everything the normal thread list has, plus Edit thread config, which changes a thread's title, icon, icon color and short prompt, and Move to. On web and desktop these sit at the top with Rename thread between them. On mobile, the open thread's header menu has Edit thread config and Move to too. New thread on a branch, started from a MadoHomu thread, files the new thread in Pinned. Inside MadoHomu, T3 Code's own pin and folders are labelled "Pin in T3 Code" and "Move to T3 Code folder". Icons can come from Lucide or be custom emojis. The agent receives the current title, T3 thread ID, icon and prompt privately on each turn.

@@ -4,6 +4,8 @@ import {
   madohomuMorningBriefInput,
   madohomuRuntimeMode,
   findMadoHomuMorningBriefThread,
+  MADOHOMU_PINNED_PLACE,
+  type MadoHomuNewThreadPlace,
 } from "@t3tools/client-runtime/madohomu";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -82,6 +84,7 @@ export function useMadoHomuActions(environmentId: EnvironmentId) {
   const createThread = async (
     title: string = MADOHOMU_NEW_THREAD_TITLE,
     icon: string | null = null,
+    place: MadoHomuNewThreadPlace = MADOHOMU_PINNED_PLACE,
   ) => {
     if (!settings.madohomuEnabled || !project || !modelSelection || !canWrite || !canOperate)
       return null;
@@ -101,9 +104,13 @@ export function useMadoHomuActions(environmentId: EnvironmentId) {
       },
     });
     if (result._tag !== "Success") return null;
-    return (await save({ madohomuThreads: { [threadId]: { icon, prompt: "", pinned: true } } }))
-      ? threadId
-      : null;
+    const entry = {
+      icon,
+      prompt: "",
+      pinned: place.pinned,
+      ...(place.section === null ? {} : { section: place.section }),
+    };
+    return (await save({ madohomuThreads: { [threadId]: entry } })) ? threadId : null;
   };
 
   const setThreadOrder = (madohomuThreadOrder: ThreadId[]) => save({ madohomuThreadOrder });
