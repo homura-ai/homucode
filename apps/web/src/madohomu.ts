@@ -226,7 +226,7 @@ export function forgetCreatedMadoHomuThread(ref: ScopedThreadRef) {
   appAtomRegistry.set(madohomuCreatedThreadIdsAtom, ids);
 }
 
-/** A thread MadoHomu's New thread just opened: the sidebar opens its name for editing once its pinned row shows. */
+/** A thread MadoHomu's New thread just opened: the sidebar opens its name for editing once its row shows. */
 export const madohomuRenameRequestAtom = Atom.make<ScopedThreadRef | null>(null).pipe(
   Atom.keepAlive,
   Atom.withLabel("madohomu:rename-request"),
@@ -523,26 +523,29 @@ function startThreadOnCheckout(
       untouched?.id ??
       (await createMadoHomuThread(environmentId, undefined, null, checkout, place));
     if (!threadId) return false;
-    appAtomRegistry.set(madohomuRenameRequestAtom, scopeThreadRef(environmentId, threadId));
+    const ref = scopeThreadRef(environmentId, threadId);
     const open = router.navigate({ to: "/madohomu", search: { environmentId, threadId } });
     if (untouched) {
+      appAtomRegistry.set(madohomuRenameRequestAtom, ref);
       await open;
-    } else {
-      // Keep sharing the start until the next click can find the new pin in both feeds.
-      await Promise.all([
-        open,
-        waitForThreadShell(scopeThreadRef(environmentId, threadId)),
-        waitForAtomValue({
-          registry: appAtomRegistry,
-          atom: environmentServerConfigsAtom,
-          predicate: (configs) => {
-            const entry = configs.get(environmentId)?.settings.madohomuThreads[threadId];
-            return entry !== undefined && isMadoHomuThreadPinned(entry) === place.pinned;
-          },
-          timeoutMs: 5_000,
-        }),
-      ]);
+      return true;
     }
+    // Keep sharing the start until the next click can find the new thread in both feeds.
+    await Promise.all([
+      open,
+      waitForThreadShell(ref),
+      waitForAtomValue({
+        registry: appAtomRegistry,
+        atom: environmentServerConfigsAtom,
+        predicate: (configs) => {
+          const entry = configs.get(environmentId)?.settings.madohomuThreads[threadId];
+          return entry !== undefined && isMadoHomuThreadPinned(entry) === place.pinned;
+        },
+        timeoutMs: 5_000,
+      }),
+    ]);
+    // Asked only once the thread is filed, so its name opens in its own section.
+    appAtomRegistry.set(madohomuRenameRequestAtom, ref);
     return true;
   };
   const pending = start().finally(() => startingThreads.delete(key));

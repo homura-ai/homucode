@@ -378,12 +378,10 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       setRenaming({ id: threadRef.threadId, title, originalTitle: title });
     }
   });
-  // New thread's row opens for naming once it shows as pinned; the first edit takes it over.
+  // New thread's row opens for naming once it shows; the first edit takes it over.
   const renameRequest = useAtomValue(madohomuRenameRequestAtom);
   const pendingThread =
-    renameRequest?.environmentId === environmentId &&
-    canOperate &&
-    isMadoHomuThreadPinned(settings.madohomuThreads[renameRequest.threadId])
+    renameRequest?.environmentId === environmentId && canOperate
       ? threads.find((t) => t.id === renameRequest.threadId)
       : undefined;
   const requestedThread = sidebarVisible ? pendingThread : undefined;
