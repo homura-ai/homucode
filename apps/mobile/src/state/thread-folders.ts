@@ -35,12 +35,10 @@ export function useThreadFolders() {
   const memberKeys = useAtomValue(missingFolderMembersAtom);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retains folder members omitted from the environment shell
   useEffect(() => {
-    const releases = (JSON.parse(memberKeys) as readonly ScopedThreadRef[]).map((ref) =>
-      threadFamilies.mount(appAtomRegistry, ref.environmentId, ref.threadId),
+    return threadFamilies.mountGroup(
+      appAtomRegistry,
+      JSON.parse(memberKeys) as readonly ScopedThreadRef[],
     );
-    return () => {
-      for (const release of releases) release();
-    };
   }, [memberKeys]);
   return useAtomValue(threadFoldersAtom);
 }

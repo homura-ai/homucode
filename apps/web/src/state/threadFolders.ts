@@ -85,12 +85,10 @@ export function useThreadFolders(): ReadonlyArray<EnvironmentThreadFolder> {
   const memberKeys = useAtomValue(threadFolderMemberKeysAtom);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retains paged-out folder member shells in the family registry while the sidebar is mounted
   useEffect(() => {
-    const releases = (JSON.parse(memberKeys) as ReadonlyArray<ScopedThreadRef>).map((ref) =>
-      threadFamilies.mount(appAtomRegistry, ref.environmentId, ref.threadId),
+    return threadFamilies.mountGroup(
+      appAtomRegistry,
+      JSON.parse(memberKeys) as ReadonlyArray<ScopedThreadRef>,
     );
-    return () => {
-      for (const release of releases) release();
-    };
   }, [memberKeys]);
   return useAtomValue(threadFoldersAtom);
 }
