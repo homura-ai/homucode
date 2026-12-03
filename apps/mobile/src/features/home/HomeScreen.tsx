@@ -421,7 +421,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const folders = useThreadFolders();
-  const folderMenu = useThreadFolderMenu(folders);
+  const folderMenu = useThreadFolderMenu(folders, props.threads);
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,

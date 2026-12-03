@@ -7,6 +7,12 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 
+import {
+  resolveSettledThreadTimestamp,
+  type SettledThreadTimestampInput,
+  toSortableTimestamp,
+} from "./threadSort.ts";
+
 export interface EnvironmentThreadFolder extends ThreadFolder {
   readonly environmentId: EnvironmentId;
 }
@@ -64,6 +70,37 @@ export function layoutThreadFolders<
 }
 
 /** The folder that holds a thread, if any. */
+export type SettledShelfEntry<T, B> =
+  | { readonly kind: "thread"; readonly thread: T }
+  | { readonly kind: "folder"; readonly block: B };
+
+/**
+ * Settled folders sit among the time-sorted settled threads by their newest member, so a
+ * folder reads like one thread. Folders older than every listed thread follow the last one.
+ * Pinned threads lead the shelf, so folders interleave only after them.
+ */
+export function interleaveSettledFolders<
+  T extends SettledThreadTimestampInput & { readonly pinnedAt?: string | null },
+  B extends { readonly threads: readonly SettledThreadTimestampInput[] },
+>(threads: readonly T[], folders: readonly B[]): SettledShelfEntry<T, B>[] {
+  const timeOf = (thread: SettledThreadTimestampInput) =>
+    toSortableTimestamp(resolveSettledThreadTimestamp(thread) ?? undefined) ?? 0;
+  const pending = folders
+    .map((block) => ({ block, time: Math.max(0, ...block.threads.map(timeOf)) }))
+    .sort((left, right) => right.time - left.time);
+  const entries: SettledShelfEntry<T, B>[] = [];
+  let next = 0;
+  for (const thread of threads) {
+    const time = timeOf(thread);
+    while (thread.pinnedAt == null && next < pending.length && pending[next]!.time >= time) {
+      entries.push({ kind: "folder", block: pending[next++]!.block });
+    }
+    entries.push({ kind: "thread", thread });
+  }
+  for (const { block } of pending.slice(next)) entries.push({ kind: "folder", block });
+  return entries;
+}
+
 export function findThreadFolder(
   folders: ReadonlyArray<EnvironmentThreadFolder>,
   thread: { readonly environmentId: EnvironmentId; readonly id: ThreadId },

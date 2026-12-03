@@ -286,7 +286,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const folders = useThreadFolders();
-  const folderMenu = useThreadFolderMenu(folders);
+  const folderMenu = useThreadFolderMenu(folders, launchingThreads);
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,

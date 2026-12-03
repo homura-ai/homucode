@@ -5,6 +5,7 @@ import { orchestrationEnvironment } from "../state/orchestration";
 import {
   type EnvironmentThreadFolder,
   resolveFolderReorder,
+  interleaveSettledFolders,
   scopedThreadFolderKey,
   threadFolderCollect,
   threadFolderCollectChoices,
@@ -231,7 +232,6 @@ import {
 } from "./threadActionMenu.logic";
 import {
   foldSidebarThreadFolders,
-  interleaveSettledFolders,
   applySidebarThreadDrop,
   filterSidebarV2VisibleThreads,
   groupSidebarThreadsByProject,
