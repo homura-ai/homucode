@@ -32,6 +32,7 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
   arrangeThreadActionMenu,
+  threadActionMenuAddedItems,
   type ThreadActionMenuAdditions,
   type ThreadActionMenuId,
 } from "../components/threadActionMenu.logic";
@@ -540,10 +541,7 @@ export function useThreadActionMenu(input: {
       const shown = arrangeThreadActionMenu(menu.items, extras);
       const clicked = await settlePromise(() => api.contextMenu.show(shown, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      if (
-        extras &&
-        menuItemIds([...extras.items, ...(extras.afterRename ?? [])]).has(clicked.value)
-      ) {
+      if (extras && menuItemIds(threadActionMenuAddedItems(extras)).has(clicked.value)) {
         extras.onSelect(clicked.value);
         return;
       }

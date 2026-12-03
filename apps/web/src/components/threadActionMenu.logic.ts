@@ -619,12 +619,19 @@ export function buildMoveEnvironmentOptions<E extends string>(input: {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** A caller's own items: `top` above the thread actions, `afterRename` directly below "Rename thread". */
+/** A caller's own items, shown above the thread actions. */
 export interface ThreadActionMenuAdditions {
-  readonly items: ReadonlyArray<ContextMenuItem>;
-  readonly afterRename?: ReadonlyArray<ContextMenuItem> | undefined;
+  /** A string names a thread action moved up into this section, such as `"rename"`. */
+  readonly items: ReadonlyArray<ContextMenuItem | string>;
   /** New labels for the thread actions' own top-level items, by id. */
   readonly labels?: Readonly<Partial<Record<string, string>>> | undefined;
+}
+
+/** The caller's own items in `additions`, without the thread actions it moves. */
+export function threadActionMenuAddedItems(
+  additions: ThreadActionMenuAdditions,
+): ReadonlyArray<ContextMenuItem> {
+  return additions.items.filter((item): item is ContextMenuItem => typeof item !== "string");
 }
 
 export function arrangeThreadActionMenu(
@@ -633,16 +640,31 @@ export function arrangeThreadActionMenu(
 ): ReadonlyArray<ContextMenuItem> {
   if (!additions) return items;
   const labels = additions.labels ?? {};
-  const afterRename = additions.afterRename ?? [];
-  const arranged = items.flatMap((item) => {
+  const relabel = (item: ContextMenuItem): ContextMenuItem => {
     const label = labels[item.id];
-    const shown = label === undefined ? item : { ...item, label };
-    return item.id === "rename" ? [shown, ...afterRename] : [shown];
+    return label === undefined ? item : { ...item, label };
+  };
+  const moved = new Set(additions.items.filter((item) => typeof item === "string"));
+  const rest: ContextMenuItem[] = [];
+  let carrySeparator = false;
+  for (const item of items) {
+    if (moved.has(item.id)) {
+      carrySeparator ||= item.separatorBefore === true;
+      continue;
+    }
+    const shown = relabel(item);
+    rest.push(carrySeparator ? { ...shown, separatorBefore: true } : shown);
+    carrySeparator = false;
+  }
+  const top = additions.items.flatMap((item) => {
+    if (typeof item !== "string") return [item];
+    const action = items.find((candidate) => candidate.id === item);
+    return action ? [{ ...relabel(action), separatorBefore: false }] : [];
   });
-  if (additions.items.length === 0) return arranged;
+  if (top.length === 0) return rest;
   return [
-    ...additions.items,
-    ...arranged.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)),
+    ...top,
+    ...rest.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)),
   ];
 }
 

@@ -40,7 +40,7 @@ interface MadoHomuManualPlace {
 }
 
 /**
- * MadoHomu's own thread menu items (Move to, Reorder and Move up/down for manual rows, Edit…),
+ * MadoHomu's own thread menu items (Edit thread config, Move to, and Reorder and Move up/down for manual rows),
  * shared by the list's long-press menu and the open thread's header menu, plus the editor sheet.
  */
 export function useMadoHomuThreadMenu(input: {
@@ -69,6 +69,12 @@ export function useMadoHomuThreadMenu(input: {
       : null;
     const disabled = { disabled: !canEdit };
     return [
+      {
+        id: "extra:edit",
+        title: gt("Edit thread config"),
+        image: "pencil",
+        attributes: disabled,
+      },
       {
         id: "extra:move",
         title: gt("Move to"),
@@ -132,7 +138,6 @@ export function useMadoHomuThreadMenu(input: {
             } satisfies MenuAction,
           ]
         : []),
-      { id: "extra:edit", title: gt("Edit…"), image: "pencil", attributes: disabled },
     ];
   };
 

@@ -310,17 +310,18 @@ describe("Stop with subagents", () => {
 });
 
 describe("arrangeThreadActionMenu", () => {
-  it("puts additions above, beside Rename, and relabels top-level items", () => {
+  it("puts additions and moved thread actions above, and relabels top-level items", () => {
     const base = buildThreadActionMenuItems(baseState);
     const shown = arrangeThreadActionMenu(base, {
-      items: [{ id: "x:top", label: "Top" }],
-      afterRename: [{ id: "x:edit", label: "Edit…" }],
+      items: [{ id: "x:edit", label: "Edit" }, "rename", { id: "x:move", label: "Move to" }],
       labels: { pin: "Pin in T3 Code", folder: "Move to T3 Code folder" },
     });
     const ids = shown.map((item) => item.id);
-    expect(ids[0]).toBe("x:top");
-    expect(shown[1]?.separatorBefore).toBe(true);
-    expect(ids[ids.indexOf("rename") + 1]).toBe("x:edit");
+    expect(ids.slice(0, 3)).toEqual(["x:edit", "rename", "x:move"]);
+    expect(shown[1]?.separatorBefore).toBe(false);
+    expect(shown[3]?.separatorBefore).toBe(true);
+    expect(ids.filter((id) => id === "rename")).toHaveLength(1);
+    expect(shown[ids.indexOf("regenerate-title")]?.separatorBefore).toBe(true);
     expect(shown.find((item) => item.id === "pin")?.label).toBe("Pin in T3 Code");
     expect(arrangeThreadActionMenu(base, undefined)).toBe(base);
   });

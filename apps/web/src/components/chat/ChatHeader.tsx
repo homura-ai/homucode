@@ -73,7 +73,7 @@ interface ChatHeaderProps {
   /** Focused views (MadoHomu) show only the thread title. */
   hideProjectBreadcrumb?: boolean | undefined;
   trailingControls?: ReactNode | undefined;
-  /** A focused view's own items (MadoHomu's Move to and Edit…) for the thread menu. */
+  /** A focused view's own items (MadoHomu's Edit thread config and Move to) for the thread menu. */
   menuExtras?: ThreadActionMenuExtras | undefined;
 }
 
