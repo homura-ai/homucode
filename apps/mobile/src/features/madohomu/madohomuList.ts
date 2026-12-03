@@ -299,6 +299,17 @@ export function madohomuDropPatch(
   };
 }
 
+/** The saved order with pins it does not list yet (new threads) after it, so they stay above a moved thread. */
+function withUnlistedPins(
+  settings: Pick<ServerSettings, "madohomuThreads" | "madohomuThreadOrder">,
+): ThreadId[] {
+  const listed = new Set(settings.madohomuThreadOrder);
+  const unlisted = (Object.keys(settings.madohomuThreads) as ThreadId[]).filter(
+    (id) => !listed.has(id) && isMadoHomuThreadPinned(settings.madohomuThreads[id]),
+  );
+  return [...settings.madohomuThreadOrder, ...unlisted];
+}
+
 /**
  * Files a thread in Pinned or a custom section (`null` is Scratch). A thread that changes place
  * goes to the end of its new section, as on web.
@@ -320,7 +331,7 @@ export function madohomuPlacePatch(
       ? {}
       : {
           madohomuThreadOrder: moveMadoHomuThreadsLast(
-            settings.madohomuThreadOrder,
+            withUnlistedPins(settings),
             [threadId],
             [threadId],
           ),

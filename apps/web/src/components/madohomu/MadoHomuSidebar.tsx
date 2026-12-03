@@ -56,7 +56,14 @@ import {
   ShieldQuestionIcon,
   SquarePenIcon,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -193,7 +200,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const { canEdit, fileThread } = threadMenu;
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const navigate = useNavigate();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const sidebarVisible = useSidebarVisibility();
   const closeSheet = () => {
     if (isMobile) setOpenMobile(false);
@@ -373,13 +380,20 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   });
   // New thread's row opens for naming once it shows as pinned; the first edit takes it over.
   const renameRequest = useAtomValue(madohomuRenameRequestAtom);
-  const requestedThread =
+  const pendingThread =
     renameRequest?.environmentId === environmentId &&
     canOperate &&
-    sidebarVisible &&
     isMadoHomuThreadPinned(settings.madohomuThreads[renameRequest.threadId])
       ? threads.find((t) => t.id === renameRequest.threadId)
       : undefined;
+  const requestedThread = sidebarVisible ? pendingThread : undefined;
+  const revealSidebar = pendingThread !== undefined && !sidebarVisible;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- New thread can start from a shortcut while the sidebar is hidden; the sidebar store is outside this component
+  useEffect(() => {
+    if (!revealSidebar) return;
+    if (isMobile) setOpenMobile(true);
+    else setOpen(true);
+  }, [revealSidebar, isMobile, setOpen, setOpenMobile]);
   const activeRename =
     renaming ??
     (requestedThread

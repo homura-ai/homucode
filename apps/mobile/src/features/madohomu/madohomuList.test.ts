@@ -269,6 +269,18 @@ describe("madohomuPlacePatch", () => {
       madohomuThreads: { [s]: { icon: null, prompt: "", pinned: true, section: null } },
       madohomuThreadOrder: [b, a, c, s],
     });
+    const n = ThreadId.make("n");
+    const withNew = {
+      ...settings,
+      madohomuThreads: { ...settings.madohomuThreads, [n]: { icon: null, prompt: "" } },
+    };
+    expect(madohomuPlacePatch(withNew, s, { section: null }).madohomuThreadOrder).toEqual([
+      b,
+      a,
+      c,
+      n,
+      s,
+    ]);
     expect(madohomuPlacePatch(settings, c, { section: "work" })).toEqual({
       madohomuThreads: { [c]: { icon: null, prompt: "", pinned: true, section: "work" } },
     });

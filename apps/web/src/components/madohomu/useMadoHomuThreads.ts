@@ -24,7 +24,6 @@ import {
   madohomuNamedThread,
   startMadoHomuThread,
 } from "../../madohomu";
-import { useSidebar } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 
 /** MadoHomu's project threads, grouped the way the sidebar shows them. */
@@ -80,21 +79,15 @@ export function useMadoHomuSelectedThreadId(environmentId: EnvironmentId): Threa
   return useMadoHomuSelection(environmentId).threadId;
 }
 
-/**
- * MadoHomu's "New thread" button, the same path as the keyboard command (`startMadoHomuThread`).
- * It shows the sidebar, where the new thread's row opens for naming.
- */
+/** MadoHomu's "New thread" button, the same path as the keyboard command (`startMadoHomuThread`). */
 export function useMadoHomuNewThread() {
   const router = useRouter();
-  const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
   const createThread = () => {
     if (creatingRef.current) return Promise.resolve();
     creatingRef.current = true;
     setCreating(true);
-    if (isMobile) setOpenMobile(true);
-    else setOpen(true);
     return startMadoHomuThread(router)
       .then((started) => {
         if (!started) toastManager.add({ type: "error", title: m(msg("Could not create thread")) });
