@@ -97,10 +97,31 @@ export function resolveThreadListV2SnoozePresets(
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<SnoozePreset> {
-  return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
-    : [];
+  if (input.secondary !== "snooze") return [];
+  const language = resolve(msg("Tomorrow"));
+  if (
+    snoozeMenus.presets !== input.presets ||
+    snoozeMenus.language !== language ||
+    snoozeMenus.byNow.size >= SNOOZE_MENU_CACHE_SIZE
+  ) {
+    snoozeMenus = { presets: input.presets, language, byNow: new Map() };
+  }
+  let menu = snoozeMenus.byNow.get(input.now);
+  if (menu === undefined) {
+    menu = resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve);
+    snoozeMenus.byNow.set(input.now, menu);
+  }
+  return menu;
 }
+
+// Every snoozable row asks for the same minute's menu, and formatting its times takes
+// milliseconds per row on Hermes, so each minute's menu is built once for all rows.
+const SNOOZE_MENU_CACHE_SIZE = 16;
+let snoozeMenus: {
+  readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+  readonly language: string;
+  readonly byNow: Map<string, ReadonlyArray<SnoozePreset>>;
+} = { presets: undefined, language: "", byNow: new Map() };
 
 function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
   return presets ? { presets } : {};
