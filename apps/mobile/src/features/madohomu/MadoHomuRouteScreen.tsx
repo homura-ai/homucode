@@ -7,6 +7,7 @@ import {
   findUntouchedMadoHomuThread,
   groupMadoHomuThreads,
   MADOHOMU_SCRATCH_PAGE,
+  MADOHOMU_SCRATCH_PLACE,
   madohomuEmptyPinnedText,
   madohomuIconColor,
   madohomuNewThreadPlace,
@@ -258,7 +259,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
   useOlderSettledShelfGrowth(settledShelf, listedSettledThreads);
   const open = (threadId: ThreadId) =>
     navigation.dispatch(StackActions.push("Thread", { environmentId, threadId, madohomu: true }));
-  const create = async (place?: MadoHomuNewThreadPlace) => {
+  const create = async (place: MadoHomuNewThreadPlace = MADOHOMU_SCRATCH_PLACE) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
