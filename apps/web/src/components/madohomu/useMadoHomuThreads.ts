@@ -2,7 +2,10 @@ import { m } from "~/i18n/messages";
 import { msg } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { resolveMadoHomuSelection } from "@t3tools/client-runtime/madohomu";
+import {
+  type MadoHomuNewThreadPlace,
+  resolveMadoHomuSelection,
+} from "@t3tools/client-runtime/madohomu";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useRouter, useSearch } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -84,11 +87,11 @@ export function useMadoHomuNewThread() {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false);
-  const createThread = () => {
+  const createThread = (place?: MadoHomuNewThreadPlace) => {
     if (creatingRef.current) return Promise.resolve();
     creatingRef.current = true;
     setCreating(true);
-    return startMadoHomuThread(router)
+    return startMadoHomuThread(router, place)
       .then((started) => {
         if (!started) toastManager.add({ type: "error", title: m(msg("Could not create thread")) });
       })

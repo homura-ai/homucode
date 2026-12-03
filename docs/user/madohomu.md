@@ -8,13 +8,15 @@ On Android, enabling MadoHomu adds a MadoHomu icon to the app launcher. Use it t
 
 MadoHomu is one thread list in sections, and threads use your normal chat and composer.
 
-- **Pinned** holds the threads you make in MadoHomu, on all your devices. This is independent of sidebar pins. A new thread goes at the bottom, with its name open for editing. Drag to reorder them. On mobile, choose Reorder in the gear menu or a thread's menu first, or use Move up and Move down in the thread menu.
+- **Pinned** holds the threads you make in MadoHomu, other than ones started from the Scratch heading, on all your devices. This is independent of sidebar pins. A new thread goes at the bottom, with its name open for editing. Drag to reorder them. On mobile, choose Reorder in the gear menu or a thread's menu first, or use Move up and Move down in the thread menu.
 - **Your own sections** sit below Pinned. Add one with New section in the gear menu, the + on the Pinned heading (web and desktop), or Move to → New section in a thread's menu. A thread moved into a section goes to its end. Deleting a section returns its threads to Pinned.
 - **Scratch** holds every other thread in the project, such as ones made in T3 Code or by agents, and any you move there, newest first by when you last wrote in each, as in the T3 Code list. It shows its first 10 threads and a Show more row; a thread that needs your approval or an answer always shows. Drag a thread onto Pinned or a section to pin it, or use Move to in its menu.
 - **Working** shows Scratch threads while they are working and nothing waits on you. "Working threads" in MadoHomu settings can put them at the top of Scratch or leave them in place instead. Pinned threads never move.
 - **Snoozed** and **Settled** hold threads from any section while they are snoozed or settled, newest first by when you last wrote in each.
 
 Every section folds from its heading. A folded section that holds threads waiting on you (an approval, a question or a guest's request) shows how many.
+
+To start a thread straight in Pinned, Scratch or one of your sections, use the New thread button on that section's heading. On web and desktop it shows when you hover over the heading, and right-clicking the heading offers New thread too. An empty New thread you haven't used yet in that section opens again instead of a second one.
 
 On web and desktop, the thread keyboard shortcuts move through MadoHomu's rows, and links to threads in the project open inside MadoHomu.
 

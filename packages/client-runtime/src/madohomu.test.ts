@@ -20,6 +20,7 @@ import {
   moveMadoHomuThreadsLast,
   findMadoHomuMorningBriefThread,
   findUntouchedMadoHomuThread,
+  madohomuNewThreadPlace,
   madohomuListedThreads,
   pageMadoHomuRows,
   resolveMadoHomuSelection,
@@ -468,6 +469,14 @@ describe("MadoHomu sections", () => {
     };
     expect(findUntouchedMadoHomuThread(touched, withIcon)).toBeUndefined();
     expect(findUntouchedMadoHomuThread([...touched, fresh], withIcon)).toBe(fresh);
+    // A section heading's New thread reuses only an untouched thread already in that section.
+    const work = madohomuNewThreadPlace({ kind: "custom", id: "work" })!;
+    expect(findUntouchedMadoHomuThread([fresh, ...touched], withIcon, work)?.id).toBe("filed");
+    const scratch = madohomuNewThreadPlace({ kind: "scratch", id: "scratch" })!;
+    expect(findUntouchedMadoHomuThread([fresh, ...touched], withIcon, scratch)?.id).toBe(
+      "unpinned",
+    );
+    expect(madohomuNewThreadPlace({ kind: "settled", id: "settled" })).toBeNull();
   });
 
   it("moves a thread before another, or to the end", () => {

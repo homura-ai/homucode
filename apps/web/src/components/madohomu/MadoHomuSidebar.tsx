@@ -25,6 +25,7 @@ import {
   MADOHOMU_SCRATCH_PAGE,
   madohomuEmptyPinnedText,
   madohomuIconColor,
+  madohomuNewThreadPlace,
   moveMadoHomuThreadsLast,
   pageMadoHomuRows,
   type MadoHomuGroup,
@@ -256,7 +257,6 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const unloadedSettledCount = olderSettled.canLoadMore || historyUnavailable ? missingSettled : 0;
   const settledCount = settledThreads.length + unloadedSettledCount;
   const unknownSettledMatches = hidingTags && unloadedSettledCount > 0;
-  const settledHeadingCount = unknownSettledMatches ? `${settledThreads.length}+` : settledCount;
   const loadingSettled = connected && olderSettled.loading;
   const failedSettled = connected && olderSettled.failed;
   const settledPaging = loadingSettled || failedSettled;
@@ -378,12 +378,10 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       setRenaming({ id: threadRef.threadId, title, originalTitle: title });
     }
   });
-  // New thread's row opens for naming once it shows as pinned; the first edit takes it over.
+  // New thread's row opens for naming once it shows; the first edit takes it over.
   const renameRequest = useAtomValue(madohomuRenameRequestAtom);
   const pendingThread =
-    renameRequest?.environmentId === environmentId &&
-    canOperate &&
-    isMadoHomuThreadPinned(settings.madohomuThreads[renameRequest.threadId])
+    renameRequest?.environmentId === environmentId && canOperate
       ? threads.find((t) => t.id === renameRequest.threadId)
       : undefined;
   const requestedThread = sidebarVisible ? pendingThread : undefined;
@@ -812,14 +810,62 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       ),
     }),
   );
-  const openSectionMenu = async (section: MadoHomuSection, position: { x: number; y: number }) => {
+  const canCreateThread = canEdit && actions.modelSelection !== null;
+  const createThreadIn = (group: Group) => {
+    const place = madohomuNewThreadPlace(group);
+    if (place) void newThread.createThread(place);
+  };
+  const newThreadMenuItem = {
+    id: "new-thread",
+    label: gt("New thread"),
+    icon: "message-square-plus",
+    disabled: !canCreateThread || newThread.creating,
+  } as const;
+  /** Pinned's and Scratch's menu; a custom section's is `openSectionMenu`. */
+  const openHeadingMenu = async (group: Group, position: { x: number; y: number }) => {
+    const api = readLocalApi();
+    if (!api) return;
+    const clicked = await settlePromise(() =>
+      api.contextMenu.show(
+        [
+          newThreadMenuItem,
+          ...(group.kind === "pinned"
+            ? [
+                {
+                  id: "new-section",
+                  label: gt("New section…"),
+                  icon: "folder-plus",
+                  disabled: !canEdit,
+                },
+              ]
+            : []),
+        ],
+        position,
+      ),
+    );
+    if (clicked._tag === "Failure" || clicked.value === null) return;
+    if (clicked.value === "new-thread") createThreadIn(group);
+    else if (clicked.value === "new-section") addSection();
+  };
+  const openSectionMenu = async (
+    group: Group,
+    section: MadoHomuSection,
+    position: { x: number; y: number },
+  ) => {
     const api = readLocalApi();
     if (!api) return;
     const index = settings.madohomuSections.findIndex((s) => s.id === section.id);
     const clicked = await settlePromise(() =>
       api.contextMenu.show(
         [
-          { id: "rename", label: gt("Rename section"), icon: "pencil", disabled: !canEdit },
+          newThreadMenuItem,
+          {
+            id: "rename",
+            label: gt("Rename section"),
+            icon: "pencil",
+            disabled: !canEdit,
+            separatorBefore: true,
+          },
           { id: "up", label: gt("Move up"), icon: "arrow-up", disabled: !canEdit || index <= 0 },
           {
             id: "down",
@@ -840,7 +886,8 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       ),
     );
     if (clicked._tag === "Failure" || clicked.value === null) return;
-    if (clicked.value === "rename") setRenamingSection(section.id);
+    if (clicked.value === "new-thread") createThreadIn(group);
+    else if (clicked.value === "rename") setRenamingSection(section.id);
     else if (clicked.value === "up" || clicked.value === "down")
       moveSection(section.id, clicked.value === "up" ? -1 : 1);
     else if (clicked.value === "delete") {
@@ -1055,15 +1102,37 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   };
   const attention = (group: Group) =>
     isExpanded(group) ? 0 : group.threads.filter(needsUser).length;
+  const newThreadButton = (group: Group) =>
+    canCreateThread && madohomuNewThreadPlace(group) ? (
+      <HeadingButton
+        label={gt("New thread in {name}", { name: group.title })}
+        disabled={newThread.creating}
+        onClick={() => createThreadIn(group)}
+      >
+        <SquarePenIcon aria-hidden className="size-3.5" />
+      </HeadingButton>
+    ) : null;
   const heading = (group: Group, buttons: ReactNode = null) => (
     <SectionHeading
       id={`madohomu-section-${group.id}`}
       title={group.title}
-      count={group.kind === "settled" ? settledHeadingCount : group.threads.length}
       attention={attention(group)}
       expanded={isExpanded(group)}
       onToggle={() => toggleExpanded(group)}
-      actions={buttons}
+      actions={
+        <>
+          {buttons}
+          {newThreadButton(group)}
+        </>
+      }
+      onContextMenu={
+        madohomuNewThreadPlace(group)
+          ? (event) => {
+              event.preventDefault();
+              void openHeadingMenu(group, { x: event.clientX, y: event.clientY });
+            }
+          : undefined
+      }
     />
   );
 
@@ -1177,7 +1246,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
                       group,
                       <CustomSectionHeader
                         section={custom}
-                        count={group.threads.length}
+                        newThreadButton={newThreadButton(group)}
                         attention={attention(group)}
                         expanded={isExpanded(group)}
                         onToggle={() => toggleExpanded(group)}
@@ -1185,7 +1254,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
                         canEdit={canEdit}
                         onRename={(name) => renameSection(custom.id, name)}
                         onCancelRename={() => setRenamingSection(null)}
-                        onMenu={(position) => void openSectionMenu(custom, position)}
+                        onMenu={(position) => void openSectionMenu(group, custom, position)}
                       />,
                       "Drag threads here, or use Move to in a thread's menu.",
                     );
@@ -1207,7 +1276,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
                   <CustomSectionHeader
                     key={draftSection.id}
                     section={{ id: draftSection.id, name: "" }}
-                    count={0}
+                    newThreadButton={null}
                     attention={0}
                     expanded
                     onToggle={() => {}}
@@ -1282,10 +1351,12 @@ const HEADING_BUTTON_CLASS =
 
 function HeadingButton({
   label,
+  disabled,
   onClick,
   children,
 }: {
   label: string;
+  disabled?: boolean;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
 }) {
@@ -1296,6 +1367,7 @@ function HeadingButton({
           <button
             type="button"
             aria-label={label}
+            disabled={disabled}
             className={HEADING_BUTTON_CLASS}
             onClick={onClick}
           >
@@ -1308,11 +1380,10 @@ function HeadingButton({
   );
 }
 
-/** Every section heading: a chevron that collapses it, its name, its own buttons, its count. */
+/** Every section heading: a chevron that collapses it, its name, and its own buttons. */
 function SectionHeading({
   id,
   title,
-  count,
   attention,
   expanded,
   onToggle,
@@ -1322,12 +1393,11 @@ function SectionHeading({
 }: {
   id: string;
   title: string;
-  count: number | string;
   attention: number;
   expanded: boolean;
   onToggle: () => void;
   actions?: ReactNode;
-  onContextMenu?: (event: MouseEvent) => void;
+  onContextMenu?: ((event: MouseEvent) => void) | undefined;
   autoFocus?: boolean;
 }) {
   const gt = useGT();
@@ -1345,7 +1415,8 @@ function SectionHeading({
           aria-hidden
           className={cn("size-3.5 shrink-0 transition-transform", expanded && "rotate-90")}
         />
-        <span className="truncate">{title}</span>
+        {/* Lowercase letters sit 1px below the line's middle; raise them to the chevron's. */}
+        <span className="-translate-y-px truncate">{title}</span>
       </button>
       {attention > 0 ? (
         <Tooltip>
@@ -1366,7 +1437,6 @@ function SectionHeading({
         </Tooltip>
       ) : null}
       {actions}
-      <span className="pr-1 text-xs text-muted-foreground tabular-nums">{count}</span>
     </div>
   );
 }
@@ -1432,7 +1502,7 @@ function SectionBlock({
 
 function CustomSectionHeader({
   section,
-  count,
+  newThreadButton,
   attention,
   expanded,
   onToggle,
@@ -1443,7 +1513,7 @@ function CustomSectionHeader({
   onMenu,
 }: {
   section: MadoHomuSection;
-  count: number;
+  newThreadButton: ReactNode;
   attention: number;
   expanded: boolean;
   onToggle: () => void;
@@ -1498,7 +1568,6 @@ function CustomSectionHeader({
     <SectionHeading
       id={`madohomu-section-${section.id}`}
       title={section.name}
-      count={count}
       attention={attention}
       expanded={expanded}
       onToggle={onToggle}
@@ -1508,17 +1577,20 @@ function CustomSectionHeader({
         onMenu({ x: event.clientX, y: event.clientY });
       }}
       actions={
-        canEdit ? (
-          <HeadingButton
-            label={gt("Section actions for {name}", { name: section.name })}
-            onClick={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              onMenu({ x: rect.left, y: rect.bottom + 4 });
-            }}
-          >
-            <EllipsisIcon aria-hidden className="size-3.5" />
-          </HeadingButton>
-        ) : null
+        <>
+          {canEdit ? (
+            <HeadingButton
+              label={gt("Section actions for {name}", { name: section.name })}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                onMenu({ x: rect.left, y: rect.bottom + 4 });
+              }}
+            >
+              <EllipsisIcon aria-hidden className="size-3.5" />
+            </HeadingButton>
+          ) : null}
+          {newThreadButton}
+        </>
       }
     />
   );

@@ -9,6 +9,8 @@ import {
   MADOHOMU_SCRATCH_PAGE,
   madohomuEmptyPinnedText,
   madohomuIconColor,
+  madohomuNewThreadPlace,
+  type MadoHomuNewThreadPlace,
 } from "@t3tools/client-runtime/madohomu";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
@@ -45,6 +47,11 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadShells } from "../../state/threads";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
+import {
+  getComposerDraftSnapshot,
+  waitForComposerDraftsLoaded,
+} from "../../state/use-composer-drafts";
+import { scopedThreadKey } from "../../lib/scopedEntities";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { openSettings } from "../settings/settings-navigation";
 import {
@@ -165,6 +172,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canEdit = actions.canWrite && canOperate;
+  const canCreateThread = actions.canCreate && actions.canWrite && Boolean(actions.modelSelection);
   const queuedThreadKeys = useQueuedThreadKeys();
   const openThreadPullRequests = useOpenThreadPullRequests();
   const {
@@ -250,19 +258,25 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
   useOlderSettledShelfGrowth(settledShelf, listedSettledThreads);
   const open = (threadId: ThreadId) =>
     navigation.dispatch(StackActions.push("Thread", { environmentId, threadId, madohomu: true }));
-  const create = async () => {
+  const create = async (place?: MadoHomuNewThreadPlace) => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     await (async () => {
       // An untouched empty thread from an earlier "New thread" is reused, not duplicated.
+      await waitForComposerDraftsLoaded();
       const untouched = findUntouchedMadoHomuThread(
         groupMadoHomuThreads(threads, settings, { now })
-          .filter((group) => group.kind === "pinned" || group.kind === "custom")
-          .flatMap((group) => group.threads),
+          .filter((group) => madohomuNewThreadPlace(group) !== null)
+          .flatMap((group) => group.threads)
+          .filter((thread) => {
+            const draft = getComposerDraftSnapshot(scopedThreadKey(environmentId, thread.id));
+            return draft.text.trim().length === 0 && draft.attachments.length === 0;
+          }),
         settings,
+        place,
       );
-      const threadId = untouched?.id ?? (await actions.createThread());
+      const threadId = untouched?.id ?? (await actions.createThread(undefined, null, place));
       if (!threadId) return;
       open(threadId);
       // New thread asks for a name once the thread's shell arrives from the server.
@@ -383,14 +397,37 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
                 ? gt("Collapses the section.")
                 : gt("Expands the section."),
             };
+      const place = canCreateThread ? madohomuNewThreadPlace(item) : null;
+      const newThreadButton = place ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt("New thread in {name}", { name: item.title })}
+          disabled={busy}
+          hitSlop={8}
+          className="px-1 py-1"
+          onPress={() => void create(place)}
+          style={({ pressed }) => ({ opacity: pressed || busy ? 0.5 : 1 })}
+        >
+          <SymbolView
+            name="plus"
+            size={14}
+            tintColorClassName="accent-foreground-muted"
+            type="monochrome"
+          />
+        </Pressable>
+      ) : null;
       const heading = (accessory?: ReactNode) => (
         <ThreadListV2Section
           label={item.title}
           badge={badge}
-          count={item.countIsPartial ? gt("{count} loaded", { count }) : item.count}
           tone={item.kind === "snoozed" ? "snoozed" : "default"}
           {...(disclosure ? { disclosure } : {})}
-          accessory={accessory}
+          accessory={
+            <>
+              {accessory}
+              {newThreadButton}
+            </>
+          }
         />
       );
       if (item.kind !== "custom") return heading();
@@ -401,6 +438,12 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         <Menu
           accessibilityLabel={gt("{title} section actions", { title: item.title })}
           actions={[
+            {
+              id: "new-thread",
+              title: gt("New thread"),
+              image: "plus",
+              attributes: { disabled: !place || busy },
+            },
             {
               id: "rename",
               title: gt("Rename section"),
@@ -429,6 +472,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
             },
           ]}
           onPressAction={({ nativeEvent }) => {
+            if (nativeEvent.event === "new-thread" && place) void create(place);
             if (!canEdit) return;
             if (nativeEvent.event === "up" || nativeEvent.event === "down")
               void actions.moveSection(item.id, nativeEvent.event);

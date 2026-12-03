@@ -305,28 +305,34 @@ export function ThreadListV2Section(props: {
           style={{ transform: [{ rotate: props.disclosure.expanded ? "180deg" : "0deg" }] }}
         />
       ) : null}
-      {props.accessory}
     </>
   );
 
+  // The accessory is a sibling of the disclosure, so screen readers reach its buttons.
   return props.disclosure ? (
-    <Pressable
-      accessibilityHint={props.disclosure.accessibilityHint}
-      accessibilityLabel={props.disclosure.accessibilityLabel}
-      accessibilityRole="button"
-      accessibilityState={{
-        disabled: props.disclosure.disabled,
-        expanded: props.disclosure.expanded,
-      }}
-      className={className}
-      disabled={props.disclosure.disabled}
-      onPress={props.disclosure.onToggle}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-    >
-      {content}
-    </Pressable>
+    <View className={className}>
+      <Pressable
+        accessibilityHint={props.disclosure.accessibilityHint}
+        accessibilityLabel={props.disclosure.accessibilityLabel}
+        accessibilityRole="button"
+        accessibilityState={{
+          disabled: props.disclosure.disabled,
+          expanded: props.disclosure.expanded,
+        }}
+        className="flex-1 flex-row items-center gap-2.5"
+        disabled={props.disclosure.disabled}
+        onPress={props.disclosure.onToggle}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      >
+        {content}
+      </Pressable>
+      {props.accessory}
+    </View>
   ) : (
-    <View className={className}>{content}</View>
+    <View className={className}>
+      {content}
+      {props.accessory}
+    </View>
   );
 }
 
