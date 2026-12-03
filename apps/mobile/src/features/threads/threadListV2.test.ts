@@ -205,6 +205,15 @@ it("groups synced folders by environment and keeps their settled members accessi
     settledCount: 3,
     rows: ["From PC", "filed", "settled", "filed", "v2-settled-shelf"],
   });
+  // A folder holding only threads the list does not show still keeps the closed shelf reachable.
+  expect(
+    shelfRows({
+      ...input,
+      threads: [],
+      folders: [done],
+      settledShelfExpanded: false,
+    }),
+  ).toEqual({ settledCount: 0, rows: ["v2-settled-shelf"] });
 });
 
 describe("resolveThreadListV2SnoozeMenuSelection", () => {

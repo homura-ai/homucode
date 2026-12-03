@@ -761,7 +761,7 @@ export function buildThreadListV2ListItems(input: {
     });
     result.push(...threadItems.slice(snoozedShelfHeaderIndex, snoozedEnd));
   }
-  if (settledShelfHeaderIndex !== null && (settledCount > 0 || settledFolders.length > 0)) {
+  if (settledShelfHeaderIndex !== null) {
     result.push({
       type: "v2-settled-shelf",
       key: "v2-settled-shelf",
@@ -1025,6 +1025,7 @@ export function buildThreadListV2Items(input: {
     readonly folder: ThreadListV2Folder;
     readonly threads: readonly EnvironmentThreadShell[];
   }[] = [];
+  let settledFolderCount = 0;
   let settledFolderThreadCount = 0;
   if (folderLayout !== null) {
     const pinnedThreads = new Set(pinned);
@@ -1052,6 +1053,7 @@ export function buildThreadListV2Items(input: {
         folders.push(entry);
         continue;
       }
+      settledFolderCount += 1;
       settledFolderThreadCount += threads.length;
       // A closed Settled shelf folds settled folders away, except the one holding the open thread.
       if (input.settledShelfExpanded !== false || items.length > 0) {
@@ -1097,8 +1099,7 @@ export function buildThreadListV2Items(input: {
   for (const thread of visibleWorking) items.push(liveRow(thread));
   const snoozedShelfHeaderIndex = unfiledSnoozed.length > 0 ? items.length : null;
   for (const thread of visibleSnoozed) items.push(parkedRow(thread, true));
-  const settledShelfHeaderIndex =
-    settledTotal + settledFolderThreadCount > 0 || settledFolders.length > 0 ? items.length : null;
+  const settledShelfHeaderIndex = settledTotal > 0 || settledFolderCount > 0 ? items.length : null;
   for (const thread of visibleSettled) items.push(parkedRow(thread, false));
   let settledRowIndex = 0;
   for (const entry of interleaveSettledFolders(visibleSettled, settledFolders)) {
