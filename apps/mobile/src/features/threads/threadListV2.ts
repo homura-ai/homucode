@@ -99,37 +99,42 @@ export function resolveThreadListV2SnoozePresets(
 ): ReadonlyArray<SnoozePreset> {
   if (input.secondary !== "snooze") return [];
   const language = resolve(msg("Tomorrow"));
-  if (snoozeMenus.language !== language) snoozeMenus = { language, byPresets: new Map() };
+  if (snoozeMenus.language !== language) snoozeMenus = { language, byPresets: new WeakMap() };
   const presetsKey = input.presets ?? DEFAULT_PRESETS_KEY;
   let byNow = snoozeMenus.byPresets.get(presetsKey);
   if (byNow === undefined || byNow.size >= SNOOZE_MENU_MINUTES_KEPT) {
-    if (snoozeMenus.byPresets.size >= SNOOZE_MENU_PRESET_LISTS_KEPT) snoozeMenus.byPresets.clear();
     byNow = new Map();
     snoozeMenus.byPresets.set(presetsKey, byNow);
   }
+  const cached = byNow.get(input.now);
   const now = new Date(input.now);
-  // Set-time presets resolve in local time, so a time zone change needs a new menu.
-  const key = `${input.now}|${now.getTimezoneOffset()}`;
-  let menu = byNow.get(key);
-  if (menu === undefined) {
-    menu = resolveSnoozePresets(now, presetOptions(input.presets), resolve);
-    byNow.set(key, menu);
+  if (cached !== undefined && cached.zone === snoozeMenuZone(now, cached.presets)) {
+    return cached.presets;
   }
-  return menu;
+  const presets = resolveSnoozePresets(now, presetOptions(input.presets), resolve);
+  byNow.set(input.now, { presets, zone: snoozeMenuZone(now, presets) });
+  return presets;
 }
 
 // Every snoozable row asks for the same minute's menu, and formatting its times takes
 // milliseconds per row on Hermes, so each minute's menu is built once per preset list.
 const SNOOZE_MENU_MINUTES_KEPT = 16;
-const SNOOZE_MENU_PRESET_LISTS_KEPT = 16;
 const DEFAULT_PRESETS_KEY: ReadonlyArray<SnoozePresetSetting> = [];
 let snoozeMenus: {
   readonly language: string;
-  readonly byPresets: Map<
+  readonly byPresets: WeakMap<
     ReadonlyArray<SnoozePresetSetting>,
-    Map<string, ReadonlyArray<SnoozePreset>>
+    Map<string, { readonly presets: ReadonlyArray<SnoozePreset>; readonly zone: string }>
   >;
-} = { language: "", byPresets: new Map() };
+} = { language: "", byPresets: new WeakMap() };
+
+// Set-time presets resolve in local time, so a menu holds only while the device's
+// offset is unchanged now and at each of its wake times.
+function snoozeMenuZone(now: Date, presets: ReadonlyArray<SnoozePreset>): string {
+  let zone = `${now.getTimezoneOffset()}`;
+  for (const preset of presets) zone += `,${new Date(preset.snoozedUntil).getTimezoneOffset()}`;
+  return zone;
+}
 
 function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
   return presets ? { presets } : {};
