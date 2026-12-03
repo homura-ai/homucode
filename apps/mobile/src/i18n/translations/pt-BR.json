@@ -6156,5 +6156,10 @@
   "79190f1433dc5a4b": "Percentuais da cota",
   "fa3f55f85c7deede": "Apenas uso do HomuCode",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} caractere do meio não é exibido.} other {… {hidden} caracteres do meio não são exibidos.}} O texto termina com:",
-  "c7cb67612f057a4e": "{count, plural, one {Rolar até o fim, {count} nova mensagem} other {Rolar até o fim, {count} novas mensagens}}"
+  "c7cb67612f057a4e": "{count, plural, one {Rolar até o fim, {count} nova mensagem} other {Rolar até o fim, {count} novas mensagens}}",
+  "a955a607131a2e52": "É preciso instalar o app novamente",
+  "36b8a249f381831d": "É preciso instalar o app novamente",
+  "3ca336699a966983": "O HomuCode {tag} precisa de uma versão mais nova do app. As atualizações não chegam a esta instalação até você instalar o novo APK.",
+  "5ba39ccaa4ee50c1": "Baixar APK",
+  "a0db23ab82bbf132": "Baixe o APK do {tag} para continuar recebendo atualizações"
 }

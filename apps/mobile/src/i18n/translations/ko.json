@@ -6140,5 +6140,10 @@
   "79190f1433dc5a4b": "할당량 사용률",
   "fa3f55f85c7deede": "HomuCode 사용량만",
   "035aab5e99159bd8": "{count, plural, other {… 중간의 {hidden}자는 표시되지 않습니다.}} 텍스트의 끝부분:",
-  "c7cb67612f057a4e": "{count, plural, other {끝으로 스크롤, 새 메시지 {count}개}}"
+  "c7cb67612f057a4e": "{count, plural, other {끝으로 스크롤, 새 메시지 {count}개}}",
+  "a955a607131a2e52": "앱을 새로 설치해야 합니다",
+  "36b8a249f381831d": "앱을 새로 설치해야 합니다",
+  "3ca336699a966983": "HomuCode {tag}에는 더 새로운 앱 빌드가 필요합니다. 새 APK를 설치할 때까지 이 설치본에는 업데이트가 전달되지 않습니다.",
+  "5ba39ccaa4ee50c1": "APK 다운로드",
+  "a0db23ab82bbf132": "업데이트를 계속 받으려면 {tag} APK를 다운로드하세요"
 }

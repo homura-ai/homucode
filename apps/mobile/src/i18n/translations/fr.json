@@ -6156,5 +6156,10 @@
   "79190f1433dc5a4b": "Pourcentages de quota",
   "fa3f55f85c7deede": "Utilisation de HomuCode uniquement",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} caractère au milieu n’est pas affiché.} other {… {hidden} caractères au milieu ne sont pas affichés.}} Le texte se termine par :",
-  "c7cb67612f057a4e": "{count, plural, one {Faire défiler jusqu’à la fin, {count} nouveau message} other {Faire défiler jusqu’à la fin, {count} nouveaux messages}}"
+  "c7cb67612f057a4e": "{count, plural, one {Faire défiler jusqu’à la fin, {count} nouveau message} other {Faire défiler jusqu’à la fin, {count} nouveaux messages}}",
+  "a955a607131a2e52": "Nouvelle installation de l’app nécessaire",
+  "36b8a249f381831d": "Nouvelle installation de l’app nécessaire",
+  "3ca336699a966983": "HomuCode {tag} nécessite une version plus récente de l’app. Les mises à jour n’atteignent plus cette installation tant que vous n’avez pas installé le nouvel APK.",
+  "5ba39ccaa4ee50c1": "Télécharger l’APK",
+  "a0db23ab82bbf132": "Téléchargez l’APK de {tag} pour continuer à recevoir les mises à jour"
 }

@@ -6143,5 +6143,10 @@
   "79190f1433dc5a4b": "配额百分比",
   "fa3f55f85c7deede": "仅统计 HomuCode 用量",
   "035aab5e99159bd8": "{count, plural, other {… 中间的 {hidden} 个字符未显示。}} 文本结尾为：",
-  "c7cb67612f057a4e": "{count, plural, other {滚动到底部，{count} 条新消息}}"
+  "c7cb67612f057a4e": "{count, plural, other {滚动到底部，{count} 条新消息}}",
+  "a955a607131a2e52": "需要重新安装应用",
+  "36b8a249f381831d": "需要重新安装应用",
+  "3ca336699a966983": "HomuCode {tag} 需要更新的应用版本。在安装新的 APK 之前，此安装将不会收到更新。",
+  "5ba39ccaa4ee50c1": "下载 APK",
+  "a0db23ab82bbf132": "下载 {tag} 的 APK 以继续接收更新"
 }
