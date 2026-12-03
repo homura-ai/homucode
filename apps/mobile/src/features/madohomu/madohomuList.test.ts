@@ -281,6 +281,16 @@ describe("madohomuPlacePatch", () => {
       n,
       s,
     ]);
+    // Unlisted pins keep the order they show in, oldest made first, whatever their entry order.
+    const older = ThreadId.make("older");
+    const twoNew = {
+      ...withNew,
+      madohomuThreads: { ...withNew.madohomuThreads, [older]: { icon: null, prompt: "" } },
+    };
+    const made: Record<string, string> = { [n]: "2026-06-02", [older]: "2026-06-01" };
+    expect(
+      madohomuPlacePatch(twoNew, s, { section: null }, (id) => made[id]).madohomuThreadOrder,
+    ).toEqual([b, a, c, older, n, s]);
     expect(madohomuPlacePatch(settings, c, { section: "work" })).toEqual({
       madohomuThreads: { [c]: { icon: null, prompt: "", pinned: true, section: "work" } },
     });

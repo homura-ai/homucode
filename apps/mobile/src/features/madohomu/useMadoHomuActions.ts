@@ -15,12 +15,14 @@ import {
   type ServerSettingsPatch,
 } from "@t3tools/contracts";
 
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { uuidv4 } from "../../lib/uuid";
+import { appAtomRegistry } from "../../state/atom-registry";
 import { useProjects, useEnvironmentServerConfig, useThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
-import { threadEnvironment } from "../../state/threads";
+import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { scheduledTaskDefaultModel } from "../settings/scheduledTaskDraft";
 import { madohomuDropPatch, madohomuPlacePatch, type MadoHomuDrop } from "./madohomuList";
@@ -32,14 +34,19 @@ export function useMadoHomuFiling(environmentId: EnvironmentId) {
   const canWrite = useAtomValue(serverEnvironment.updateSettings.permissionAtom(environmentId));
   const save = async (patch: ServerSettingsPatch) =>
     (await update({ environmentId, input: { patch } }))._tag === "Success";
+  // Read at save time so this hook stays off the thread list.
+  const createdAt = (threadId: ThreadId) =>
+    appAtomRegistry.get(
+      environmentThreadShells.threadShellAtom(scopeThreadRef(environmentId, threadId)),
+    )?.createdAt;
   const setThreadPlace = (threadId: ThreadId, place: { readonly section: string | null } | null) =>
-    save(madohomuPlacePatch(settings, threadId, place));
+    save(madohomuPlacePatch(settings, threadId, place, createdAt));
   /** Makes a section and files the thread at its end, in one save. */
   const moveToNewSection = (threadId: ThreadId, name: string) => {
     const id = uuidv4();
     return save({
       madohomuSections: [...settings.madohomuSections, { id, name }],
-      ...madohomuPlacePatch(settings, threadId, { section: id }),
+      ...madohomuPlacePatch(settings, threadId, { section: id }, createdAt),
     });
   };
   return { settings, canWrite, save, setThreadPlace, moveToNewSection };

@@ -299,14 +299,20 @@ export function madohomuDropPatch(
   };
 }
 
-/** The saved order with pins it does not list yet (new threads) after it, so they stay above a moved thread. */
+/**
+ * The saved order with the pins it does not list yet (new threads) after it, oldest made first as
+ * they show, so they stay above a moved thread. `createdAt` reads a thread's shell, if loaded.
+ */
 function withUnlistedPins(
   settings: Pick<ServerSettings, "madohomuThreads" | "madohomuThreadOrder">,
+  createdAt: (threadId: ThreadId) => string | undefined,
 ): ThreadId[] {
   const listed = new Set(settings.madohomuThreadOrder);
-  const unlisted = (Object.keys(settings.madohomuThreads) as ThreadId[]).filter(
-    (id) => !listed.has(id) && isMadoHomuThreadPinned(settings.madohomuThreads[id]),
-  );
+  const unlisted = (Object.keys(settings.madohomuThreads) as ThreadId[])
+    .filter((id) => !listed.has(id) && isMadoHomuThreadPinned(settings.madohomuThreads[id]))
+    .map((id) => ({ id, createdAt: createdAt(id) ?? "" }))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+    .map(({ id }) => id);
   return [...settings.madohomuThreadOrder, ...unlisted];
 }
 
@@ -318,6 +324,7 @@ export function madohomuPlacePatch(
   settings: Pick<ServerSettings, "madohomuThreads" | "madohomuThreadOrder">,
   threadId: ThreadId,
   place: { readonly section: string | null } | null,
+  createdAt: (threadId: ThreadId) => string | undefined = () => undefined,
 ): ServerSettingsPatch {
   const saved = settings.madohomuThreads[threadId];
   const entry = saved ?? { icon: null, prompt: "" };
@@ -331,7 +338,7 @@ export function madohomuPlacePatch(
       ? {}
       : {
           madohomuThreadOrder: moveMadoHomuThreadsLast(
-            withUnlistedPins(settings),
+            withUnlistedPins(settings, createdAt),
             [threadId],
             [threadId],
           ),
