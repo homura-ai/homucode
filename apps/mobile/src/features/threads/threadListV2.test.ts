@@ -178,7 +178,11 @@ describe("resolveThreadListV2SnoozePresets", () => {
   });
 
   it("builds one minute's menu once for every row that asks for it", () => {
-    const input = { secondary: "snooze", now: "2026-05-08T19:15:00.000Z", presets: undefined } as const;
+    const input = {
+      secondary: "snooze",
+      now: "2026-05-08T19:15:00.000Z",
+      presets: undefined,
+    } as const;
 
     expect(resolveThreadListV2SnoozePresets(input)).toBe(resolveThreadListV2SnoozePresets(input));
     expect(
