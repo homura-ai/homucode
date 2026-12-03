@@ -461,28 +461,20 @@ export function madoHomuProjectSelectionIssue(
     const label = host?.label ?? id;
     if (!host?.connected) {
       return isAnchor
-        ? resolve(msg("Connect to {label} to save the launch destination.", { label }))
-        : resolve(msg("Connect to {label} to change the project.", { label }));
+        ? resolve(msg`Connect to ${{ label }} to save the launch destination.`)
+        : resolve(msg`Connect to ${{ label }} to change the project.`);
     }
     if (!host.settingsLoaded) {
       return isAnchor
-        ? resolve(
-            msg("Wait for settings from {label} to load to save the launch destination.", {
-              label,
-            }),
-          )
-        : resolve(msg("Wait for settings from {label} to load to change the project.", { label }));
+        ? resolve(msg`Wait for settings from ${{ label }} to load to save the launch destination.`)
+        : resolve(msg`Wait for settings from ${{ label }} to load to change the project.`);
     }
     if (!host.canWrite) {
       return isAnchor
         ? resolve(
-            msg("Settings write access on {label} is required to save the launch destination.", {
-              label,
-            }),
+            msg`Settings write access on ${{ label }} is required to save the launch destination.`,
           )
-        : resolve(
-            msg("Settings write access on {label} is required to change the project.", { label }),
-          );
+        : resolve(msg`Settings write access on ${{ label }} is required to change the project.`);
     }
     return null;
   };

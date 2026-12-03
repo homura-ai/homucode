@@ -33,7 +33,7 @@ import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg } from "gt-react-native";
+import { msg, select } from "gt-react-native";
 import { m } from "../i18n/messages";
 
 import { madohomuDraftSendBlockReason } from "../features/threads/new-task-project-selection";
@@ -518,10 +518,7 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
         setThreadComposerError(
           threadKey,
           m(
-            msg(
-              "Remove attachments from the draft before restoring this message. Messages can contain at most {max} attachments.",
-              { max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS },
-            ),
+            msg`Remove attachments from the draft before restoring this message. Messages can contain at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments.`,
           ),
           queuedMessage.messageId,
         );
@@ -1178,10 +1175,15 @@ export function createThreadOutboxDelivery(): {
         return yield* restoreQueuedMessage(
           persistedMessage,
           m(
-            msg(
-              "{term, select, mr {The MR worktree has local changes and could not update to the MR head. Resolve them before trying again.} cr {The change request worktree has local changes and could not update to the change request head. Resolve them before trying again.} other {The PR worktree has local changes and could not update to the PR head. Resolve them before trying again.}}",
+            msg`${select(
               { term },
-            ),
+              {
+                mr: "The MR worktree has local changes and could not update to the MR head. Resolve them before trying again.",
+                cr: "The change request worktree has local changes and could not update to the change request head. Resolve them before trying again.",
+                other:
+                  "The PR worktree has local changes and could not update to the PR head. Resolve them before trying again.",
+              },
+            )}`,
           ),
         );
       }

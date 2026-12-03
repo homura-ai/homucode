@@ -43,6 +43,14 @@ import ForkHistoryMembership from "./Migrations/122_ForkHistoryMembership.ts";
 import WorkflowMailSender from "./Migrations/123_WorkflowMailSender.ts";
 import WorkflowPools from "./Migrations/124_WorkflowPools.ts";
 import WorkflowRunSubject from "./Migrations/125_WorkflowRunSubject.ts";
+import PeerLinkReachabilityErrors from "./Migrations/126_PeerLinkReachabilityErrors.ts";
+import AgentFeedbackErrorCode from "./Migrations/127_AgentFeedbackErrorCode.ts";
+import WorkflowOpenedRunReceipts from "./Migrations/128_WorkflowOpenedRunReceipts.ts";
+import WorkflowRunTagIndex from "./Migrations/129_WorkflowRunTagIndex.ts";
+import PullRequestThreadIndex from "./Migrations/130_PullRequestThreadIndex.ts";
+import WorkflowRunReferenceLookup from "./Migrations/131_WorkflowRunReferenceLookup.ts";
+import ScheduledTaskPendingOutcome from "./Migrations/132_ScheduledTaskPendingOutcome.ts";
+import ScheduledRunPromptIndex from "./Migrations/133_ScheduledRunPromptIndex.ts";
 import HomuCompletion from "./Migrations/096_ThreadCompletionOutbox.ts";
 import HomuAssistance from "./Migrations/097_WorkAssistanceContinuity.ts";
 import HomuRouter from "./Migrations/098_ProjectRouterNotices.ts";
@@ -206,6 +214,7 @@ describe("runMigrations", () => {
     "upstream-title-repair",
     "upstream-v0.1.11",
     "upstream-v0.1.13",
+    "upstream-main",
     "homu",
   ] as const)("upgrades the shipped %s migration ledger into the combined history", (source) =>
     Effect.gen(function* () {
@@ -236,15 +245,25 @@ describe("runMigrations", () => {
         [117, "WorkflowMailSender", WorkflowMailSender],
         [118, "WorkflowPools", WorkflowPools],
         [119, "WorkflowRunSubject", WorkflowRunSubject],
+        [120, "PeerLinkReachabilityErrors", PeerLinkReachabilityErrors],
+        [121, "AgentFeedbackErrorCode", AgentFeedbackErrorCode],
+        [122, "WorkflowOpenedRunReceipts", WorkflowOpenedRunReceipts],
+        [123, "WorkflowRunTagIndex", WorkflowRunTagIndex],
+        [124, "PullRequestThreadIndex", PullRequestThreadIndex],
+        [125, "WorkflowRunReferenceLookup", WorkflowRunReferenceLookup],
+        [126, "ScheduledTaskPendingOutcome", ScheduledTaskPendingOutcome],
+        [127, "ScheduledRunPromptIndex", ScheduledRunPromptIndex],
       ] as const;
       const alreadyApplied =
-        source === "upstream-v0.1.13"
+        source === "upstream-main"
           ? upstream
-          : source === "upstream-v0.1.11"
-            ? upstream.slice(0, 7)
-            : source === "upstream-title-repair"
-              ? upstream.slice(0, 1)
-              : [];
+          : source === "upstream-v0.1.13"
+            ? upstream.slice(0, 24)
+            : source === "upstream-v0.1.11"
+              ? upstream.slice(0, 7)
+              : source === "upstream-title-repair"
+                ? upstream.slice(0, 1)
+                : [];
       for (const [id, name, migration] of alreadyApplied) {
         yield* sql.withTransaction(
           migration.pipe(
@@ -261,8 +280,15 @@ describe("runMigrations", () => {
           migrationManifest.filter(([id]) => id > 102),
         );
       }
-      // Upstream's v0.1.13 entries are not safe to rerun, so only HomuCode's own run.
+      // Upstream's entries after v0.1.11 are not safe to rerun, so only HomuCode's own and the
+      // upstream entries this ledger lacks run.
       if (source === "upstream-v0.1.13") {
+        assert.deepStrictEqual(
+          migrated,
+          migrationManifest.filter(([id]) => (id > 95 && id < 102) || id > 125),
+        );
+      }
+      if (source === "upstream-main") {
         assert.deepStrictEqual(
           migrated,
           migrationManifest.filter(([id]) => id > 95 && id < 102),

@@ -454,11 +454,11 @@ export function MadoHomuReorderList(props: {
                       collapsable={false}
                       accessible
                       accessibilityRole="adjustable"
-                      accessibilityLabel={gt("Reorder {title}", { title: item.thread.title })}
+                      accessibilityLabel={gt`Reorder ${{ title: item.thread.title }}`}
                       accessibilityState={{ disabled: props.disabled }}
                       accessibilityActions={[
-                        ...(item.index > 0 ? [{ name: "decrement", label: gt("Move up") }] : []),
-                        ...(!item.last ? [{ name: "increment", label: gt("Move down") }] : []),
+                        ...(item.index > 0 ? [{ name: "decrement", label: gt`Move up` }] : []),
+                        ...(!item.last ? [{ name: "increment", label: gt`Move down` }] : []),
                       ]}
                       onAccessibilityAction={({ nativeEvent }) => {
                         if (props.disabled) return;

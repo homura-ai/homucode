@@ -60,8 +60,8 @@ function WorkAssistancePicker({
           }
         }}
       >
-        <SelectTrigger aria-label={gt("Work assistance environment")}>
-          <SelectValue placeholder={gt("Choose an environment")}>
+        <SelectTrigger aria-label={gt`Work assistance environment`}>
+          <SelectValue placeholder={gt`Choose an environment`}>
             {environments.find((entry) => entry.environmentId === chosenEnvironment)?.label}
           </SelectValue>
         </SelectTrigger>
@@ -82,8 +82,8 @@ function WorkAssistancePicker({
           if (project) onChange({ environmentId: project.environmentId, projectId: project.id });
         }}
       >
-        <SelectTrigger aria-label={gt("Work assistance project")}>
-          <SelectValue placeholder={gt("Choose a project")}>
+        <SelectTrigger aria-label={gt`Work assistance project`}>
+          <SelectValue placeholder={gt`Choose a project`}>
             {
               projects.find(
                 (entry) =>
@@ -145,15 +145,15 @@ export function DeviceNamesSettings({
             <span>
               {[match.surface, match.os, match.deviceModel, match.browser]
                 .filter(Boolean)
-                .join(" · ") || gt("Device {number}", { number: index + 1 })}
+                .join(" · ") || gt`Device ${{ number: index + 1 }}`}
             </span>
             <Input
               key={current?.name ?? ""}
               disabled={!canWrite}
-              aria-label={gt("Device name")}
+              aria-label={gt`Device name`}
               maxLength={40}
               defaultValue={current?.name ?? _deviceName ?? _name ?? ""}
-              placeholder={gt("Name this device")}
+              placeholder={gt`Name this device`}
               onBlur={(event) => {
                 const name = event.target.value.trim();
                 const others = settings.deviceNames.filter((entry) => entry !== current);
@@ -170,9 +170,7 @@ export function DeviceNamesSettings({
       })}
       {query.error ? (
         <p className="text-muted-foreground">
-          {gt(
-            "Couldn't load devices from this server. If it runs an older HomuCode, restart it to update.",
-          )}
+          {gt`Couldn't load devices from this server. If it runs an older HomuCode, restart it to update.`}
         </p>
       ) : null}
       {!devices.length ? (
@@ -197,15 +195,13 @@ export function ExtraFeaturesSettings({
   const showAllModels = useClientSettings((settings) => settings.statusLineShowAllModels);
   const showModelNames = useClientSettings((settings) => settings.statusLineShowModelNames);
   return (
-    <SettingsSection title={gt("Extra features")}>
+    <SettingsSection title={gt`Extra features`}>
       <SettingsRow
         {...searchableSetting("apply-model-picker-on-close")}
-        description={gt(
-          "Apply the final model and effort to the running turn when you close the picker, rather than restarting for each choice. The picker's Apply instantly checkbox takes precedence.",
-        )}
+        description={gt`Apply the final model and effort to the running turn when you close the picker, rather than restarting for each choice. The picker's Apply instantly checkbox takes precedence.`}
         control={
           <Checkbox
-            aria-label={gt("Apply model and effort when closing the picker")}
+            aria-label={gt`Apply model and effort when closing the picker`}
             checked={settings.applyModelPickerOnClose}
             onCheckedChange={(checked) => update({ applyModelPickerOnClose: checked })}
           />
@@ -213,13 +209,11 @@ export function ExtraFeaturesSettings({
       />
       <SettingsRow
         {...searchableSetting("status-line-all-models")}
-        description={gt(
-          "Show models and reported usage limits for this thread’s environment when you hover or focus the status line.",
-        )}
+        description={gt`Show models and reported usage limits for this thread’s environment when you hover or focus the status line.`}
         control={
           <Checkbox
             checked={showAllModels}
-            aria-label={gt("Show all models in status line details")}
+            aria-label={gt`Show all models in status line details`}
             onCheckedChange={(statusLineShowAllModels) =>
               void updateClientSettings({ statusLineShowAllModels })
             }
@@ -228,13 +222,11 @@ export function ExtraFeaturesSettings({
       />
       <SettingsRow
         {...searchableSetting("status-line-model-names")}
-        description={gt(
-          "List each provider’s model names in the All models section of the status line details.",
-        )}
+        description={gt`List each provider’s model names in the All models section of the status line details.`}
         control={
           <Checkbox
             checked={showModelNames}
-            aria-label={gt("Show model names")}
+            aria-label={gt`Show model names`}
             onCheckedChange={(statusLineShowModelNames) =>
               void updateClientSettings({ statusLineShowModelNames })
             }
@@ -304,7 +296,7 @@ export function BehaviorSettingsSection() {
           <ConnectSessionSetting />
         ) : (
           <SettingsScopeNotice inline target="environment" targetId="connect-device-long-sessions">
-            {gt("Choose an environment to change its T3 Connect session length.")}
+            {gt`Choose an environment to change its T3 Connect session length.`}
           </SettingsScopeNotice>
         )}
       </SettingsSection>
@@ -314,10 +306,7 @@ export function BehaviorSettingsSection() {
             key={environment.environmentId}
             title={
               several
-                ? gt("{title} · {environment}", {
-                    title: deviceNames.title,
-                    environment: environment.label,
-                  })
+                ? gt`${{ title: deviceNames.title }} · ${{ environment: environment.label }}`
                 : deviceNames.title
             }
             {...(index === 0 ? { id: deviceNames.id } : {})}
@@ -328,7 +317,7 @@ export function BehaviorSettingsSection() {
       ) : (
         <SettingsSection {...deviceNames}>
           <SettingsScopeNotice inline target="environment" targetId="device-names">
-            {gt("Choose an environment to edit device names.")}
+            {gt`Choose an environment to edit device names.`}
           </SettingsScopeNotice>
         </SettingsSection>
       )}
@@ -357,14 +346,12 @@ function ConnectSessionSetting() {
     <SettingsRow
       {...searchableSetting("connect-device-long-sessions")}
       settingKeys={["connectDeviceLongSessions"]}
-      description={gt(
-        "Let T3 Connect devices reconnect for 30 days without a cloud round trip. Revoke a device in Sharing & access to end its access.",
-      )}
+      description={gt`Let T3 Connect devices reconnect for 30 days without a cloud round trip. Revoke a device in Sharing & access to end its access.`}
       managed={connectDenial}
       control={
         <ScopedSwitch
           settingKeys={["connectDeviceLongSessions"]}
-          aria-label={gt("Stay signed in for 30 days")}
+          aria-label={gt`Stay signed in for 30 days`}
           checked={connectDeviceLongSessions}
           disabled={!canWrite}
           onCheckedChange={(enabled) => update({ connectDeviceLongSessions: enabled })}
@@ -397,41 +384,37 @@ function EnvironmentBehaviorSettings({
   const [choosingWork, setChoosingWork] = useState(false);
   const backgroundGitStatus = query.data
     ? query.data.backgroundGitEnabled
-      ? gt("Background Git is currently on.")
-      : gt("Background Git is currently off.")
+      ? gt`Background Git is currently on.`
+      : gt`Background Git is currently off.`
     : null;
   const backgroundGitDetail = query.data
     ? query.data.backgroundGitOverridden
-      ? gt("T3CODE_BACKGROUND_GIT overrides the saved choice.")
+      ? gt`T3CODE_BACKGROUND_GIT overrides the saved choice.`
       : query.data.backgroundGitEnabled !== settings.backgroundGitEnabled
-        ? gt("Restart to apply your saved choice.")
-        : gt("Restart to apply changes.")
+        ? gt`Restart to apply your saved choice.`
+        : gt`Restart to apply changes.`
     : null;
   const backgroundGit = backgroundGitStatus
-    ? gt("{status} {detail}", { status: backgroundGitStatus, detail: backgroundGitDetail ?? "" })
-    : gt("Background Git status · {detail}", {
-        detail: reason ?? query.error ?? gt("Loading…"),
-      });
+    ? gt`${{ status: backgroundGitStatus }} ${{ detail: backgroundGitDetail ?? "" }}`
+    : gt`Background Git status · ${{ detail: reason ?? query.error ?? gt`Loading…` }}`;
   return (
     <>
       <p className="text-sm text-muted-foreground">
         {environmentLabel === undefined
           ? backgroundGit
-          : gt("{environment}: {status}", { environment: environmentLabel, status: backgroundGit })}
+          : gt`${{ environment: environmentLabel }}: ${{ status: backgroundGit }}`}
       </p>
       <SettingsSection
         {...(searchTarget ? { id: searchableSetting("work-assistance").id } : {})}
         title={
           environmentLabel === undefined
-            ? gt("Work assistance")
-            : gt("Work assistance · {environment}", { environment: environmentLabel })
+            ? gt`Work assistance`
+            : gt`Work assistance · ${{ environment: environmentLabel }}`
         }
       >
         <SettingsRow
-          title={gt("Enable work assistance (not recommended)")}
-          description={gt(
-            "Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.",
-          )}
+          title={gt`Enable work assistance (not recommended)`}
+          description={gt`Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.`}
           control={
             <Checkbox
               disabled={!canWrite}

@@ -59,7 +59,7 @@ export function StatusLineSlidingMinutesInput(props: {
   readonly onCommit?: ((text: string) => void) | undefined;
 }) {
   const gt = useGT();
-  const label = gt("Sliding window (minutes)");
+  const label = gt`Sliding window (minutes)`;
   return (
     <View className="gap-1">
       <Text className="text-sm">{label}</Text>
@@ -88,15 +88,15 @@ export function StatusLineEstimatorMenu(props: {
 }) {
   const gt = useGT();
   const choices: StatusLineChoice<EstimatorKind | "default">[] = [
-    { id: "ema", title: gt("Exponential moving average") },
-    { id: "sliding", title: gt("Sliding window") },
-    { id: "reset", title: gt("Since last reset") },
+    { id: "ema", title: gt`Exponential moving average` },
+    { id: "sliding", title: gt`Sliding window` },
+    { id: "reset", title: gt`Since last reset` },
   ];
-  if (props.optional) choices.unshift({ id: "default", title: gt("Default") });
+  if (props.optional) choices.unshift({ id: "default", title: gt`Default` });
   return (
     <StatusLineChoiceMenu
       label={props.label}
-      placeholder={gt("Mixed")}
+      placeholder={gt`Mixed`}
       choices={choices}
       selected={props.kind === null ? [] : [props.kind]}
       disabled={props.disabled}

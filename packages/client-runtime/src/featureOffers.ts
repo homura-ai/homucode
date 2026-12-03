@@ -223,9 +223,7 @@ function homuUnavailableReason(
   if (!environment) return resolve(msg("Waiting for server information."));
   if (/-homu\./.test(environment.serverVersion)) {
     return resolve(
-      msg("HomuCode {version} lacks support for this feature. Update the server to use it.", {
-        version: environment.serverVersion,
-      }),
+      msg`HomuCode ${{ version: environment.serverVersion }} lacks support for this feature. Update the server to use it.`,
     );
   }
   return resolve(msg("This server does not support this HomuCode feature."));
@@ -263,7 +261,7 @@ function managedHomuSettingReason(
   resolve: MFunctionType,
 ): string | null {
   return policy && isManagedSettingPath(policy, setting)
-    ? resolve(msg("{organization} manages this setting.", { organization: policy.organization }))
+    ? resolve(msg`${{ organization: policy.organization }} manages this setting.`)
     : null;
 }
 

@@ -71,7 +71,7 @@ export function StatusLineTargetRateControl(props: {
       <TextInput
         key={`${props.value}:${props.mixed}:${revision}`}
         accessibilityLabel={props.label}
-        placeholder={props.mixed ? gt("Mixed") : gt("Default")}
+        placeholder={props.mixed ? gt`Mixed` : gt`Default`}
         defaultValue={props.value === null ? "" : String(props.value)}
         className={INPUT_CLASS}
         keyboardType="decimal-pad"
@@ -160,8 +160,8 @@ export function StatusLineCustomBarsSettings(props: {
     props.canWrite && !isManagedSettingPath(config.managedPolicy, "statusLineAccountNames");
   const barOrder = orderStatusLineBars(
     [
-      { id: "session", label: gt("5-hour limit") },
-      { id: "weekly", label: gt("Weekly limit") },
+      { id: "session", label: gt`5-hour limit` },
+      { id: "weekly", label: gt`Weekly limit` },
       ...bars.map((bar) => ({ id: `custom:${bar.id}`, label: bar.label })),
     ],
     statusLineBarOrder,
@@ -172,30 +172,28 @@ export function StatusLineCustomBarsSettings(props: {
     void write({ statusLineBarOrder: next });
   };
   return (
-    <SettingsSection
-      title={gt("Custom status bars · {environment}", { environment: target.environment.label })}
-    >
+    <SettingsSection title={gt`Custom status bars · ${{ environment: target.environment.label }}`}>
       <View className="gap-3 px-4 py-3">
         <View className="gap-2">
-          <Text className="text-sm">{gt("Bar order")}</Text>
+          <Text className="text-sm">{gt`Bar order`}</Text>
           {barOrder.map(({ id, label }, index) => (
             <View key={id} className="flex-row items-center justify-between gap-2">
               <Text className="min-w-0 shrink text-sm">{label}</Text>
               <View className="flex-row gap-2">
                 <Button
-                  label={gt("Up")}
+                  label={gt`Up`}
                   size="compact"
                   tone="text"
                   disabled={pending || !canReorder || index === 0}
-                  accessibilityLabel={gt("Move {label} up", { label })}
+                  accessibilityLabel={gt`Move ${{ label }} up`}
                   onPress={() => move(index, -1)}
                 />
                 <Button
-                  label={gt("Down")}
+                  label={gt`Down`}
                   size="compact"
                   tone="text"
                   disabled={pending || !canReorder || index === barOrder.length - 1}
-                  accessibilityLabel={gt("Move {label} down", { label })}
+                  accessibilityLabel={gt`Move ${{ label }} down`}
                   onPress={() => move(index, 1)}
                 />
               </View>
@@ -213,8 +211,8 @@ export function StatusLineCustomBarsSettings(props: {
                   className={INPUT_CLASS}
                   editable={!pending && canName}
                   defaultValue={statusLineAccountNames[id] ?? ""}
-                  placeholder={gt("Account name")}
-                  accessibilityLabel={gt("Account name for {label}", { label })}
+                  placeholder={gt`Account name`}
+                  accessibilityLabel={gt`Account name for ${{ label }}`}
                   onEndEditing={(event) => {
                     const value = event.nativeEvent.text.trim();
                     if (value === (statusLineAccountNames[id] ?? "")) return;
@@ -239,15 +237,15 @@ export function StatusLineCustomBarsSettings(props: {
           let sourceDescription: string;
           switch (source.type) {
             case "metric":
-              sourceDescription = gt("Metric key: {key}", { key: source.key });
+              sourceDescription = gt`Metric key: ${{ key: source.key }}`;
               break;
             case "quota":
               sourceDescription =
                 options.find((option) => quotaKey(option.source) === quotaKey(source))?.title ??
-                gt("Quota source unavailable");
+                gt`Quota source unavailable`;
               break;
             case "usage":
-              sourceDescription = gt("Grouped usage");
+              sourceDescription = gt`Grouped usage`;
               break;
           }
           return (
@@ -256,7 +254,7 @@ export function StatusLineCustomBarsSettings(props: {
                 <Text className="min-w-0 shrink font-t3-medium">{bar.label}</Text>
                 <ThemedSwitch
                   value={bar.visible}
-                  accessibilityLabel={gt("Show {label}", { label: bar.label })}
+                  accessibilityLabel={gt`Show ${{ label: bar.label }}`}
                   disabled={pending || !canEditBars}
                   onValueChange={(visible) =>
                     void write({
@@ -268,10 +266,10 @@ export function StatusLineCustomBarsSettings(props: {
                 />
               </View>
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="text-sm">{gt("Quota pace")}</Text>
+                <Text className="text-sm">{gt`Quota pace`}</Text>
                 <ThemedSwitch
                   value={bar.showQuotaPace}
-                  accessibilityLabel={gt("Show quota pace for {label}", { label: bar.label })}
+                  accessibilityLabel={gt`Show quota pace for ${{ label: bar.label }}`}
                   disabled={pending || !canEditBars}
                   onValueChange={(showQuotaPace) =>
                     void write({
@@ -285,15 +283,15 @@ export function StatusLineCustomBarsSettings(props: {
               <Text className="text-xs text-foreground-muted">{sourceDescription}</Text>
               <View className="flex-row flex-wrap gap-2">
                 <Button
-                  label={gt("Edit")}
-                  accessibilityLabel={gt("Edit {label}", { label: bar.label })}
+                  label={gt`Edit`}
+                  accessibilityLabel={gt`Edit ${{ label: bar.label }}`}
                   size="compact"
                   disabled={pending || !canEditBars}
                   onPress={() => setEditing({ bar })}
                 />
                 <Button
-                  label={gt("Remove")}
-                  accessibilityLabel={gt("Remove {label}", { label: bar.label })}
+                  label={gt`Remove`}
+                  accessibilityLabel={gt`Remove ${{ label: bar.label }}`}
                   size="compact"
                   tone="text"
                   disabled={pending || !canEditBars}
@@ -308,7 +306,7 @@ export function StatusLineCustomBarsSettings(props: {
         })}
         {editing === null ? (
           <Button
-            label={gt("Add custom bar")}
+            label={gt`Add custom bar`}
             icon="plus"
             size="compact"
             disabled={pending || !canEditBars}
@@ -349,7 +347,7 @@ function MetricsCommandControl(props: {
 }) {
   const gt = useGT();
   const [draft, setDraft] = useState(props.command);
-  const label = gt("Metrics command");
+  const label = gt`Metrics command`;
   return (
     <View className="gap-2">
       <Text className="text-sm">{label}</Text>
@@ -363,13 +361,11 @@ function MetricsCommandControl(props: {
         onChangeText={setDraft}
       />
       <Text className="text-xs text-foreground-muted">
-        {gt(
-          "Runs on the server and returns a JSON object keyed by metric name. Each metric needs remainingPercent and can include burnRatePercentPerHour.",
-        )}
+        {gt`Runs on the server and returns a JSON object keyed by metric name. Each metric needs remainingPercent and can include burnRatePercentPerHour.`}
       </Text>
       {draft.trim() !== props.command ? (
         <Button
-          label={gt("Save command")}
+          label={gt`Save command`}
           size="compact"
           disabled={props.disabled}
           onPress={() => props.onSave(draft.trim())}
@@ -429,11 +425,11 @@ function CustomBarEditor(props: {
     (source.type !== "metric" || source.key !== "") &&
     rate !== undefined &&
     (type !== "quota" || estimatorKind !== "sliding" || slidingMinutes !== null);
-  const nameLabel = gt("Bar label");
-  const targetLabel = gt("Target rate (pp/hour)");
-  const trackedQuota = gt("Tracked quota");
-  const customMetric = gt("Custom metric");
-  const metricKeyLabel = gt("Metric key");
+  const nameLabel = gt`Bar label`;
+  const targetLabel = gt`Target rate (pp/hour)`;
+  const trackedQuota = gt`Tracked quota`;
+  const customMetric = gt`Custom metric`;
+  const metricKeyLabel = gt`Metric key`;
 
   return (
     <View className="gap-2 border-t border-border pt-3">
@@ -448,7 +444,7 @@ function CustomBarEditor(props: {
       <Text className="text-sm">{targetLabel}</Text>
       <TextInput
         accessibilityLabel={targetLabel}
-        placeholder={gt("Default")}
+        placeholder={gt`Default`}
         className={INPUT_CLASS}
         keyboardType="decimal-pad"
         editable={!props.disabled}
@@ -457,16 +453,16 @@ function CustomBarEditor(props: {
       />
       {rate === undefined ? (
         <Text className="text-xs text-foreground-muted">
-          {gt("Enter a rate greater than zero or leave it blank.")}
+          {gt`Enter a rate greater than zero or leave it blank.`}
         </Text>
       ) : null}
       <StatusLineChoiceMenu<StatusLineCustomBar["source"]["type"]>
-        label={gt("Bar source")}
+        label={gt`Bar source`}
         placeholder=""
         choices={[
           { id: "quota", title: trackedQuota },
           { id: "metric", title: customMetric },
-          { id: "usage", title: gt("Grouped usage") },
+          { id: "usage", title: gt`Grouped usage` },
         ]}
         selected={[type]}
         disabled={props.disabled}
@@ -517,13 +513,13 @@ function CustomBarEditor(props: {
               <Text className="text-sm">
                 {quotaLabel ??
                   (quota !== null || props.options.length === 0
-                    ? gt("Quota source unavailable")
-                    : gt("Choose provider quota"))}
+                    ? gt`Quota source unavailable`
+                    : gt`Choose provider quota`)}
               </Text>
             </View>
           </Menu>
           <StatusLineEstimatorMenu
-            label={gt("Rate estimator")}
+            label={gt`Rate estimator`}
             kind={estimatorKind}
             optional
             disabled={props.disabled}
@@ -540,7 +536,7 @@ function CustomBarEditor(props: {
       )}
       <View className="flex-row flex-wrap gap-2">
         <Button
-          label={gt("Save")}
+          label={gt`Save`}
           size="compact"
           tone="primary"
           disabled={props.disabled || !canSave}
@@ -558,7 +554,7 @@ function CustomBarEditor(props: {
           }}
         />
         <Button
-          label={gt("Cancel")}
+          label={gt`Cancel`}
           size="compact"
           tone="text"
           disabled={props.disabled}

@@ -1,4 +1,4 @@
-import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
+import { msg, part, plural, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { m } from "../../i18n/messages";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useAtomValue } from "@effect/atom-react";
@@ -68,6 +68,10 @@ import { waitForThreadShell } from "../threads/threadForkNavigation";
 import { useThreadRowProviderInstanceResolver } from "../threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../threads/use-open-thread-pull-requests";
 import { useThreadListNow } from "../threads/use-thread-list-now";
+import { useThreadRowLayout } from "../threads/thread-row-layout";
+import { useThreadListV2SnoozePresets } from "../threads/useThreadListV2";
+import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
+import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import { exitAndroidTask } from "./madohomuLauncher";
 import {
   buildMadoHomuListRows,
@@ -212,6 +216,12 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
     (thread) => inProject(thread) && hasListedLineage(thread),
   );
   const now = useThreadListNow(threads);
+  const rowLayout = useThreadRowLayout();
+  const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
+  const { presetsByEnvironment: resolvedSnoozePresets } = useThreadListV2SnoozePresets(
+    snoozePresetsByEnvironmentId,
+    now,
+  );
   // Reorder mode needs a project to edit; without one the screen shows the picker instead.
   const reorderMode = reordering && settings.madohomuEnabled && actions.project !== null;
   const settledScopes = useMemo(
@@ -377,10 +387,8 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         ) : undefined;
       const { count, attention } = item;
       const countLabel = item.countIsPartial
-        ? gt("{count, plural, one {{count} thread loaded} other {{count} threads loaded}}", {
-            count,
-          })
-        : gt("{count, plural, one {{count} thread} other {{count} threads}}", { count });
+        ? gt`${plural({ count }, { one: part`${{ count }} thread loaded`, other: part`${{ count }} threads loaded` })}`
+        : gt`${plural({ count }, { one: part`${{ count }} thread`, other: part`${{ count }} threads` })}`;
       const disclosure =
         item.expanded === null
           ? undefined
@@ -389,21 +397,17 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
               onToggle: () => toggleSection(item.id),
               accessibilityLabel:
                 attention > 0
-                  ? gt("{title}, {countLabel}, {attention} need you", {
-                      title: item.title,
-                      countLabel,
-                      attention,
-                    })
-                  : gt("{title}, {countLabel}", { title: item.title, countLabel }),
+                  ? gt`${{ title: item.title }}, ${{ countLabel }}, ${{ attention }} need you`
+                  : gt`${{ title: item.title }}, ${{ countLabel }}`,
               accessibilityHint: item.expanded
-                ? gt("Collapses the section.")
-                : gt("Expands the section."),
+                ? gt`Collapses the section.`
+                : gt`Expands the section.`,
             };
       const place = canCreateThread ? madohomuNewThreadPlace(item) : null;
       const newThreadButton = place ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("New thread in {name}", { name: item.title })}
+          accessibilityLabel={gt`New thread in ${{ name: item.title }}`}
           disabled={busy}
           hitSlop={8}
           className="px-1 py-1"
@@ -438,29 +442,29 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
       // The heading's tap folds the section, so the section menu opens from its own button.
       return heading(
         <Menu
-          accessibilityLabel={gt("{title} section actions", { title: item.title })}
+          accessibilityLabel={gt`${{ title: item.title }} section actions`}
           actions={[
             {
               id: "new-thread",
-              title: gt("New thread"),
+              title: gt`New thread`,
               image: "plus",
               attributes: { disabled: !place || busy },
             },
             {
               id: "rename",
-              title: gt("Rename section"),
+              title: gt`Rename section`,
               image: "square.and.pencil",
               attributes: sectionEdit,
             },
             {
               id: "up",
-              title: gt("Move up"),
+              title: gt`Move up`,
               image: "arrow.up",
               attributes: { disabled: !canEdit || index <= 0 },
             },
             {
               id: "down",
-              title: gt("Move down"),
+              title: gt`Move down`,
               image: "arrow.down",
               attributes: {
                 disabled: !canEdit || index < 0 || index >= settings.madohomuSections.length - 1,
@@ -468,7 +472,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
             },
             {
               id: "delete",
-              title: gt("Delete section"),
+              title: gt`Delete section`,
               image: "trash",
               attributes: { destructive: true, disabled: !canEdit },
             },
@@ -486,9 +490,9 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
               );
             if (nativeEvent.event === "delete")
               Dialog.confirm({
-                title: m(msg("Delete “{title}”?"), { title: item.title }),
+                title: m(msg`Delete “${{ title: item.title }}”?`),
                 message: m(msg("Its threads move back to Pinned.")),
-                confirmText: m(msg("Delete", { $context: "verb, confirms deletion" })),
+                confirmText: m(msg({ context: "verb, confirms deletion" })`Delete`),
                 destructive: true,
                 onConfirm: () => void actions.deleteSection(item.id),
               });
@@ -509,11 +513,11 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
       return (
         <Text className="px-5 py-2 text-sm text-foreground-muted">
           {item.kind === "custom"
-            ? gt("Use Move to in a thread's menu.")
+            ? gt`Use Move to in a thread's menu.`
             : item.kind === "settled"
               ? settledHistoryStatus === "unavailable"
-                ? gt("Connect to load older settled threads.")
-                : gt("No visible settled threads.")
+                ? gt`Connect to load older settled threads.`
+                : gt`No visible settled threads.`
               : madohomuEmptyPinnedText(
                   {
                     hasThreads: threads.length > 0 || unloadedSettledCount > 0,
@@ -550,23 +554,29 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
       return (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt(
-            "{count, plural, one {Show more, {count} more thread} other {Show more, {count} more threads}}",
+          accessibilityLabel={gt`${plural(
             { count: item.count },
-          )}
+            {
+              one: part`Show more, ${{ count: item.count }} more thread`,
+              other: part`Show more, ${{ count: item.count }} more threads`,
+            },
+          )}`}
           onPress={() => setScratchCount((count) => count + MADOHOMU_SCRATCH_PAGE)}
           className="px-5 py-3"
         >
           <Text className="text-sm text-foreground-muted">
-            {gt("Show more ({count})", { count: item.count })}
+            {gt`Show more (${{ count: item.count }})`}
           </Text>
         </Pressable>
       );
     }
     const { row } = item;
     const thread = row.item.thread;
+    const rowPermissions =
+      rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
     return (
       <ThreadListV2Row
+        rowLayout={rowLayout}
         thread={thread}
         variant={row.item.variant}
         hasQueuedMessages={row.hasQueuedMessages}
@@ -574,6 +584,11 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         pinned={row.item.pinned}
         wokeAt={row.item.wokeAt}
         snoozePresetMinute={row.snoozePresetMinute ?? ""}
+        resolvedSnoozePresets={
+          row.snoozePresetMinute === undefined
+            ? undefined
+            : resolvedSnoozePresets.get(thread.environmentId)
+        }
         snoozeWakeLabelText={row.snoozeWakeLabelText}
         timeLabel={row.timeLabel}
         showTrailingDivider={row.showTrailingDivider}
@@ -594,6 +609,10 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         onRenameThread={listActions.renameThread}
         onRegenerateThreadTitle={listActions.regenerateThreadTitle}
         titleRegenerationSupported={titleRegenerationEnvironmentIds.has(thread.environmentId)}
+        canOperateThread={rowPermissions.canOperateThread}
+        triageOnly={rowPermissions.triageOnly}
+        canShareWithGuest={rowPermissions.canShareWithGuest}
+        canMoveThreads={rowPermissions.canMoveThreads}
         settlementSupported={settlementEnvironmentIds.has(thread.environmentId)}
         onSettleThread={listActions.settleThread}
         snoozeSupported={snoozeEnvironmentIds.has(thread.environmentId)}
@@ -608,7 +627,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         onSetThreadAutoSettle={listActions.setThreadAutoSettle}
         onSwipeableClose={handleSwipeableClose}
         onSwipeableWillOpen={handleSwipeableWillOpen}
-        pinMenuTitles={{ pin: gt("Pin in HomuCode"), unpin: gt("Unpin in HomuCode") }}
+        pinMenuTitles={{ pin: gt`Pin in HomuCode`, unpin: gt`Unpin in HomuCode` }}
         extraMenuActions={threadMenu.menu(
           thread.id,
           item.kind === "pinned" || item.kind === "custom" ? item : null,
@@ -624,21 +643,21 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         title="MadoHomu"
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : exitAndroidTask(taskSurface))}
         {...(reorderMode
-          ? { confirm: { label: gt("Done"), onPress: () => setReordering(false) } }
+          ? { confirm: { label: gt`Done`, onPress: () => setReordering(false) } }
           : {})}
         menus={
           reorderMode
             ? []
             : [
                 {
-                  title: gt("MadoHomu options"),
+                  title: gt`MadoHomu options`,
                   icon: "gearshape",
                   items: [
                     ...(settings.madohomuEnabled
                       ? [
                           {
                             id: "project",
-                            title: gt("Change project…"),
+                            title: gt`Change project…`,
                             icon: "folder",
                             disabled: projectSelection.isSelecting || savingProject,
                             onPress: () => {
@@ -652,7 +671,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
                       ? [
                           {
                             id: "reorder",
-                            title: gt("Reorder…"),
+                            title: gt`Reorder…`,
                             icon: "arrow.up.arrow.down",
                             onPress: () => {
                               openSwipeableRef.current?.close();
@@ -661,7 +680,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
                           },
                           {
                             id: "new-section",
-                            title: gt("New section…"),
+                            title: gt`New section…`,
                             icon: "folder.badge.plus",
                             onPress: addSection,
                           },
@@ -669,7 +688,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
                       : []),
                     {
                       id: "settings",
-                      title: gt("MadoHomu settings"),
+                      title: gt`MadoHomu settings`,
                       icon: "slider.horizontal.3",
                       onPress: () => openSettings(navigation, "SettingsMadoHomu"),
                     },
@@ -687,7 +706,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
             <T>Enable MadoHomu in Settings to use it.</T>
           </Text>
           <Button
-            label={gt("MadoHomu settings")}
+            label={gt`MadoHomu settings`}
             onPress={() => openSettings(navigation, "SettingsMadoHomu")}
           />
         </ScrollView>
@@ -722,7 +741,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         <View className="flex-1">
           <View className="gap-3 px-5 pb-3" style={{ paddingTop: barOverlap + 12 }}>
             <Button
-              label={gt("New thread")}
+              label={gt`New thread`}
               icon="plus"
               size="compact"
               loading={busy}
@@ -757,7 +776,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
       )}
       {settings.madohomuEnabled && choosingProject ? (
         <Sheet
-          title={gt("Change project")}
+          title={gt`Change project`}
           dismissDisabled={savingProject}
           onClose={() => setChoosingProject(false)}
         >

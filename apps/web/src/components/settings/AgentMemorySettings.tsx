@@ -32,14 +32,12 @@ export function AgentMemorySettings() {
     targets.some((target) => target.settings.agentMemory[key] !== memory[key]);
 
   return (
-    <SettingsSection id={searchableSetting("agent-memory").id} title={gt("Agent memory controls")}>
+    <SettingsSection id={searchableSetting("agent-memory").id} title={gt`Agent memory controls`}>
       {(scope.kind === "all" || scope.kind === "environment") && linux ? (
         <>
           <SettingsRow
-            title={gt("Enable memory controls")}
-            description={gt(
-              "Limit memory for new agents on Linux with systemd and cgroups v2. New agents wait when the group memory budget is full.",
-            )}
+            title={gt`Enable memory controls`}
+            description={gt`Limit memory for new agents on Linux with systemd and cgroups v2. New agents wait when the group memory budget is full.`}
             serverScoped
             managedPaths={["agentMemory.enabled"]}
             mixed={mixed("enabled")}
@@ -47,7 +45,7 @@ export function AgentMemorySettings() {
               <Switch
                 mixed={mixed("enabled")}
                 checked={!mixed("enabled") && memory.enabled}
-                aria-label={gt("Enable memory controls")}
+                aria-label={gt`Enable memory controls`}
                 onCheckedChange={(enabled) => updateSettings({ agentMemory: { enabled } })}
               />
             }
@@ -66,9 +64,7 @@ export function AgentMemorySettings() {
                     key={scope.kind === "environment" ? scope.environmentId : scope.kind}
                     aria-label={label}
                     value={mixed(key) ? "" : (memory[key]?.toString() ?? "")}
-                    placeholder={
-                      mixed(key) ? gt("Mixed") : isValid(null) ? gt("Automatic") : undefined
-                    }
+                    placeholder={mixed(key) ? gt`Mixed` : isValid(null) ? gt`Automatic` : undefined}
                     inputMode="numeric"
                     onCommit={(draft) => {
                       const value = draft.trim() === "" ? null : Number(draft);

@@ -36,7 +36,7 @@ import { statusCacheColor, statusDialColor, statusEffortColor } from "./statusLi
 function limitNote(limit: StatusLineLimit, nowMs: number, resolve: MessageResolver): string {
   if (statusLineLimitEnded(limit, nowMs)) return resolve(msg("window ended"));
   const left = statusLineLimitRemaining(limit, nowMs);
-  return left === null ? "" : resolve(msg("resets in {time}", { time: left }));
+  return left === null ? "" : resolve(msg`resets in ${{ time: left }}`);
 }
 
 function Ring(props: {
@@ -141,15 +141,15 @@ function LimitDial(props: {
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
   const note = limitNote(props.limit, props.nowMs, useMessages());
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
-  const remaining = gt("{percent}% remaining", { percent: remainingPercent });
+  const remaining = gt`${{ percent: remainingPercent }}% remaining`;
   const projected =
     projectedRemainingPercent === null
       ? ""
-      : gt("{percent}% projected remaining at reset", { percent: projectedRemainingPercent });
+      : gt`${{ percent: projectedRemainingPercent }}% projected remaining at reset`;
   const depletionRatio =
     depletionRatioPercent === undefined
       ? null
-      : gt("Quota pace {percent}%", { percent: depletionRatioPercent });
+      : gt`Quota pace ${{ percent: depletionRatioPercent }}%`;
   return (
     <Dial
       percent={remainingPercent}
@@ -265,13 +265,13 @@ export function StatusDialStrip(props: {
   );
   const contextName = (
     <CompactLabel
-      label={gt("context", { $context: "model context window" })}
-      short={gt("ctx", { $context: "short label for model context" })}
+      label={gt({ context: "model context window" })`context`}
+      short={gt({ context: "short label for model context" })`ctx`}
     />
   );
   const threadWeeklyUsage = stats.threadWeeklyUsage;
   const fastLabel =
-    stats.fastMode === null ? null : stats.fastMode ? gt("Fast mode on") : gt("Fast mode off");
+    stats.fastMode === null ? null : stats.fastMode ? gt`Fast mode on` : gt`Fast mode off`;
   return (
     <div className="@container/dials">
       <div
@@ -281,7 +281,7 @@ export function StatusDialStrip(props: {
         {context === null ? null : (
           <span ref={contextRef} className="shrink-0">
             {stats.contextPercent === null ? (
-              <Stat label={gt("Context {context} tokens", { context })} className="">
+              <Stat label={gt`Context ${{ context }} tokens`} className="">
                 {contextName}
                 {context}
               </Stat>
@@ -291,10 +291,7 @@ export function StatusDialStrip(props: {
                 colorPercent={stats.contextPercent}
                 name={contextName}
                 detail={context}
-                label={gt("Context {percent}% used, {context} tokens", {
-                  percent: statusLineGaugePercent(stats.contextPercent),
-                  context,
-                })}
+                label={gt`Context ${{ percent: statusLineGaugePercent(stats.contextPercent) }}% used, ${{ context }} tokens`}
               />
             )}
           </span>
@@ -313,7 +310,7 @@ export function StatusDialStrip(props: {
                       limit={stats.fiveHour}
                       nowMs={nowMs}
                       name="5h"
-                      title={gt("5-hour limit")}
+                      title={gt`5-hour limit`}
                     />
                   </span>
                 ),
@@ -334,13 +331,11 @@ export function StatusDialStrip(props: {
                           nowMs={nowMs}
                           name={
                             <CompactLabel
-                              label={gt("week", { $context: "weekly usage limit" }) + account}
-                              short={
-                                gt("wk", { $context: "short label for weekly usage" }) + account
-                              }
+                              label={gt({ context: "weekly usage limit" })`week` + account}
+                              short={gt({ context: "short label for weekly usage" })`wk` + account}
                             />
                           }
-                          title={gt("Weekly limit") + account}
+                          title={gt`Weekly limit` + account}
                         />
                       </span>
                     );
@@ -363,21 +358,21 @@ export function StatusDialStrip(props: {
         ))}
         {threadWeeklyUsage === null ? null : (
           <Stat
-            label={gt("Estimated thread share of weekly limit")}
+            label={gt`Estimated thread share of weekly limit`}
             className="@max-[14rem]/dials:hidden"
           >
             {threadWeeklyUsage}
           </Stat>
         )}
         {uptime === null ? null : (
-          <Stat label={gt("Uptime {uptime}", { uptime })} className="@max-[17rem]/dials:hidden">
+          <Stat label={gt`Uptime ${{ uptime }}`} className="@max-[17rem]/dials:hidden">
             <TimerIcon />
             {uptime}
           </Stat>
         )}
         {stats.cachePercent === null ? null : (
           <Stat
-            label={gt("Cache hits {percent}%", { percent: Math.round(stats.cachePercent) })}
+            label={gt`Cache hits ${{ percent: Math.round(stats.cachePercent) }}%`}
             className="@max-[21rem]/dials:hidden"
           >
             <DatabaseIcon />
@@ -388,10 +383,7 @@ export function StatusDialStrip(props: {
         )}
         {stats.inputTokens === null || stats.outputTokens === null ? null : (
           <Stat
-            label={gt("{input} tokens in, {output} out", {
-              input: stats.inputTokens,
-              output: stats.outputTokens,
-            })}
+            label={gt`${{ input: stats.inputTokens }} tokens in, ${{ output: stats.outputTokens }} out`}
             className="@max-[27rem]/dials:hidden"
           >
             <ArrowDownIcon />
@@ -401,7 +393,7 @@ export function StatusDialStrip(props: {
           </Stat>
         )}
         {stats.apiTime === null ? null : (
-          <Stat label={gt("API time")} className="@max-[31rem]/dials:hidden">
+          <Stat label={gt`API time`} className="@max-[31rem]/dials:hidden">
             <ClockIcon />
             {stats.apiTime}
           </Stat>
@@ -412,15 +404,15 @@ export function StatusDialStrip(props: {
           </Stat>
         )}
         {stats.outputStyle === null ? null : (
-          <Stat label={gt("Output style")} className="@max-[42rem]/dials:hidden">
+          <Stat label={gt`Output style`} className="@max-[42rem]/dials:hidden">
             {stats.outputStyle}
           </Stat>
         )}
-        <Stat label={gt("HomuCode version")} className="@max-[48rem]/dials:hidden">
+        <Stat label={gt`HomuCode version`} className="@max-[48rem]/dials:hidden">
           v{APP_VERSION}
         </Stat>
         {stats.version === null ? null : (
-          <Stat label={gt("Provider version")} className="@max-[55rem]/dials:hidden">
+          <Stat label={gt`Provider version`} className="@max-[55rem]/dials:hidden">
             v{stats.version}
           </Stat>
         )}
@@ -485,18 +477,14 @@ function LimitFact(props: {
       details={[
         ...(projectedRemainingPercent === null
           ? []
-          : [
-              gt("{percent}% projected remaining at reset", {
-                percent: projectedRemainingPercent,
-              }),
-            ]),
+          : [gt`${{ percent: projectedRemainingPercent }}% projected remaining at reset`]),
         ...(depletionRatioPercent === undefined
           ? []
-          : [gt("Quota pace {percent}%", { percent: depletionRatioPercent })]),
+          : [gt`Quota pace ${{ percent: depletionRatioPercent }}%`]),
       ]}
     >
       <span className="tabular-nums" style={{ color: textColor }}>
-        {gt("{percent}% remaining", { percent: remainingPercent })}
+        {gt`${{ percent: remainingPercent }}% remaining`}
       </span>
     </Fact>
   );
@@ -517,7 +505,7 @@ export function StatusDialCard(props: {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-x-6 gap-y-3">
         {stats.contextTokens === null ? null : (
           <Fact
-            name={gt("Context", { $context: "model context window" })}
+            name={gt({ context: "model context window" })`Context`}
             {...(stats.contextPercent === null
               ? {}
               : {
@@ -544,7 +532,7 @@ export function StatusDialCard(props: {
               id: "session",
               nodes:
                 stats.fiveHour === null ? null : (
-                  <LimitFact name={gt("5-hour limit")} limit={stats.fiveHour} nowMs={nowMs} />
+                  <LimitFact name={gt`5-hour limit`} limit={stats.fiveHour} nowMs={nowMs} />
                 ),
             },
             {
@@ -554,13 +542,13 @@ export function StatusDialCard(props: {
                   stats.weeklyAccounts.map((limit) => (
                     <LimitFact
                       key={limit.id}
-                      name={gt("Weekly limit") + (limit.label === null ? "" : ` · ${limit.label}`)}
+                      name={gt`Weekly limit` + (limit.label === null ? "" : ` · ${limit.label}`)}
                       limit={limit}
                       nowMs={nowMs}
                     />
                   ))
                 ) : (
-                  <LimitFact name={gt("Weekly limit")} limit={stats.weekly} nowMs={nowMs} />
+                  <LimitFact name={gt`Weekly limit`} limit={stats.weekly} nowMs={nowMs} />
                 ),
             },
             ...(stats.customBars ?? []).map((bar) => ({
@@ -574,46 +562,43 @@ export function StatusDialCard(props: {
         ))}
         {threadWeeklyUsage === null ? null : (
           <Fact
-            name={gt("Estimated thread share of weekly limit")}
+            name={gt`Estimated thread share of weekly limit`}
             details={[
-              gt("Recorded main-agent usage for the current provider thread."),
+              gt`Recorded main-agent usage for the current provider thread.`,
               ...(stats.threadWeeklyUsagePartial
-                ? [gt("Some turns could not be priced in full.")]
+                ? [gt`Some turns could not be priced in full.`]
                 : []),
             ]}
           >
             {threadWeeklyUsage}
           </Fact>
         )}
-        {uptime === null ? null : <Fact name={gt("Uptime")}>{uptime}</Fact>}
+        {uptime === null ? null : <Fact name={gt`Uptime`}>{uptime}</Fact>}
         {stats.cachePercent === null ? null : (
-          <Fact name={gt("Cache hits")}>
+          <Fact name={gt`Cache hits`}>
             <span style={{ color: statusCacheColor(statusLineCacheRisk(stats.cachePercent)) }}>
               {Math.round(stats.cachePercent)}%
             </span>
           </Fact>
         )}
         {stats.inputTokens === null || stats.outputTokens === null ? null : (
-          <Fact name={gt("Tokens")}>
-            {gt("{input} in · {output} out", {
-              input: formatStatusLineTokens(stats.inputTokens),
-              output: formatStatusLineTokens(stats.outputTokens),
-            })}
+          <Fact name={gt`Tokens`}>
+            {gt`${{ input: formatStatusLineTokens(stats.inputTokens) }} in · ${{ output: formatStatusLineTokens(stats.outputTokens) }} out`}
           </Fact>
         )}
-        {stats.apiTime === null ? null : <Fact name={gt("API time")}>{stats.apiTime}</Fact>}
+        {stats.apiTime === null ? null : <Fact name={gt`API time`}>{stats.apiTime}</Fact>}
         {stats.fastMode === null ? null : (
-          <Fact name={gt("Fast mode")}>
+          <Fact name={gt`Fast mode`}>
             {stats.fastMode
-              ? gt("On", { $context: "option state" })
-              : gt("Off", { $context: "option state" })}
+              ? gt({ context: "option state" })`On`
+              : gt({ context: "option state" })`Off`}
           </Fact>
         )}
         {stats.outputStyle === null ? null : (
-          <Fact name={gt("Output style")}>{stats.outputStyle}</Fact>
+          <Fact name={gt`Output style`}>{stats.outputStyle}</Fact>
         )}
         {stats.modelName === null ? null : (
-          <Fact name={gt("Model")}>
+          <Fact name={gt`Model`}>
             {stats.modelName}
             {stats.effort === null ? null : (
               <>
@@ -623,8 +608,8 @@ export function StatusDialCard(props: {
             )}
           </Fact>
         )}
-        <Fact name={gt("HomuCode version")}>{APP_VERSION}</Fact>
-        {stats.version === null ? null : <Fact name={gt("Provider version")}>{stats.version}</Fact>}
+        <Fact name={gt`HomuCode version`}>{APP_VERSION}</Fact>
+        {stats.version === null ? null : <Fact name={gt`Provider version`}>{stats.version}</Fact>}
       </div>
       {stats.cwd === null ? null : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2 text-2xs text-muted-foreground">
@@ -645,16 +630,16 @@ export function StatusLineModelUsage({
 }) {
   const gt = useGT();
   const showModelNames = useClientSettings((settings) => settings.statusLineShowModelNames);
-  const modelNamesLabel = gt("Show model names");
+  const modelNamesLabel = gt`Show model names`;
   const providers = buildStatusLineModelUsage({
     ...source,
     providers: resolveProvidersForCwd(source.providers, source.cwd),
   });
   if (providers.length === 0) return null;
   return (
-    <section aria-label={gt("All models")} className="mt-3 grid gap-3 border-t pt-3 tabular-nums">
+    <section aria-label={gt`All models`} className="mt-3 grid gap-3 border-t pt-3 tabular-nums">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3 className="font-semibold">{gt("All models")}</h3>
+        <h3 className="font-semibold">{gt`All models`}</h3>
         <label className="flex items-center gap-2 text-2xs text-muted-foreground">
           {modelNamesLabel}
           <Switch
@@ -676,7 +661,7 @@ export function StatusLineModelUsage({
             </p>
           ) : null}
           {provider.limits.length === 0 ? (
-            <p className="text-2xs text-muted-foreground">{gt("Usage limits unavailable")}</p>
+            <p className="text-2xs text-muted-foreground">{gt`Usage limits unavailable`}</p>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-x-6 gap-y-2">
               {provider.limits.map((limit) => (

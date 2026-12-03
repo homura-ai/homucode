@@ -17,7 +17,7 @@ export function AppScriptsSettingsSection() {
   const updateSettings = useUpdateScopedSettings();
   const terminalAvailable = isElectron && settings.appScriptsEnabled;
   return (
-    <SettingsSection id="app-scripts" title={gt("App scripts")}>
+    <SettingsSection id="app-scripts" title={gt`App scripts`}>
       <div className="px-4 pt-4 sm:px-5">
         <Alert variant="warning">
           <AlertTitle>
@@ -55,7 +55,7 @@ export function AppScriptsSettingsSection() {
                 ...(checked ? {} : { appScriptsFromTerminal: false, appScriptsFromAgents: false }),
               })
             }
-            aria-label={gt("App scripts")}
+            aria-label={gt`App scripts`}
           />
         }
       />
@@ -83,7 +83,7 @@ export function AppScriptsSettingsSection() {
                 ...(checked ? {} : { appScriptsFromAgents: false }),
               })
             }
-            aria-label={gt("Run app scripts from the terminal")}
+            aria-label={gt`Run app scripts from the terminal`}
           />
         }
       />
@@ -105,7 +105,7 @@ export function AppScriptsSettingsSection() {
             onCheckedChange={(checked) =>
               updateSettings({ appScriptsFromAgents: Boolean(checked) })
             }
-            aria-label={gt("Let agents run app scripts")}
+            aria-label={gt`Let agents run app scripts`}
           />
         }
       />

@@ -33,7 +33,7 @@ export function MadoHomuPage() {
       <MadoHomuTitlebar />
       <MadoHomuNoProject
         environmentId={null}
-        message={gt("Connect to an environment to use MadoHomu.")}
+        message={gt`Connect to an environment to use MadoHomu.`}
       />
     </SidebarInset>
   );
@@ -60,7 +60,7 @@ function MadoHomuWindowModeButton({
         environmentId,
         ...(threadId ? { threadId } : {}),
       })
-      .catch(() => toastManager.add({ type: "error", title: gt("Could not move MadoHomu") }));
+      .catch(() => toastManager.add({ type: "error", title: gt`Could not move MadoHomu` }));
   return (
     <>
       <Button
@@ -72,8 +72,8 @@ function MadoHomuWindowModeButton({
       >
         <Icon className="size-3.5" />
         {split
-          ? gt("Merge", { $context: "verb, return MadoHomu to the main window" })
-          : gt("Split", { $context: "verb, move MadoHomu into its own window" })}
+          ? gt({ context: "verb, return MadoHomu to the main window" })`Merge`
+          : gt({ context: "verb, move MadoHomu into its own window" })`Split`}
       </Button>
       <Tooltip>
         <TooltipTrigger
@@ -123,12 +123,10 @@ function MadoHomuWorkspace({ environmentId }: { environmentId: EnvironmentId }) 
           environmentId={environmentId}
           {...(environment?.connection.phase !== "connected"
             ? {
-                message: gt("Reconnect {machine}, or choose a project on another machine.", {
-                  machine: environment?.label ?? gt("the selected machine"),
-                }),
+                message: gt`Reconnect ${{ machine: environment?.label ?? gt`the selected machine` }}, or choose a project on another machine.`,
               }
             : !settings.madohomuEnabled
-              ? { message: gt("Choose a project to enable MadoHomu on its machine.") }
+              ? { message: gt`Choose a project to enable MadoHomu on its machine.` }
               : {})}
         />
       </SidebarInset>

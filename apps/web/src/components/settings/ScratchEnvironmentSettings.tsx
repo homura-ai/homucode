@@ -26,7 +26,7 @@ export function ScratchEnvironmentSettings({
   if (environments.length < 2) return null;
 
   const items = [
-    { value: AUTOMATIC, label: gt("Automatic") },
+    { value: AUTOMATIC, label: gt`Automatic` },
     ...environments.map((environment) => ({
       value: environment.environmentId as string,
       label: environment.label,
@@ -59,7 +59,7 @@ export function ScratchEnvironmentSettings({
           <SelectTrigger
             size="xs"
             className="w-40"
-            aria-label={gt("Machine for threads without a project")}
+            aria-label={gt`Machine for threads without a project`}
           >
             <SelectValue />
           </SelectTrigger>

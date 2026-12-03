@@ -390,7 +390,7 @@ export function layerWithRegistry<Error>(
     CommandReceiptStore.layer,
     layerEffectOutboxProvided,
     TurnItemPositionStore.layer,
-  ).pipe(Layer.provide(layerDatabase), Layer.provide(layerServerSettings));
+  ).pipe(Layer.provide(Layer.mergeAll(layerDatabase, NodeCrypto.layer, layerServerSettings)));
   const layerEventSinkProvided = EventSink.layerFromStores.pipe(
     Layer.provide(
       Layer.mergeAll(layerStores, layerDatabase, layerServerSettings, ThreadViewers.layer),
@@ -436,6 +436,7 @@ export function layerWithRegistry<Error>(
         IdAllocator.layer,
         WorkspaceFolders.layer.pipe(
           Layer.provide(layerStores),
+          Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
           Layer.provide(TaskFolderStore.layer.pipe(Layer.provide(layerDatabase))),
         ),
       ),
@@ -504,7 +505,12 @@ export function layerWithRegistry<Error>(
         layerRuntime,
         layerServerConfig,
         layerServerSettings,
-        Layer.mock(ThreadWorktreeRestore)({ takeRecreated: () => Effect.undefined }),
+        Layer.mock(ThreadWorktreeRestore)({
+          markSetupPending: () => Effect.void,
+          pendingSetup: () => Effect.undefined,
+          setupDone: () => Effect.void,
+          runSetupOnce: (_worktreePath, setup) => setup,
+        }),
       ),
     ),
   );

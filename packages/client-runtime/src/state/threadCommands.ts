@@ -5,15 +5,19 @@ import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import type { DevicePins } from "./devicePins.ts";
 import {
-  WS_METHODS,
   ORCHESTRATION_V2_WS_METHODS,
+  WS_METHODS,
   type EnvironmentId,
   type OrchestrationV2ShellSnapshot,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
 
 import { createOptimisticThreadLifecycle } from "./threadLifecycle.ts";
-import type { EnvironmentShellStatus } from "./shell.ts";
+import {
+  type EnvironmentShellState,
+  type EnvironmentShellStatus,
+  shellCommandHistoryInvalidated,
+} from "./shell.ts";
 import { createThreadTriageOutbox } from "./threadTriageOutbox.ts";
 import * as DateTime from "effect/DateTime";
 
@@ -54,6 +58,7 @@ import {
   revertThreadCheckpoint,
   setThreadInteractionMode,
   setThreadRuntimeMode,
+  setThreadToolOverrides,
   pinThread,
   reorderPinnedThread,
   reorderActiveThread,
@@ -69,6 +74,7 @@ import {
   unsettleThread,
   unsnoozeThread,
   updateThreadMetadata,
+  withCommandDispatch,
   visitThread,
   watchThreadPullRequest,
 } from "../operations/commands.ts";
@@ -81,6 +87,8 @@ export type LoadEarlierThreadHistoryInput = {
   readonly threadId: ThreadId;
   readonly throughEntryId?: string;
   readonly workAnchorId?: string;
+  readonly detach?: boolean;
+  readonly gapSeamItemId?: string;
 };
 
 function applySettle(
@@ -129,6 +137,9 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
   snapshotAtom: (environmentId: EnvironmentId) => Atom.Atom<OrchestrationV2ShellSnapshot | null>,
   /** Offline settle and snooze are sent once this reports a synchronized shell. */
   shellStatusAtom: (environmentId: EnvironmentId) => Atom.Atom<EnvironmentShellStatus>,
+  commandHistoryAtom: (
+    environmentId: EnvironmentId,
+  ) => Atom.Atom<EnvironmentShellState["commandHistory"]>,
   devicePins?: DevicePins<IdentityError>,
 ) {
   const scheduler = createAtomCommandScheduler();
@@ -152,6 +163,12 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
       input.threadId,
       input.throughEntryId,
       input.workAnchorId,
+      input.detach === undefined && input.gapSeamItemId === undefined
+        ? undefined
+        : {
+            ...(input.detach === undefined ? {} : { detach: input.detach }),
+            ...(input.gapSeamItemId === undefined ? {} : { gapSeamItemId: input.gapSeamItemId }),
+          },
     );
   });
 
@@ -237,10 +254,34 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     input: { readonly threadId: ThreadId; readonly server: string; readonly noticeAt: number },
   ) =>
     mcpNoticeSignedInFamily(JSON.stringify([mcpSignInKey(environmentId, input), input.noticeAt]));
+  const withShellReceipt =
+    <I, A, E, R2>(execute: (input: I) => Effect.Effect<A, E, R2>) =>
+    (input: I, registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+      withCommandDispatch(execute(input), (session) => ({
+        session,
+        history: registry.get(commandHistoryAtom(environmentId)),
+      }));
+  const withDevicePin =
+    <I, A, E2, R2>(execute: (input: I) => Effect.Effect<A, E2, R2>) =>
+    (input: I, registry: AtomRegistry.AtomRegistry, environmentId: EnvironmentId) =>
+      withShellReceipt((pinInput: I) =>
+        devicePins === undefined
+          ? execute(pinInput)
+          : AtomRegistry.getResult(registry, devicePins.deviceIdAtom, {
+              suspendOnWaiting: true,
+            }).pipe(
+              // With no device identity, fall back to a pin shared by every device.
+              Effect.matchEffect({
+                onFailure: () => execute(pinInput),
+                onSuccess: (deviceId) => execute({ ...pinInput, deviceId }),
+              }),
+            ),
+      )(input, registry, environmentId);
+
   const sent = {
     armTitleRegeneration: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:regenerate-title",
-      execute: armTitleRegeneration,
+      execute: withShellReceipt(armTitleRegeneration),
       scheduler,
       concurrency,
     }),
@@ -289,59 +330,37 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     }),
     settle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:settle",
-      execute: settleThread,
+      execute: withShellReceipt(settleThread),
       scheduler,
       concurrency,
     }),
     unsettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unsettle",
-      execute: unsettleThread,
+      execute: withShellReceipt(unsettleThread),
       scheduler,
       concurrency,
     }),
     snooze: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:snooze",
-      execute: snoozeThread,
+      execute: withShellReceipt(snoozeThread),
       scheduler,
       concurrency,
     }),
     unsnooze: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unsnooze",
-      execute: unsnoozeThread,
+      execute: withShellReceipt(unsnoozeThread),
       scheduler,
       concurrency,
     }),
     pin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:pin",
-      execute: (input: Parameters<typeof pinThread>[0], registry) =>
-        devicePins === undefined
-          ? pinThread(input)
-          : AtomRegistry.getResult(registry, devicePins.deviceIdAtom, {
-              suspendOnWaiting: true,
-            }).pipe(
-              // With no device identity, fall back to a pin shared by every device.
-              Effect.matchEffect({
-                onFailure: () => pinThread(input),
-                onSuccess: (deviceId) => pinThread({ ...input, deviceId }),
-              }),
-            ),
+      execute: withDevicePin(pinThread),
       scheduler,
       concurrency,
     }),
     unpin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:unpin",
-      execute: (input: Parameters<typeof unpinThread>[0], registry) =>
-        devicePins === undefined
-          ? unpinThread(input)
-          : AtomRegistry.getResult(registry, devicePins.deviceIdAtom, {
-              suspendOnWaiting: true,
-            }).pipe(
-              // With no device identity, fall back to a pin shared by every device.
-              Effect.matchEffect({
-                onFailure: () => unpinThread(input),
-                onSuccess: (deviceId) => unpinThread({ ...input, deviceId }),
-              }),
-            ),
+      execute: withDevicePin(unpinThread),
       scheduler,
       concurrency,
     }),
@@ -359,41 +378,19 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     }),
     reorderPin: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:reorder-pin",
-      execute: (input: Parameters<typeof reorderPinnedThread>[0], registry) =>
-        devicePins === undefined
-          ? reorderPinnedThread(input)
-          : AtomRegistry.getResult(registry, devicePins.deviceIdAtom, {
-              suspendOnWaiting: true,
-            }).pipe(
-              // With no device identity, fall back to a pin shared by every device.
-              Effect.matchEffect({
-                onFailure: () => reorderPinnedThread(input),
-                onSuccess: (deviceId) => reorderPinnedThread({ ...input, deviceId }),
-              }),
-            ),
+      execute: withDevicePin(reorderPinnedThread),
       scheduler,
       concurrency,
     }),
     setAutoSettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-auto-settle",
-      execute: setThreadAutoSettle,
+      execute: withShellReceipt(setThreadAutoSettle),
       scheduler,
       concurrency,
     }),
     reorderActive: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:reorder-active",
-      execute: (input: Parameters<typeof reorderActiveThread>[0], registry) =>
-        devicePins === undefined
-          ? reorderActiveThread(input)
-          : AtomRegistry.getResult(registry, devicePins.deviceIdAtom, {
-              suspendOnWaiting: true,
-            }).pipe(
-              // With no device identity, fall back to a pin shared by every device.
-              Effect.matchEffect({
-                onFailure: () => reorderActiveThread(input),
-                onSuccess: (deviceId) => reorderActiveThread({ ...input, deviceId }),
-              }),
-            ),
+      execute: withDevicePin(reorderActiveThread),
       scheduler,
       concurrency,
     }),
@@ -435,8 +432,10 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     }),
     setModelSelection: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-model-selection",
-      execute: (input: UpdateThreadMetadataInput & { readonly modelSelection: ModelSelection }) =>
-        updateThreadMetadata(input),
+      execute: withShellReceipt(
+        (input: UpdateThreadMetadataInput & { readonly modelSelection: ModelSelection }) =>
+          updateThreadMetadata(input),
+      ),
       scheduler,
       concurrency,
     }),
@@ -461,6 +460,12 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     setInteractionMode: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-interaction-mode",
       execute: setThreadInteractionMode,
+      scheduler,
+      concurrency,
+    }),
+    setToolOverrides: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-tool-overrides",
+      execute: setThreadToolOverrides,
       scheduler,
       concurrency,
     }),
@@ -635,8 +640,12 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
             environmentId,
             input: { threadId, commandId, snoozedUntil: action.snoozedUntil },
           }),
+    readFamily: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:commands:thread:read-family",
+      tag: ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
+    }),
   });
-  const optimistic = createOptimisticThreadLifecycle(triage.snapshotAtom);
+  const optimistic = createOptimisticThreadLifecycle(triage.snapshotAtom, commandHistoryAtom);
   const settle = optimistic.wrap(commands.settle, (thread, _input, now, accepted) =>
     applySettle(thread, now, accepted),
   );
@@ -659,14 +668,20 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
       target: { readonly environmentId: EnvironmentId; readonly input: { threadId: ThreadId } },
     ) =>
       commands.armTitleRegeneration.run(registry, target).pipe(
-        Effect.flatMap((armed) =>
+        Effect.flatMap(({ dispatched, value }) =>
           waitForTitleRegenerationOutcome(
             registry,
             {
               snapshot: snapshotAtom(target.environmentId),
               disconnected: disconnectedAtom(target.environmentId),
+              historyInvalidated: Atom.make((get) =>
+                shellCommandHistoryInvalidated(
+                  dispatched,
+                  get(commandHistoryAtom(target.environmentId)),
+                ),
+              ),
             },
-            { threadId: target.input.threadId, ...armed },
+            { threadId: target.input.threadId, ...value },
           ),
         ),
       ),

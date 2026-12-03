@@ -1,9 +1,10 @@
-import * as Schema from "effect/Schema";
 import {
   ProjectMonogramText,
   type ProjectIconColor,
   type ProjectIconOverride,
 } from "@t3tools/contracts";
+import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
+import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 import { lucideIconNames } from "./lib/lucideIconByName";
 import { deriveProjectIdentity } from "./projectIdentity";
@@ -275,8 +276,8 @@ const MAX_EMOJI_LENGTH = 32;
 // The server also rejects monograms longer than two graphemes (ProjectCommands.ts).
 export function isValidProjectMonogram(text: string): boolean {
   if (!isProjectMonogramText(text)) return false;
-  const segments = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text);
-  return Array.from(segments).length <= 2;
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  return countProjectMonogramGraphemes(text, segmenter) <= 2;
 }
 
 export function firstEmoji(value: string): string | null {

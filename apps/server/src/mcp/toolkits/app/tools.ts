@@ -26,7 +26,7 @@ import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchServ
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as AgentSessionImporter from "../../../project/AgentSessionImporter.ts";
 import * as AgentSessionScanner from "../../../project/AgentSessionScanner.ts";
-import * as ScratchThreadPromotion from "../../../project/ScratchThreadPromotion.ts";
+import * as ThreadWorkspaceService from "../../../project/ThreadWorkspaceService.ts";
 import * as WorktreeSetupTracker from "../../../project/WorktreeSetupTracker.ts";
 import * as UsageService from "../../../usage/UsageService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -138,7 +138,7 @@ const ProjectFromThreadTool = Tool.make("t3_project_from_thread", {
     threadId: Schema.optional(ThreadId),
   }),
   success: Schema.Struct({ projectId: ProjectId }),
-  dependencies: [...threadDependencies, ScratchThreadPromotion.ScratchThreadPromotion],
+  dependencies: [...threadDependencies, ThreadWorkspaceService.ThreadWorkspaceService],
 }).annotate(Tool.Destructive, false);
 
 const WorktreeSetupTool = Tool.make("t3_worktree_setup", {

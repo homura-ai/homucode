@@ -274,7 +274,7 @@ export function ThreadStatusBar(
     canExpand || error ? (
       <Pressable
         accessibilityRole={canExpand ? "button" : undefined}
-        accessibilityLabel={canExpand ? gt("Status line") : undefined}
+        accessibilityLabel={canExpand ? gt`Status line` : undefined}
         accessibilityState={canExpand ? { expanded } : undefined}
         disabled={!canExpand}
         onPress={() => setExpanded(true)}
@@ -297,7 +297,7 @@ export function ThreadStatusBar(
           <CommandLine line={firstLine} />
         ) : error ? (
           <Text numberOfLines={1} className="shrink text-2xs text-foreground-muted">
-            {gt("Status line failed: {error}", { error })}
+            {gt`Status line failed: ${{ error }}`}
           </Text>
         ) : null}
         {canExpand ? (
@@ -320,7 +320,7 @@ export function ThreadStatusBar(
         </View>
       )}
       {expanded && canExpand ? (
-        <Sheet title={gt("Status line")} onClose={() => setExpanded(false)}>
+        <Sheet title={gt`Status line`} onClose={() => setExpanded(false)}>
           <ScreenScrollView contentContainerClassName="gap-1 px-4 py-4">
             {stats !== null ? (
               <StatusLineTypography>
@@ -357,7 +357,7 @@ export function ThreadStatusBar(
               </View>
             ) : null}
             <Button
-              label={gt("HomuCode settings")}
+              label={gt`HomuCode settings`}
               size="compact"
               tone="text"
               onPress={() => {

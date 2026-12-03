@@ -40,10 +40,10 @@ export function MobileAgentMemorySettings(props: {
     void update({ environmentId, input: { patch: { agentMemory } } });
 
   return (
-    <SettingsSection title={gt("Agent memory controls · {label}", { label })}>
+    <SettingsSection title={gt`Agent memory controls · ${{ label }}`}>
       <SettingsSwitchRow
-        label={gt("Enable memory controls")}
-        subtitle={gt("Limit memory for new agents on Linux with systemd and cgroups v2.")}
+        label={gt`Enable memory controls`}
+        subtitle={gt`Limit memory for new agents on Linux with systemd and cgroups v2.`}
         value={memory.enabled}
         disabled={disabled("enabled")}
         onValueChange={(enabled) => write({ enabled })}
@@ -84,7 +84,7 @@ function MemoryLimitField(props: {
         keyboardType="number-pad"
         editable={!props.disabled}
         value={draft ?? props.value?.toString() ?? ""}
-        placeholder={props.automatic ? gt("Automatic") : ""}
+        placeholder={props.automatic ? gt`Automatic` : ""}
         onChangeText={setDraft}
         onEndEditing={() => {
           setDraft(null);

@@ -87,9 +87,9 @@ export function MobileThisDeviceName() {
         <T>Phone name</T>
       </Text>
       <TextInput
-        accessibilityLabel={gt("Phone name")}
+        accessibilityLabel={gt`Phone name`}
         defaultValue={name}
-        placeholder={gt("Name this device")}
+        placeholder={gt`Name this device`}
         maxLength={40}
         className="rounded-lg border border-border p-3 text-foreground"
         onChangeText={(text) => savePreferences({ deviceName: text.trim() })}
@@ -157,11 +157,11 @@ export function MobileDeviceNames({ environmentId }: { readonly environmentId: E
                 .join(" · ")}
             </Text>
             <TextInput
-              accessibilityLabel={gt("Device name")}
+              accessibilityLabel={gt`Device name`}
               editable={!reason}
               key={rule?.name ?? ""}
               defaultValue={rule?.name ?? _name ?? _ruleName ?? ""}
-              placeholder={gt("Name this device")}
+              placeholder={gt`Name this device`}
               maxLength={40}
               className="rounded-lg border border-border p-3 text-foreground"
               onEndEditing={(event) => {
@@ -181,9 +181,7 @@ export function MobileDeviceNames({ environmentId }: { readonly environmentId: E
       })}
       {query.error ? (
         <Text className="text-foreground-muted">
-          {gt(
-            "Couldn't load devices from this server. If it runs an older HomuCode, restart it to update.",
-          )}
+          {gt`Couldn't load devices from this server. If it runs an older HomuCode, restart it to update.`}
         </Text>
       ) : null}
     </View>
@@ -211,10 +209,9 @@ export function MobileBuildVisibility({
   );
   return (
     <SettingsSwitchRow
-      label={gt("Show Building Homu settings")}
+      label={gt`Show Building Homu settings`}
       subtitle={
-        reason ??
-        gt("Configure cloud builds, APK builds and loading AppImages on this environment.")
+        reason ?? gt`Configure cloud builds, APK builds and loading AppImages on this environment.`
       }
       disabled={reason !== null}
       value={config?.settings.buildToolsSettingsVisible ?? false}
@@ -254,17 +251,17 @@ function MobileQuickModelSetting({
   return (
     <>
       <ListActionRow
-        label={gt("Quick model")}
-        description={reason ?? gt("Choose the model used by /q on web and desktop.")}
-        detail={selected?.label ?? selection?.model ?? gt("Off")}
+        label={gt`Quick model`}
+        description={reason ?? gt`Choose the model used by /q on web and desktop.`}
+        detail={selected?.label ?? selection?.model ?? gt`Off`}
         disabled={disabled}
         onPress={() => setOpen(true)}
       />
       {open ? (
-        <Sheet title={gt("Quick model")} onClose={() => setOpen(false)}>
+        <Sheet title={gt`Quick model`} onClose={() => setOpen(false)}>
           <ScreenScrollView>
             <ListChoiceRow
-              label={gt("Off")}
+              label={gt`Off`}
               selected={selection === null}
               disabled={disabled}
               onPress={() => choose(null)}
@@ -331,8 +328,16 @@ export function MobileExtraSettings({
     permissions,
     resolve,
   );
+  const backgroundGitStatus = query.data?.backgroundGitEnabled
+    ? gt`Background Git is currently on.`
+    : gt`Background Git is currently off.`;
+  const backgroundGitDetail = query.data?.backgroundGitOverridden
+    ? gt`T3CODE_BACKGROUND_GIT overrides the saved choice.`
+    : query.data?.backgroundGitEnabled !== settings.backgroundGitEnabled
+      ? gt`Restart to apply your saved choice.`
+      : gt`Restart to apply changes.`;
   return (
-    <SettingsSection title={gt("Extra features · {label}", { label })}>
+    <SettingsSection title={gt`Extra features · ${{ label }}`}>
       <MobileQuickModelSetting
         config={config}
         reason={unavailableFeatureReasons.get("quick-model") ?? null}
@@ -351,17 +356,15 @@ export function MobileExtraSettings({
             key={offer.id}
             label={
               offer.id === "subagents"
-                ? gt("Use Homu delegation (delegate_task)")
+                ? gt`Use Homu delegation (delegate_task)`
                 : offer.id === "thread-only-stop"
-                  ? gt("Stop stops only this thread")
+                  ? gt`Stop stops only this thread`
                   : resolve(offer.title)
             }
             subtitle={
               reason ??
               (key === "claudeHoldBackgroundCommands"
-                ? gt(
-                    "Keep Claude threads working until background commands finish or the agent releases them.",
-                  )
+                ? gt`Keep Claude threads working until background commands finish or the agent releases them.`
                 : resolve(offer.description))
             }
             value={settings[key] === (offer.enabledValue ?? true)}
@@ -382,19 +385,8 @@ export function MobileExtraSettings({
       })}
       <Text>
         {query.data
-          ? gt("{status} {detail}", {
-              status: query.data.backgroundGitEnabled
-                ? gt("Background Git is currently on.")
-                : gt("Background Git is currently off."),
-              detail: query.data.backgroundGitOverridden
-                ? gt("T3CODE_BACKGROUND_GIT overrides the saved choice.")
-                : query.data.backgroundGitEnabled !== settings.backgroundGitEnabled
-                  ? gt("Restart to apply your saved choice.")
-                  : gt("Restart to apply changes."),
-            })
-          : gt("Background Git status · {status}", {
-              status: buildStatusReason ?? query.error ?? gt("Loading…"),
-            })}
+          ? gt`${{ status: backgroundGitStatus }} ${{ detail: backgroundGitDetail }}`
+          : gt`Background Git status · ${{ status: buildStatusReason ?? query.error ?? gt`Loading…` }}`}
       </Text>
       <Text>
         <T>Work assistance (not recommended)</T>
@@ -417,7 +409,7 @@ export function MobileExtraSettings({
             }
           />
           <Button
-            label={gt("Turn off work assistance")}
+            label={gt`Turn off work assistance`}
             disabled={!settings.workAssistanceTarget}
             onPress={() =>
               void update({ environmentId, input: { patch: { workAssistanceTarget: null } } })
@@ -437,7 +429,7 @@ export function SettingsBuildingT3RouteScreen() {
   const gt = useGT();
   const { selectedTargets } = useSettingsEnvironmentFilter();
   return (
-    <SettingsScreen title={gt("Building Homu")}>
+    <SettingsScreen title={gt`Building Homu`}>
       <ScreenScrollView contentContainerClassName="gap-6 p-5">
         {selectedTargets
           .filter((target) => target.serverConfig?.settings.buildToolsSettingsVisible)
@@ -520,26 +512,21 @@ export function MobileBuildTools({ environmentId }: { readonly environmentId: En
         </View>
       ))}
       <Text>
-        {gt("Build folder: {folder}. The loader starts the newest AppImage here.", {
-          folder: query.data?.buildFolder ?? "",
-        })}
+        {gt`Build folder: ${{ folder: query.data?.buildFolder ?? "" }}. The loader starts the newest AppImage here.`}
       </Text>
       <Text>
         {query.data?.stagedBuilds
-          ? gt("Running {running}; next {next}", {
-              running: query.data.stagedBuilds.running,
-              next: query.data.stagedBuilds.next ?? gt("none"),
-            })
-          : gt("Staged builds are not available on this installation.")}
+          ? gt`Running ${{ running: query.data.stagedBuilds.running }}; next ${{ next: query.data.stagedBuilds.next ?? gt`none` }}`
+          : gt`Staged builds are not available on this installation.`}
       </Text>
       <Button
-        label={gt("Undo a staged build")}
+        label={gt`Undo a staged build`}
         disabled={actionsDisabled || !query.data?.stagedBuilds?.previous}
         onPress={() => action("undo")}
       />
       {query.data?.undoneAs ? (
         <Button
-          label={gt("Redo staged build")}
+          label={gt`Redo staged build`}
           disabled={actionsDisabled}
           onPress={() => action("redo")}
         />
@@ -564,42 +551,39 @@ export function MobileBuildTools({ environmentId }: { readonly environmentId: En
         />
       ))}
       <Text>
-        {gt("Install {cli} and run {command} on the server before building.", {
-          cli: "boat",
-          command: "boat login",
-        })}
+        {gt`Install ${{ cli: "boat" }} and run ${{ command: "boat login" }} on the server before building.`}
       </Text>
       <TextInput
-        accessibilityLabel={gt("Build revision")}
+        accessibilityLabel={gt`Build revision`}
         value={ref}
         onChangeText={setRef}
         className="rounded-lg border border-border p-3 text-foreground"
       />
       <TextInput
-        accessibilityLabel={gt("Focused test file")}
+        accessibilityLabel={gt`Focused test file`}
         value={testFile}
         onChangeText={setTestFile}
-        placeholder={gt("Focused test file")}
+        placeholder={gt`Focused test file`}
         className="rounded-lg border border-border p-3 text-foreground"
       />
       <Button
-        label={gt("Build AppImage")}
+        label={gt`Build AppImage`}
         disabled={actionsDisabled || busy || !settings.cloudBuildEnabled}
         onPress={() => setConfirm("cloud-build")}
       />
       <Button
-        label={gt("Run focused tests")}
+        label={gt`Run focused tests`}
         disabled={actionsDisabled || busy || !settings.cloudBuildEnabled || !testFile.trim()}
         onPress={() => setConfirm("cloud-test")}
       />
       <Button
-        label={gt("Build Android APK")}
+        label={gt`Build Android APK`}
         disabled={actionsDisabled || busy || !settings.androidBuildEnabled}
         onPress={() => setConfirm("android")}
       />
       <SettingsSwitchRow
-        label={gt("Serve APKs on LAN")}
-        subtitle={gt("Serve ~/app/mobile on port 8767 until switched off or the server stops.")}
+        label={gt`Serve APKs on LAN`}
+        subtitle={gt`Serve ~/app/mobile on port 8767 until switched off or the server stops.`}
         value={Boolean(query.data?.lanUrl)}
         disabled={actionsDisabled || (!settings.androidBuildEnabled && !query.data?.lanUrl)}
         onValueChange={(value) => action(value ? "serve" : "stop-serving")}
@@ -607,15 +591,14 @@ export function MobileBuildTools({ environmentId }: { readonly environmentId: En
       {query.data?.lanUrl ? (
         <Text selectable>
           {query.data.lanUrl}
-          {query.data.artifactPath?.split("/").at(-1) ??
-            gt("<{filename}>", { filename: gt("APK filename") })}
+          {query.data.artifactPath?.split("/").at(-1) ?? gt`<${{ filename: gt`APK filename` }}>`}
         </Text>
       ) : null}
       <TextInput
-        accessibilityLabel={gt("Staged AppImage")}
+        accessibilityLabel={gt`Staged AppImage`}
         value={stagedFile}
         onChangeText={setStagedFile}
-        placeholder={gt("Staged AppImage path")}
+        placeholder={gt`Staged AppImage path`}
         className="rounded-lg border border-border p-3 text-foreground"
       />
       <TextInput
@@ -626,7 +609,7 @@ export function MobileBuildTools({ environmentId }: { readonly environmentId: En
         className="rounded-lg border border-border p-3 text-foreground"
       />
       <Button
-        label={gt("Load staged build")}
+        label={gt`Load staged build`}
         disabled={
           actionsDisabled ||
           busy ||
@@ -641,21 +624,21 @@ export function MobileBuildTools({ environmentId }: { readonly environmentId: En
         <View className="gap-2">
           <Text>
             {confirm === "load"
-              ? gt("This restarts Homu, with automatic rollback if it fails to return.")
-              : gt("This starts a cloud machine on your boat.dev account.")}
+              ? gt`This restarts Homu, with automatic rollback if it fails to return.`
+              : gt`This starts a cloud machine on your boat.dev account.`}
           </Text>
           <Button
-            label={gt("Confirm")}
+            label={gt`Confirm`}
             disabled={actionsDisabled}
             onPress={() => {
               action(confirm);
               setConfirm(null);
             }}
           />
-          <Button label={gt("Cancel")} tone="text" onPress={() => setConfirm(null)} />
+          <Button label={gt`Cancel`} tone="text" onPress={() => setConfirm(null)} />
         </View>
       ) : null}
-      <Text selectable>{query.error ?? query.data?.message ?? gt("Loading status…")}</Text>
+      <Text selectable>{query.error ?? query.data?.message ?? gt`Loading status…`}</Text>
       {query.data?.artifactPath ? <Text selectable>{query.data.artifactPath}</Text> : null}
       {query.data?.output ? <Text selectable>{query.data.output}</Text> : null}
     </View>

@@ -1,4 +1,5 @@
 import {
+  type OrchestrationV2TurnItem,
   type OrchestrationV2UserInputQuestion,
   type UserInputAttachmentAnswerPayload,
 } from "@t3tools/contracts";
@@ -10,12 +11,32 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-export function getQuestionAnswerText(value: unknown): string {
-  // Answers holding context chips are stored in provider form.
-  if (typeof value === "string") return composerContextProviderTextForDisplay(value);
-  if (Array.isArray(value)) return value.map(getQuestionAnswerText).filter(Boolean).join(", ");
+type AnsweredQuestion = Pick<OrchestrationV2UserInputQuestion, "id" | "options">;
+
+export function userInputRequestQuestions(
+  item: OrchestrationV2TurnItem | undefined,
+): ReadonlyArray<AnsweredQuestion> | undefined {
+  return item?.type === "user_input_request" ? item.questions : undefined;
+}
+
+export function getQuestionAnswerText(
+  value: unknown,
+  question?: Pick<AnsweredQuestion, "options">,
+): string {
+  if (typeof value === "string") {
+    // Options with an explicit value were submitted as that value, not their label.
+    const option = question?.options.find((candidate) => candidate.value === value);
+    // Answers holding context chips are stored in provider form.
+    return option ? option.label : composerContextProviderTextForDisplay(value);
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => getQuestionAnswerText(entry, question))
+      .filter(Boolean)
+      .join(", ");
+  }
   const nested = record(value);
-  return nested ? getQuestionAnswerText(nested.answers) : "";
+  return nested ? getQuestionAnswerText(nested.answers, question) : "";
 }
 
 export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload): string {
@@ -25,8 +46,18 @@ export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload)
     .join(" · ");
 }
 
-export function getQuestionAnswerPreview(answer: UserInputAttachmentAnswerPayload): string {
-  const answers = Object.values(answer.answers).map(getQuestionAnswerText).filter(Boolean);
+export function getQuestionAnswerPreview(
+  answer: UserInputAttachmentAnswerPayload,
+  questions?: ReadonlyArray<AnsweredQuestion>,
+): string {
+  const answers = Object.entries(answer.answers)
+    .map(([questionId, value]) =>
+      getQuestionAnswerText(
+        value,
+        questions?.find((question) => question.id === questionId),
+      ),
+    )
+    .filter(Boolean);
   const attachments = Object.values(answer.attachmentsByQuestionId)
     .flat()
     .map((attachment) => attachment.name);
@@ -43,7 +74,7 @@ export function getQuestionAnswerPreview(answer: UserInputAttachmentAnswerPayloa
 
 export function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
   return (
-    Object.values(answer.answers).some(getQuestionAnswerText) ||
+    Object.values(answer.answers).some((value) => getQuestionAnswerText(value)) ||
     Object.values(answer.attachmentsByQuestionId).some((attachments) => attachments.length > 0)
   );
 }
@@ -60,16 +91,24 @@ export function getQuestionAnswerSelection(
   question: Pick<OrchestrationV2UserInputQuestion, "options" | "multiSelect">,
   value: unknown,
 ): { readonly selectedLabels: ReadonlySet<string>; readonly customText: string } {
-  const labels = new Set(question.options.map((option) => option.label));
+  // Options with an explicit value were submitted as that value, not their label.
+  const labels = new Map(
+    question.options.flatMap((option) =>
+      option.value === undefined
+        ? [[option.label, option.label] as const]
+        : [[option.label, option.label] as const, [option.value, option.label] as const],
+    ),
+  );
   const selectedLabels = new Set<string>();
   const custom: string[] = [];
   for (const text of answerStrings(value)) {
     const trimmed = text.trim();
     // Claude joins multi-select labels with ", " before they reach the provider.
     const parts = question.multiSelect ? trimmed.split(", ") : [trimmed];
-    if (labels.has(trimmed)) selectedLabels.add(trimmed);
+    const label = labels.get(trimmed);
+    if (label !== undefined) selectedLabels.add(label);
     else if (parts.length > 1 && parts.every((part) => labels.has(part)))
-      for (const part of parts) selectedLabels.add(part);
+      for (const part of parts) selectedLabels.add(labels.get(part)!);
     else custom.push(getQuestionAnswerText(text));
   }
   return { selectedLabels, customText: custom.filter(Boolean).join(", ") };

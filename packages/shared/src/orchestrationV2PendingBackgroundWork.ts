@@ -294,11 +294,12 @@ export function derivePendingBackgroundWork(input: {
     description: label,
     kind: "background_task" as const,
   }));
-  if (input.latestRun == null) {
+  // A rewind leaves the thread's pull request watches and external job waits in place.
+  if (input.latestRun == null || input.latestRun.status === "rolled_back") {
     return [...externalTasks, ...pullRequestWatchTasks(input.pullRequests)];
   }
   if (!isLatestRunSettledForBackgroundWait(input.latestRun)) {
-    return input.latestRun.status === "rolled_back" ? externalTasks : [];
+    return [];
   }
 
   const byTaskId = new Map<string, PendingBackgroundWorkTask>(

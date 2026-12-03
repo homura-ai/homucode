@@ -20,6 +20,7 @@ type WorkingThreadInput = Pick<
   | "interactionMode"
   | "latestRun"
   | "runtime"
+  | "remoteWorking"
 >;
 
 function onlyWaitingOnExternalJobs(thread: WorkingThreadInput): boolean {
@@ -38,6 +39,7 @@ export function isThreadWorking(
 ): boolean {
   if (thread.hasPendingApprovals || thread.hasPendingUserInput) return false;
   if (thread.pendingSubagentRequest != null) return false;
+  if (thread.remoteWorking) return true;
   const watchingPullRequest =
     keepWatchingPullRequests &&
     (thread.pendingGuestMessageCount ?? 0) === 0 &&
@@ -182,7 +184,13 @@ export function createInboxReturnTracker() {
   const keyOf = (thread: ThreadKeyInput) => `${thread.environmentId}:${thread.id}`;
   const states = new Map<
     string,
-    { working: boolean; watchOnly: boolean; deadline: number | null; placement: string | null }
+    {
+      working: boolean;
+      watchOnly: boolean;
+      deadline: number | null;
+      placement: string | null;
+      endedAt: number | null;
+    }
   >();
   const returns = new Map<string, number>();
   const listeners = new Set<() => void>();
@@ -282,7 +290,9 @@ export function createInboxReturnTracker() {
           effectiveSnoozed(thread, { now: observedAt });
         // Only shelf placement is held: execution state and attention requests stay authoritative.
         const endedAt = toSortableTimestamp(thread.latestRun?.completedAt ?? undefined);
-        const endedLongAgo = endedAt !== null && endedAt <= at - STALE_EXIT_MS;
+        // A run end already seen while the thread kept working (background subagents) is not stale.
+        const endedLongAgo =
+          endedAt !== null && endedAt <= at - STALE_EXIT_MS && previous?.endedAt !== endedAt;
         const deadline =
           !actual &&
           previous?.working &&
@@ -301,6 +311,7 @@ export function createInboxReturnTracker() {
           watchOnly: watchOnly || (working && !actual && previous?.watchOnly === true),
           deadline: working ? deadline : null,
           placement,
+          endedAt,
         });
       }
       for (const key of states.keys()) {

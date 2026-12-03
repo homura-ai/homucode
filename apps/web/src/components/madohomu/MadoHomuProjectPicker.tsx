@@ -160,14 +160,14 @@ function ProjectPicker({
             variant="outline"
             className="w-full min-w-48 justify-between"
             disabled={picker.pending}
-            aria-label={gt("MadoHomu project")}
+            aria-label={gt`MadoHomu project`}
           />
         }
       >
         <span className="min-w-0 truncate">
           {picker.current
             ? `${picker.current.title} · ${picker.current.machine.label}`
-            : gt("Choose a project")}
+            : gt`Choose a project`}
         </span>
         <ChevronsUpDownIcon className="size-4 shrink-0 opacity-60" />
       </MenuTrigger>
@@ -277,7 +277,7 @@ export function MadoHomuNoProject({
       <h1 className="text-xl font-semibold">MadoHomu</h1>
       <p>
         {message ??
-          gt("Make a new project for MadoHomu to focus on, or choose one you already have.")}
+          gt`Make a new project for MadoHomu to focus on, or choose one you already have.`}
       </p>
       <Button
         className="w-full"

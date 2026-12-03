@@ -22,8 +22,8 @@ export function StatusLineBurnTauControl(props: {
   const isCustom = custom || (props.value !== null && !presets.includes(props.value));
   const label =
     props.setting === "statusLineSessionBurnTauMinutes"
-      ? gt("5-hour burn-rate smoothing")
-      : gt("Weekly burn-rate smoothing");
+      ? gt`5-hour burn-rate smoothing`
+      : gt`Weekly burn-rate smoothing`;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {props.showLabel ? <span className="text-xs text-muted-foreground">{label}</span> : null}
@@ -41,7 +41,7 @@ export function StatusLineBurnTauControl(props: {
       >
         {props.value === null ? (
           <option value="" disabled>
-            {gt("Mixed")}
+            {gt`Mixed`}
           </option>
         ) : null}
         {presets.map((minutes) => (
@@ -50,7 +50,7 @@ export function StatusLineBurnTauControl(props: {
           </option>
         ))}
         <option value="custom">
-          {gt("Custom", { $context: "custom burn-rate smoothing duration" })}
+          {gt({ context: "custom burn-rate smoothing duration" })`Custom`}
         </option>
       </select>
       {isCustom ? (
@@ -59,7 +59,7 @@ export function StatusLineBurnTauControl(props: {
           className="w-24"
           inputMode="decimal"
           value={props.value == null ? "" : String(props.value)}
-          aria-label={gt("{setting} in minutes", { setting: label })}
+          aria-label={gt`${{ setting: label }} in minutes`}
           disabled={props.disabled}
           normalizeDraft={(previous, next) => {
             const minutes = parseStatusLineBurnTau(next);

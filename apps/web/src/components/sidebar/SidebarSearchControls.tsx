@@ -62,7 +62,7 @@ interface FilterOption<Value extends string> {
 const STATUS_OPTIONS: ReadonlyArray<FilterOption<SidebarSearchStatus>> = [
   {
     value: "working",
-    label: msg("Working", { $context: "thread status" }),
+    label: msg({ context: "thread status" })`Working`,
     Icon: LoaderCircleIcon,
   },
   { value: "needs-you", label: msg("Needs you"), Icon: CircleAlertIcon },
@@ -71,16 +71,16 @@ const STATUS_OPTIONS: ReadonlyArray<FilterOption<SidebarSearchStatus>> = [
 ];
 
 const SHELF_OPTIONS: ReadonlyArray<FilterOption<SidebarSearchShelf>> = [
-  { value: "pinned", label: msg("Pinned", { $context: "thread shelf or section" }), Icon: PinIcon },
-  { value: "active", label: msg("Active", { $context: "thread shelf" }), Icon: InboxIcon },
-  { value: "snoozed", label: msg("Snoozed", { $context: "thread shelf" }), Icon: AlarmClockIcon },
-  { value: "settled", label: msg("Settled", { $context: "thread shelf" }), Icon: CheckCheckIcon },
+  { value: "pinned", label: msg({ context: "thread shelf or section" })`Pinned`, Icon: PinIcon },
+  { value: "active", label: msg({ context: "thread shelf" })`Active`, Icon: InboxIcon },
+  { value: "snoozed", label: msg({ context: "thread shelf" })`Snoozed`, Icon: AlarmClockIcon },
+  { value: "settled", label: msg({ context: "thread shelf" })`Settled`, Icon: CheckCheckIcon },
 ];
 
 const UPDATED_OPTIONS: ReadonlyArray<FilterOption<SidebarSearchUpdated>> = [
   {
     value: "any",
-    label: msg("Any time", { $context: "thread filter date range" }),
+    label: msg({ context: "thread filter date range" })`Any time`,
     Icon: LayersIcon,
   },
   { value: "day", label: msg("Past day"), Icon: ClockIcon },
@@ -108,9 +108,9 @@ function toggled<Value>(values: ReadonlyArray<Value>, value: Value, on: boolean)
 }
 
 function selectionSummary(count: number, firstLabel: string | undefined, resolve: MessageResolver) {
-  if (count === 0) return resolve(msg("Any", { $context: "no filters selected" }));
+  if (count === 0) return resolve(msg({ context: "no filters selected" })`Any`);
   if (count === 1 && firstLabel !== undefined) return firstLabel;
-  return resolve(msg("{count} selected", { count }));
+  return resolve(msg`${{ count }} selected`);
 }
 
 function FilterSubTrigger({
@@ -198,8 +198,8 @@ function ProjectFilterChoices({
         autoFocus
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
-        placeholder={gt("Search projects")}
-        aria-label={gt("Search projects")}
+        placeholder={gt`Search projects`}
+        aria-label={gt`Search projects`}
       />
       {needle.length === 0 ? (
         <MenuCheckboxItem checked={selectedKeys.length === 0} onCheckedChange={() => onClear()}>
@@ -279,10 +279,10 @@ function FilterMenuContent({
       <MenuSub>
         <FilterSubTrigger
           Icon={FolderIcon}
-          label={gt("Project")}
+          label={gt`Project`}
           summary={
             selectedProjectKeys.length === 0
-              ? gt("All")
+              ? gt`All`
               : selectionSummary(selectedProjectKeys.length, selectedProjectLabels[0], resolve)
           }
         />
@@ -296,14 +296,14 @@ function FilterMenuContent({
         </MenuSubPopup>
       </MenuSub>
       <CheckboxFilterSubmenu
-        label={gt("Status")}
+        label={gt`Status`}
         Icon={CircleDotIcon}
         options={STATUS_OPTIONS.map((option) => ({ ...option, label: resolve(option.label) }))}
         selected={filters.statuses}
         onChange={(statuses) => update({ statuses })}
       />
       <CheckboxFilterSubmenu
-        label={gt("Shelf")}
+        label={gt`Shelf`}
         Icon={InboxIcon}
         options={SHELF_OPTIONS.map((option) => ({ ...option, label: resolve(option.label) }))}
         selected={filters.shelves}
@@ -312,7 +312,7 @@ function FilterMenuContent({
       <MenuSub>
         <FilterSubTrigger
           Icon={ClockIcon}
-          label={gt("Last activity")}
+          label={gt`Last activity`}
           summary={resolve((updated ?? UPDATED_OPTIONS[0]!).label)}
         />
         <MenuSubPopup {...SIDEBAR_SEARCH_PROPS}>
@@ -334,7 +334,7 @@ function FilterMenuContent({
       </MenuSub>
       {providers.length > 1 || filters.providers.length > 0 ? (
         <ChoiceFilterSubmenu
-          label={gt("Provider")}
+          label={gt`Provider`}
           Icon={BotIcon}
           choices={providers}
           selected={filters.providers}
@@ -343,7 +343,7 @@ function FilterMenuContent({
       ) : null}
       {environments.length > 1 || filters.environments.length > 0 ? (
         <ChoiceFilterSubmenu
-          label={gt("Server")}
+          label={gt`Server`}
           Icon={ServerIcon}
           choices={environments}
           selected={filters.environments}
@@ -424,9 +424,7 @@ export function SidebarSearchFilterMenu(props: SidebarSearchFilterMenuProps) {
       <MenuTrigger
         render={
           <SidebarHeaderIconButton
-            label={
-              count > 0 ? gt("Filter threads ({count} active)", { count }) : gt("Filter threads")
-            }
+            label={count > 0 ? gt`Filter threads (${{ count }} active)` : gt`Filter threads`}
           />
         }
       >
@@ -456,9 +454,7 @@ export function SidebarSearchSortMenu({
     <Menu>
       <MenuTrigger
         render={
-          <SidebarHeaderIconButton
-            label={gt("Sort threads: {sort}", { sort: resolve(current.label) })}
-          />
+          <SidebarHeaderIconButton label={gt`Sort threads: ${{ sort: resolve(current.label) }}`} />
         }
       >
         <ArrowDownUpIcon className="size-4" />

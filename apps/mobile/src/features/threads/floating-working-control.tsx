@@ -1,6 +1,6 @@
 import type { SubagentPillSegment } from "@t3tools/client-runtime/state/thread-subagents";
 import { GlassContainer, GlassView } from "expo-glass-effect";
-import { useGT } from "gt-react-native";
+import { useGT, plural, part } from "gt-react-native";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { type LayoutChangeEvent, Pressable, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -157,6 +157,8 @@ export function FloatingWorkingControl(props: {
     width: capsuleWidth.value ?? 0,
   }));
 
+  // Pressing "Scroll to end" hides it, so it must act on release, not press-in: React Native's
+  // responder stays on a view removed mid-touch, and the next tap (often Send) is lost.
   if (!hasCapsule && !props.showScrollToEnd) {
     return null;
   }
@@ -209,7 +211,7 @@ export function FloatingWorkingControl(props: {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={extensionStatus.label}
-          accessibilityHint={gt("Shows the full Pi status")}
+          accessibilityHint={gt`Shows the full Pi status`}
           onPress={extensionStatus.onPress}
           onLayout={(event) => setExtensionWidth(settleWidth(event.nativeEvent.layout.width))}
           style={{ maxWidth: availableLabelWidth * 0.5 }}
@@ -262,8 +264,8 @@ export function FloatingWorkingControl(props: {
       {agents !== null ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Open agents, {agents}", { agents: agents.accessibilityLabel })}
-          accessibilityHint={gt("Opens this turn's subagents")}
+          accessibilityLabel={gt`Open agents, ${{ agents: agents.accessibilityLabel }}`}
+          accessibilityHint={gt`Opens this turn's subagents`}
           onPress={props.onOpenAgents}
           onLayout={(event) => setAgentsWidth(settleWidth(event.nativeEvent.layout.width))}
           className="h-11 flex-row items-center gap-1.5 px-3 active:opacity-70"
@@ -278,10 +280,14 @@ export function FloatingWorkingControl(props: {
       {hasQueue ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("{count, plural, other {Open queue, {count} messages}}", {
-            count: props.queuedCount,
-          })}
-          accessibilityHint={gt("Opens queued messages to steer, edit, or remove")}
+          accessibilityLabel={gt`${plural(
+            { count: props.queuedCount },
+            {
+              one: part`Open queue, ${{ count: props.queuedCount }} message`,
+              other: part`Open queue, ${{ count: props.queuedCount }} messages`,
+            },
+          )}`}
+          accessibilityHint={gt`Opens queued messages to steer, edit, or remove`}
           onPress={props.onOpenQueue}
           onLayout={(event) => setQueueWidth(settleWidth(event.nativeEvent.layout.width))}
           style={{ maxWidth: Math.min(overlayWidth, windowWidth) * 0.45 }}
@@ -292,7 +298,12 @@ export function FloatingWorkingControl(props: {
           ) : null}
           <SymbolView name="list.number" size={13} tintColorClassName="accent-foreground" />
           <Text className="shrink font-t3-medium text-xs tabular-nums" numberOfLines={1}>
-            {gt("{count, plural, other {{count} queued}}", { count: props.queuedCount })}
+            {gt`${plural(
+              { count: props.queuedCount },
+              {
+                other: part`${{ count: props.queuedCount }} queued`,
+              },
+            )}`}
           </Text>
         </Pressable>
       ) : null}
@@ -565,29 +576,19 @@ function ScrollToEndButton(props: {
   readonly onPress: () => void;
 }) {
   const gt = useGT();
-  // Press-in scrolls at once, like ControlPill; onPress still serves screen readers.
-  const activatedOnPressInRef = useRef(false);
   if (props.newMessageCount > 0) {
     return (
       <Pressable
-        accessibilityLabel={gt(
-          "{count, plural, one {Scroll to end, {count} new message} other {Scroll to end, {count} new messages}}",
+        accessibilityLabel={gt`${plural(
           { count: props.newMessageCount },
-        )}
+          {
+            one: part`Scroll to end, ${{ count: props.newMessageCount }} new message`,
+            other: part`Scroll to end, ${{ count: props.newMessageCount }} new messages`,
+          },
+        )}`}
         accessibilityRole="button"
         disabled={props.disabled}
-        onPressIn={() => {
-          activatedOnPressInRef.current = true;
-          props.onPress();
-        }}
-        onPressOut={() => {
-          setTimeout(() => {
-            activatedOnPressInRef.current = false;
-          }, 0);
-        }}
-        onPress={() => {
-          if (!activatedOnPressInRef.current) props.onPress();
-        }}
+        onPress={props.onPress}
         className={
           props.glass
             ? "h-11 w-11 items-center justify-center rounded-full bg-primary"
@@ -608,8 +609,7 @@ function ScrollToEndButton(props: {
   }
   return (
     <ControlPill
-      accessibilityLabel={gt("Scroll to end")}
-      activateOnPressIn
+      accessibilityLabel={gt`Scroll to end`}
       className={
         props.glass
           ? "h-11 w-11 bg-transparent"

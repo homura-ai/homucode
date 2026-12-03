@@ -26,30 +26,28 @@ export function AgentRpcRestrictionsSettings({
   const rows: ReadonlyArray<readonly [AgentRpcRestriction, string, string]> = [
     [
       "access",
-      gt("Sharing and access"),
-      gt("Pairing links, sessions, guest links and sharing, linked environments, and T3 Connect."),
+      gt`Sharing and access`,
+      gt`Pairing links, sessions, guest links and sharing, linked environments, and T3 Connect.`,
     ],
-    ["settings", gt("Settings"), gt("Change this environment's settings and keyboard shortcuts.")],
+    ["settings", gt`Settings`, gt`Change this environment's settings and keyboard shortcuts.`],
     [
       "credentials",
-      gt("Provider accounts and secrets"),
-      gt("Sign providers in and out, manage API keys, and answer secret requests."),
+      gt`Provider accounts and secrets`,
+      gt`Sign providers in and out, manage API keys, and answer secret requests.`,
     ],
-    ["shell", gt("Terminals"), gt("Open terminals and type into them, which can run any command.")],
+    ["shell", gt`Terminals`, gt`Open terminals and type into them, which can run any command.`],
     [
       "approvals",
-      gt("Approval requests"),
-      gt(
-        "Approve or deny commands, file changes and other permission requests, and answer questions from agents.",
-      ),
+      gt`Approval requests`,
+      gt`Approve or deny commands, file changes and other permission requests, and answer questions from agents.`,
     ],
-    ["files", gt("Save files"), gt("Write files through the app's file editor.")],
+    ["files", gt`Save files`, gt`Write files through the app's file editor.`],
     [
       "maintenance",
-      gt("Updates and restarts"),
-      gt("Update or restart the server and stop its processes."),
+      gt`Updates and restarts`,
+      gt`Update or restart the server and stop its processes.`,
     ],
-    ["delete", gt("Delete projects and threads"), gt("Remove projects and delete threads.")],
+    ["delete", gt`Delete projects and threads`, gt`Remove projects and delete threads.`],
   ];
 
   return (
@@ -70,7 +68,7 @@ export function AgentRpcRestrictionsSettings({
             <Switch
               checked={!restrictions.includes(restriction)}
               disabled={!canWrite}
-              aria-label={gt("Let agents: {action}", { action: title })}
+              aria-label={gt`Let agents: ${{ action: title }}`}
               onCheckedChange={(allowed) =>
                 updateSettings({
                   agentRpcRestrictions: allowed

@@ -61,9 +61,9 @@ export function FeatureOfferChoices({
         };
         const options =
           offer.id === "subagents"
-            ? [gt("Homu delegation (delegate_task)"), gt("Provider native subagents")]
+            ? [gt`Homu delegation (delegate_task)`, gt`Provider native subagents`]
             : offer.id === "thread-only-stop"
-              ? [gt("Only the current thread"), gt("Current thread and its subagents")]
+              ? [gt`Only the current thread`, gt`Current thread and its subagents`]
               : null;
         return (
           <div key={offer.id}>
@@ -172,19 +172,19 @@ function EnvironmentFeatureOffers({ environmentId }: { environmentId: Environmen
       if (saved._tag === "Success" && apply && offers.some((offer) => offer.id === "settings-sync"))
         await updateClientSettings({ settingsSyncEnabled: selected.has("settings-sync") });
     } catch {
-      toastManager.add({ type: "error", title: gt("Could not save HomuCode features") });
+      toastManager.add({ type: "error", title: gt`Could not save HomuCode features` });
     }
     setBusy(false);
   };
   if (!available || !canWrite || offers.length === 0) return null;
   const title =
     followup === "building-t3"
-      ? gt("Building Homu")
+      ? gt`Building Homu`
       : followup === "device-name"
-        ? gt("Name this device")
+        ? gt`Name this device`
         : pages[step]?.[0]?.page === 2
-          ? gt("Extra features")
-          : gt("HomuCode features");
+          ? gt`Extra features`
+          : gt`HomuCode features`;
   return (
     <Dialog
       open
@@ -197,11 +197,8 @@ function EnvironmentFeatureOffers({ environmentId }: { environmentId: Environmen
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {prefilled.sourceLabel
-              ? gt(
-                  "You can change these choices in Settings. Filled in from your choices on {source}.",
-                  { source: prefilled.sourceLabel },
-                )
-              : gt("You can change these choices in Settings.")}
+              ? gt`You can change these choices in Settings. Filled in from your choices on ${{ source: prefilled.sourceLabel }}.`
+              : gt`You can change these choices in Settings.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -234,7 +231,7 @@ function EnvironmentFeatureOffers({ environmentId }: { environmentId: Environmen
               else setStep(step + 1);
             }}
           >
-            {last ? gt("Save") : gt("Next", { $context: "button, next step" })}
+            {last ? gt`Save` : gt({ context: "button, next step" })`Next`}
           </Button>
         </DialogFooter>
       </DialogPopup>

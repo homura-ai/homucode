@@ -175,6 +175,7 @@ export function buildMadoHomuListRows(input: {
       snoozeLabelNow: input.now,
       ...(input.snoozeEnvironmentIds ? { snoozeEnvironmentIds: input.snoozeEnvironmentIds } : {}),
       ...(input.queuedThreadKeys ? { queuedThreadKeys: input.queuedThreadKeys } : {}),
+      ...(input.resolve ? { resolve: input.resolve } : {}),
     });
     items.forEach((item, index) => {
       if (item.type !== "v2-thread") return;

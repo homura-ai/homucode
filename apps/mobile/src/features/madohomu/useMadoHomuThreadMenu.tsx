@@ -71,18 +71,18 @@ export function useMadoHomuThreadMenu(input: {
     return [
       {
         id: "extra:edit",
-        title: gt("Edit thread config"),
+        title: gt`Edit thread config`,
         image: "pencil",
         attributes: disabled,
       },
       {
         id: "extra:move",
-        title: gt("Move to"),
+        title: gt`Move to`,
         image: "folder",
         subactions: [
           {
             id: "extra:section:",
-            title: gt("Pinned"),
+            title: gt`Pinned`,
             state: pinned && filedIn === null ? "on" : "off",
             attributes: disabled,
           },
@@ -94,7 +94,7 @@ export function useMadoHomuThreadMenu(input: {
           })),
           {
             id: "extra:scratch",
-            title: gt("Scratch", { $context: "MadoHomu thread section" }),
+            title: gt({ context: "MadoHomu thread section" })`Scratch`,
             state: pinned ? "off" : "on",
             attributes: disabled,
           },
@@ -104,7 +104,7 @@ export function useMadoHomuThreadMenu(input: {
             subactions: [
               {
                 id: "extra:new-section",
-                title: gt("New section…"),
+                title: gt`New section…`,
                 image: "folder.badge.plus",
                 attributes: disabled,
               },
@@ -116,7 +116,7 @@ export function useMadoHomuThreadMenu(input: {
         ? [
             {
               id: "extra:reorder",
-              title: gt("Reorder…"),
+              title: gt`Reorder…`,
               image: "arrow.up.arrow.down",
               attributes: disabled,
             } satisfies MenuAction,
@@ -126,13 +126,13 @@ export function useMadoHomuThreadMenu(input: {
         ? [
             {
               id: "extra:up",
-              title: gt("Move up"),
+              title: gt`Move up`,
               image: "arrow.up",
               attributes: { disabled: !canEdit || !manual.canMoveUp },
             } satisfies MenuAction,
             {
               id: "extra:down",
-              title: gt("Move down"),
+              title: gt`Move down`,
               image: "arrow.down",
               attributes: { disabled: !canEdit || !manual.canMoveDown },
             } satisfies MenuAction,

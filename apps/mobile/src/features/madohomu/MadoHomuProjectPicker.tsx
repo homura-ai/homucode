@@ -67,7 +67,7 @@ export function MadoHomuProjectPicker(props: {
             <ListActionRow
               key={environment.environmentId}
               icon="folder.badge.plus"
-              label={gt("New project")}
+              label={gt`New project`}
               description={issue ? `${environment.label} · ${issue}` : environment.label}
               disabled={props.disabled || issue !== null}
               onPress={() => newProject(environment.environmentId)}
@@ -88,7 +88,7 @@ export function MadoHomuProjectPicker(props: {
                 label={project.title}
                 description={[label, issue].filter(Boolean).join(" · ")}
                 icon={selected ? "checkmark" : undefined}
-                detail={selected ? gt("Selected") : undefined}
+                detail={selected ? gt`Selected` : undefined}
                 disabled={props.disabled || issue !== null}
                 onPress={() =>
                   props.onChange({ environmentId: project.environmentId, projectId: project.id })
@@ -100,7 +100,7 @@ export function MadoHomuProjectPicker(props: {
       ) : null}
       {props.canClear && props.projectId !== null ? (
         <ListActionRow
-          label={gt("Clear project")}
+          label={gt`Clear project`}
           disabled={props.disabled}
           onPress={() => props.onChange(null)}
         />

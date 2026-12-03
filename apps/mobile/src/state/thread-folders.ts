@@ -75,15 +75,15 @@ export function useThreadFolderMenu(folders: ReturnType<typeof useThreadFolders>
     const actions: MenuAction[] = [
       {
         id: "extra:thread-folder",
-        title: gt("Move to folder"),
+        title: gt`Move to folder`,
         image: "folder",
         subactions: [
-          { id: FOLDER_CREATE, title: gt("New folder…"), image: "folder.badge.plus" },
+          { id: FOLDER_CREATE, title: gt`New folder…`, image: "folder.badge.plus" },
           ...destinations.map((folder) => ({
             id: `${FOLDER_MOVE_PREFIX}${folder.id}`,
             title: folder.name,
           })),
-          ...(current ? [{ id: FOLDER_REMOVE, title: gt("Remove from folder") }] : []),
+          ...(current ? [{ id: FOLDER_REMOVE, title: gt`Remove from folder` }] : []),
         ],
       },
     ];

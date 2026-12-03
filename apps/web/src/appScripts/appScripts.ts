@@ -132,7 +132,7 @@ export function installAppScripts(router: AnyRouter): () => void {
         }).catch((error: unknown) => {
           toastManager.add({
             type: "error",
-            title: m(msg("App script {name} failed", { name })),
+            title: m(msg`App script ${{ name }} failed`),
             description: errorMessage(error),
           });
         });

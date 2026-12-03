@@ -73,7 +73,7 @@ export function MadoHomuThreadEditor(props: {
     });
   };
   return (
-    <Sheet title={gt("Edit MadoHomu thread")} onClose={props.onClose} dismissDisabled={busy}>
+    <Sheet title={gt`Edit MadoHomu thread`} onClose={props.onClose} dismissDisabled={busy}>
       <ScrollView
         nestedScrollEnabled
         contentInsetAdjustmentBehavior="automatic"
@@ -85,7 +85,7 @@ export function MadoHomuThreadEditor(props: {
             <T>Title</T>
           </Text>
           <TextInput
-            accessibilityLabel={gt("Thread title")}
+            accessibilityLabel={gt`Thread title`}
             value={title}
             onChangeText={setTitle}
             maxLength={500}
@@ -123,7 +123,7 @@ export function MadoHomuThreadEditor(props: {
             <T>Custom emoji</T>
           </Text>
           <TextInput
-            accessibilityLabel={gt("Custom emoji")}
+            accessibilityLabel={gt`Custom emoji`}
             value={icon.startsWith("lucide:") ? "" : icon}
             onChangeText={setIcon}
             maxLength={16}
@@ -136,7 +136,7 @@ export function MadoHomuThreadEditor(props: {
             <Pressable
               key={swatch}
               accessibilityRole="button"
-              accessibilityLabel={gt("Icon color {swatch}", { swatch })}
+              accessibilityLabel={gt`Icon color ${{ swatch }}`}
               accessibilityState={{ selected: color.toLowerCase() === swatch }}
               disabled={busy}
               onPress={() => setColor(swatch)}
@@ -154,7 +154,7 @@ export function MadoHomuThreadEditor(props: {
             <T>Icon color (hex)</T>
           </Text>
           <TextInput
-            accessibilityLabel={gt("Icon color (hex)")}
+            accessibilityLabel={gt`Icon color (hex)`}
             value={color}
             onChangeText={setColor}
             maxLength={7}
@@ -174,7 +174,7 @@ export function MadoHomuThreadEditor(props: {
             <T>Thread prompt</T>
           </Text>
           <TextInput
-            accessibilityLabel={gt("Thread prompt")}
+            accessibilityLabel={gt`Thread prompt`}
             value={prompt}
             onChangeText={setPrompt}
             multiline
@@ -187,20 +187,14 @@ export function MadoHomuThreadEditor(props: {
           </Text>
         </View>
         <Button
-          label={gt("Save")}
+          label={gt`Save`}
           tone="primary"
           fullWidth
           loading={busy}
           disabled={!validColor || !title.trim() || !actions.canWrite}
           onPress={() => void save()}
         />
-        <Button
-          label={gt("Cancel")}
-          tone="text"
-          fullWidth
-          disabled={busy}
-          onPress={props.onClose}
-        />
+        <Button label={gt`Cancel`} tone="text" fullWidth disabled={busy} onPress={props.onClose} />
       </ScrollView>
     </Sheet>
   );

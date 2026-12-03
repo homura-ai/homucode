@@ -65,18 +65,12 @@ function SettingsSyncDialog({ prompt }: { prompt: SettingsSyncPrompt }) {
       <DialogPopup data-unprompted className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {prompt.firstSetup ? gt("Set up settings sync") : gt("Settings changed in two places")}
+            {prompt.firstSetup ? gt`Set up settings sync` : gt`Settings changed in two places`}
           </DialogTitle>
           <DialogDescription>
             {prompt.firstSetup
-              ? gt(
-                  "This device's settings differ from the ones synced through {server}. Choose which value to keep for each.",
-                  { server },
-                )
-              : gt(
-                  "These settings changed on this device and through {server} since they last synced. Choose which value to keep for each.",
-                  { server },
-                )}
+              ? gt`This device's settings differ from the ones synced through ${{ server }}. Choose which value to keep for each.`
+              : gt`These settings changed on this device and through ${{ server }} since they last synced. Choose which value to keep for each.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -136,7 +130,7 @@ function SettingsSyncDialog({ prompt }: { prompt: SettingsSyncPrompt }) {
                         aria-expanded={isExpanded}
                         onClick={() => toggleExpanded(conflict.key)}
                       >
-                        {isExpanded ? gt("Show less") : gt("Read more")}
+                        {isExpanded ? gt`Show less` : gt`Read more`}
                       </Button>
                     ) : null}
                   </li>

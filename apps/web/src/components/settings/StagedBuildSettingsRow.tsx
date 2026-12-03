@@ -108,10 +108,10 @@ export function StagedBuildSettingsRow({
         toastManager.add(
           stackedThreadToast({
             type: "success",
-            title: gt("Undid the staged build"),
-            description: gt("The next start loads {build}.", { build: after.next }),
+            title: gt`Undid the staged build`,
+            description: gt`The next start loads ${{ build: after.next }}.`,
             actionProps: {
-              children: gt("Redo", { $context: "verb, reapply a staged build" }),
+              children: gt({ context: "verb, reapply a staged build" })`Redo`,
               onClick: () => redo(undoneAs),
             },
           }),
@@ -123,24 +123,16 @@ export function StagedBuildSettingsRow({
 
   const loads =
     state.next === state.running
-      ? gt("The next start loads this running build, {build}.", { build: state.next })
-      : gt("The next start loads {build}.", { build: state.next });
+      ? gt`The next start loads this running build, ${{ build: state.next }}.`
+      : gt`The next start loads ${{ build: state.next }}.`;
 
   return (
     <SettingsRow
       {...searchableSetting("staged-build")}
       description={
         state.previous
-          ? gt("Running {running}. {loads} Undo goes back to {previous}.", {
-              running: state.running,
-              loads,
-              previous: state.previous,
-            })
-          : gt("Running {running}. {loads} No earlier build in {folder}.", {
-              running: state.running,
-              loads,
-              folder: state.folder,
-            })
+          ? gt`Running ${{ running: state.running }}. ${{ loads }} Undo goes back to ${{ previous: state.previous }}.`
+          : gt`Running ${{ running: state.running }}. ${{ loads }} No earlier build in ${{ folder: state.folder }}.`
       }
       control={
         <Button

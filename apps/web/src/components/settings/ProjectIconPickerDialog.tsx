@@ -148,8 +148,8 @@ function LucideIconPane({
           type="text"
           role="searchbox"
           value={query}
-          aria-label={gt("Search icons")}
-          placeholder={gt("Search all icons")}
+          aria-label={gt`Search icons`}
+          placeholder={gt`Search all icons`}
           autoComplete="off"
           onChange={(event) => setQuery(event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -262,10 +262,10 @@ function EmojiPane({
         </PickerSectionLabel>
         <Input
           value={customEmoji}
-          aria-label={gt("Custom emoji")}
+          aria-label={gt`Custom emoji`}
           aria-invalid={customInvalid}
           aria-describedby={customInvalid ? "project-custom-emoji-error" : undefined}
-          placeholder={gt("Paste or type an emoji")}
+          placeholder={gt`Paste or type an emoji`}
           autoComplete="off"
           onChange={(event) => {
             const value = event.currentTarget.value;
@@ -335,7 +335,7 @@ export function ProjectIconPicker({
     <div className="space-y-4">
       {preview}
       <ToggleGroup
-        aria-label={gt("Icon type")}
+        aria-label={gt`Icon type`}
         variant="segmented"
         className="w-full *:flex-1"
         value={[draft.mode]}
@@ -362,7 +362,7 @@ export function ProjectIconPicker({
           <PickerSectionLabel>
             <T>Color</T>
           </PickerSectionLabel>
-          <div className="flex flex-wrap" role="radiogroup" aria-label={gt("Icon color")}>
+          <div className="flex flex-wrap" role="radiogroup" aria-label={gt`Icon color`}>
             {PROJECT_ICON_COLORS.map((option) => (
               <button
                 key={option.value}
@@ -420,8 +420,8 @@ function ProjectIconPreview({ draft, name }: { draft: ProjectIconDraft; name: st
           {icon.kind === "lucide"
             ? iconLabel(icon.name)
             : icon.kind === "emoji"
-              ? gt("Emoji")
-              : gt("Monogram")}
+              ? gt`Emoji`
+              : gt`Monogram`}
         </div>
       </div>
     </div>
@@ -451,7 +451,7 @@ export function ProjectIconPickerDialog({
         <ProjectIconPickerBody
           current={current}
           projectName={projectName}
-          title={title ?? gt("Choose project icon")}
+          title={title ?? gt`Choose project icon`}
           onClose={() => onOpenChange(false)}
           onSelect={onSelect}
         />
