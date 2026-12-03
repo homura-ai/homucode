@@ -1733,6 +1733,11 @@ export const ServerSettings = Schema.Struct({
   ),
   /** MadoHomu: a focused view locked to one project. */
   madohomuDesktopAppEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Linux: run the MadoHomu window as its own process so docks give it a separate icon. */
+  madohomuDesktopOwnProcess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  madohomuLauncherOpensNewWindow: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   madohomuEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Linked environment that owns the selected MadoHomu project. */
   madohomuDestinationEnvironmentId: Schema.NullOr(EnvironmentId).pipe(
@@ -2310,6 +2315,8 @@ export const ServerSettingsPatch = Schema.Struct({
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),
   madohomuDesktopAppEnabled: Schema.optionalKey(Schema.Boolean),
+  madohomuDesktopOwnProcess: Schema.optionalKey(Schema.Boolean),
+  madohomuLauncherOpensNewWindow: Schema.optionalKey(Schema.Boolean),
   madohomuEnabled: Schema.optionalKey(Schema.Boolean),
   madohomuDestinationEnvironmentId: Schema.optionalKey(Schema.NullOr(EnvironmentId)),
   madohomuProjectId: Schema.optionalKey(Schema.NullOr(ProjectId)),

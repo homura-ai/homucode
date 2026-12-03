@@ -17,7 +17,7 @@ export const setMadoHomuWindowMode = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.MADOHOMU_WINDOW_MODE_CHANNEL,
   payload: DesktopMadoHomuWindowMode,
   result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.madohomu.setWindowMode")(function* (mode) {
-    yield* (yield* DesktopMadoHomu.DesktopMadoHomu).setWindowMode(mode);
+  handler: Effect.fn("desktop.ipc.madohomu.setWindowMode")(function* (mode, event) {
+    yield* (yield* DesktopMadoHomu.DesktopMadoHomu).setWindowMode(mode, event?.sender.id);
   }),
 });

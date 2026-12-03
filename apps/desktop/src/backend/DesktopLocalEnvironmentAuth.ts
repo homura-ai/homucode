@@ -62,6 +62,11 @@ export class DesktopLocalEnvironmentAuth extends Context.Service<
   DesktopLocalEnvironmentAuth,
   {
     readonly getBearerToken: Effect.Effect<string, DesktopLocalEnvironmentAuthError>;
+    /** A one-off credential another local process can exchange at the backend for a session. */
+    readonly getBootstrapCredential: Effect.Effect<
+      { readonly httpBaseUrl: string; readonly credential: string },
+      DesktopLocalEnvironmentAuthBackendNotConfiguredError
+    >;
   }
 >()("@t3tools/desktop/backend/DesktopLocalEnvironmentAuth") {}
 
@@ -73,6 +78,31 @@ export const make = Effect.gen(function* () {
   const tokenRef = yield* Ref.make(Option.none<string>());
   const mutex = yield* Semaphore.make(1);
 
+  const readyBootstrap = Effect.gen(function* () {
+    const instances = yield* pool.list;
+    const primary = instances.find((instance) => instance.id === PRIMARY_LOCAL_ENVIRONMENT_ID);
+    if (primary === undefined || !(yield* primary.waitForReady(Duration.infinity))) {
+      return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
+    }
+    const configOption = yield* primary.currentConfig;
+    if (Option.isNone(configOption)) {
+      return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
+    }
+    const config = configOption.value;
+    // Secret-authenticated backends accept the current window token; the launch token may be stale.
+    const secret = config.bootstrap.desktopBootstrapSecret;
+    const credential =
+      secret === undefined
+        ? config.bootstrap.desktopBootstrapToken
+        : yield* currentDesktopBootstrapToken(secret, yield* Clock.currentTimeMillis).pipe(
+            Effect.provideService(Mac.Mac, mac),
+          );
+    if (!credential) {
+      return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
+    }
+    return { primary, config, credential };
+  });
+
   const getBearerToken = mutex
     .withPermits(1)(
       Effect.gen(function* () {
@@ -81,27 +111,7 @@ export const make = Effect.gen(function* () {
           return cached.value;
         }
 
-        const instances = yield* pool.list;
-        const primary = instances.find((instance) => instance.id === PRIMARY_LOCAL_ENVIRONMENT_ID);
-        if (primary === undefined || !(yield* primary.waitForReady(Duration.infinity))) {
-          return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
-        }
-        const configOption = yield* primary.currentConfig;
-        if (Option.isNone(configOption)) {
-          return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
-        }
-        const config = configOption.value;
-        // Secret-authenticated backends accept the current window token; the launch token may be stale.
-        const secret = config.bootstrap.desktopBootstrapSecret;
-        const credential =
-          secret === undefined
-            ? config.bootstrap.desktopBootstrapToken
-            : yield* currentDesktopBootstrapToken(secret, yield* Clock.currentTimeMillis).pipe(
-                Effect.provideService(Mac.Mac, mac),
-              );
-        if (!credential) {
-          return yield* new DesktopLocalEnvironmentAuthBackendNotConfiguredError();
-        }
+        const { primary, config, credential } = yield* readyBootstrap;
         const exchange = Effect.gen(function* () {
           // Each attempt goes only to a backend that is currently ready.
           if (!(yield* primary.waitForReady(Duration.infinity))) {
@@ -136,7 +146,15 @@ export const make = Effect.gen(function* () {
     )
     .pipe(Effect.withSpan("desktop.localEnvironmentAuth.getBearerToken"));
 
-  return DesktopLocalEnvironmentAuth.of({ getBearerToken });
+  const getBootstrapCredential = readyBootstrap.pipe(
+    Effect.map(({ config, credential }) => ({
+      httpBaseUrl: config.httpBaseUrl.href,
+      credential,
+    })),
+    Effect.withSpan("desktop.localEnvironmentAuth.getBootstrapCredential"),
+  );
+
+  return DesktopLocalEnvironmentAuth.of({ getBearerToken, getBootstrapCredential });
 });
 
 export const layer = Layer.effect(DesktopLocalEnvironmentAuth, make);

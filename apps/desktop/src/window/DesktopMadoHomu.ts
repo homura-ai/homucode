@@ -5,10 +5,13 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Electron from "electron";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopState from "../app/DesktopState.ts";
+import * as DesktopLocalEnvironmentAuth from "../backend/DesktopLocalEnvironmentAuth.ts";
 import { escapeDesktopEntryExecArgument } from "../app/DesktopLinuxUrlHandler.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { getDesktopUrl } from "../electron/ElectronProtocol.ts";
@@ -16,6 +19,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import { MADOHOMU_NAVIGATE_CHANNEL } from "../ipc/channels.ts";
+import * as MadoHomuSatellite from "./MadoHomuSatellite.ts";
 
 export class DesktopMadoHomuError extends Schema.TaggedError<DesktopMadoHomuError>()(
   "DesktopMadoHomuError",
@@ -38,6 +42,7 @@ export class DesktopMadoHomu extends Context.Service<
     readonly open: Effect.Effect<void, DesktopMadoHomuError>;
     readonly setWindowMode: (
       input: DesktopMadoHomuWindowMode,
+      senderId?: number,
     ) => Effect.Effect<void, DesktopMadoHomuError>;
   }
 >()("@t3tools/desktop/window/DesktopMadoHomu") {}
@@ -67,6 +72,8 @@ const make = Effect.gen(function* () {
   const shell = yield* ElectronShell.ElectronShell;
   const fileSystem = yield* FileSystem.FileSystem;
   const history = yield* DesktopRendererHistory.DesktopRendererHistory;
+  const localAuth = yield* DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth;
+  const desktopState = yield* DesktopState.DesktopState;
   const executablePath = yield* HostProcess.ExecutablePath;
   const executable = Option.getOrElse(environment.appImagePath, () => executablePath);
   const args = yield* HostProcess.Arguments;
@@ -77,9 +84,36 @@ const make = Effect.gen(function* () {
   let settings: Required<DesktopMadoHomuSettings> = {
     enabled: false,
     launcherEnabled: false,
+    ownProcess: false,
+    launcherOpensNewWindow: false,
     environmentId: null,
   };
   let window: { browser: Electron.BrowserWindow; explicitSplit: boolean } | null = null;
+  // Windows a launch opened beside `window` when each launch opens a new one.
+  const extraWindows = new Map<Electron.BrowserWindow, boolean>();
+  // Launches reuse the newest window that is still open.
+  const promoteExtraWindow = () => {
+    const next = [...extraWindows].at(-1);
+    if (next) extraWindows.delete(next[0]);
+    window = next ? { browser: next[0], explicitSplit: next[1] } : null;
+  };
+  // Every satellite process, including ones that only hand a launch to the running one.
+  const satellites = new Set<{ readonly kill: () => boolean }>();
+  yield* Effect.addFinalizer(() => Effect.sync(() => satellites.forEach((child) => child.kill())));
+  // Merge closes the window that asked, or the main MadoHomu window when another window asked.
+  const closeForMerge = (senderId: number | undefined) => {
+    const extra =
+      senderId === undefined
+        ? undefined
+        : [...extraWindows.keys()].find((browser) => browser.webContents.id === senderId);
+    if (extra) {
+      extraWindows.delete(extra);
+      extra.close();
+      return;
+    }
+    window?.browser.close();
+    promoteExtraWindow();
+  };
   let appliedLauncher: boolean | null = null;
   const entryPath = environment.path.join(
     environment.homeDirectory,
@@ -112,11 +146,15 @@ const make = Effect.gen(function* () {
     );
   };
   const openWindow = Effect.fn("DesktopMadoHomu.openWindow")(
-    function* (location: Omit<DesktopMadoHomuWindowMode, "mode"> | undefined) {
+    function* (location: Omit<DesktopMadoHomuWindowMode, "mode"> | undefined, fresh = false) {
       requested = true;
       if (!configured) return;
       const existing = window;
-      if (existing && !existing.browser.isDestroyed()) {
+      if (existing && !existing.browser.isDestroyed() && fresh) {
+        extraWindows.set(existing.browser, existing.explicitSplit);
+        existing.browser.once("closed", () => extraWindows.delete(existing.browser));
+        window = null;
+      } else if (existing && !existing.browser.isDestroyed()) {
         // Clicking a thread also adds an environment to the route. Only Split pins the window.
         const routedEnvironment = windowEnvironmentId(existing.browser);
         if (
@@ -158,7 +196,9 @@ const make = Effect.gen(function* () {
       window = { browser: created, explicitSplit: location !== undefined };
       yield* history.register(created.webContents, { surface: "madohomu" });
       created.once("closed", () => {
-        if (window?.browser === created) window = null;
+        if (window?.browser !== created) return;
+        // Launches reuse the newest window that is still open.
+        promoteExtraWindow();
       });
       created.once("ready-to-show", () => report(windows.reveal(created)));
       created.on("page-title-updated", (event) => {
@@ -192,7 +232,59 @@ const make = Effect.gen(function* () {
     },
     Effect.mapError((cause) => new DesktopMadoHomuError({ operation: "open", cause })),
   );
-  const open = openWindow(undefined).pipe(mutex.withPermits(1));
+  const openSatellite = Effect.fn("DesktopMadoHomu.openSatellite")(function* () {
+    const { httpBaseUrl, credential } = yield* localAuth.getBootstrapCredential;
+    // In development Vite serves the web app and proxies `/api` to the backend.
+    const origin = Option.match(environment.devServerUrl, {
+      onNone: () => httpBaseUrl,
+      onSome: (url) => url.origin,
+    });
+    const child = MadoHomuSatellite.spawnMadoHomuSatellite({
+      executable: executablePath,
+      appPath: environment.isPackaged ? null : environment.appPath,
+      switches: Electron.app.commandLine.hasSwitch("no-sandbox") ? ["--no-sandbox"] : [],
+      userDataDir: environment.path.join(Electron.app.getPath("userData"), "MadoHomu"),
+      launch: {
+        origin,
+        path: "/madohomu",
+        credential,
+        newWindow: settings.launcherOpensNewWindow,
+      },
+    });
+    satellites.add(child);
+    yield* Ref.set(desktopState.madohomuSatelliteRunning, true);
+    const ended = () => {
+      if (!satellites.delete(child) || satellites.size > 0) return;
+      runFork(
+        Effect.gen(function* () {
+          yield* Ref.set(desktopState.madohomuSatelliteRunning, false);
+          const quitting = yield* Ref.get(desktopState.quitting);
+          if (
+            !quitting &&
+            environment.platform !== "darwin" &&
+            Electron.BrowserWindow.getAllWindows().length === 0
+          )
+            Electron.app.quit();
+        }),
+      );
+    };
+    child.once("exit", ended);
+    child.once("error", ended);
+  });
+  const launch = Effect.fn("DesktopMadoHomu.launch")(
+    function* () {
+      requested = true;
+      if (!configured) return;
+      if (environment.platform === "linux" && settings.ownProcess) {
+        requested = false;
+        yield* openSatellite();
+        return;
+      }
+      yield* openWindow(undefined, settings.launcherOpensNewWindow);
+    },
+    Effect.mapError((cause) => new DesktopMadoHomuError({ operation: "open", cause })),
+  );
+  const open = launch().pipe(mutex.withPermits(1));
   const navigateMain = Effect.fn("DesktopMadoHomu.navigateMain")(function* (
     view: "madohomu" | "code",
     location: Omit<DesktopMadoHomuWindowMode, "mode">,
@@ -219,6 +311,8 @@ const make = Effect.gen(function* () {
       const next = {
         enabled: input.enabled,
         launcherEnabled: input.launcherEnabled,
+        ownProcess: input.ownProcess ?? settings.ownProcess,
+        launcherOpensNewWindow: input.launcherOpensNewWindow ?? settings.launcherOpensNewWindow,
         environmentId:
           input.environmentId === undefined ? settings.environmentId : input.environmentId,
       };
@@ -226,6 +320,8 @@ const make = Effect.gen(function* () {
         configured &&
         settings.enabled === next.enabled &&
         settings.launcherEnabled === next.launcherEnabled &&
+        settings.ownProcess === next.ownProcess &&
+        settings.launcherOpensNewWindow === next.launcherOpensNewWindow &&
         settings.environmentId === next.environmentId
       )
         return;
@@ -239,6 +335,9 @@ const make = Effect.gen(function* () {
           window.browser.close();
           window = null;
         }
+        for (const extra of extraWindows.keys()) if (!extra.isDestroyed()) extra.close();
+        extraWindows.clear();
+        satellites.forEach((child) => child.kill());
       }
       const launcher = next.enabled && next.launcherEnabled;
       if (appliedLauncher !== launcher) {
@@ -287,7 +386,7 @@ const make = Effect.gen(function* () {
         }
         appliedLauncher = launcher;
       }
-      if (requested) yield* openWindow(undefined);
+      if (requested) yield* launch();
     },
     mutex.withPermits(1),
     Effect.mapError((cause) => new DesktopMadoHomuError({ operation: "configure", cause })),
@@ -296,15 +395,14 @@ const make = Effect.gen(function* () {
     configure,
     open,
     setWindowMode: Effect.fn("DesktopMadoHomu.setWindowMode")(
-      function* ({ mode, ...location }) {
+      function* ({ mode, ...location }: DesktopMadoHomuWindowMode, senderId?: number) {
         if (!settings.enabled && !location.environmentId) return;
         if (mode === "split") {
           yield* openWindow(location);
           yield* navigateMain("code", location);
         } else {
           yield* navigateMain("madohomu", location);
-          window?.browser.close();
-          window = null;
+          closeForMerge(senderId);
         }
       },
       mutex.withPermits(1),

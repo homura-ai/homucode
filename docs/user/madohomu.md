@@ -28,6 +28,8 @@ The optional morning brief runs daily at the time you choose, in the server's ti
 
 In the desktop app, enable MadoHomu's desktop app toggle to add its launcher. `--madohomu` opens a separate, landscape MadoHomu window. Split moves MadoHomu into its own window; Merge brings it back into the main window. Both use the same server and thread history. Disabling MadoHomu removes its launcher.
 
+With the launcher on, **New window per launch** makes each launch open another MadoHomu window. On Linux, docks group windows by app, so MadoHomu windows normally show under HomuCode's icon. Turn on **Own dock icon** to open launched MadoHomu windows in their own process, so the MadoHomu icon shows them as running. Those windows connect to this computer's HomuCode server.
+
 ## Install the MadoHomu launcher
 
 [MadoHomu](https://github.com/01-1/madohomu) can also be installed as a standalone launcher. Its implementation and installer live in HomuCode. Installing it adds only the MadoHomu launcher, with HomuCode as its runtime dependency. It shares T3 Code's server, settings and threads.

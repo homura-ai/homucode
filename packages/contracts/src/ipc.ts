@@ -1130,6 +1130,8 @@ export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 export const DesktopMadoHomuSettings = Schema.Struct({
   enabled: Schema.Boolean,
   launcherEnabled: Schema.Boolean,
+  ownProcess: Schema.optionalKey(Schema.Boolean),
+  launcherOpensNewWindow: Schema.optionalKey(Schema.Boolean),
   /** Omitted by the MadoHomu window, which keeps the destination the main window set. */
   environmentId: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });

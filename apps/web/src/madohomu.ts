@@ -86,6 +86,24 @@ export const madohomuDesktopLauncherEnabledAtom = Atom.make((get) => {
   return expectsPrimaryEnvironment() ? undefined : get(deviceDesktopLauncherEnabledAtom);
 });
 
+// Desktop-only options that refine the launcher; clients without a primary server keep the defaults.
+const primarySettingAtom = <
+  K extends "madohomuDesktopOwnProcess" | "madohomuLauncherOpensNewWindow",
+>(
+  key: K,
+) =>
+  Atom.make((get) => {
+    const primary = get(primaryEnvironmentIdAtom);
+    return primary === null
+      ? false
+      : (get(environmentServerConfigsAtom).get(primary)?.settings[key] ?? false);
+  });
+
+export const madohomuDesktopOwnProcessAtom = primarySettingAtom("madohomuDesktopOwnProcess");
+export const madohomuLauncherOpensNewWindowAtom = primarySettingAtom(
+  "madohomuLauncherOpensNewWindow",
+);
+
 export const canUpdateMadoHomuDesktopLauncherAtom = Atom.make((get) => {
   if (get(madohomuDesktopLauncherEnabledAtom) === undefined) return false;
   const primary = get(primaryEnvironmentIdAtom);
@@ -146,6 +164,16 @@ export async function saveMadoHomuDesktopLauncherEnabled(enabled: boolean) {
   } else {
     await writeMadoHomuSettings(primary, { madohomuDesktopAppEnabled: enabled });
   }
+  return true;
+}
+
+export async function saveMadoHomuDesktopOption(
+  key: "madohomuDesktopOwnProcess" | "madohomuLauncherOpensNewWindow",
+  enabled: boolean,
+) {
+  const primary = appAtomRegistry.get(primaryEnvironmentIdAtom);
+  if (primary === null || !appAtomRegistry.get(canUpdateMadoHomuDesktopLauncherAtom)) return false;
+  await writeMadoHomuSettings(primary, { [key]: enabled });
   return true;
 }
 
