@@ -271,6 +271,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
           .filter((group) => madohomuNewThreadPlace(group) !== null)
           .flatMap((group) => group.threads)
           .filter((thread) => {
+            if (thread.branch !== null || thread.worktreePath !== null) return false;
             const draft = getComposerDraftSnapshot(scopedThreadKey(environmentId, thread.id));
             return draft.text.trim().length === 0 && draft.attachments.length === 0;
           }),

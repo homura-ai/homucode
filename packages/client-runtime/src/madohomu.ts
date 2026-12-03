@@ -238,6 +238,7 @@ export function findUntouchedMadoHomuThread<
       thread.title === MADOHOMU_NEW_THREAD_TITLE &&
       thread.latestUserMessageAt === null &&
       thread.latestRun === null &&
+      entry !== undefined &&
       isMadoHomuThreadPinned(entry) === place.pinned &&
       (!place.pinned || (entry?.section ?? null) === place.section) &&
       !entry?.color &&
