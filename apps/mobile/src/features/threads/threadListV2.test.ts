@@ -184,7 +184,15 @@ describe("resolveThreadListV2SnoozePresets", () => {
       presets: undefined,
     } as const;
 
-    expect(resolveThreadListV2SnoozePresets(input)).toBe(resolveThreadListV2SnoozePresets(input));
+    const first = resolveThreadListV2SnoozePresets(input);
+    // Rows of another environment, with its own presets, sit between this one's rows.
+    const other = resolveThreadListV2SnoozePresets({
+      ...input,
+      presets: [{ kind: "after", minutes: 5 }],
+    });
+
+    expect(other.map((preset) => preset.id)).toEqual(["after:5"]);
+    expect(resolveThreadListV2SnoozePresets(input)).toBe(first);
     expect(
       resolveThreadListV2SnoozePresets({ ...input, now: "2026-05-08T19:16:00.000Z" })[0]
         ?.snoozedUntil,
