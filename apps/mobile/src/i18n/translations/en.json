@@ -6164,5 +6164,10 @@
   "79190f1433dc5a4b": "Quota percentages",
   "fa3f55f85c7deede": "HomuCode usage only",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} character in the middle is not shown.} other {… {hidden} characters in the middle are not shown.}} The text ends with:",
-  "c7cb67612f057a4e": "{count, plural, one {Scroll to end, {count} new message} other {Scroll to end, {count} new messages}}"
+  "c7cb67612f057a4e": "{count, plural, one {Scroll to end, {count} new message} other {Scroll to end, {count} new messages}}",
+  "a955a607131a2e52": "New app install needed",
+  "36b8a249f381831d": "New app install needed",
+  "3ca336699a966983": "HomuCode {tag} needs a newer app build. Updates no longer reach this install until you install the new APK.",
+  "5ba39ccaa4ee50c1": "Download APK",
+  "a0db23ab82bbf132": "Download the {tag} APK to keep getting updates"
 }

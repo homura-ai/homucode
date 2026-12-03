@@ -6162,5 +6162,10 @@
   "79190f1433dc5a4b": "Kvotens procentsatser",
   "fa3f55f85c7deede": "Endast HomuCode-användning",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} tecken i mitten visas inte.} other {… {hidden} tecken i mitten visas inte.}} Texten slutar med:",
-  "c7cb67612f057a4e": "{count, plural, one {Rulla till slutet, {count} nytt meddelande} other {Rulla till slutet, {count} nya meddelanden}}"
+  "c7cb67612f057a4e": "{count, plural, one {Rulla till slutet, {count} nytt meddelande} other {Rulla till slutet, {count} nya meddelanden}}",
+  "a955a607131a2e52": "Ny installation av appen behövs",
+  "36b8a249f381831d": "Ny installation av appen behövs",
+  "3ca336699a966983": "HomuCode {tag} behöver ett nyare appbygge. Uppdateringar når inte den här installationen förrän du installerar den nya APK:n.",
+  "5ba39ccaa4ee50c1": "Ladda ner APK",
+  "a0db23ab82bbf132": "Ladda ner APK:n för {tag} för att fortsätta få uppdateringar"
 }

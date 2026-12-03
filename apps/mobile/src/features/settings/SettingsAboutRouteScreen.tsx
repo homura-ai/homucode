@@ -4,7 +4,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,6 +17,11 @@ import {
   registerHiddenUpdateTap,
   runAppUpdateCheck,
 } from "../updates/app-updates";
+import {
+  getNativeUpdateNotice,
+  openNativeUpdateDownload,
+  subscribeNativeUpdateNotice,
+} from "../updates/native-update-notice";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -52,6 +57,7 @@ function AppSettingsSection() {
     checkState.state === "current" && confirmationExpired ? "idle" : checkState.state;
   const updateInFlight = useRef(false);
   const hiddenUpdateTapCount = useRef(0);
+  const nativeUpdate = useSyncExternalStore(subscribeNativeUpdateNotice, getNativeUpdateNotice);
 
   const version = Constants.expoConfig?.version ?? "0.0.0";
   // Match app.config.ts's production fallback to avoid mislabeling builds as development.
@@ -141,6 +147,30 @@ function AppSettingsSection() {
         target="SettingsOpenSourceLicenses"
       />
       <SettingsRow icon="doc.text" label={gt("Legal")} fullScreenTarget="SettingsLegal" />
+      {nativeUpdate ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openNativeUpdateDownload(nativeUpdate)}
+        >
+          <View className="flex-row items-center gap-4 p-4">
+            <SymbolView
+              name="arrow.down.circle"
+              size={22}
+              tintColorClassName="accent-icon"
+              type="monochrome"
+              weight="regular"
+            />
+            <View className="flex-1">
+              <Text className="text-lg text-foreground">
+                <T>New app install needed</T>
+              </Text>
+              <Text className="text-xs text-foreground-muted">
+                {gt("Download the {tag} APK to keep getting updates", { tag: nativeUpdate.tag })}
+              </Text>
+            </View>
+          </View>
+        </Pressable>
+      ) : null}
       {updateCheckAvailable ? (
         <Pressable
           accessibilityLabel={gt("Version {version}", { version: versionLabel })}

@@ -110,6 +110,7 @@ import { flushRootNavigationQueue, linkToRootPath, rootNavigationRef } from "./l
 import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
 import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
 import { installAppUpdateChecks } from "./features/updates/app-updates";
+import { installNativeUpdateChecks } from "./features/updates/native-update-notice";
 import { installClientSettingsSync } from "./features/settings/settingsSync";
 import {
   attachMadoHomuNavigation,
@@ -257,6 +258,7 @@ const appServiceDisposers = [
   installAgentNotificationNavigation(linkToAppPath),
   installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
+  installNativeUpdateChecks(),
   installShowcaseCapture(rootPathnameFromState),
   installClientSettingsSync(() => linkToAppPath("/sync-conflicts")),
   installLaunchSnapshotCapture(),

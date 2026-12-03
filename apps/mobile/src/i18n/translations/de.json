@@ -6162,5 +6162,10 @@
   "79190f1433dc5a4b": "Kontingentprozentsätze",
   "fa3f55f85c7deede": "Nur HomuCode-Nutzung",
   "035aab5e99159bd8": "{count, plural, one {… {hidden} Zeichen in der Mitte wird nicht angezeigt.} other {… {hidden} Zeichen in der Mitte werden nicht angezeigt.}} Der Text endet mit:",
-  "c7cb67612f057a4e": "{count, plural, one {Zum Ende scrollen, {count} neue Nachricht} other {Zum Ende scrollen, {count} neue Nachrichten}}"
+  "c7cb67612f057a4e": "{count, plural, one {Zum Ende scrollen, {count} neue Nachricht} other {Zum Ende scrollen, {count} neue Nachrichten}}",
+  "a955a607131a2e52": "Neue App-Installation nötig",
+  "36b8a249f381831d": "Neue App-Installation nötig",
+  "3ca336699a966983": "HomuCode {tag} braucht einen neueren App-Build. Updates erreichen diese Installation erst wieder, wenn du die neue APK installierst.",
+  "5ba39ccaa4ee50c1": "APK herunterladen",
+  "a0db23ab82bbf132": "Lade die APK von {tag} herunter, um weiter Updates zu bekommen"
 }
