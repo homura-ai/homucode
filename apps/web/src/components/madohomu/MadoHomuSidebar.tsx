@@ -1399,7 +1399,7 @@ function SectionHeading({
   expanded: boolean;
   onToggle: () => void;
   actions?: ReactNode;
-  onContextMenu?: (event: MouseEvent) => void;
+  onContextMenu?: ((event: MouseEvent) => void) | undefined;
   autoFocus?: boolean;
 }) {
   const gt = useGT();
