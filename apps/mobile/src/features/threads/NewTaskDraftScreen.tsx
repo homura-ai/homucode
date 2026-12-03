@@ -758,7 +758,7 @@ export function NewTaskDraftScreen(props: {
         environmentId: selectedProject.environmentId,
         input: {
           patch: {
-            madohomuThreads: { [message.threadId]: { icon: null, prompt: "", pinned: true } },
+            madohomuThreads: { [message.threadId]: { icon: null, prompt: "", pinned: false } },
           },
         },
       });

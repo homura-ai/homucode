@@ -4,6 +4,7 @@ import {
   groupMadoHomuThreads,
   isMadoHomuThreadPinned,
   MADOHOMU_PINNED_PLACE,
+  MADOHOMU_SCRATCH_PLACE,
   type MadoHomuNewThreadPlace,
   madohomuListedThreads,
   madohomuRuntimeMode,
@@ -460,7 +461,7 @@ export async function createMadoHomuThread(
 }
 
 /**
- * Opens an empty pinned thread on the source checkout, creating one if needed.
+ * Opens an empty Scratch thread on the source checkout, creating one if needed.
  * Null lets the caller use the normal draft route outside MadoHomu.
  */
 export async function startMadoHomuBranchThread(
@@ -470,15 +471,15 @@ export async function startMadoHomuBranchThread(
   const context = readMadoHomuContext(router);
   if (context?.environmentId !== source.environmentId) return null;
   if (context.project.id !== source.projectId) return null;
-  return startThreadOnCheckout(router, context, source, MADOHOMU_PINNED_PLACE);
+  return startThreadOnCheckout(router, context, source, MADOHOMU_SCRATCH_PLACE);
 }
 
 const startingThreads = new Map<string, Promise<boolean>>();
 
-/** `place` is where the thread is filed: Pinned by default, or the section whose heading made it. */
+/** `place` is where the thread is filed: Scratch by default, or the section whose heading made it. */
 export function startMadoHomuThread(
   router: AnyRouter,
-  place: MadoHomuNewThreadPlace = MADOHOMU_PINNED_PLACE,
+  place: MadoHomuNewThreadPlace = MADOHOMU_SCRATCH_PLACE,
 ): Promise<boolean> {
   const context = readMadoHomuContext(router);
   return context

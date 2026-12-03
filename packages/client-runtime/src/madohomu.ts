@@ -207,6 +207,8 @@ export interface MadoHomuNewThreadPlace {
   readonly section: string | null;
 }
 export const MADOHOMU_PINNED_PLACE: MadoHomuNewThreadPlace = { pinned: true, section: null };
+/** Where MadoHomu's main "New thread" files a thread. */
+export const MADOHOMU_SCRATCH_PLACE: MadoHomuNewThreadPlace = { pinned: false, section: null };
 
 /** The place a section heading's "New thread" uses; null for sections a thread can't be filed in. */
 export function madohomuNewThreadPlace(group: {
@@ -215,7 +217,7 @@ export function madohomuNewThreadPlace(group: {
 }): MadoHomuNewThreadPlace | null {
   if (group.kind === "pinned") return MADOHOMU_PINNED_PLACE;
   if (group.kind === "custom") return { pinned: true, section: group.id };
-  if (group.kind === "scratch") return { pinned: false, section: null };
+  if (group.kind === "scratch") return MADOHOMU_SCRATCH_PLACE;
   return null;
 }
 
@@ -236,6 +238,7 @@ export function findUntouchedMadoHomuThread<
       thread.title === MADOHOMU_NEW_THREAD_TITLE &&
       thread.latestUserMessageAt === null &&
       thread.latestRun === null &&
+      entry !== undefined &&
       isMadoHomuThreadPinned(entry) === place.pinned &&
       (!place.pinned || (entry?.section ?? null) === place.section) &&
       !entry?.color &&

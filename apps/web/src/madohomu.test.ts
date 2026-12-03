@@ -221,8 +221,7 @@ it.each(["blank", "text", "attachment"])(
       ...DEFAULT_SERVER_SETTINGS,
       madohomuEnabled: true,
       madohomuProjectId: projectId,
-      madohomuThreadOrder: [first, second],
-      madohomuThreads: { [first]: { pinned: true }, [second]: { pinned: true } },
+      madohomuThreads: { [first]: { pinned: false }, [second]: { pinned: false } },
     };
     using _projects = vi
       .spyOn(entities, "readProjects")
