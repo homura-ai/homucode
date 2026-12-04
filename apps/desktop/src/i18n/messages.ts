@@ -1,6 +1,6 @@
 import { resolveLocale } from "@t3tools/client-runtime/locales";
 import * as Effect from "effect/Effect";
-import { initializeGT, m as gtMessage, setLocale } from "gt-i18n";
+import { initializeGT, m as gtMessage, setLocale, type M, type Msg } from "gt-i18n";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
 
@@ -15,7 +15,13 @@ export { onLocaleChange } from "gt-i18n";
 const brand = (text: string) =>
   text.replaceAll("T3 Code", "HomuCode").replaceAll("T3 home", "Homu home");
 
-export const m = (...args: Parameters<typeof gtMessage>): string => brand(gtMessage(...args));
+export const m: M = <T extends string | Msg | null | undefined>(
+  message: T,
+  values?: Record<string, unknown>,
+) => {
+  const text = gtMessage(message, values);
+  return (typeof text === "string" ? brand(text) : text) as typeof text;
+};
 
 const DEFAULT_LOCALE = "en";
 
