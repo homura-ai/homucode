@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   EventId,
@@ -149,7 +150,12 @@ const seed = Effect.gen(function* () {
     VALUES ('reasoning', ${threadId}, ${runId}, 1, 'reasoning', 'completed', '2026-11-10', '{"text":"PRIVATE REASONING"}')`;
 });
 const infrastructure = EventSink.layer.pipe(
-  Layer.provideMerge(Layer.mergeAll(EventStore.layer, ProjectionStore.layer)),
+  Layer.provideMerge(
+    Layer.mergeAll(
+      EventStore.layer,
+      ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest)),
+    ),
+  ),
   Layer.provideMerge(SqlitePersistence.layerMemory),
 );
 
