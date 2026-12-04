@@ -6676,6 +6676,74 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       ),
   );
 
+  it.effect("checks a transfer after an unchecked idle unsubscribe", () =>
+    Effect.gen(function* () {
+      const nativeThreadId = "idle-unsubscribed-thread";
+      const methods: Array<string> = [];
+      const unsubscribe = (id: number): ReadonlyArray<CodexReplay.CodexAppServerReplayEntry> => [
+        {
+          type: "expect_outbound",
+          label: `unsubscribe ${id}`,
+          frame: { id, method: "thread/unsubscribe", params: { threadId: nativeThreadId } },
+        },
+        {
+          type: "emit_inbound",
+          label: `unsubscribe ${id} result`,
+          frame: { id, result: { status: "notSubscribed" } },
+        },
+      ];
+      const harness = yield* makeCodexReplayHarness(
+        makeCodexReplayTranscript({
+          scenario: "idle-unsubscribe-then-transfer",
+          entries: [
+            ...codexReplayPreamble({
+              nativeThreadId,
+              nativeTurnId: "unused-turn",
+              prompt: "unused-prompt",
+            }).slice(0, 5),
+            ...unsubscribe(3),
+            ...unsubscribe(4),
+            {
+              type: "expect_outbound",
+              label: "verify writer absent",
+              frame: {
+                id: 5,
+                method: "thread/read",
+                params: { threadId: nativeThreadId, includeTurns: false },
+              },
+            },
+            {
+              type: "emit_inbound",
+              label: "writer absent",
+              frame: { id: 5, result: { thread: { status: { type: "notLoaded" } } } },
+            },
+          ],
+        }),
+        undefined,
+        (method) => Effect.sync(() => methods.push(method)),
+      );
+      yield* harness.runtime.unloadThread!({ providerThread: harness.providerThread });
+      yield* harness.runtime.unloadThread!({
+        providerThread: harness.providerThread,
+        awaitClosed: true,
+      });
+      assert.deepStrictEqual(methods.filter((method) => method !== "config/read").slice(-3), [
+        "thread/unsubscribe",
+        "thread/unsubscribe",
+        "thread/read",
+      ]);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   // regression: #33747 Codex refuses thread/resume until an unsubscribed thread finishes closing
   it.effect.each([
     { name: "waits for thread/closed after a closing error", closedFirst: false },

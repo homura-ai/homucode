@@ -8590,13 +8590,13 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               );
             // An earlier unsubscribe still closing ends with thread/closed. With none, a waiter
             // checks the thread really unloaded rather than trusting it was never subscribed.
-            const unloaded =
-              status === "notLoaded" ||
-              (status === "notSubscribed" &&
-                pending === undefined &&
-                (!awaitClosed || !(yield* stillLoaded())));
-            if (unloaded) {
-              closedNativeThreads.add(nativeThreadId);
+            const idle = status === "notSubscribed" && pending === undefined;
+            const confirmed =
+              status === "notLoaded" || (idle && awaitClosed && !(yield* stillLoaded()));
+            // An unchecked idle reply settles local waiters but is not cached as closed,
+            // so a later awaitClosed unload still checks the thread really unloaded.
+            if (confirmed || (idle && !awaitClosed)) {
+              if (confirmed) closedNativeThreads.add(nativeThreadId);
               if (threadClosings.get(nativeThreadId) === closing) {
                 threadClosings.delete(nativeThreadId);
               }
