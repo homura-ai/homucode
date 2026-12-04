@@ -95,7 +95,16 @@ export function usePullRequestScope(
   );
   const scopedProjectId = resolveProjectScope(search.projectId, projects, projectsKnown);
   const scopedProject = findScopedProject(projects, scopedEnvironmentId, scopedProjectId);
-  const scopedProjects = pullRequestFilterProjects(projects, environmentLabels, scopedProject);
+  // The menu leaves archived projects out, except the one the list is scoped to.
+  const scopedProjects = pullRequestFilterProjects(
+    projects.filter(
+      (project) =>
+        project.archivedAt == null ||
+        (project.id === scopedProject?.id && project.environmentId === scopedProject.environmentId),
+    ),
+    environmentLabels,
+    scopedProject,
+  );
 
   const selectedHost = search.selectedHost ?? search.host;
   // A named server still connecting is kept named rather than falling back: falling back while it

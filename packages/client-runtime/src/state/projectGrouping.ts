@@ -451,12 +451,15 @@ function groupOrderRank(
   }>,
 ): (environmentId: string, projectId: string) => number {
   const rankByProject = new Map<string, number>();
-  pickableProjectGroups(groups).forEach((group, rank) => {
-    for (const ref of group.memberProjectRefs) {
-      const key = `${ref.environmentId}\0${ref.projectId}`;
-      if (!rankByProject.has(key)) rankByProject.set(key, rank);
-    }
-  });
+  // Archived groups follow the rest, still in their own order.
+  [...pickableProjectGroups(groups), ...groups.filter((group) => group.archived)].forEach(
+    (group, rank) => {
+      for (const ref of group.memberProjectRefs) {
+        const key = `${ref.environmentId}\0${ref.projectId}`;
+        if (!rankByProject.has(key)) rankByProject.set(key, rank);
+      }
+    },
+  );
   return (environmentId, projectId) =>
     rankByProject.get(`${environmentId}\0${projectId}`) ?? groups.length;
 }

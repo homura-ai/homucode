@@ -204,15 +204,21 @@ export function IssuesPage() {
   );
   const environmentLabels = new Map(environments.map((e) => [e.environmentId, e.label] as const));
   const filterProjects = issueFilterProjects(
-    projects.filter(
-      (project) =>
-        capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
-        (project.archivedAt == null ||
-          issueProjectKeys(search.hideProjects).has(pullRequestProjectKey(project))),
+    projects.filter((project) =>
+      capableEnvironments.some((e) => e.environmentId === project.environmentId),
     ),
     environmentLabels,
   );
   const hiddenProjects = issueProjectKeys(search.hideProjects);
+  // Archived projects leave the menu unless already hidden; their issues still list.
+  const menuProjects = issueFilterProjects(
+    projects.filter(
+      (project) =>
+        capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
+        (project.archivedAt == null || hiddenProjects.has(pullRequestProjectKey(project))),
+    ),
+    environmentLabels,
+  );
 
   const debouncedQuery = useDebouncedValue(search.q ?? "", 300);
   const listInput: IssueListInput = {
@@ -744,7 +750,7 @@ export function IssuesPage() {
                   onLabels={(label) => updateSearch({ label })}
                   assignee={search.assignee}
                   onAssignee={(assignee) => updateSearch({ assignee })}
-                  projects={filterProjects}
+                  projects={menuProjects}
                   hiddenProjects={hiddenProjects}
                   onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
                 />

@@ -1719,20 +1719,6 @@ function PullRequestFiltersMenuInSidebarOrder(
   props: ComponentProps<typeof PullRequestFiltersMenu>,
 ) {
   const sidebarProjectGroups = useSidebarProjectGroups();
-  // Archived projects leave the menu, except the one the list is scoped to.
-  const archivedProjects = new Set(
-    sidebarProjectGroups
-      .filter((group) => group.archived)
-      .flatMap((group) => group.memberProjectRefs)
-      .map((ref) => pullRequestProjectKey({ id: ref.projectId, environmentId: ref.environmentId })),
-  );
-  const projects = sortProjectsByGroupOrder(
-    props.projects.filter(
-      (project) =>
-        !archivedProjects.has(pullRequestProjectKey(project)) ||
-        (project.id === props.projectId && project.environmentId === props.projectEnvironmentId),
-    ),
-    sidebarProjectGroups,
-  );
+  const projects = sortProjectsByGroupOrder(props.projects, sidebarProjectGroups);
   return <PullRequestFiltersMenu {...props} projects={projects} />;
 }

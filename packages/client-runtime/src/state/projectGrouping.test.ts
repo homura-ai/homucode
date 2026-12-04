@@ -591,18 +591,22 @@ describe("sortProjectsByGroupOrder", () => {
     expect(picked.map((entry) => entry.id)).toEqual(["pinned", "recent"]);
   });
 
-  it("orders another grouping of the same projects by its earliest member", () => {
+  it("orders another grouping of the same projects by its earliest member, archived last", () => {
     const sorted = sortGroupsByGroupOrder(
       [
+        { key: "older", members: [project("older")] },
         { key: "b", members: [project("b")] },
+        { key: "old", members: [project("old")] },
         { key: "ac", members: [project("c"), project("a")] },
       ],
       (group) => group.members,
       [
+        { memberProjectRefs: [ref("old")], pinned: false, archived: true },
         { memberProjectRefs: [ref("a")], pinned: false, archived: false },
+        { memberProjectRefs: [ref("older")], pinned: false, archived: true },
         { memberProjectRefs: [ref("b")], pinned: false, archived: false },
       ],
     );
-    expect(sorted.map((group) => group.key)).toEqual(["ac", "b"]);
+    expect(sorted.map((group) => group.key)).toEqual(["ac", "b", "old", "older"]);
   });
 });
