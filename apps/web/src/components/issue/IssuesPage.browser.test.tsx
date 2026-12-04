@@ -365,6 +365,7 @@ describe("IssueFiltersMenu keyboard focus", () => {
         assignee={undefined}
         onAssignee={onAssignee}
         projects={[]}
+        allProjects={[]}
         hiddenProjects={new Set()}
         onHiddenProjects={() => {}}
       />,
@@ -437,6 +438,7 @@ describe("IssueFiltersMenu keyboard focus", () => {
         assignee={undefined}
         onAssignee={() => {}}
         projects={projects}
+        allProjects={projects}
         hiddenProjects={new Set()}
         onHiddenProjects={onHiddenProjects}
       />,
