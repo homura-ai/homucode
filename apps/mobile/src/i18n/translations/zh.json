@@ -3821,7 +3821,6 @@
   "1a07e4d043f5df4e": "连接",
   "1be65659f947b808": "没有与“{query}”匹配的设置。",
   "1cf216566c1ee064": "不可用的项目",
-  "3ac2cd4be1e2be67": "HomuCode",
   "2632f324dc2d9c48": "智能体",
   "2a546119bf3879ee": "归档",
   "e1d918265a01d82f": "每次运行新建会话",
@@ -6149,5 +6148,18 @@
   "36b8a249f381831d": "需要重新安装应用",
   "3ca336699a966983": "HomuCode {tag} 需要更新的应用版本。在安装新的 APK 之前，此安装将不会收到更新。",
   "5ba39ccaa4ee50c1": "下载 APK",
-  "a0db23ab82bbf132": "下载 {tag} 的 APK 以继续接收更新"
+  "a0db23ab82bbf132": "下载 {tag} 的 APK 以继续接收更新",
+  "009ed3b10618aa5f": "界面",
+  "2ffb3b0af8824537": "杂项＋代理行为",
+  "aa4ac6c779e90d18": "Start new local threads on the default branch",
+  "b287a9457fba540c": "New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.",
+  "3fd8dc92fd2fd3f8": "Status line command",
+  "c9a7c50f6de62fd6": "内置",
+  "2df1e75448f9ea04": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
+  "dd604f0e122d0edc": "Show Building Homu settings · {environment}",
+  "6d444995fbb77ce2": "this phone",
+  "2d6585bd7c1908bc": "device name",
+  "98a0186ec3da64fb": "status line command",
+  "9c44802ada9ec551": "Start new local threads on the default branch",
+  "e0d078de73ec9f65": "Show Building Homu settings"
 }

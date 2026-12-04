@@ -6,6 +6,10 @@ import { m, type MessageResolver } from "../../i18n/messages";
 
 import type { SettingsPageTarget } from "./components/settings-page-targets";
 
+const INTERFACE_OFFERS = new Set(["settings-sync", "faster-phone-launch"]);
+const offerTitles = (include: (id: string) => boolean) =>
+  FEATURE_OFFERS.filter((offer) => include(offer.id)).map((offer) => offer.title);
+
 /** What each page holds besides its row's label, so search finds a setting by its own name. */
 const SETTINGS_SEARCH_TERMS = {
   account: [
@@ -88,17 +92,17 @@ const SETTINGS_SEARCH_TERMS = {
     msg("delete project", { $context: "settings search keyword" }),
   ],
   SettingsHomuCode: [
-    ...FEATURE_OFFERS.map((offer) => offer.title),
-    msg("HomuCode checkout", { $context: "settings search keyword" }),
-    msg("Boat CLI", { $context: "settings search keyword" }),
-    msg("Cloud machine type", { $context: "settings search keyword" }),
-    msg("Build output folder", { $context: "settings search keyword" }),
-    msg("AppImage build folder", { $context: "settings search keyword" }),
-    msg("Enable cloud builds", { $context: "settings search keyword" }),
-    msg("Enable Android APK builds", { $context: "settings search keyword" }),
-    msg("Enable loading AppImages", { $context: "settings search keyword" }),
-    msg("Serve APKs on LAN", { $context: "settings search keyword" }),
-
+    ...offerTitles((id) => INTERFACE_OFFERS.has(id)),
+    msg("settings sync", { $context: "settings search keyword" }),
+    msg("sync devices", { $context: "settings search keyword" }),
+    msg("faster phone launch", { $context: "settings search keyword" }),
+    msg("show message sender labels", { $context: "settings search keyword" }),
+    msg("hide sender line sent from device", { $context: "settings search keyword" }),
+    msg("this phone", { $context: "settings search keyword" }),
+    msg("device name", { $context: "settings search keyword" }),
+  ],
+  SettingsMadoHomu: [
+    ...offerTitles((id) => id === "madohomu"),
     msg("show MadoHomu in the home thread list", { $context: "settings search keyword" }),
     msg("madohomu", { $context: "settings search keyword" }),
     msg("duet", { $context: "settings search keyword" }),
@@ -108,16 +112,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg("focused project", { $context: "settings search keyword" }),
     msg("morning brief", { $context: "settings search keyword" }),
     msg("daily time", { $context: "settings search keyword" }),
-    msg("settings sync", { $context: "settings search keyword" }),
-    msg("sync devices", { $context: "settings search keyword" }),
-    msg("faster phone launch", { $context: "settings search keyword" }),
-    msg("show message sender labels", { $context: "settings search keyword" }),
-    msg("hide sender line sent from device", { $context: "settings search keyword" }),
-    msg("building homu", { $context: "settings search keyword" }),
-    msg("cloud build", { $context: "settings search keyword" }),
-    msg("android apk", { $context: "settings search keyword" }),
-    msg("appimage", { $context: "settings search keyword" }),
-    msg("boat", { $context: "settings search keyword" }),
+  ],
+  SettingsAgentBehavior: [
+    ...offerTitles((id) => !INTERFACE_OFFERS.has(id) && id !== "madohomu" && id !== "building-t3"),
     msg("extra features", { $context: "settings search keyword" }),
     msg("delegation", { $context: "settings search keyword" }),
     msg("subagents", { $context: "settings search keyword" }),
@@ -139,6 +136,26 @@ const SETTINGS_SEARCH_TERMS = {
     msg("status line", { $context: "settings search keyword" }),
     msg("autoreviewers", { $context: "settings search keyword" }),
     msg("agent memory controls", { $context: "settings search keyword" }),
+    msg("Start new local threads on the default branch", { $context: "settings search keyword" }),
+    msg("status line command", { $context: "settings search keyword" }),
+  ],
+  SettingsBuildingT3: [
+    ...offerTitles((id) => id === "building-t3"),
+    msg("Show Building Homu settings", { $context: "settings search keyword" }),
+    msg("HomuCode checkout", { $context: "settings search keyword" }),
+    msg("Boat CLI", { $context: "settings search keyword" }),
+    msg("Cloud machine type", { $context: "settings search keyword" }),
+    msg("Build output folder", { $context: "settings search keyword" }),
+    msg("AppImage build folder", { $context: "settings search keyword" }),
+    msg("Enable cloud builds", { $context: "settings search keyword" }),
+    msg("Enable Android APK builds", { $context: "settings search keyword" }),
+    msg("Enable loading AppImages", { $context: "settings search keyword" }),
+    msg("Serve APKs on LAN", { $context: "settings search keyword" }),
+    msg("building homu", { $context: "settings search keyword" }),
+    msg("cloud build", { $context: "settings search keyword" }),
+    msg("android apk", { $context: "settings search keyword" }),
+    msg("appimage", { $context: "settings search keyword" }),
+    msg("boat", { $context: "settings search keyword" }),
   ],
   SettingsOrganization: [
     msg("language", { $context: "settings search keyword" }),

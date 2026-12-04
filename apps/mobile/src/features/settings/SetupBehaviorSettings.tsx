@@ -196,8 +196,11 @@ export function MobileDeviceNames({ environmentId }: { readonly environmentId: E
 
 export function MobileBuildVisibility({
   environmentId,
+  label,
 }: {
   readonly environmentId: EnvironmentId;
+  /** Names the environment when several are shown together. */
+  readonly label?: string;
 }) {
   const gt = useGT();
   const config = useEnvironmentServerConfig(environmentId);
@@ -215,7 +218,11 @@ export function MobileBuildVisibility({
   );
   return (
     <SettingsSwitchRow
-      label={gt("Show Building Homu settings")}
+      label={
+        label === undefined
+          ? gt("Show Building Homu settings")
+          : gt("Show Building Homu settings · {environment}", { environment: label })
+      }
       subtitle={
         reason ??
         gt("Configure cloud builds, APK builds and loading AppImages on this environment.")
@@ -443,6 +450,15 @@ export function SettingsBuildingT3RouteScreen() {
   return (
     <SettingsScreen title={gt("Building Homu")}>
       <ScreenScrollView contentContainerClassName="gap-6 p-5">
+        <SettingsSection title={gt("Building Homu")}>
+          {selectedTargets.map((target) => (
+            <MobileBuildVisibility
+              key={target.environmentId}
+              environmentId={target.environmentId}
+              {...(selectedTargets.length > 1 ? { label: target.label } : {})}
+            />
+          ))}
+        </SettingsSection>
         {selectedTargets
           .filter((target) => target.serverConfig?.settings.buildToolsSettingsVisible)
           .map((target) => (

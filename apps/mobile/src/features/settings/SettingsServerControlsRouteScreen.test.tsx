@@ -179,7 +179,8 @@ vi.mock("./settings-environment-filter", () => ({
   }),
 }));
 
-import { SettingsHomuCodeRouteScreen } from "./SettingsHomuCodeRouteScreen";
+import { SettingsAgentBehaviorRouteScreen } from "./SettingsHomuCodeRouteScreen";
+import { SettingsBuildingT3RouteScreen } from "./SetupBehaviorSettings";
 import {
   SettingsThreadsRouteScreen,
   SettingsWorktreesRouteScreen,
@@ -252,7 +253,7 @@ describe("SettingsServerControlsRouteScreen", () => {
   it("renders setup controls and applies Quick model and T3 Connect to their own environments", () => {
     mocks.targets.push(environment("remote", "Remote"));
     mocks.accessWriters.add("remote");
-    act(() => root.render(<SettingsHomuCodeRouteScreen />));
+    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
     const buttons = [...container.querySelectorAll("button")];
     const labels = new Set(buttons.map((button) => button.textContent));
     for (const offer of FEATURE_OFFERS) {
@@ -294,13 +295,14 @@ describe("SettingsServerControlsRouteScreen", () => {
     upstream.serverConfig.environment.capabilities.buildTools = false;
     upstream.serverConfig.environment.capabilities.homuSetup = false;
     mocks.targets.push(upstream);
-    act(() => root.render(<SettingsHomuCodeRouteScreen />));
+    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
 
     expect(mocks.buildToolsState.mock.calls).toEqual([[{ environmentId: "local", input: {} }]]);
     expect(container.textContent).toContain("This server does not support this HomuCode feature.");
+    act(() => root.render(<SettingsBuildingT3RouteScreen />));
     const buildSwitches = [
       ...container.querySelectorAll<HTMLButtonElement>('[role="switch"]'),
-    ].filter((button) => button.textContent === "Show Building Homu settings");
+    ].filter((button) => button.textContent?.startsWith("Show Building Homu settings"));
     expect(buildSwitches.map((button) => button.disabled)).toEqual([false, true]);
     act(() => buildSwitches[1]?.click());
     expect(mocks.updateSettings).not.toHaveBeenCalled();
@@ -309,7 +311,7 @@ describe("SettingsServerControlsRouteScreen", () => {
   it("saves HomuCode server switches across the selected environments", async () => {
     mocks.targets.push(environment("remote", "Remote"));
     mocks.accessWriters = new Set(["local", "remote"]);
-    act(() => root.render(<SettingsHomuCodeRouteScreen />));
+    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
 
     for (const [label, key] of [
       ["Status line", "statusLineEnabled"],
@@ -319,6 +321,7 @@ describe("SettingsServerControlsRouteScreen", () => {
       ["Weekly quota pace", "statusLineShowWeeklyDepletionRatio"],
       ["Subagents inherit parent pin", "subagentsInheritParentPin"],
       ["Autoreviewers (not recommended)", "autoreviewEnabled"],
+      ["Start new local threads on the default branch", "newLocalThreadsUseDefaultBranch"],
     ] as const) {
       const matches = Array.from(
         container.querySelectorAll<HTMLButtonElement>('[role="switch"]'),
@@ -336,8 +339,8 @@ describe("SettingsServerControlsRouteScreen", () => {
       ]);
     }
     mocks.readOnly.add("remote");
-    act(() => root.render(<SettingsHomuCodeRouteScreen key="read-only" />));
-    expect(container.querySelectorAll('[role="switch"]:disabled')).toHaveLength(7);
+    act(() => root.render(<SettingsAgentBehaviorRouteScreen key="read-only" />));
+    expect(container.querySelectorAll('[role="switch"]:disabled')).toHaveLength(8);
   });
 
   it("sends a draft saved during a pending write once that write settles", async () => {
