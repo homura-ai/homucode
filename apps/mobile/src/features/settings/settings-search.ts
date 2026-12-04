@@ -136,11 +136,12 @@ const SETTINGS_SEARCH_TERMS = {
     msg("status line", { $context: "settings search keyword" }),
     msg("autoreviewers", { $context: "settings search keyword" }),
     msg("agent memory controls", { $context: "settings search keyword" }),
-    msg("local threads default branch", { $context: "settings search keyword" }),
+    msg("Start new local threads on the default branch", { $context: "settings search keyword" }),
     msg("status line command", { $context: "settings search keyword" }),
   ],
   SettingsBuildingT3: [
     ...offerTitles((id) => id === "building-t3"),
+    msg("Show Building Homu settings", { $context: "settings search keyword" }),
     msg("HomuCode checkout", { $context: "settings search keyword" }),
     msg("Boat CLI", { $context: "settings search keyword" }),
     msg("Cloud machine type", { $context: "settings search keyword" }),

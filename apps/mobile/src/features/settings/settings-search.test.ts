@@ -66,6 +66,11 @@ describe("filterSettingsSections", () => {
     { query: "morning brief", expected: [["HomuCode", ["MadoHomu"]]] },
     { query: "autoreviewers", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
     { query: "status line command", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
+    {
+      query: "Start new local threads on the default branch",
+      expected: [["HomuCode", ["Misc.+Agent behavior"]]],
+    },
+    { query: "Show Building Homu settings", expected: [["HomuCode", ["Building Homu"]]] },
     { query: "microphone", expected: [["Interface", ["Voice"]]] },
     { query: "agent credits", expected: [["Server settings", ["Source control & issues"]]] },
     {

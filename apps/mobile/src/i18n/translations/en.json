@@ -6180,6 +6180,7 @@
   "dd604f0e122d0edc": "Show Building Homu settings · {environment}",
   "6d444995fbb77ce2": "this phone",
   "2d6585bd7c1908bc": "device name",
-  "5bb12f562c335242": "local threads default branch",
-  "98a0186ec3da64fb": "status line command"
+  "98a0186ec3da64fb": "status line command",
+  "9c44802ada9ec551": "Start new local threads on the default branch",
+  "e0d078de73ec9f65": "Show Building Homu settings"
 }
