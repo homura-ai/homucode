@@ -66,9 +66,9 @@ const FOLDER_MOVE_PREFIX = "extra:thread-folder:move:";
 function settledFolderIds(
   folders: ReturnType<typeof useThreadFolders>,
   threads: readonly EnvironmentThreadShell[],
+  now: string,
 ): ReadonlySet<string> {
   const byKey = new Map(threads.map((thread) => [`${thread.environmentId}:${thread.id}`, thread]));
-  const now = new Date().toISOString();
   const settled = new Set<string>();
   for (const folder of folders) {
     const members = folder.threadIds.flatMap((threadId) => {
@@ -88,11 +88,15 @@ function settledFolderIds(
 export function useThreadFolderMenu(
   folders: ReturnType<typeof useThreadFolders>,
   threads: readonly EnvironmentThreadShell[],
+  now: string,
 ) {
   const gt = useGT();
   const writableEnvironments = useAtomValue(writableFolderEnvironmentsAtom);
   const mutate = useAtomCommand(serverEnvironment.mutateThreadFolders, { reportFailure: false });
-  const settledFolders = useMemo(() => settledFolderIds(folders, threads), [folders, threads]);
+  const settledFolders = useMemo(
+    () => settledFolderIds(folders, threads, now),
+    [folders, threads, now],
+  );
 
   const forThread = (thread: EnvironmentThreadShell) => {
     const current = findThreadFolder(folders, thread);
