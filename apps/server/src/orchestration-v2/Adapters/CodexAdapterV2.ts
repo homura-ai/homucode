@@ -8577,27 +8577,24 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               readCodexThreadHistoryMetadata(client.raw, nativeThreadId).pipe(
                 Effect.map((metadata) => metadata.loaded),
               );
-            // A waiter needs to know the thread really closed, so an earlier unsubscribe is checked.
-            let unloaded: boolean;
-            if (pending !== undefined && awaitClosed) {
-              unloaded = !(yield* stillLoaded());
-            } else {
-              const { status } = yield* client
-                .request("thread/unsubscribe", { threadId: nativeThreadId })
-                .pipe(
-                  Effect.onError(() =>
-                    Effect.sync(() => {
-                      if (threadClosings.get(nativeThreadId) === closing) {
-                        threadClosings.delete(nativeThreadId);
-                      }
-                    }),
-                  ),
-                );
-              unloaded =
-                status === "notLoaded" ||
-                (status === "notSubscribed" &&
-                  (awaitClosed ? !(yield* stillLoaded()) : pending === undefined));
-            }
+            const { status } = yield* client
+              .request("thread/unsubscribe", { threadId: nativeThreadId })
+              .pipe(
+                Effect.onError(() =>
+                  Effect.sync(() => {
+                    if (threadClosings.get(nativeThreadId) === closing) {
+                      threadClosings.delete(nativeThreadId);
+                    }
+                  }),
+                ),
+              );
+            // An earlier unsubscribe still closing ends with thread/closed. With none, a waiter
+            // checks the thread really unloaded rather than trusting it was never subscribed.
+            const unloaded =
+              status === "notLoaded" ||
+              (status === "notSubscribed" &&
+                pending === undefined &&
+                (!awaitClosed || !(yield* stillLoaded())));
             if (unloaded) {
               closedNativeThreads.add(nativeThreadId);
               if (threadClosings.get(nativeThreadId) === closing) {
