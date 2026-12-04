@@ -2943,7 +2943,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : { ...current, targetSection: target?.section ?? null },
     );
   };
-  const sortableIds = sortableItems.map(sidebarListItemId);
+  // From the list state, not sortableItems: the compiler cannot memoize an array that helpers
+  // receive, and new ids on every render make dnd-kit re-render every row.
+  const sortableIds = sidebarListItems.flatMap((item) =>
+    item.kind === "marker" && item.marker === "thread-folder" ? [] : [sidebarListItemId(item)],
+  );
   // Keep non-drag orders constant to preserve sorting strategy and row identity during streaming.
   const { settledOrder: draggedSettledOrder, activeOrder: draggedActiveOrder } =
     dragState === null
