@@ -67,6 +67,7 @@ import {
 } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings } from "../../hooks/useSettings";
+import { resolveSidebarRowLayout } from "../sidebar/sidebarRowLayout";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadActionMenu } from "../../hooks/useThreadActionMenu";
 import { useThreadNavigationShortcuts } from "../../hooks/useThreadNavigationShortcuts";
@@ -293,6 +294,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     useAtomValue(sidebarProviderEntriesAtom).get(environmentId) ?? EMPTY_PROVIDER_ENTRIES;
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
+  const rowLayout = resolveSidebarRowLayout(useClientSettings((s) => s.sidebarRowLayout));
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(environmentId));
   const acknowledgeWoke = useAcknowledgeThreadWoke();
   const {
@@ -975,6 +977,7 @@ This permanently clears their conversation history.`,
         sortableDisabled={group.kind === "snoozed" || group.kind === "settled" || !canEdit}
         contextDrag={false}
         thread={thread}
+        layout={rowLayout}
         variant="folder"
         leadingIcon={
           <MadoHomuIcon
