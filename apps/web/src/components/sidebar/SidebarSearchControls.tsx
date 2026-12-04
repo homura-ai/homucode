@@ -1,4 +1,4 @@
-import { msg, useGT, useMessages, T } from "gt-react";
+import { msg, useGT, useMessages, T, type Msg } from "gt-react";
 import {
   AlarmClockIcon,
   ArrowDownUpIcon,
@@ -55,7 +55,7 @@ import { SIDEBAR_SEARCH_PROPS, SidebarHeaderIconButton } from "./SidebarThreadHe
 
 interface FilterOption<Value extends string> {
   readonly value: Value;
-  readonly label: string;
+  readonly label: string | Msg;
   readonly Icon: ElementType<{ className?: string }>;
 }
 
@@ -107,9 +107,13 @@ function toggled<Value>(values: ReadonlyArray<Value>, value: Value, on: boolean)
   return on ? [...values, value] : values.filter((candidate) => candidate !== value);
 }
 
-function selectionSummary(count: number, firstLabel: string | undefined, resolve: MessageResolver) {
+function selectionSummary(
+  count: number,
+  firstLabel: string | Msg | undefined,
+  resolve: MessageResolver,
+) {
   if (count === 0) return resolve(msg({ context: "no filters selected" })`Any`);
-  if (count === 1 && firstLabel !== undefined) return firstLabel;
+  if (count === 1 && firstLabel !== undefined) return resolve(firstLabel);
   return resolve(msg`${{ count }} selected`);
 }
 
@@ -165,7 +169,7 @@ function CheckboxFilterSubmenu<Value extends string>({
           >
             <span className="flex min-w-0 items-center gap-2">
               <option.Icon aria-hidden className="size-3.5" />
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
+              <span className="min-w-0 flex-1 truncate">{resolve(option.label)}</span>
             </span>
           </MenuCheckboxItem>
         ))}
