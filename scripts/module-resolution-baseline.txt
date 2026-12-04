@@ -43,6 +43,16 @@
 @opencode/client -> ./generated/index
 
 # Optional plugins and tooling integrations.
+@generaltranslation/compiler -> vite
+unplugin -> @farmfe/core
+unplugin -> @rspack/core
+unplugin -> esbuild
+unplugin -> rolldown
+unplugin -> rollup
+unplugin -> unloader
+unplugin -> vite
+unplugin -> webpack
+webpack-virtual-modules -> webpack
 @vitejs/plugin-react -> @rolldown/plugin-babel
 @voidzero-dev/vite-plus-core -> @arethetypeswrong/core
 @voidzero-dev/vite-plus-core -> @vitejs/devtools/cli-commands
