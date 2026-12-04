@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+// mobileThemeRuntime now reads fonts, which read Platform; the unit project cannot load react-native.
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 import {
   BUILT_IN_THEME_IDS,
   BUILT_IN_THEMES,

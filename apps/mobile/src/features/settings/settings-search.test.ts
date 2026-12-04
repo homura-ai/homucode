@@ -66,8 +66,21 @@ describe("filterSettingsSections", () => {
       expected: [["Server settings", ["Provider accounts"]]],
     },
     { query: "usage", expected: [[null, ["Usage"]]] },
-    { query: "pin", expected: [["Code", ["Projects"]]] },
-    { query: "pin project", expected: [["Code", ["Projects"]]] },
+    // HomuCode's "subagents inherit parent pin" switch matches pin searches too.
+    {
+      query: "pin",
+      expected: [
+        ["Interface", ["HomuCode"]],
+        ["Code", ["Projects"]],
+      ],
+    },
+    {
+      query: "pin project",
+      expected: [
+        ["Interface", ["HomuCode"]],
+        ["Code", ["Projects"]],
+      ],
+    },
     { query: "pinned projects", expected: [["Code", ["Projects"]]] },
     { query: "zzzz", expected: [] },
   ])("$query", ({ query, expected }) => {
