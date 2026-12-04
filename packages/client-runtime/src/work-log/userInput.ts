@@ -15,7 +15,7 @@ type AnsweredQuestion = Pick<OrchestrationV2UserInputQuestion, "id" | "options">
 
 export function userInputRequestQuestions(
   item: OrchestrationV2TurnItem | undefined,
-): ReadonlyArray<AnsweredQuestion> | undefined {
+): ReadonlyArray<OrchestrationV2UserInputQuestion> | undefined {
   return item?.type === "user_input_request" ? item.questions : undefined;
 }
 

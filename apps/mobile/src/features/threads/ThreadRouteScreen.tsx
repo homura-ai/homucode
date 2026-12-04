@@ -569,10 +569,16 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   // MadoHomu is locked to one project, so a draft for the environment's first project is wrong.
   if (opensDraft && (params.madohomu === true || params.madohomuLinkProjectId !== undefined)) {
     return withInspectorHeader(
-      <ThreadUnavailableScreen
-        actionLabel={gt`Back to MadoHomu`}
-        onAction={() => navigation.dispatch(StackActions.popTo("MadoHomu", { environmentId }))}
-      />,
+      <ThreadRouteMessage
+        title={gt`Thread unavailable`}
+        detail={gt`This thread is not available in the current mobile snapshot.`}
+      >
+        <ThreadRouteButton
+          tone="primary"
+          label={gt`Back to MadoHomu`}
+          onPress={() => navigation.dispatch(StackActions.popTo("MadoHomu", { environmentId }))}
+        />
+      </ThreadRouteMessage>,
     );
   }
 
