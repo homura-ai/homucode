@@ -15,7 +15,7 @@ import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchServ
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as AgentSessionImporter from "../../../project/AgentSessionImporter.ts";
 import * as AgentSessionScanner from "../../../project/AgentSessionScanner.ts";
-import * as ScratchThreadPromotion from "../../../project/ScratchThreadPromotion.ts";
+import * as ThreadWorkspaceService from "../../../project/ThreadWorkspaceService.ts";
 import * as WorktreeSetupTracker from "../../../project/WorktreeSetupTracker.ts";
 import * as UsageService from "../../../usage/UsageService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -183,7 +183,7 @@ export const layer = McpToolAccess.toLayer(AppToolkit, {
     (input) =>
       Effect.gen(function* () {
         const { projection } = yield* readThread(input.threadId);
-        const promotion = yield* ScratchThreadPromotion.ScratchThreadPromotion;
+        const promotion = yield* ThreadWorkspaceService.ThreadWorkspaceService;
         return yield* promotion
           .promote({ threadId: projection.thread.id })
           .pipe(Effect.mapError((error) => invalid(error.message)));

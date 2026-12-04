@@ -28,6 +28,7 @@ const SECTIONS = [
       { id: "SettingsVoice", label: "Voice" },
     ],
   },
+  { title: "Code", rows: [{ id: "SettingsProjectOverview", label: "Projects" }] },
   {
     title: "HomuCode",
     rows: HOMUCODE_ROWS,
@@ -82,6 +83,22 @@ describe("filterSettingsSections", () => {
       expected: [["Server settings", ["Provider accounts"]]],
     },
     { query: "usage", expected: [[null, ["Usage"]]] },
+    // HomuCode's "subagents inherit parent pin" switch matches pin searches too.
+    {
+      query: "pin",
+      expected: [
+        ["Code", ["Projects"]],
+        ["HomuCode", ["Misc.+Agent behavior"]],
+      ],
+    },
+    {
+      query: "pin project",
+      expected: [
+        ["Code", ["Projects"]],
+        ["HomuCode", ["Misc.+Agent behavior"]],
+      ],
+    },
+    { query: "pinned projects", expected: [["Code", ["Projects"]]] },
     { query: "zzzz", expected: [] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);

@@ -2,6 +2,7 @@ import {
   ProviderDriverKind,
   UsageLimitSourceError,
   type ProviderConsumeResetCreditResult,
+  type ServerProviderUsageWindow,
   type UsageLimitSourceAccount,
   type UsageLimitSourceConfig,
   type UsageLimitSourceSnapshot,
@@ -15,15 +16,14 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import {
-  GROK_USAGE_URL,
-  GrokUsageResponse,
-  grokUsageResponseToLimits,
-} from "@t3tools/provider-grok/server";
 import { codexPlanLabel } from "../provider/CodexProvider.ts";
 import { codexRateLimitsToLimits } from "../provider/codexUsageLimits.ts";
 import { claudeUsageResponseToLimits } from "../provider/claudeUsageLimits.ts";
-import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
+import {
+  clampPercent,
+  makeUnavailableUsageLimits,
+  makeUsageLimits,
+} from "@t3tools/provider-core/server/usageLimits";
 
 /** A hub with its management key already read from wherever the setting keeps it. */
 export interface CliproxyHub {
@@ -201,6 +201,7 @@ const decodeClaudeQuota = Schema.decodeUnknownOption(
     signals: Schema.Record(Schema.String, Schema.String),
   }),
 );
+const OPTIONAL_HUB_CALL_TIMEOUT = "2 seconds";
 const CreditList = Schema.Struct({
   credits: Schema.Array(
     Schema.Struct({
@@ -218,6 +219,70 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const decodeApiResponse = Schema.decodeUnknownEffect(ApiResponse);
 const decodeCreditList = Schema.decodeUnknownEffect(Schema.fromJsonString(CreditList));
 const decodeCodexUsage = Schema.decodeUnknownEffect(Schema.fromJsonString(CodexUsage));
+const GROK_USAGE_URL = "https://cli-chat-proxy.grok.com/v1/billing?format=credits";
+const GrokUsageResponse = Schema.Struct({
+  config: Schema.optional(
+    Schema.Struct({
+      creditUsagePercent: Schema.optional(Schema.Number),
+      currentPeriod: Schema.optional(
+        Schema.Struct({
+          type: Schema.optional(Schema.String),
+          start: Schema.optional(Schema.Unknown),
+          end: Schema.optional(Schema.String),
+        }),
+      ),
+    }),
+  ),
+});
+
+function parsePeriodBoundary(value: string | undefined) {
+  if (
+    !value ||
+    value !== value.trim() ||
+    !/^(?:\d{4}|[+-]\d{6})-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?|24:00(?::00(?:\.0+)?)?)(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+      value,
+    )
+  ) {
+    return Number.NaN;
+  }
+  // Date parsing can normalize impossible calendar dates instead of rejecting them.
+  const datePart = value.slice(0, value.indexOf("T"));
+  const date = DateTime.make(`${datePart}T00:00:00.000Z`);
+  if (Option.isNone(date)) return Number.NaN;
+  const parts = DateTime.toPartsUtc(date.value);
+  if (parts.month !== Number(datePart.slice(-5, -3)) || parts.day !== Number(datePart.slice(-2))) {
+    return Number.NaN;
+  }
+  return Date.parse(value);
+}
+
+function grokUsageResponseToLimits(response: typeof GrokUsageResponse.Type, checkedAt: string) {
+  const period = response.config?.currentPeriod;
+  const periodType = period?.type?.replace(/^USAGE_PERIOD_TYPE_/, "");
+  const kind = periodType === "WEEKLY" ? "weekly" : periodType === "MONTHLY" ? "monthly" : "other";
+  const start = typeof period?.start === "string" ? parsePeriodBoundary(period.start) : NaN;
+  const end = parsePeriodBoundary(period?.end);
+  const windowDurationMins = Math.round((end - start) / 60_000);
+  let usedPercent = response.config?.creditUsagePercent;
+  if (usedPercent === undefined && (kind === "weekly" || kind === "monthly") && start < end) {
+    // Grok omits a zero percentage while retaining the complete subscription period.
+    usedPercent = 0;
+  }
+  if (usedPercent === undefined || !Number.isFinite(usedPercent)) {
+    return makeUsageLimits({ checkedAt, windows: [] });
+  }
+  const reset = period?.end ? DateTime.make(period.end) : Option.none();
+  const window: ServerProviderUsageWindow = {
+    id: "subscription",
+    kind,
+    label: kind === "weekly" ? "Weekly" : kind === "monthly" ? "Monthly" : "Subscription",
+    usedPercent: clampPercent(usedPercent),
+    ...(Option.isSome(reset) ? { resetsAt: DateTime.formatIso(reset.value) } : {}),
+    ...(windowDurationMins > 0 ? { windowDurationMins } : {}),
+  };
+  return makeUsageLimits({ checkedAt, windows: [window] });
+}
+
 const decodeGrokUsage = Schema.decodeUnknownEffect(Schema.fromJsonString(GrokUsageResponse));
 const isUsageLimitSourceError = Schema.is(UsageLimitSourceError);
 
@@ -382,7 +447,17 @@ const CODEX_HUB: HubProvider = {
       : {}),
   }),
   read: Effect.fnUntraced(function* ({ account, call, checkedAt }) {
-    const usage = yield* decodeCodexUsage(yield* call(`${CODEX_BASE}/usage`));
+    const [usage, available] = yield* Effect.all(
+      [
+        call(`${CODEX_BASE}/usage`).pipe(Effect.flatMap(decodeCodexUsage)),
+        credits(call).pipe(
+          Effect.timeoutOption(OPTIONAL_HUB_CALL_TIMEOUT),
+          Effect.map(Option.getOrUndefined),
+          Effect.orElseSucceed(() => undefined),
+        ),
+      ],
+      { concurrency: 2 },
+    );
     const toWindow = (window: typeof CodexWindow.Type | null | undefined) =>
       window
         ? {
@@ -393,7 +468,6 @@ const CODEX_HUB: HubProvider = {
               : { windowDurationMins: window.limit_window_seconds / 60 }),
           }
         : null;
-    const available = yield* credits(call).pipe(Effect.orElseSucceed(() => undefined));
     const next = available?.[0];
     const tokenPlan = account.id_token?.plan_type ?? account.id_token?.chatgpt_plan_type;
     const planType =
@@ -580,6 +654,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
     {
       readonly accounts: ReadonlyArray<UsageLimitSourceAccount>;
       readonly codexModelCooldowns: CodexCooldowns | undefined;
+      readonly unreadProviders: ReadonlyArray<string>;
     },
     UsageLimitSourceError
   > {
@@ -604,11 +679,23 @@ export const makeCliproxyApi = Effect.gen(function* () {
         ? [{ account, read: readAccount(hub, account, provider), hubRead: true }]
         : [];
     });
+    const unreadProviders = [
+      ...new Set(
+        accounts.flatMap((account) =>
+          account.disabled ||
+          account.provider === "claude" ||
+          HUB_PROVIDERS.has(account.provider) ||
+          !account.provider.trim()
+            ? []
+            : [account.provider.trim()],
+        ),
+      ),
+    ].toSorted();
     // Model lists are optional, so their lookups run apart from the quota reads and stop at one
     // short deadline; a slow lookup must not push a refresh past its budget.
     const [readings, models] = yield* Effect.all(
       [
-        Effect.forEach(readable, ({ read }) => read, { concurrency: 4 }),
+        Effect.forEach(readable, ({ read }) => read, { concurrency: 16 }),
         Effect.forEach(
           readable,
           ({ account, hubRead }) =>
@@ -632,11 +719,14 @@ export const makeCliproxyApi = Effect.gen(function* () {
         yield* cooldownAuthFiles(hub, accounts),
         DateTime.toEpochMillis(now),
       ),
+      unreadProviders,
     };
   });
 
   const readAccounts = (hub: CliproxyHub) =>
-    readSnapshot(hub).pipe(Effect.map((result) => result.accounts));
+    readSnapshot(hub).pipe(
+      Effect.map(({ accounts, unreadProviders }) => ({ accounts, unreadProviders })),
+    );
   const readCodexCooldowns = Effect.fn("CliproxyApi.readCodexCooldowns")(function* (
     hub: CliproxyHub,
   ) {

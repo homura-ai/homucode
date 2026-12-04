@@ -135,7 +135,7 @@ export function buildMultiSelectFolderMenuItems(
   return [
     {
       id: "folder:new-from-selection",
-      label: m(msg("New folder from selection ({count})", { count: input.threadIds.length })),
+      label: m(msg`New folder from selection (${{ count: input.threadIds.length }})`),
       icon: "folder",
       disabled: !input.canOperate,
     },

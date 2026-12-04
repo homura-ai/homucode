@@ -102,10 +102,7 @@ async function promptNativeUpdate(notice: NativeUpdateNotice): Promise<void> {
   Dialog.alert(
     m(msg("New app install needed")),
     m(
-      msg(
-        "HomuCode {tag} needs a newer app build. Updates no longer reach this install until you install the new APK.",
-        { tag: notice.tag },
-      ),
+      msg`HomuCode ${{ tag: notice.tag }} needs a newer app build. Updates no longer reach this install until you install the new APK.`,
     ),
     [
       { style: "cancel", text: m(msg("Later")) },

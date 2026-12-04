@@ -37,19 +37,19 @@ export function StatusLineEstimatorControl(props: {
       >
         {value === undefined || props.allowDefault ? (
           <option value="" disabled={!props.allowDefault}>
-            {props.allowDefault ? gt("Default") : gt("Mixed")}
+            {props.allowDefault ? gt`Default` : gt`Mixed`}
           </option>
         ) : null}
-        <option value="ema">{gt("Exponential moving average")}</option>
-        <option value="sliding">{gt("Sliding window")}</option>
-        <option value="reset">{gt("Since last reset")}</option>
+        <option value="ema">{gt`Exponential moving average`}</option>
+        <option value="sliding">{gt`Sliding window`}</option>
+        <option value="reset">{gt`Since last reset`}</option>
       </select>
       {value?.kind !== "sliding" ? null : (
         <DraftInput
           size="sm"
           className="w-24"
           inputMode="decimal"
-          aria-label={gt("Sliding window (minutes)")}
+          aria-label={gt`Sliding window (minutes)`}
           value={String(value.minutes)}
           normalizeDraft={(previous, next) => {
             const parsed = parseStatusLineTargetRate(next);

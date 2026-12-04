@@ -43,7 +43,7 @@ vi.mock("@expo/ui/community/datetime-picker", () => ({
   },
 }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: mocks.alert }));
-vi.mock("../home/sidebarProjectOrder", () => ({
+vi.mock("../home/projects-in-sidebar-order", () => ({
   useProjectsInSidebarOrder: (projects: readonly unknown[]) => [...projects],
 }));
 vi.mock("../../components/ui/AppText", () => ({ AppText: Children }));

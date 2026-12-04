@@ -45,10 +45,8 @@ function ReviewerControl({
         size="compact"
         variant="ghost-destructive"
         disabled={!allowed || stopping}
-        aria-label={gt("Stop autoreviewer {title}", { title })}
-        title={gt(
-          "Stop this reviewer and its delegated work, and remove its attachment. History is kept.",
-        )}
+        aria-label={gt`Stop autoreviewer ${{ title }}`}
+        title={gt`Stop this reviewer and its delegated work, and remove its attachment. History is kept.`}
         onClick={async () => {
           if (!allowed || stopping) return;
           setStopping(true);
@@ -65,18 +63,16 @@ function ReviewerControl({
             if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
               const failure = squashAtomCommandFailure(result);
               setError(
-                failure instanceof Error ? failure.message : gt("Could not stop the autoreviewer."),
+                failure instanceof Error ? failure.message : gt`Could not stop the autoreviewer.`,
               );
             }
           } catch (cause) {
-            setError(
-              cause instanceof Error ? cause.message : gt("Could not stop the autoreviewer."),
-            );
+            setError(cause instanceof Error ? cause.message : gt`Could not stop the autoreviewer.`);
           }
           setStopping(false);
         }}
       >
-        {stopping ? gt("Stopping…") : gt("Stop autoreviewer")}
+        {stopping ? gt`Stopping…` : gt`Stop autoreviewer`}
       </Button>
       {error !== null ? (
         <p role="alert" className="w-full text-destructive">
@@ -97,7 +93,7 @@ export function AutoreviewerControls({
   const gt = useGT();
   if (threadRef === null || reviewers.length === 0) return null;
   return (
-    <section aria-label={gt("Attached autoreviewers")} className="mb-2 flex flex-col gap-1">
+    <section aria-label={gt`Attached autoreviewers`} className="mb-2 flex flex-col gap-1">
       {reviewers.map((reviewer) => (
         <ReviewerControl
           key={JSON.stringify([threadRef.environmentId, threadRef.threadId, reviewer.threadId])}

@@ -81,11 +81,11 @@ export function MadoHomuIconPicker({
       </div>
       <label className="grid gap-1 text-sm">
         <span className={usingEmoji ? "font-medium" : undefined}>
-          {usingEmoji ? gt("Custom emoji (in use)") : gt("Custom emoji")}
+          {usingEmoji ? gt`Custom emoji (in use)` : gt`Custom emoji`}
         </span>
         <Input
           value={usingEmoji ? icon : ""}
-          placeholder={gt("Type an emoji to use it instead")}
+          placeholder={gt`Type an emoji to use it instead`}
           maxLength={16}
           onChange={(event) => onIconChange(event.target.value)}
         />
@@ -100,7 +100,7 @@ export function MadoHomuIconPicker({
             type="button"
             className="size-8 rounded-full border-2 border-transparent aria-pressed:border-foreground sm:size-7"
             style={{ backgroundColor: swatch }}
-            aria-label={gt("Icon color {swatch}", { swatch })}
+            aria-label={gt`Icon color ${{ swatch }}`}
             aria-pressed={color.toLowerCase() === swatch}
             onClick={() => onColorChange(swatch)}
           />

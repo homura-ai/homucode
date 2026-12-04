@@ -69,7 +69,7 @@ export function StatusLineCustomBarsSettings() {
     return (
       <SettingsRow
         {...searchableSetting("status-line-custom-bars")}
-        description={gt("Choose an environment to edit its custom bars.")}
+        description={gt`Choose an environment to edit its custom bars.`}
       />
     );
   }
@@ -113,8 +113,8 @@ export function StatusLineCustomBarsSettings() {
     !configs.some((config) => isManagedSettingPath(config.managedPolicy, "statusLineBarOrder"));
   const barOrder = orderStatusLineBars(
     [
-      { id: "session", label: gt("5-hour limit") },
-      { id: "weekly", label: gt("Weekly limit") },
+      { id: "session", label: gt`5-hour limit` },
+      { id: "weekly", label: gt`Weekly limit` },
       ...statusLineCustomBars.map((bar) => ({ id: `custom:${bar.id}`, label: bar.label })),
     ],
     statusLineBarOrder,
@@ -153,7 +153,7 @@ export function StatusLineCustomBarsSettings() {
   };
   return (
     <>
-      <SettingsRow serverScoped settingKeys={["statusLineBarOrder"]} title={gt("Bar order")}>
+      <SettingsRow serverScoped settingKeys={["statusLineBarOrder"]} title={gt`Bar order`}>
         <div className="space-y-1 pb-2">
           {barOrder.map(({ id, label }, index) => (
             <div key={id} className="flex items-center justify-between gap-3">
@@ -163,7 +163,7 @@ export function StatusLineCustomBarsSettings() {
                   size="icon-xs"
                   variant="ghost"
                   disabled={!canReorder || index === 0}
-                  aria-label={gt("Move {label} up", { label })}
+                  aria-label={gt`Move ${{ label }} up`}
                   onClick={() => move(index, -1)}
                 >
                   <ArrowUpIcon />
@@ -172,7 +172,7 @@ export function StatusLineCustomBarsSettings() {
                   size="icon-xs"
                   variant="ghost"
                   disabled={!canReorder || index === barOrder.length - 1}
-                  aria-label={gt("Move {label} down", { label })}
+                  aria-label={gt`Move ${{ label }} down`}
                   onClick={() => move(index, 1)}
                 >
                   <ArrowDownIcon />
@@ -192,15 +192,15 @@ export function StatusLineCustomBarsSettings() {
             serverScoped
             settingKeys={["statusLineAccountNames"]}
             mixed={nameMixed}
-            title={gt("Account name")}
+            title={gt`Account name`}
             description={label}
             control={
               <DraftInput
                 size="sm"
                 className="w-full sm:w-48"
                 value={nameMixed ? "" : (statusLineAccountNames[id] ?? "")}
-                {...(nameMixed ? { placeholder: gt("Mixed") } : {})}
-                aria-label={gt("Account name for {label}", { label })}
+                {...(nameMixed ? { placeholder: gt`Mixed` } : {})}
+                aria-label={gt`Account name for ${{ label }}`}
                 onCommit={(value) =>
                   updateEach((settings) => {
                     const next = { ...settings.statusLineAccountNames };
@@ -220,7 +220,7 @@ export function StatusLineCustomBarsSettings() {
         {...searchableSetting("status-line-custom-bars")}
         control={
           <Button size="sm" variant="outline" onClick={() => setEditing({ id: null })}>
-            {gt("Add custom bar")}
+            {gt`Add custom bar`}
           </Button>
         }
       >
@@ -233,7 +233,7 @@ export function StatusLineCustomBarsSettings() {
                   size="sm"
                   checked={bar.visible}
                   disabled={!canEditBars}
-                  aria-label={gt("Show {label}", { label: bar.label })}
+                  aria-label={gt`Show ${{ label: bar.label }}`}
                   onCheckedChange={(visible) =>
                     updateEach((settings) => ({
                       statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
@@ -246,7 +246,7 @@ export function StatusLineCustomBarsSettings() {
                   size="sm"
                   checked={bar.showQuotaPace}
                   disabled={!canEditBars}
-                  aria-label={gt("Show quota pace for {label}", { label: bar.label })}
+                  aria-label={gt`Show quota pace for ${{ label: bar.label }}`}
                   onCheckedChange={(showQuotaPace) =>
                     updateEach((settings) => ({
                       statusLineCustomBars: settings.statusLineCustomBars.map((item) =>
@@ -261,7 +261,7 @@ export function StatusLineCustomBarsSettings() {
                   disabled={!canEditBars}
                   onClick={() => setEditing({ id: bar.id })}
                 >
-                  {gt("Edit")}
+                  {gt`Edit`}
                 </Button>
                 <Button
                   size="sm"
@@ -276,7 +276,7 @@ export function StatusLineCustomBarsSettings() {
                     }));
                   }}
                 >
-                  {gt("Remove")}
+                  {gt`Remove`}
                 </Button>
               </div>
             </div>
@@ -315,16 +315,14 @@ export function StatusLineCustomBarsSettings() {
         serverScoped
         settingKeys={["statusLineMetricsCommand"]}
         {...searchableSetting("status-line-custom-metrics-command")}
-        description={gt(
-          "Runs on the server and returns a JSON object keyed by metric name. Each metric needs remainingPercent and can include burnRatePercentPerHour.",
-        )}
+        description={gt`Runs on the server and returns a JSON object keyed by metric name. Each metric needs remainingPercent and can include burnRatePercentPerHour.`}
         control={
           <DraftInput
             size="sm"
             className="w-full sm:w-72"
             value={statusLineMetricsCommand}
             onCommit={(next) => update({ statusLineMetricsCommand: next.trim() })}
-            aria-label={gt("Metrics command")}
+            aria-label={gt`Metrics command`}
           />
         }
       />
@@ -393,33 +391,33 @@ function CustomBarForm(props: {
           size="sm"
           value={label}
           onValueChange={setLabel}
-          placeholder={gt("Bar label")}
-          aria-label={gt("Bar label")}
+          placeholder={gt`Bar label`}
+          aria-label={gt`Bar label`}
         />
         <select
           className={selectClass}
-          aria-label={gt("Bar source")}
+          aria-label={gt`Bar source`}
           value={type}
           onChange={(event) => {
             const value = event.currentTarget.value;
             setType(value === "metric" || value === "usage" ? value : "quota");
           }}
         >
-          <option value="quota">{gt("Tracked quota")}</option>
-          <option value="metric">{gt("Custom metric")}</option>
-          <option value="usage">{gt("Grouped usage")}</option>
+          <option value="quota">{gt`Tracked quota`}</option>
+          <option value="metric">{gt`Custom metric`}</option>
+          <option value="usage">{gt`Grouped usage`}</option>
         </select>
         {type === "quota" ? (
           <select
             className={selectClass}
-            aria-label={gt("Tracked quota")}
+            aria-label={gt`Tracked quota`}
             value={quota}
             onChange={(event) => setQuota(event.currentTarget.value)}
           >
-            <option value="">{gt("Choose provider quota")}</option>
+            <option value="">{gt`Choose provider quota`}</option>
             {previous?.type === "quota" &&
             !props.options.some((option) => quotaValue(option.source) === quotaValue(previous)) ? (
-              <option value={quotaValue(previous)}>{gt("Quota source unavailable")}</option>
+              <option value={quotaValue(previous)}>{gt`Quota source unavailable`}</option>
             ) : null}
             {props.options.map(({ label, source }) => (
               <option key={quotaValue(source)} value={quotaValue(source)}>
@@ -440,13 +438,13 @@ function CustomBarForm(props: {
             size="sm"
             value={metric}
             onValueChange={setMetric}
-            placeholder={gt("Metric key")}
-            aria-label={gt("Metric key")}
+            placeholder={gt`Metric key`}
+            aria-label={gt`Metric key`}
           />
         )}
         {type === "quota" ? (
           <StatusLineEstimatorControl
-            label={gt("Rate estimator")}
+            label={gt`Rate estimator`}
             value={estimator}
             allowDefault
             defaultMinutes={30}
@@ -459,15 +457,15 @@ function CustomBarForm(props: {
           value={target}
           onValueChange={setTarget}
           aria-invalid={targetPercentPerHour === undefined}
-          placeholder={gt("Target rate (pp/hour)")}
-          aria-label={gt("Target rate (pp/hour)")}
+          placeholder={gt`Target rate (pp/hour)`}
+          aria-label={gt`Target rate (pp/hour)`}
         />
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={props.onCancel}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </Button>
           <Button type="submit" size="sm" disabled={!ready}>
-            {gt("Save")}
+            {gt`Save`}
           </Button>
         </div>
       </fieldset>

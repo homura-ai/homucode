@@ -7,10 +7,10 @@ import { AppText as Text } from "./ui/AppText";
 const appVariant = Constants.expoConfig?.extra?.appVariant;
 const DEFAULT_STAGE_LABEL =
   appVariant === "development"
-    ? msg("Dev", { $context: "app release stage badge" })
+    ? msg({ context: "app release stage badge" })`Dev`
     : appVariant === "preview"
-      ? msg("Preview", { $context: "app release stage badge" })
-      : msg("Beta", { $context: "app release stage badge" });
+      ? msg({ context: "app release stage badge" })`Preview`
+      : msg({ context: "app release stage badge" })`Beta`;
 
 const HOMUCODE_WORDMARK = { prefix: "Homu", suffix: "Code" };
 

@@ -24,9 +24,9 @@ export function StatusLineBurnTauControl(props: {
   const isCustom = custom || (props.value !== null && !presets.includes(props.value));
   const label =
     props.setting === "statusLineSessionBurnTauMinutes"
-      ? gt("5-hour burn-rate smoothing")
-      : gt("Weekly burn-rate smoothing");
-  const value = props.value === null ? gt("Mixed") : formatStatusLineSpan(props.value * 60_000);
+      ? gt`5-hour burn-rate smoothing`
+      : gt`Weekly burn-rate smoothing`;
+  const value = props.value === null ? gt`Mixed` : formatStatusLineSpan(props.value * 60_000);
   const trigger = (
     <View className="flex-row items-center justify-between gap-3 rounded-lg bg-subtle px-3 py-2">
       <Text className="shrink text-sm">{label}</Text>
@@ -49,7 +49,7 @@ export function StatusLineBurnTauControl(props: {
             })),
             {
               id: "custom",
-              title: gt("Custom", { $context: "custom burn-rate smoothing duration" }),
+              title: gt({ context: "custom burn-rate smoothing duration" })`Custom`,
               state: isCustom ? ("on" as const) : ("off" as const),
             },
           ]}
@@ -65,7 +65,7 @@ export function StatusLineBurnTauControl(props: {
       {isCustom ? (
         <TextInput
           key={`${props.value}:${inputVersion}`}
-          accessibilityLabel={gt("{setting} in minutes", { setting: label })}
+          accessibilityLabel={gt`${{ setting: label }} in minutes`}
           defaultValue={props.value == null ? "" : String(props.value)}
           className="rounded-lg bg-subtle px-3 py-2 text-foreground"
           keyboardType="decimal-pad"

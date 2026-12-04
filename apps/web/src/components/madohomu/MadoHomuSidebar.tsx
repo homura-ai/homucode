@@ -1,5 +1,5 @@
 import { m } from "~/i18n/messages";
-import { msg, useGT, T } from "gt-react";
+import { msg, useGT, T, plural, part } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   DndContext,
@@ -67,6 +67,7 @@ import {
 } from "react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings } from "../../hooks/useSettings";
+import { resolveSidebarRowLayout } from "../sidebar/sidebarRowLayout";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadActionMenu } from "../../hooks/useThreadActionMenu";
 import { useThreadNavigationShortcuts } from "../../hooks/useThreadNavigationShortcuts";
@@ -293,6 +294,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     useAtomValue(sidebarProviderEntriesAtom).get(environmentId) ?? EMPTY_PROVIDER_ENTRIES;
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
+  const rowLayout = resolveSidebarRowLayout(useClientSettings((s) => s.sidebarRowLayout));
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(environmentId));
   const acknowledgeWoke = useAcknowledgeThreadWoke();
   const {
@@ -447,7 +449,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     endRename();
     const trimmed = title.trim();
     if (trimmed.length === 0) {
-      toastManager.add({ type: "warning", title: gt("Thread title cannot be empty") });
+      toastManager.add({ type: "warning", title: gt`Thread title cannot be empty` });
       return;
     }
     if (trimmed === original) return;
@@ -516,7 +518,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       item.id === "folder"
         ? { ...item, label: MADOHOMU_THREAD_MENU_LABELS.folder }
         : item.id === "folder:new-from-selection"
-          ? { ...item, label: gt("New HomuCode folder from selection ({count})", { count }) }
+          ? { ...item, label: gt`New HomuCode folder from selection (${{ count }})` }
           : item,
     );
     const clicked = await settlePromise(() =>
@@ -533,18 +535,18 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             : []),
           {
             id: "settle",
-            label: gt("Settle ({count})", { count }),
+            label: gt`Settle (${{ count }})`,
             disabled: !configLoaded || settling.length === 0,
           },
           ...(canSnoozeAll
             ? [
                 {
                   id: "snooze",
-                  label: gt("Snooze ({count})", { count }),
+                  label: gt`Snooze (${{ count }})`,
                   children: [
                     {
                       id: "snooze:custom",
-                      label: gt("Custom…", { $context: "opens the custom snooze time dialog" }),
+                      label: gt({ context: "opens the custom snooze time dialog" })`Custom…`,
                     },
                     ...presets.map((preset, index) => ({
                       id: `snooze:${preset.id}`,
@@ -558,13 +560,13 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             : []),
           {
             id: "move",
-            label: gt("Move to"),
+            label: gt`Move to`,
             icon: "folder" as const,
             disabled: !canEdit,
             children: [
               {
                 id: "move:",
-                label: gt("Pinned", { $context: "thread shelf or section" }),
+                label: gt({ context: "thread shelf or section" })`Pinned`,
                 checked: sharedPlace === null,
               },
               ...settings.madohomuSections.map((s) => ({
@@ -578,15 +580,15 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
                 checked: sharedPlace === "scratch",
                 disabled: pinned.length === 0,
               },
-              { id: "move-new-section", label: gt("New section…"), separatorBefore: true },
+              { id: "move-new-section", label: gt`New section…`, separatorBefore: true },
             ],
           },
           ...(titleItem ? [titleItem] : []),
           ...folderItems,
-          { id: "mark-unread", label: gt("Mark unread ({count})", { count }) },
+          { id: "mark-unread", label: gt`Mark unread (${{ count }})` },
           {
             id: "delete",
-            label: gt("Delete ({count})", { count }),
+            label: gt`Delete (${{ count }})`,
             destructive: true,
             separatorBefore: true,
           },
@@ -644,10 +646,14 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
       if (confirmThreadDelete) {
         const confirmed = await settlePromise(() =>
           api.dialogs.confirm(
-            gt(
-              "{count, plural, =1 {Delete {count} thread?} other {Delete {count} threads?}}\nThis permanently clears their conversation history.",
+            gt`${plural(
               { count },
-            ),
+              {
+                one: part`Delete ${{ count }} thread?`,
+                other: part`Delete ${{ count }} threads?`,
+              },
+            )}
+This permanently clears their conversation history.`,
             { variant: "destructive" },
           ),
         );
@@ -689,14 +695,14 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             ...extras.items,
             {
               id: MENU_UP,
-              label: gt("Move up"),
+              label: gt`Move up`,
               icon: "arrow-up",
               separatorBefore: true,
               disabled: !canEdit || index <= 0,
             },
             {
               id: MENU_DOWN,
-              label: gt("Move down"),
+              label: gt`Move down`,
               icon: "arrow-down",
               disabled: !canEdit || index >= group.threads.length - 1,
             },
@@ -817,7 +823,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   };
   const newThreadMenuItem = {
     id: "new-thread",
-    label: gt("New thread"),
+    label: gt`New thread`,
     icon: "message-square-plus",
     disabled: !canCreateThread || newThread.creating,
   } as const;
@@ -833,7 +839,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             ? [
                 {
                   id: "new-section",
-                  label: gt("New section…"),
+                  label: gt`New section…`,
                   icon: "folder-plus",
                   disabled: !canEdit,
                 },
@@ -861,21 +867,21 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
           newThreadMenuItem,
           {
             id: "rename",
-            label: gt("Rename section"),
+            label: gt`Rename section`,
             icon: "pencil",
             disabled: !canEdit,
             separatorBefore: true,
           },
-          { id: "up", label: gt("Move up"), icon: "arrow-up", disabled: !canEdit || index <= 0 },
+          { id: "up", label: gt`Move up`, icon: "arrow-up", disabled: !canEdit || index <= 0 },
           {
             id: "down",
-            label: gt("Move down"),
+            label: gt`Move down`,
             icon: "arrow-down",
             disabled: !canEdit || index >= settings.madohomuSections.length - 1,
           },
           {
             id: "delete",
-            label: gt("Delete section"),
+            label: gt`Delete section`,
             icon: "trash",
             destructive: true,
             separatorBefore: true,
@@ -893,7 +899,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
     else if (clicked.value === "delete") {
       const confirmed = await settlePromise(() =>
         api.dialogs.confirm(
-          gt('Delete section "{name}"? Its threads move back to Pinned.', { name: section.name }),
+          gt`Delete section "${{ name: section.name }}"? Its threads move back to Pinned.`,
           {
             variant: "destructive",
           },
@@ -971,6 +977,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
         sortableDisabled={group.kind === "snoozed" || group.kind === "settled" || !canEdit}
         contextDrag={false}
         thread={thread}
+        layout={rowLayout}
         variant="folder"
         leadingIcon={
           <MadoHomuIcon
@@ -1051,7 +1058,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
               className={QUIET_BUTTON_CLASS}
               onClick={() => setScratchCount((n) => n + MADOHOMU_SCRATCH_PAGE)}
             >
-              {gt("Show more ({count})", { count: moreScratch })}
+              {gt`Show more (${{ count: moreScratch }})`}
             </button>
           </li>
         ) : null}
@@ -1076,19 +1083,19 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             >
               <ChevronDownIcon aria-hidden className="size-3.5" />
               {loadingSettled
-                ? gt("Loading")
+                ? gt`Loading`
                 : failedSettled
-                  ? gt("Could not load older threads. Retry")
+                  ? gt`Could not load older threads. Retry`
                   : unknownSettledMatches
-                    ? gt("Show more", { $context: "reveal more threads" })
-                    : gt("Show {count} more", {
+                    ? gt({ context: "reveal more threads" })`Show more`
+                    : gt`Show ${{
                         count: Math.min(
                           historyUnavailable
                             ? listedSettledThreads.length - shown.length
                             : moreSettled,
                           SETTLED_TAIL_PAGE_COUNT,
                         ),
-                      })}
+                      }} more`}
             </button>
           </li>
         ) : null}
@@ -1105,7 +1112,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
   const newThreadButton = (group: Group) =>
     canCreateThread && madohomuNewThreadPlace(group) ? (
       <HeadingButton
-        label={gt("New thread in {name}", { name: group.title })}
+        label={gt`New thread in ${{ name: group.title }}`}
         disabled={newThread.creating}
         onClick={() => createThreadIn(group)}
       >
@@ -1147,7 +1154,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
               render={
                 <button
                   type="button"
-                  aria-label={gt("MadoHomu menu")}
+                  aria-label={gt`MadoHomu menu`}
                   className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
@@ -1216,7 +1223,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
         ) : (
           <nav
             ref={listRef}
-            aria-label={gt("MadoHomu threads")}
+            aria-label={gt`MadoHomu threads`}
             className={cn(
               "flex flex-col gap-3 px-2 pb-2",
               sweep !== null && "**:pointer-events-none",
@@ -1264,7 +1271,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
                     heading(
                       group,
                       canEdit ? (
-                        <HeadingButton label={gt("Add section")} onClick={addSection}>
+                        <HeadingButton label={gt`Add section`} onClick={addSection}>
                           <PlusIcon aria-hidden className="size-3.5" />
                         </HeadingButton>
                       ) : null,
@@ -1424,7 +1431,7 @@ function SectionHeading({
             render={
               <button
                 type="button"
-                aria-label={gt("{attention} need you. Expand {title}", { attention, title })}
+                aria-label={gt`${{ attention }} need you. Expand ${{ title }}`}
                 className="inline-flex items-center gap-0.5 rounded-full bg-warning/25 px-1.5 text-xs font-medium text-warning-foreground tabular-nums outline-none hover:bg-warning/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 onClick={onToggle}
               />
@@ -1433,7 +1440,7 @@ function SectionHeading({
             <ShieldQuestionIcon aria-hidden className="size-3 shrink-0" />
             {attention}
           </TooltipTrigger>
-          <TooltipPopup side="top">{gt("{attention} need you", { attention })}</TooltipPopup>
+          <TooltipPopup side="top">{gt`${{ attention }} need you`}</TooltipPopup>
         </Tooltip>
       ) : null}
       {actions}
@@ -1546,8 +1553,8 @@ function CustomSectionHeader({
         id={`madohomu-section-${section.id}`}
         autoFocus
         defaultValue={section.name}
-        placeholder={gt("New section")}
-        aria-label={gt("Section name")}
+        placeholder={gt`New section`}
+        aria-label={gt`Section name`}
         maxLength={MADOHOMU_SECTION_NAME_MAX_LENGTH}
         onFocus={(event) => {
           settledRef.current = false;
@@ -1580,7 +1587,7 @@ function CustomSectionHeader({
         <>
           {canEdit ? (
             <HeadingButton
-              label={gt("Section actions for {name}", { name: section.name })}
+              label={gt`Section actions for ${{ name: section.name }}`}
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
                 onMenu({ x: rect.left, y: rect.bottom + 4 });

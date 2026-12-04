@@ -51,32 +51,32 @@ export function StatusLineGroupedBarFields(props: {
     <>
       <select
         className={optionClass}
-        aria-label={gt("Usage scope")}
+        aria-label={gt`Usage scope`}
         value={draft.scope}
         onChange={(event) => {
           const value = event.currentTarget.value;
           update({ scope: value === "models" || value === "accounts" ? value : "provider" });
         }}
       >
-        <option value="provider">{gt("Provider instance")}</option>
-        <option value="models">{gt("Models")}</option>
-        <option value="accounts">{gt("Quota accounts")}</option>
+        <option value="provider">{gt`Provider instance`}</option>
+        <option value="models">{gt`Models`}</option>
+        <option value="accounts">{gt`Quota accounts`}</option>
       </select>
       {draft.scope === "provider" ? (
         <select
           className={optionClass}
-          aria-label={gt("Provider")}
+          aria-label={gt`Provider`}
           value={draft.provider}
           onChange={(event) => update({ provider: event.currentTarget.value })}
         >
-          <option value="">{gt("Choose provider")}</option>
+          <option value="">{gt`Choose provider`}</option>
           {options(props.providers)}
         </select>
       ) : (
         <select
           multiple
           className={optionClass}
-          aria-label={draft.scope === "models" ? gt("Models") : gt("Quota accounts")}
+          aria-label={draft.scope === "models" ? gt`Models` : gt`Quota accounts`}
           value={draft.scope === "models" ? draft.models : draft.accounts}
           onChange={(event) => {
             const values = Array.from(
@@ -91,7 +91,7 @@ export function StatusLineGroupedBarFields(props: {
       )}
       <select
         className={optionClass}
-        aria-label={gt("Usage window")}
+        aria-label={gt`Usage window`}
         value={draft.window}
         onChange={(event) => {
           const value = event.currentTarget.value;
@@ -100,48 +100,48 @@ export function StatusLineGroupedBarFields(props: {
           });
         }}
       >
-        <option value="ema">{gt("Exponential moving average")}</option>
-        <option value="sliding">{gt("Sliding window")}</option>
-        <option value="reset">{gt("Since last reset")}</option>
-        <option value="command">{gt("From command output")}</option>
+        <option value="ema">{gt`Exponential moving average`}</option>
+        <option value="sliding">{gt`Sliding window`}</option>
+        <option value="reset">{gt`Since last reset`}</option>
+        <option value="command">{gt`From command output`}</option>
       </select>
       {draft.window === "sliding" ? (
         <Input
           size="sm"
           inputMode="decimal"
           value={draft.minutes}
-          aria-label={gt("Sliding window (minutes)")}
+          aria-label={gt`Sliding window (minutes)`}
           onValueChange={(minutes) => update({ minutes })}
         />
       ) : draft.window === "reset" ? (
         <select
           className={optionClass}
-          aria-label={gt("Reset account")}
+          aria-label={gt`Reset account`}
           value={draft.resetAccount}
           onChange={(event) => update({ resetAccount: event.currentTarget.value })}
         >
-          <option value="">{gt("Choose quota account")}</option>
+          <option value="">{gt`Choose quota account`}</option>
           {options(props.accounts)}
         </select>
       ) : draft.window === "command" ? (
         <Input
           size="sm"
           value={draft.command}
-          aria-label={gt("Start time command")}
-          placeholder={gt("Runs on the server and prints the start time as an ISO timestamp.")}
+          aria-label={gt`Start time command`}
+          placeholder={gt`Runs on the server and prints the start time as an ISO timestamp.`}
           onValueChange={(command) => update({ command })}
         />
       ) : null}
       <select
         className={optionClass}
-        aria-label={gt("Usage basis")}
+        aria-label={gt`Usage basis`}
         value={draft.basis}
         onChange={(event) =>
           update({ basis: event.currentTarget.value === "homucode" ? "homucode" : "percentages" })
         }
       >
-        <option value="percentages">{gt("Quota percentages")}</option>
-        <option value="homucode">{gt("HomuCode usage only")}</option>
+        <option value="percentages">{gt`Quota percentages`}</option>
+        <option value="homucode">{gt`HomuCode usage only`}</option>
       </select>
     </>
   );

@@ -27,7 +27,7 @@ export function QuestionOptionsHistory({
               <li key={option.value ?? option.label} className="flex items-start gap-2">
                 <span className="flex h-5 w-3 shrink-0 items-center justify-center">
                   {selected ? (
-                    <CheckIcon aria-label={gt("Chosen")} className="size-3 text-foreground" />
+                    <CheckIcon aria-label={gt`Chosen`} className="size-3 text-foreground" />
                   ) : (
                     <span aria-hidden className="size-1 rounded-full bg-icon-muted" />
                   )}

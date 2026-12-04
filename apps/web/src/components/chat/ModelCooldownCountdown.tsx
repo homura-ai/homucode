@@ -7,8 +7,6 @@ export function ModelCooldownCountdown({ retryAt }: { retryAt: string }) {
   const gt = useGT();
   const messages = useMessages();
   return remaining > 0
-    ? gt("Model cooldown: {duration}", {
-        duration: formatDuration(Math.ceil(remaining / 1000) * 1000, messages),
-      })
-    : gt("Checking model availability");
+    ? gt`Model cooldown: ${{ duration: formatDuration(Math.ceil(remaining / 1000) * 1000, messages) }}`
+    : gt`Checking model availability`;
 }

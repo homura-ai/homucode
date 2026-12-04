@@ -1,4 +1,4 @@
-import { T, msg, useGT, useMessages } from "gt-react-native";
+import { T, msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { useRef, useState } from "react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
@@ -23,43 +23,50 @@ import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 
+// Labels take the translated Scratch section name, which arrives at render.
+type ScratchMessage = (scratch: string) => string | Msg;
+
 const CODE_VISIBILITY_OPTIONS: ReadonlyArray<{
   readonly value: ServerSettings["madohomuCodeVisibility"];
-  readonly label: string;
-  readonly description: string;
+  readonly label: ScratchMessage;
+  readonly description: ScratchMessage;
 }> = [
-  { value: "hidden", label: msg("None"), description: msg("HomuCode lists none of them.") },
+  {
+    value: "hidden",
+    label: () => msg("None"),
+    description: () => msg("HomuCode lists none of them."),
+  },
   {
     value: "scratch",
-    label: msg("{scratch} only"),
-    description: msg("HomuCode lists the threads not pinned in MadoHomu."),
+    label: (scratch) => msg`${{ scratch }} only`,
+    description: () => msg("HomuCode lists the threads not pinned in MadoHomu."),
   },
   {
     value: "all",
-    label: msg("All"),
-    description: msg("HomuCode lists every thread of the project."),
+    label: () => msg("All"),
+    description: () => msg("HomuCode lists every thread of the project."),
   },
 ];
 
 const WORKING_PLACEMENT_OPTIONS: ReadonlyArray<{
   readonly value: ServerSettings["madohomuWorkingPlacement"];
-  readonly label: string;
-  readonly description: string;
+  readonly label: ScratchMessage;
+  readonly description: ScratchMessage;
 }> = [
   {
     value: "section",
-    label: msg("Working section"),
-    description: msg("Working {scratch} threads move to their own section."),
+    label: () => msg("Working section"),
+    description: (scratch) => msg`Working ${{ scratch }} threads move to their own section.`,
   },
   {
     value: "top",
-    label: msg("Top of {scratch}"),
-    description: msg("Working threads sort first in {scratch}."),
+    label: (scratch) => msg`Top of ${{ scratch }}`,
+    description: (scratch) => msg`Working threads sort first in ${{ scratch }}.`,
   },
   {
     value: "none",
-    label: msg("Leave in place"),
-    description: msg("Working threads keep their place."),
+    label: () => msg("Leave in place"),
+    description: () => msg("Working threads keep their place."),
   },
 ];
 
@@ -86,10 +93,10 @@ export function SettingsMadoHomuRouteScreen() {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         {Platform.OS === "android" ? (
-          <SettingsSection title={gt("This phone")}>
+          <SettingsSection title={gt`This phone`}>
             <SettingsSwitchRow
-              label={gt("Show MadoHomu in the home thread list")}
-              subtitle={gt("Add a MadoHomu row when the navigation rail is hidden.")}
+              label={gt`Show MadoHomu in the home thread list`}
+              subtitle={gt`Add a MadoHomu row when the navigation rail is hidden.`}
               value={
                 AsyncResult.isSuccess(preferences) &&
                 preferences.value.showAndroidMadoHomuHomeRow === true
@@ -131,7 +138,7 @@ function EnvironmentMadoHomuSettings(props: {
 }) {
   const gt = useGT();
   const resolve = useMessages();
-  const scratch = resolve(msg("Scratch", { $context: "MadoHomu thread section" }));
+  const scratch = resolve(msg({ context: "MadoHomu thread section" })`Scratch`);
   const actions = useMadoHomuActions(props.environmentId);
   const projectSelection = useMadoHomuProjectSelection();
   const [time, setTime] = useState<string | null>(null);
@@ -163,15 +170,11 @@ function EnvironmentMadoHomuSettings(props: {
   return (
     <SettingsSection title={props.label}>
       <SettingsSwitchRow
-        label={gt("Enable MadoHomu")}
+        label={gt`Enable MadoHomu`}
         subtitle={
           Platform.OS === "android"
-            ? gt(
-                "A focused view for one project. Enabling it adds a separate MadoHomu icon to your app launcher.",
-              )
-            : gt(
-                "A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.",
-              )
+            ? gt`A focused view for one project. Enabling it adds a separate MadoHomu icon to your app launcher.`
+            : gt`A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.`
         }
         value={actions.settings.madohomuEnabled}
         disabled={busy || projectSelection.isSelecting || !actions.canWrite}
@@ -206,8 +209,8 @@ function EnvironmentMadoHomuSettings(props: {
           {CODE_VISIBILITY_OPTIONS.map((option, index) => (
             <ListChoiceRow
               key={option.value}
-              label={resolve(option.label, { scratch })}
-              description={resolve(option.description, { scratch })}
+              label={resolve(option.label(scratch))}
+              description={resolve(option.description(scratch))}
               selected={actions.settings.madohomuCodeVisibility === option.value}
               separated={index > 0}
               disabled={busy || !actions.canWrite}
@@ -220,8 +223,8 @@ function EnvironmentMadoHomuSettings(props: {
           {WORKING_PLACEMENT_OPTIONS.map((option, index) => (
             <ListChoiceRow
               key={option.value}
-              label={resolve(option.label, { scratch })}
-              description={resolve(option.description, { scratch })}
+              label={resolve(option.label(scratch))}
+              description={resolve(option.description(scratch))}
               selected={actions.settings.madohomuWorkingPlacement === option.value}
               separated={index > 0}
               disabled={busy || !actions.canWrite}
@@ -231,10 +234,8 @@ function EnvironmentMadoHomuSettings(props: {
             />
           ))}
           <SettingsSwitchRow
-            label={gt("Morning brief")}
-            subtitle={gt(
-              "A daily summary and proposed next steps. The agent plans and asks for approval before acting.",
-            )}
+            label={gt`Morning brief`}
+            subtitle={gt`A daily summary and proposed next steps. The agent plans and asks for approval before acting.`}
             value={briefEnabled}
             disabled={
               busy ||
@@ -252,7 +253,7 @@ function EnvironmentMadoHomuSettings(props: {
               <T>Daily time (HH:MM)</T>
             </Text>
             <TextInput
-              accessibilityLabel={gt("Morning brief time")}
+              accessibilityLabel={gt`Morning brief time`}
               value={time ?? savedTime}
               onChangeText={setTime}
               autoCapitalize="none"
@@ -267,13 +268,11 @@ function EnvironmentMadoHomuSettings(props: {
               </Text>
             ) : null}
             <Text className="text-sm text-foreground-muted">
-              {gt("Time zone: {timeZone}", {
-                timeZone: actions.taskQuery.data?.timeZone ?? gt("Server time"),
-              })}
+              {gt`Time zone: ${{ timeZone: actions.taskQuery.data?.timeZone ?? gt`Server time` }}`}
             </Text>
             {briefEnabled && time !== null && time !== savedTime ? (
               <Button
-                label={gt("Save time")}
+                label={gt`Save time`}
                 disabled={busy || !canBrief || !validTime}
                 onPress={() => void run(() => actions.setMorningBrief(true, time))}
               />

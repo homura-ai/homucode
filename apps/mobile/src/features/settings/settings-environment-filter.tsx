@@ -19,7 +19,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import { useProjects } from "../../state/entities";
 import { useMobileProjectGroupingSettings } from "../../state/project-grouping";
-import { useSidebarProjectOrder } from "../home/sidebarProjectOrder";
+import { useSidebarProjectOrder } from "../home/projects-in-sidebar-order";
 import { toggleSettingsEnvironment } from "./settings-environment-filter.logic";
 
 export type SettingsTarget = EnvironmentPresentation & {
@@ -58,13 +58,18 @@ function settingsProjectGroups(
   if (!byMode) byLocale.set(locale, (byMode = new Map()));
   let groups = byMode.get(groupingMode);
   if (!groups) {
-    groups = buildProjectGroups(
-      {
-        projects,
-        settings: { sidebarProjectGroupingMode: groupingMode, sidebarProjectGroupingOverrides: {} },
-      },
-      resolve,
-    );
+    groups = [
+      ...buildProjectGroups(
+        {
+          projects,
+          settings: {
+            sidebarProjectGroupingMode: groupingMode,
+            sidebarProjectGroupingOverrides: {},
+          },
+        },
+        resolve,
+      ),
+    ].sort((left, right) => left.label.localeCompare(right.label, locale));
     byMode.set(groupingMode, groups);
   }
   return groups;

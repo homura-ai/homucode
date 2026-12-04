@@ -115,21 +115,21 @@ export function useThreadFolderMenu(
     const actions: MenuAction[] = [
       {
         id: "extra:thread-folder",
-        title: gt("Move to folder"),
+        title: gt`Move to folder`,
         image: "folder",
         subactions: [
-          { id: FOLDER_CREATE, title: gt("New folder…"), image: "folder.badge.plus" },
+          { id: FOLDER_CREATE, title: gt`New folder…`, image: "folder.badge.plus" },
           ...destinations.filter((folder) => !isSettled(folder)).map(destination),
           ...(settledDestinations.length > 0
             ? [
                 {
                   id: "extra:thread-folder:settled",
-                  title: gt("Settled folders"),
+                  title: gt`Settled folders`,
                   subactions: settledDestinations.map(destination),
                 },
               ]
             : []),
-          ...(current ? [{ id: FOLDER_REMOVE, title: gt("Remove from folder") }] : []),
+          ...(current ? [{ id: FOLDER_REMOVE, title: gt`Remove from folder` }] : []),
         ],
       },
     ];

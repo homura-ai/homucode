@@ -85,7 +85,7 @@ vi.mock("../../state/entities", () => ({
   useProjects: () => [],
 }));
 vi.mock("../../state/query", () => ({ useEnvironmentQuery: () => ({}) }));
-vi.mock("../home/sidebarProjectOrder", () => ({
+vi.mock("../home/projects-in-sidebar-order", () => ({
   useSidebarProjectOrder: () => [],
   useProjectsInSidebarOrder: (projects: readonly unknown[]) => [...projects],
 }));

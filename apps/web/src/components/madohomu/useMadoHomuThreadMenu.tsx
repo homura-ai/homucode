@@ -90,13 +90,13 @@ export function useMadoHomuThreadMenu(environmentId: EnvironmentId) {
       : undefined;
     const moveTo: ContextMenuItem = {
       id: MENU_MOVE,
-      label: gt("Move to"),
+      label: gt`Move to`,
       icon: "folder",
       disabled: !canEdit,
       children: [
         {
           id: MENU_SECTION_PREFIX,
-          label: gt("Pinned", { $context: "thread shelf or section" }),
+          label: gt({ context: "thread shelf or section" })`Pinned`,
           checked: section === null,
         },
         ...settings.madohomuSections.map((s) => ({
@@ -105,14 +105,14 @@ export function useMadoHomuThreadMenu(environmentId: EnvironmentId) {
           checked: section === s.id,
         })),
         { id: MENU_SCRATCH, label: MADOHOMU_SCRATCH_LABEL, checked: !pinned },
-        { id: MENU_NEW_SECTION, label: gt("New section…"), separatorBefore: true },
+        { id: MENU_NEW_SECTION, label: gt`New section…`, separatorBefore: true },
       ],
     };
     return {
       items: [
         {
           id: MENU_EDIT,
-          label: gt("Edit thread config"),
+          label: gt`Edit thread config`,
           icon: "pencil",
           disabled: !canEdit,
         },

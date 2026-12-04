@@ -64,10 +64,10 @@ export function MadoHomuSettings() {
   const environmentPicker =
     environments.length > 1 || (machineId && !selected && environments.length > 0) ? (
       <SettingsRow
-        title={gt("Environment")}
+        title={gt`Environment`}
         control={
           <Select value={machineId ?? null} onValueChange={selectMachine}>
-            <SelectTrigger aria-label={gt("MadoHomu environment")} size="sm">
+            <SelectTrigger aria-label={gt`MadoHomu environment`} size="sm">
               <SelectValue>{label}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
@@ -90,8 +90,8 @@ export function MadoHomuSettings() {
         >
           <p className="p-4 text-sm text-muted-foreground">
             {label
-              ? gt("Reconnect {label} to configure MadoHomu.", { label })
-              : gt("Connect an environment to configure MadoHomu.")}
+              ? gt`Reconnect ${{ label }} to configure MadoHomu.`
+              : gt`Connect an environment to configure MadoHomu.`}
           </p>
         </SettingsSearchTarget>
       </SettingsSection>
@@ -142,12 +142,10 @@ function EnvironmentMadoHomuSettings({
       {environmentPicker}
       <SettingsRow
         {...searchableSetting("madohomu-enabled")}
-        description={gt(
-          "A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.",
-        )}
+        description={gt`A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.`}
         control={
           <Switch
-            aria-label={gt("Enable MadoHomu")}
+            aria-label={gt`Enable MadoHomu`}
             checked={actions.settings.madohomuEnabled}
             disabled={!actions.canWrite || busy}
             onCheckedChange={(enabled) =>
@@ -172,10 +170,7 @@ function EnvironmentMadoHomuSettings({
           </SettingsRow>
           <SettingsRow
             {...searchableSetting("madohomu-code-visibility")}
-            description={gt(
-              "Which threads of the MadoHomu project HomuCode's thread list shows. {scratch} threads are the ones not pinned in MadoHomu.",
-              { scratch: MADOHOMU_SCRATCH_LABEL },
-            )}
+            description={gt`Which threads of the MadoHomu project HomuCode's thread list shows. ${{ scratch: MADOHOMU_SCRATCH_LABEL }} threads are the ones not pinned in MadoHomu.`}
             control={
               <Select
                 value={actions.settings.madohomuCodeVisibility}
@@ -186,7 +181,7 @@ function EnvironmentMadoHomuSettings({
                 }}
               >
                 <SelectTrigger
-                  aria-label={gt("Show MadoHomu threads in HomuCode")}
+                  aria-label={gt`Show MadoHomu threads in HomuCode`}
                   className="w-36"
                   size="sm"
                 >
@@ -210,10 +205,7 @@ function EnvironmentMadoHomuSettings({
           />
           <SettingsRow
             {...searchableSetting("madohomu-working-placement")}
-            description={gt(
-              "Where a {scratch} thread shows in MadoHomu while it is working. Pinned threads keep their place.",
-              { scratch: MADOHOMU_SCRATCH_LABEL },
-            )}
+            description={gt`Where a ${{ scratch: MADOHOMU_SCRATCH_LABEL }} thread shows in MadoHomu while it is working. Pinned threads keep their place.`}
             control={
               <Select
                 value={actions.settings.madohomuWorkingPlacement}
@@ -223,7 +215,7 @@ function EnvironmentMadoHomuSettings({
                   void run(() => actions.save({ madohomuWorkingPlacement: value }));
                 }}
               >
-                <SelectTrigger aria-label={gt("Working threads")} className="w-36" size="sm">
+                <SelectTrigger aria-label={gt`Working threads`} className="w-36" size="sm">
                   <SelectValue>
                     {WORKING_PLACEMENT_LABELS[actions.settings.madohomuWorkingPlacement]}
                   </SelectValue>
@@ -244,12 +236,10 @@ function EnvironmentMadoHomuSettings({
           />
           <SettingsRow
             {...searchableSetting("madohomu-morning-brief")}
-            description={gt(
-              "A daily summary of work in progress, decisions waiting on you, and proposed next steps. The agent plans and asks for approval before acting.",
-            )}
+            description={gt`A daily summary of work in progress, decisions waiting on you, and proposed next steps. The agent plans and asks for approval before acting.`}
             control={
               <Switch
-                aria-label={gt("Morning brief")}
+                aria-label={gt`Morning brief`}
                 checked={briefEnabled}
                 disabled={
                   busy ||
@@ -281,7 +271,7 @@ function EnvironmentMadoHomuSettings({
                 }}
               />
               <span className="text-xs text-muted-foreground">
-                {actions.taskQuery.data?.timeZone ?? gt("Server time")}
+                {actions.taskQuery.data?.timeZone ?? gt`Server time`}
               </span>
             </div>
             {actions.taskQuery.error ? (
@@ -310,10 +300,10 @@ function MadoHomuDesktopLauncherSetting({
   return (
     <SettingsRow
       {...searchableSetting("madohomu-desktop-app")}
-      description={gt("Add MadoHomu to this desktop's app launcher. Opens a separate window.")}
+      description={gt`Add MadoHomu to this desktop's app launcher. Opens a separate window.`}
       control={
         <Switch
-          aria-label={gt("MadoHomu desktop app")}
+          aria-label={gt`MadoHomu desktop app`}
           checked={launcherEnabled === true}
           disabled={busy || !canWrite}
           onCheckedChange={(enabled) =>
@@ -321,7 +311,7 @@ function MadoHomuDesktopLauncherSetting({
               saveMadoHomuDesktopLauncherEnabled(enabled).catch(() => {
                 toastManager.add({
                   type: "error",
-                  title: gt("Could not save the MadoHomu desktop preference"),
+                  title: gt`Could not save the MadoHomu desktop preference`,
                 });
                 return false;
               }),
@@ -356,7 +346,7 @@ function MadoHomuDesktopLauncherOptions({
         saveMadoHomuDesktopOption(key, enabled).catch(() => {
           toastManager.add({
             type: "error",
-            title: gt("Could not save the MadoHomu desktop preference"),
+            title: gt`Could not save the MadoHomu desktop preference`,
           });
           return false;
         }),
@@ -366,12 +356,10 @@ function MadoHomuDesktopLauncherOptions({
       {isLinuxDesktop ? (
         <SettingsRow
           {...searchableSetting("madohomu-own-process")}
-          description={gt(
-            "Open MadoHomu from its launcher in its own process, so the dock shows it as a running app with its own icon. That window connects to this computer's HomuCode server.",
-          )}
+          description={gt`Open MadoHomu from its launcher in its own process, so the dock shows it as a running app with its own icon. That window connects to this computer's HomuCode server.`}
           control={
             <Switch
-              aria-label={gt("Own dock icon")}
+              aria-label={gt`Own dock icon`}
               checked={ownProcess}
               disabled={busy || !canWrite}
               onCheckedChange={save("madohomuDesktopOwnProcess")}
@@ -381,12 +369,10 @@ function MadoHomuDesktopLauncherOptions({
       ) : null}
       <SettingsRow
         {...searchableSetting("madohomu-launcher-new-window")}
-        description={gt(
-          "Each time you open MadoHomu from its launcher, open a new window instead of showing the one already open.",
-        )}
+        description={gt`Each time you open MadoHomu from its launcher, open a new window instead of showing the one already open.`}
         control={
           <Switch
-            aria-label={gt("New window per launch")}
+            aria-label={gt`New window per launch`}
             checked={newWindow}
             disabled={busy || !canWrite}
             onCheckedChange={save("madohomuLauncherOpensNewWindow")}

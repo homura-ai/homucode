@@ -12,7 +12,7 @@ import { View } from "react-native";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useProjects } from "../../state/entities";
-import { usePickableProjects } from "../home/sidebarProjectOrder";
+import { usePickableProjects } from "../home/projects-in-sidebar-order";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useEnvironmentsWithScope } from "../../state/session";
@@ -66,7 +66,7 @@ export function MadoHomuProjectPicker(props: {
             <ListActionRow
               key={environment.environmentId}
               icon="folder.badge.plus"
-              label={gt("New project")}
+              label={gt`New project`}
               description={issue ? `${environment.label} · ${issue}` : environment.label}
               disabled={props.disabled || issue !== null}
               onPress={() => newProject(environment.environmentId)}
@@ -87,7 +87,7 @@ export function MadoHomuProjectPicker(props: {
                 label={project.title}
                 description={[label, issue].filter(Boolean).join(" · ")}
                 icon={selected ? "checkmark" : undefined}
-                detail={selected ? gt("Selected") : undefined}
+                detail={selected ? gt`Selected` : undefined}
                 disabled={props.disabled || issue !== null}
                 onPress={() =>
                   props.onChange({ environmentId: project.environmentId, projectId: project.id })
@@ -99,7 +99,7 @@ export function MadoHomuProjectPicker(props: {
       ) : null}
       {props.canClear && props.projectId !== null ? (
         <ListActionRow
-          label={gt("Clear project")}
+          label={gt`Clear project`}
           disabled={props.disabled}
           onPress={() => props.onChange(null)}
         />

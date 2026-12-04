@@ -89,9 +89,9 @@ export function ThreadFindBar(props: {
     >
       <SearchField
         inputRef={inputRef}
-        accessibilityLabel={gt("Find in thread")}
-        clearAccessibilityLabel={gt("Clear find")}
-        placeholder={gt("Find in thread")}
+        accessibilityLabel={gt`Find in thread`}
+        clearAccessibilityLabel={gt`Clear find`}
+        placeholder={gt`Find in thread`}
         value={query}
         onChangeText={changeQuery}
       />
@@ -104,18 +104,18 @@ export function ThreadFindBar(props: {
         </Text>
       ) : null}
       <IconButton
-        accessibilityLabel={gt("Previous match")}
+        accessibilityLabel={gt`Previous match`}
         icon="chevron.up"
         disabled={total === 0 || searching}
         onPress={() => step(-1)}
       />
       <IconButton
-        accessibilityLabel={gt("Next match")}
+        accessibilityLabel={gt`Next match`}
         icon="chevron.down"
         disabled={total === 0 || searching}
         onPress={() => step(1)}
       />
-      <IconButton accessibilityLabel={gt("Close find")} icon="xmark" onPress={closeThreadFind} />
+      <IconButton accessibilityLabel={gt`Close find`} icon="xmark" onPress={closeThreadFind} />
     </View>
   );
 }

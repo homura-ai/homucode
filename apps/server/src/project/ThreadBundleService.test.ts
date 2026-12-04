@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
@@ -52,9 +53,10 @@ const parentId = "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff";
 const parentRolloutId = "12121212-3434-4565-8787-909090909090";
 const attachmentId = "thread-bundle-source-12345678-1234-4234-8234-123456789abc";
 const now = DateTime.makeUnsafe("2026-11-30T10:00:00.000Z");
-const stores = Layer.mergeAll(EventStore.layer, ProjectionStore.layer).pipe(
-  Layer.provideMerge(SqlitePersistence.layerMemory),
-);
+const stores = Layer.mergeAll(
+  EventStore.layer,
+  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest)),
+).pipe(Layer.provideMerge(SqlitePersistence.layerMemory));
 const persistence = Layer.mergeAll(
   stores,
   EventSink.layer.pipe(Layer.provide(stores)),

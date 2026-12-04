@@ -58,10 +58,10 @@ export function UsageProviderSettings({
         }
       >
         {entries.length === 0 ? (
-          <SettingsRow title={gt("No usage sources configured.")} />
+          <SettingsRow title={gt`No usage sources configured.`} />
         ) : (
           entries.map(([id, source]) => {
-            const kindLabel = source.kind === "http" ? gt("HTTP quota source") : CLI_PROXY_NAME;
+            const kindLabel = source.kind === "http" ? gt`HTTP quota source` : CLI_PROXY_NAME;
             const label = source.label?.trim() || source.url;
             return (
               <SettingsRow
@@ -69,10 +69,10 @@ export function UsageProviderSettings({
                 title={label}
                 description={
                   <span className="break-all">
-                    {source.enabled ? kindLabel : gt("{name} · Disabled", { name: kindLabel })}
+                    {source.enabled ? kindLabel : gt`${{ name: kindLabel }} · Disabled`}
                     {label !== source.url ? ` · ${source.url}` : ""}
                     {source.providerRoute
-                      ? gt(" · Claude provider route {route}", { route: source.providerRoute })
+                      ? gt` · Claude provider route ${{ route: source.providerRoute }}`
                       : ""}
                   </span>
                 }
@@ -82,8 +82,8 @@ export function UsageProviderSettings({
                       <DraftInput
                         size="sm"
                         className="w-full sm:w-48"
-                        aria-label={gt("Usage ledger folder for {label}", { label })}
-                        placeholder={gt("Usage ledger folder")}
+                        aria-label={gt`Usage ledger folder for ${{ label }}`}
+                        placeholder={gt`Usage ledger folder`}
                         value={source.usageLedgerDir ?? ""}
                         onCommit={(value) => {
                           const { usageLedgerDir: _old, ...config } = source;

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
@@ -79,7 +80,7 @@ const adapter: Adapter.ProviderAdapterV2["Service"] = {
 };
 const database = Sqlite.layerMemory;
 const layer = Layer.mergeAll(
-  Projections.layer.pipe(Layer.provide(database)),
+  Projections.layer.pipe(Layer.provide(NodeCrypto.layerDigest), Layer.provide(database)),
   Outbox.layer.pipe(Layer.provide(database)),
   Replay.layerWithRegistry(
     { name: "automatic-promotion-recheck" },

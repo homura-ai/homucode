@@ -1,5 +1,5 @@
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import type {
   MadoHomuThreadSettings,
   EnvironmentId,
@@ -68,7 +68,7 @@ export function groupMadoHomuThreads<
   options: {
     readonly now: string;
     readonly isWorking?: (thread: T) => boolean;
-    readonly resolve?: MFunctionType;
+    readonly resolve?: M;
   },
 ): MadoHomuGroup<T>[] {
   const working = (thread: T) =>
@@ -312,7 +312,7 @@ export function pageMadoHomuRows<T>(
  */
 export function madohomuEmptyPinnedText(
   input: { readonly hasThreads: boolean; readonly canDrag: boolean },
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   if (!input.hasThreads) return resolve(msg("No threads yet. Choose New thread to start one."));
   return input.canDrag
@@ -454,35 +454,27 @@ export function madoHomuProjectSelectionIssue(
   environmentId: EnvironmentId,
   readHost: ReadMadoHomuSettingsHost,
   clear = false,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   const issue = (id: EnvironmentId, isAnchor: boolean) => {
     const host = readHost(id);
     const label = host?.label ?? id;
     if (!host?.connected) {
       return isAnchor
-        ? resolve(msg("Connect to {label} to save the launch destination.", { label }))
-        : resolve(msg("Connect to {label} to change the project.", { label }));
+        ? resolve(msg`Connect to ${{ label }} to save the launch destination.`)
+        : resolve(msg`Connect to ${{ label }} to change the project.`);
     }
     if (!host.settingsLoaded) {
       return isAnchor
-        ? resolve(
-            msg("Wait for settings from {label} to load to save the launch destination.", {
-              label,
-            }),
-          )
-        : resolve(msg("Wait for settings from {label} to load to change the project.", { label }));
+        ? resolve(msg`Wait for settings from ${{ label }} to load to save the launch destination.`)
+        : resolve(msg`Wait for settings from ${{ label }} to load to change the project.`);
     }
     if (!host.canWrite) {
       return isAnchor
         ? resolve(
-            msg("Settings write access on {label} is required to save the launch destination.", {
-              label,
-            }),
+            msg`Settings write access on ${{ label }} is required to save the launch destination.`,
           )
-        : resolve(
-            msg("Settings write access on {label} is required to change the project.", { label }),
-          );
+        : resolve(msg`Settings write access on ${{ label }} is required to change the project.`);
     }
     return null;
   };

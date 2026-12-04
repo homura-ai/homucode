@@ -1,4 +1,4 @@
-import { msg } from "gt-react-native";
+import { msg, plural, part as gtPart } from "gt-react-native";
 import {
   interleaveSettledFolders,
   layoutThreadFolders,
@@ -20,7 +20,10 @@ import {
   type SnoozePreset,
 } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { resolveThreadProviderStack } from "@t3tools/client-runtime/state/models";
+import {
+  resolveThreadConnectionStatus,
+  resolveThreadProviderStack,
+} from "@t3tools/client-runtime/state/models";
 import {
   threadSearchMatchKey,
   threadSearchSubject,
@@ -58,23 +61,23 @@ import {
 
 export const threadListInboxReturns = createInboxReturnTracker();
 
-export function resolveThreadListV2ProviderDrivers(
+export function resolveThreadListV2ProviderStack(
   thread: Pick<EnvironmentThreadShell, "providerInstanceHistory" | "modelSelection" | "runtime">,
   providers: ReadonlyArray<ThreadListProvider> | undefined,
-): ReadonlyArray<string> {
+): ReadonlyArray<ThreadListProvider> {
   if (providers === undefined) return [];
-  const stack = resolveThreadProviderStack(thread);
-  const drivers = stack.flatMap((instanceId) => {
-    const driver = providers.find((provider) => provider.instanceId === instanceId)?.driver;
-    return driver === undefined ? [] : [driver];
+  const stack = resolveThreadProviderStack(thread).flatMap((instanceId) => {
+    const provider = providers.find((candidate) => candidate.instanceId === instanceId);
+    return provider === undefined ? [] : [provider];
   });
-  const currentDriver = providers.find(
-    (provider) => provider.instanceId === stack[stack.length - 1],
-  )?.driver;
-  return currentDriver === undefined ? [] : drivers;
+  const currentInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+  return stack.at(-1)?.instanceId === currentInstanceId ? stack : [];
 }
 
 export type ThreadListV2Status =
+  | "connecting"
+  | "reconnecting"
+  | "offline"
   | "approval"
   | "input"
   | "request"
@@ -98,43 +101,33 @@ export function resolveThreadListV2SnoozePresets(
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<SnoozePreset> {
-  if (input.secondary !== "snooze") return [];
-  const language = resolve(msg("Tomorrow"));
-  if (snoozeMenus.language !== language) snoozeMenus = { language, byPresets: new WeakMap() };
-  const presetsKey = input.presets ?? DEFAULT_PRESETS_KEY;
-  let byNow = snoozeMenus.byPresets.get(presetsKey);
-  if (byNow === undefined || byNow.size >= SNOOZE_MENU_MINUTES_KEPT) {
-    byNow = new Map();
-    snoozeMenus.byPresets.set(presetsKey, byNow);
-  }
-  const cached = byNow.get(input.now);
-  const now = new Date(input.now);
-  if (cached !== undefined && cached.zone === snoozeMenuZone(now, cached.presets)) {
-    return cached.presets;
-  }
-  const presets = resolveSnoozePresets(now, presetOptions(input.presets), resolve);
-  byNow.set(input.now, { presets, zone: snoozeMenuZone(now, presets) });
-  return presets;
+  return input.secondary === "snooze"
+    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
+    : [];
 }
 
-// Every snoozable row asks for the same minute's menu, and formatting its times takes
-// milliseconds per row on Hermes, so each minute's menu is built once per preset list.
-const SNOOZE_MENU_MINUTES_KEPT = 16;
-const DEFAULT_PRESETS_KEY: ReadonlyArray<SnoozePresetSetting> = [];
-let snoozeMenus: {
-  readonly language: string;
-  readonly byPresets: WeakMap<
-    ReadonlyArray<SnoozePresetSetting>,
-    Map<string, { readonly presets: ReadonlyArray<SnoozePreset>; readonly zone: string }>
-  >;
-} = { language: "", byPresets: new WeakMap() };
-
-// Set-time presets resolve in local time, so a menu holds only while the device's
-// offset is unchanged now and at each of its wake times.
-function snoozeMenuZone(now: Date, presets: ReadonlyArray<SnoozePreset>): string {
-  let zone = `${now.getTimezoneOffset()}`;
-  for (const preset of presets) zone += `,${new Date(preset.snoozedUntil).getTimezoneOffset()}`;
-  return zone;
+export function resolveThreadListV2SnoozePresetsByEnvironment(
+  presetsByEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePresetSetting> | undefined>,
+  now: string,
+  resolve: MessageResolver,
+  // Keep the memo keyed to the catalog even if its resolver retains its identity.
+  _locale: string,
+): ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePreset>> {
+  const bySettings = new Map<
+    ReadonlyArray<SnoozePresetSetting> | undefined,
+    ReadonlyArray<SnoozePreset>
+  >();
+  const date = new Date(now);
+  return new Map(
+    Array.from(presetsByEnvironment, ([environmentId, settings]) => {
+      let presets = bySettings.get(settings);
+      if (!presets) {
+        presets = resolveSnoozePresets(date, presetOptions(settings), resolve);
+        bySettings.set(settings, presets);
+      }
+      return [environmentId, presets];
+    }),
+  );
 }
 
 function presetOptions(presets: ReadonlyArray<SnoozePresetSetting> | undefined) {
@@ -205,14 +198,14 @@ export function layoutThreadListV2RowMenuActions(
     ...input.pin,
     {
       id: "more",
-      title: resolve(msg("More", { $context: "menu that holds more thread actions" })),
+      title: resolve(msg({ context: "menu that holds more thread actions" })`More`),
       image: "ellipsis.circle",
       subactions: [
         ...(input.reorder.length > 1
           ? [
               {
                 id: "arrange-menu",
-                title: resolve(msg("Arrange", { $context: "submenu for reordering threads" })),
+                title: resolve(msg({ context: "submenu for reordering threads" })`Arrange`),
                 image: "arrow.up.arrow.down",
                 subactions: [...input.reorder],
               },
@@ -320,6 +313,9 @@ export function resolveThreadListV2Status(
     | "pendingGuestMessageCount"
     | "runtime"
     | "blockedOnThreadWait"
+    | "connectionPhase"
+    | "pendingBackgroundTasks"
+    | "remoteWorking"
   >,
 ): ThreadListV2Status {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
@@ -332,6 +328,8 @@ export function resolveThreadListV2Status(
   if ((thread.pendingGuestMessageCount ?? 0) > 0) {
     return "request";
   }
+  const connectionStatus = resolveThreadConnectionStatus(thread);
+  if (connectionStatus !== null) return connectionStatus;
   if (thread.runtime?.status === "running" && thread.blockedOnThreadWait === true) {
     return "waiting";
   }
@@ -344,10 +342,26 @@ export function resolveThreadListV2Status(
   if (thread.runtime?.status === "idle") {
     return "waiting";
   }
+  if (thread.remoteWorking) return "working";
   if (thread.runtime?.status === "failed") {
     return thread.runtime.lastErrorClass === "usage_limit" ? "limited" : "failed";
   }
   return "ready";
+}
+
+export function threadListV2ShowMoreAccessibilityLabel(
+  hiddenCount: number,
+  resolve: MessageResolver = m,
+): string {
+  return resolve(
+    msg`${plural(
+      { count: Math.min(hiddenCount, THREAD_LIST_V2_SETTLED_PAGE_COUNT) },
+      {
+        one: gtPart`Show ${{ count: Math.min(hiddenCount, THREAD_LIST_V2_SETTLED_PAGE_COUNT) }} more settled thread`,
+        other: gtPart`Show ${{ count: Math.min(hiddenCount, THREAD_LIST_V2_SETTLED_PAGE_COUNT) }} more settled threads`,
+      },
+    )}`,
+  );
 }
 
 export function threadListV2RowAccessibilityLabel(
@@ -369,7 +383,7 @@ export function threadListV2RowAccessibilityLabel(
     input.variant === "slim"
       ? (input.snoozeWakeLabel ?? input.timeLabel)
       : input.woke
-        ? resolve(msg("Woke", { $context: "thread came back from snooze" }))
+        ? resolve(msg({ context: "thread came back from snooze" })`Woke`)
         : (input.statusLabel ?? input.timeLabel);
   return [
     input.title,

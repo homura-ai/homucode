@@ -137,6 +137,14 @@ import UpstreamForkHistoryMembership from "./Migrations/122_ForkHistoryMembershi
 import UpstreamWorkflowMailSender from "./Migrations/123_WorkflowMailSender.ts";
 import UpstreamWorkflowPools from "./Migrations/124_WorkflowPools.ts";
 import UpstreamWorkflowRunSubject from "./Migrations/125_WorkflowRunSubject.ts";
+import UpstreamPeerLinkReachabilityErrors from "./Migrations/126_PeerLinkReachabilityErrors.ts";
+import UpstreamAgentFeedbackErrorCode from "./Migrations/127_AgentFeedbackErrorCode.ts";
+import UpstreamWorkflowOpenedRunReceipts from "./Migrations/128_WorkflowOpenedRunReceipts.ts";
+import UpstreamWorkflowRunTagIndex from "./Migrations/129_WorkflowRunTagIndex.ts";
+import UpstreamPullRequestThreadIndex from "./Migrations/130_PullRequestThreadIndex.ts";
+import UpstreamWorkflowRunReferenceLookup from "./Migrations/131_WorkflowRunReferenceLookup.ts";
+import UpstreamScheduledTaskPendingOutcome from "./Migrations/132_ScheduledTaskPendingOutcome.ts";
+import UpstreamScheduledRunPromptIndex from "./Migrations/133_ScheduledRunPromptIndex.ts";
 
 const migrationEntries = [
   [1, "OrchestrationEvents", Migration0001],
@@ -265,6 +273,14 @@ const migrationEntries = [
   [123, "WorkflowMailSender", UpstreamWorkflowMailSender],
   [124, "WorkflowPools", UpstreamWorkflowPools],
   [125, "WorkflowRunSubject", UpstreamWorkflowRunSubject],
+  [126, "PeerLinkReachabilityErrors", UpstreamPeerLinkReachabilityErrors],
+  [127, "AgentFeedbackErrorCode", UpstreamAgentFeedbackErrorCode],
+  [128, "WorkflowOpenedRunReceipts", UpstreamWorkflowOpenedRunReceipts],
+  [129, "WorkflowRunTagIndex", UpstreamWorkflowRunTagIndex],
+  [130, "PullRequestThreadIndex", UpstreamPullRequestThreadIndex],
+  [131, "WorkflowRunReferenceLookup", UpstreamWorkflowRunReferenceLookup],
+  [132, "ScheduledTaskPendingOutcome", UpstreamScheduledTaskPendingOutcome],
+  [133, "ScheduledRunPromptIndex", UpstreamScheduledRunPromptIndex],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -360,7 +376,7 @@ const UPSTREAM_V0111_TAIL = [
   "ThreadItemCounts",
 ] as const;
 
-const UPSTREAM_V0113_TAIL = [
+const UPSTREAM_TAIL = [
   ...UPSTREAM_V0111_TAIL,
   "IssueTrackerAdditionalScopes",
   "ProjectionProjectsTrackedFolders",
@@ -379,6 +395,14 @@ const UPSTREAM_V0113_TAIL = [
   "WorkflowMailSender",
   "WorkflowPools",
   "WorkflowRunSubject",
+  "PeerLinkReachabilityErrors",
+  "AgentFeedbackErrorCode",
+  "WorkflowOpenedRunReceipts",
+  "WorkflowRunTagIndex",
+  "PullRequestThreadIndex",
+  "WorkflowRunReferenceLookup",
+  "ScheduledTaskPendingOutcome",
+  "ScheduledRunPromptIndex",
 ] as const;
 
 // HomuCode's own 96-101 come before upstream's tail, which it runs from 102.
@@ -400,7 +424,7 @@ export function reconciledHomuMigrationHistory(
     if (
       !common.some(({ id }) => id === 95) ||
       skippedV2Migrations(common).length > 0 ||
-      !tail.every(({ id, name }, index) => id === 96 + index && name === UPSTREAM_V0113_TAIL[index])
+      !tail.every(({ id, name }, index) => id === 96 + index && name === UPSTREAM_TAIL[index])
     ) {
       return recorded;
     }

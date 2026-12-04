@@ -65,7 +65,7 @@ export function SettingsScopeNotice({
   // Projects lists archived projects in their own section; other pages leave them out.
   const archivedSection = target === "project" && pathname === "/settings/projects";
   const projectGroups = projectScopeMenuGroups(groups, search, archivedSection);
-  const archivedLabel = gt("Archived", { $context: "project state" });
+  const archivedLabel = gt({ context: "project state" })`Archived`;
   const renderChoices = (group: SidebarProjectSnapshot | null, archived = false) => {
     const choices: ScopeChoice[] = group
       ? group.memberProjects.map((member) => {
@@ -75,7 +75,7 @@ export function SettingsScopeNotice({
           const { primary, secondary } = environment
             ? settingsScopeEnvironmentLabels(environment, environments)
             : {
-                primary: member.environmentLabel ?? gt("Environment"),
+                primary: member.environmentLabel ?? gt`Environment`,
                 secondary: member.environmentId,
               };
           return {
@@ -126,7 +126,7 @@ export function SettingsScopeNotice({
               })
           : [
               {
-                label: gt("Open all environments"),
+                label: gt`Open all environments`,
                 icon: <LayersIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />,
                 search: {},
               },

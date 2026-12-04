@@ -115,7 +115,7 @@ function FolderRenameInput(props: {
       value={draft}
       dir="auto"
       maxLength={MAX_NAME_LENGTH}
-      aria-label={gt("Folder name")}
+      aria-label={gt`Folder name`}
       onChange={(event) => setDraft(event.target.value)}
       onFocus={(event) => event.currentTarget.select()}
       onKeyDown={handleKeyDown}
@@ -155,9 +155,8 @@ export const SidebarThreadFolderHeader = memo(function SidebarThreadFolderHeader
   onContextMenu: (folder: EnvironmentThreadFolder, position: { x: number; y: number }) => void;
 }) {
   const gt = useGT();
-  const settleLabel =
-    props.settleAction === "settle" ? gt("Settle folder") : gt("Un-settle folder");
-  const newThreadLabel = gt("New thread in {folder}", { folder: props.folder.name });
+  const settleLabel = props.settleAction === "settle" ? gt`Settle folder` : gt`Un-settle folder`;
+  const newThreadLabel = gt`New thread in ${{ folder: props.folder.name }}`;
   const { folder, folderKey, collapsed, threads, hiddenThreads, onToggle } = props;
   const canOperate = useEnvironmentScope(folder.environmentId, AuthOrchestrationOperateScope);
   const isRenaming = useThreadFolderRenameKey() === folderKey;
@@ -402,7 +401,7 @@ export const SidebarThreadFolderEmptyRow = memo(function SidebarThreadFolderEmpt
       )}
     >
       <span className="text-sidebar-muted-foreground">
-        {props.folder.threadIds.length > 0 ? gt("No active threads") : gt("No threads yet")}
+        {props.folder.threadIds.length > 0 ? gt`No active threads` : gt`No threads yet`}
       </span>
     </li>
   );

@@ -51,9 +51,7 @@ export function ScrollToEndButton(props: {
         <T>Scroll to end</T>
         {hasNewMessages ? (
           <span className="rounded-full bg-primary-foreground/20 px-1.5 font-medium tabular-nums">
-            {gt("{count, plural, one {{count} new} other {{count} new}}", {
-              count: props.newMessageCount,
-            })}
+            {gt`${{ count: props.newMessageCount }} new`}
           </span>
         ) : null}
         {props.summary === null ? null : (

@@ -148,7 +148,7 @@ function FolderCustomizeBody({
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
-        <Field label={gt("Name")} htmlFor="folder-customize-name">
+        <Field label={gt`Name`} htmlFor="folder-customize-name">
           <Input
             id="folder-customize-name"
             value={name}
@@ -186,7 +186,7 @@ function FolderCustomizeBody({
           <T>Cancel</T>
         </Button>
         <Button onClick={() => void save()} disabled={saving || nameInvalid || iconInvalid}>
-          {saving ? gt("Saving…") : gt("Save")}
+          {saving ? gt`Saving…` : gt`Save`}
         </Button>
       </DialogFooter>
     </>

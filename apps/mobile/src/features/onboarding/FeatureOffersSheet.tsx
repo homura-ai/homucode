@@ -471,12 +471,12 @@ function EnvironmentFeatureOffers({
   useEffect(() => (offered ? coverHomeForLaunchSnapshot() : undefined), [offered]);
   const title =
     followup === "building-t3"
-      ? gt("Building Homu")
+      ? gt`Building Homu`
       : followup === "device-name"
-        ? gt("Name this device")
+        ? gt`Name this device`
         : pages[step]?.[0]?.page === 2
-          ? gt("Extra features")
-          : gt("HomuCode features");
+          ? gt`Extra features`
+          : gt`HomuCode features`;
   // Saved on the phone: a dropped connection closes this sheet, and reopening it restores them.
   const keep = (next: FeatureOffersDraft, until?: string | null) => {
     const nextDraft = {
@@ -558,7 +558,7 @@ function EnvironmentFeatureOffers({
   return (
     <Sheet
       key={sheetGeneration}
-      title={snoozing ? gt("Snooze HomuCode features") : title}
+      title={snoozing ? gt`Snooze HomuCode features` : title}
       onClose={() => void dismiss(undefined, true)}
       dismissDisabled={busy || !settled}
     >
@@ -581,7 +581,7 @@ function EnvironmentFeatureOffers({
             </Text>
             {prefilled.sourceLabel ? (
               <Text className="text-sm text-foreground-muted">
-                {gt("Filled in from your choices on {source}.", { source: prefilled.sourceLabel })}
+                {gt`Filled in from your choices on ${{ source: prefilled.sourceLabel }}.`}
               </Text>
             ) : null}
             <FeatureOffersEnvironmentPicker
@@ -594,14 +594,14 @@ function EnvironmentFeatureOffers({
               pages[step]?.map((offer, index, pageOffers) => {
                 const options =
                   offer.id === "subagents"
-                    ? [gt("Homu delegation (delegate_task)"), gt("Provider native subagents")]
+                    ? [gt`Homu delegation (delegate_task)`, gt`Provider native subagents`]
                     : offer.id === "thread-only-stop"
-                      ? [gt("Only the current thread"), gt("Current thread and its subagents")]
+                      ? [gt`Only the current thread`, gt`Current thread and its subagents`]
                       : null;
                 const unavailable = available.includes(offer)
                   ? undefined
                   : (support.unavailableFeatureReasons.get(offer.id) ??
-                    gt("No selected environment supports this feature."));
+                    gt`No selected environment supports this feature.`);
                 const supportChips = (
                   <FeatureSupportChips offer={offer} targets={targets} selected={selectedTargets} />
                 );
@@ -639,9 +639,7 @@ function EnvironmentFeatureOffers({
                           subtitle={
                             unavailable ??
                             (offer.id === "madohomu" && Platform.OS === "android"
-                              ? gt(
-                                  "A focused view for one project, with an optional morning brief. Enabling it adds a separate MadoHomu icon to your app launcher.",
-                                )
+                              ? gt`A focused view for one project, with an optional morning brief. Enabling it adds a separate MadoHomu icon to your app launcher.`
                               : resolve(offer.description))
                           }
                           value={selected.has(offer.id)}
@@ -661,7 +659,7 @@ function EnvironmentFeatureOffers({
             )}
             <View className="gap-2">
               <Button
-                label={last ? gt("Save") : gt("Next")}
+                label={last ? gt`Save` : gt`Next`}
                 tone="primary"
                 fullWidth
                 loading={busy}
@@ -671,15 +669,10 @@ function EnvironmentFeatureOffers({
                 }}
               />
               {step > 0 ? (
-                <Button
-                  label={gt("Back")}
-                  fullWidth
-                  disabled={busy}
-                  onPress={() => goTo(step - 1)}
-                />
+                <Button label={gt`Back`} fullWidth disabled={busy} onPress={() => goTo(step - 1)} />
               ) : null}
               <Button
-                label={gt("Not now")}
+                label={gt`Not now`}
                 tone="text"
                 fullWidth
                 disabled={busy}
@@ -750,10 +743,10 @@ function FeatureSupportChips({
             accessible
             accessibilityLabel={
               state === "yes"
-                ? gt("{label} supports this", { label })
+                ? gt`${{ label }} supports this`
                 : state === "later"
-                  ? gt("{label} gets this when it reconnects", { label })
-                  : gt("{label} does not support this", { label })
+                  ? gt`${{ label }} gets this when it reconnects`
+                  : gt`${{ label }} does not support this`
             }
             className="flex-row items-center gap-1.5 rounded-full border px-2 py-0.5"
             style={{
@@ -772,7 +765,7 @@ function FeatureSupportChips({
               className="text-xs text-foreground"
               style={state === "no" ? { textDecorationLine: "line-through" } : undefined}
             >
-              {state === "later" ? gt("{label} (when online)", { label }) : label}
+              {state === "later" ? gt`${{ label }} (when online)` : label}
             </Text>
           </View>
         );
@@ -816,8 +809,8 @@ function FeatureOffersEnvironmentPicker({
               }
               subtitle={
                 environment.connection.phase !== "connected"
-                  ? gt("Offline. Choices are sent when it reconnects.")
-                  : gt("{count} features available", { count: support.supportedFeatureIds.size })
+                  ? gt`Offline. Choices are sent when it reconnects.`
+                  : gt`${{ count: support.supportedFeatureIds.size }} features available`
               }
               selected={selected.includes(environment.environmentId)}
               disabled={disabled}
@@ -858,13 +851,13 @@ function FeatureOffersSnooze({
   };
   return (
     <View className="gap-4">
-      <Button label={gt("On next launch")} disabled={disabled} onPress={() => onSnooze()} />
-      <Button label={gt("In 1 hour")} disabled={disabled} onPress={() => snooze("1", "hours")} />
-      <Button label={gt("In 1 day")} disabled={disabled} onPress={() => snooze("1", "days")} />
-      <Button label={gt("In 1 week")} disabled={disabled} onPress={() => snooze("7", "days")} />
+      <Button label={gt`On next launch`} disabled={disabled} onPress={() => onSnooze()} />
+      <Button label={gt`In 1 hour`} disabled={disabled} onPress={() => snooze("1", "hours")} />
+      <Button label={gt`In 1 day`} disabled={disabled} onPress={() => snooze("1", "days")} />
+      <Button label={gt`In 1 week`} disabled={disabled} onPress={() => snooze("7", "days")} />
       <TextInput
-        accessibilityLabel={gt("Custom snooze duration")}
-        placeholder={gt("Custom duration")}
+        accessibilityLabel={gt`Custom snooze duration`}
+        placeholder={gt`Custom duration`}
         keyboardType="decimal-pad"
         value={amount}
         editable={!disabled}
@@ -874,16 +867,16 @@ function FeatureOffersSnooze({
       <SegmentedControl
         variant="card"
         options={[
-          { value: "minutes", label: gt("Minutes") },
-          { value: "hours", label: gt("Hours") },
-          { value: "days", label: gt("Days") },
+          { value: "minutes", label: gt`Minutes` },
+          { value: "hours", label: gt`Hours` },
+          { value: "days", label: gt`Days` },
         ]}
         selected={unit}
         onSelect={setUnit}
       />
       {error ? <Text>{resolve(error)}</Text> : null}
-      <Button label={gt("Snooze")} disabled={disabled} onPress={() => snooze(amount, unit)} />
-      <Button label={gt("Back")} disabled={disabled} tone="text" onPress={onBack} />
+      <Button label={gt`Snooze`} disabled={disabled} onPress={() => snooze(amount, unit)} />
+      <Button label={gt`Back`} disabled={disabled} tone="text" onPress={onBack} />
     </View>
   );
 }

@@ -11,6 +11,7 @@ import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import {
   getQuestionAnswerSelection,
   getQuestionAnswerText,
+  type userInputRequestQuestions,
 } from "@t3tools/client-runtime/work-log/user-input";
 import { AppText as Text } from "../../components/ui/AppText";
 import { assetImageSource } from "../../lib/assetImageSource";
@@ -58,7 +59,7 @@ function QuestionOptions(props: { question: OrchestrationV2UserInputQuestion; an
         return (
           <View key={option.value ?? option.label} className="flex-row gap-2">
             <Text
-              accessibilityLabel={selected ? gt("Chosen") : undefined}
+              accessibilityLabel={selected ? gt`Chosen` : undefined}
               className={
                 selected ? "w-3 text-sm text-foreground" : "w-3 text-sm text-foreground-muted"
               }
@@ -105,7 +106,7 @@ function QuestionOptions(props: { question: OrchestrationV2UserInputQuestion; an
 export function QuestionAnswerHistory(props: {
   environmentId: EnvironmentId;
   answer: UserInputAttachmentAnswerPayload | undefined;
-  questions: ReadonlyArray<OrchestrationV2UserInputQuestion>;
+  questions: ReturnType<typeof userInputRequestQuestions>;
 }) {
   const answer = props.answer ?? {
     requestId: "",
@@ -116,13 +117,14 @@ export function QuestionAnswerHistory(props: {
     <View className="gap-2">
       {[
         ...new Set([
-          ...props.questions.map((question) => question.id),
+          ...(props.questions ?? []).map((question) => question.id),
           ...Object.keys(answer.questionTextById ?? {}),
           ...Object.keys(answer.answers),
           ...Object.keys(answer.attachmentsByQuestionId),
         ]),
       ].map((questionId) => {
-        const question = props.questions.find((candidate) => candidate.id === questionId);
+        const question = props.questions?.find((candidate) => candidate.id === questionId);
+        const answerText = question ? null : getQuestionAnswerText(answer.answers[questionId]);
         return (
           <View key={questionId} className="gap-1">
             {question ? (
@@ -133,10 +135,8 @@ export function QuestionAnswerHistory(props: {
                 {answer.questionTextById[questionId]}
               </Text>
             ) : null}
-            {!question && getQuestionAnswerText(answer.answers[questionId]) ? (
-              <Text className="ml-3 text-sm text-foreground-muted">
-                {getQuestionAnswerText(answer.answers[questionId])}
-              </Text>
+            {answerText ? (
+              <Text className="ml-3 text-sm text-foreground-muted">{answerText}</Text>
             ) : null}
             {(answer.attachmentsByQuestionId[questionId] ?? []).map((attachment) => (
               <AnswerFile

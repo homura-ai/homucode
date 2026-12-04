@@ -27,6 +27,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../ui/menu";
+import { PickerRowContent } from "../ui/picker-row-content";
 import { useOptionalSettingsScope } from "./SettingsScopeContext";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
 import {
@@ -93,52 +94,52 @@ export function SettingsScopeSentence() {
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
       {onEnvironment && hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
             <Var>{project}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">on</span>
             <Var>{environment}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">in</span>
             <Var>{checkout}</Var>
           </span>
         </T>
       ) : onEnvironment ? (
         <T context="settings scope sentence; each variable is a menu">
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
             <Var>{project}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">on</span>
             <Var>{environment}</Var>
           </span>
         </T>
       ) : hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
             <Var>{project}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">across</span>
             <Var>{environment}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">in</span>
             <Var>{checkout}</Var>
           </span>
         </T>
       ) : (
         <T context="settings scope sentence; each variable is a menu">
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
             <Var>{project}</Var>
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">across</span>
             <Var>{environment}</Var>
           </span>
@@ -161,13 +162,15 @@ interface ScopeOption {
 function ScopeOptionLabel({ option }: { option: ScopeOption }) {
   return (
     <>
-      {option.icon}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{option.label}</span>
-        {option.secondary ? (
-          <span className="block truncate text-xs text-muted-foreground">{option.secondary}</span>
-        ) : null}
-      </span>
+      <PickerRowContent
+        icon={option.icon}
+        title={<span className="truncate">{option.label}</span>}
+        description={
+          option.secondary ? (
+            <span className="truncate text-xs text-muted-foreground">{option.secondary}</span>
+          ) : null
+        }
+      />
       {option.offline ? (
         <span className="shrink-0 text-xs text-muted-foreground">
           <T>Offline</T>
@@ -202,7 +205,7 @@ function ScopeMenu({
     <Trigger
       aria-label={`${ariaLabel}: ${label}`}
       render={<Button variant="outline" size="sm" />}
-      className="min-w-0 max-w-72"
+      className="min-w-0 max-w-[min(100%,18rem)]"
     >
       {icon}
       <span className="min-w-0 truncate">{label}</span>
@@ -330,7 +333,7 @@ function EnvironmentScopeMenu({
     : environments;
   return (
     <ScopeMenu
-      ariaLabel={gt("Environment scope")}
+      ariaLabel={gt`Environment scope`}
       icon={
         selected ? (
           <EnvironmentMachineIcon
@@ -344,20 +347,20 @@ function EnvironmentScopeMenu({
         selected
           ? settingsScopeEnvironmentLabel(selected, environments)
           : environmentValue !== ALL_ENVIRONMENTS_VALUE
-            ? gt("Unavailable environment")
+            ? gt`Unavailable environment`
             : singleEnvironment
-              ? gt("No environments")
-              : gt("All environments")
+              ? gt`No environments`
+              : gt`All environments`
       }
       value={environmentValue}
       onChange={(next) => onChange(selectEnvironmentAxis(value, next))}
-      searchLabel={gt("Search environments")}
+      searchLabel={gt`Search environments`}
       allOption={
         singleEnvironment
           ? null
           : {
               value: ALL_ENVIRONMENTS_VALUE,
-              label: gt("All environments"),
+              label: gt`All environments`,
               icon: <LayersIcon aria-hidden className="size-3.5 shrink-0" />,
             }
       }
@@ -392,14 +395,14 @@ function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) 
   const selected = checkouts.find((member) => member.physicalProjectKey === value.checkout);
   return (
     <ScopeMenu
-      ariaLabel={gt("Checkout scope")}
+      ariaLabel={gt`Checkout scope`}
       icon={<FolderIcon aria-hidden className="size-3.5 shrink-0" />}
       label={
         selected
           ? settingsScopeCheckoutLabel(selected, checkouts)
           : value.checkout
-            ? gt("Unavailable checkout")
-            : gt("All checkouts")
+            ? gt`Unavailable checkout`
+            : gt`All checkouts`
       }
       value={value.checkout ?? ALL_CHECKOUTS_VALUE}
       onChange={(next) =>
@@ -410,8 +413,8 @@ function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) 
           ),
         )
       }
-      searchLabel={gt("Search checkouts")}
-      allOption={{ value: ALL_CHECKOUTS_VALUE, label: gt("All checkouts") }}
+      searchLabel={gt`Search checkouts`}
+      allOption={{ value: ALL_CHECKOUTS_VALUE, label: gt`All checkouts` }}
       options={checkouts.map((member) => ({
         value: member.physicalProjectKey,
         label: fileDisplayName(member.workspaceRoot),
@@ -430,22 +433,20 @@ function ProjectScopeMenu({
 }: SettingsScopeMenuProps) {
   const gt = useGT();
   const selected = groups.find((group) => group.projectKey === value.project);
-  const archivedLabel = gt("Archived", { $context: "project state" });
+  const archivedLabel = gt({ context: "project state" })`Archived`;
   const projects = projectScopeMenuGroups(groups, value, archivedProjects).map((group) => ({
     group,
     machines: settingsScopeProjectMachines(group, environments, true).join(", "),
   }));
   return (
     <ScopeMenu
-      ariaLabel={gt("Project scope")}
+      ariaLabel={gt`Project scope`}
       icon={selected ? <ProjectFavicon project={selected} className="size-3.5 shrink-0" /> : null}
-      label={
-        selected?.displayName ?? (value.project ? gt("Unavailable project") : gt("All projects"))
-      }
+      label={selected?.displayName ?? (value.project ? gt`Unavailable project` : gt`All projects`)}
       value={projectAxisValue(value)}
       onChange={(next) => onChange(selectProjectAxis(value, next))}
-      searchLabel={gt("Search projects")}
-      allOption={{ value: ALL_PROJECTS_VALUE, label: gt("All projects") }}
+      searchLabel={gt`Search projects`}
+      allOption={{ value: ALL_PROJECTS_VALUE, label: gt`All projects` }}
       options={projects.map(({ group, machines }) => {
         const sameName = projects.filter(
           (other) =>

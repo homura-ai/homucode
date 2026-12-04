@@ -1,8 +1,7 @@
-import { type RefObject, useState } from "react";
+import { useState, type RefObject } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
 
 import { SymbolView } from "./AppSymbol";
-import { reconcileSearchFieldText, type SearchFieldTextState } from "./searchFieldText";
 import { useAndroidControlSizing } from "./useAndroidControlSizing";
 
 export interface SearchFieldProps {
@@ -25,18 +24,20 @@ export function SearchField({
   onChangeText,
 }: SearchFieldProps) {
   const { scale, mediumIconSize } = useAndroidControlSizing();
-  // The field owns its text, so a parent that applies changes late (in a transition) can't
-  // push a stale value back into the native input and eat keystrokes.
-  const [state, setState] = useState<SearchFieldTextState>({ text: value, pending: [] });
-  const [reportedValue, setReportedValue] = useState(value);
-  if (value !== reportedValue) {
-    setReportedValue(value);
-    setState(reconcileSearchFieldText(state, value));
+  // The owner's query can reach this field several commits after a keystroke. Show the native
+  // text locally and skip `value`s this field sent itself, so a late one cannot rewrite the field.
+  const [field, setField] = useState({ text: value, value, sent: [] as string[] });
+  if (field.value !== value) {
+    const echo = field.sent.indexOf(value);
+    setField(
+      echo === -1
+        ? { text: value, value, sent: [] }
+        : { text: field.text, value, sent: field.sent.slice(echo + 1) },
+    );
   }
-  const text = state.text;
-  const changeText = (next: string) => {
-    setState((current) => ({ text: next, pending: [...current.pending, next] }));
-    onChangeText(next);
+  const changeText = (text: string) => {
+    setField((current) => ({ ...current, text, sent: [...current.sent, text] }));
+    onChangeText(text);
   };
   return (
     <View
@@ -66,10 +67,10 @@ export function SearchField({
         selectionHandleColorClassName="accent-focus"
         className="min-w-0 flex-1 font-sans text-base text-foreground"
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
-        value={text}
+        value={field.text}
         onChangeText={changeText}
       />
-      {text.length > 0 ? (
+      {field.text.length > 0 ? (
         <Pressable
           accessibilityLabel={clearAccessibilityLabel}
           accessibilityRole="button"

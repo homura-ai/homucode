@@ -4,8 +4,11 @@ import {
   BASH_SCRIPT_COMMAND_PATTERN,
   BASH_SCRIPT_COMMAND_PREFIX,
   type KeybindingCommand,
+  type ProjectId,
   type ProjectScript,
+  type ServerSettings,
 } from "@t3tools/contracts";
+import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
 import * as Schema from "effect/Schema";
 const isScriptRunCommand = Schema.is(SCRIPT_RUN_COMMAND_PATTERN);
 const isBashScriptCommand = Schema.is(BASH_SCRIPT_COMMAND_PATTERN);
@@ -112,6 +115,20 @@ export function customScriptFromCommand(command: string): CustomScript | null {
 /** Commands that run in the active thread's terminal, so they resolve from that thread's machine. */
 export function isThreadScriptCommand(command: string): boolean {
   return projectScriptIdFromCommand(command) !== null || isBashScriptCommand(command);
+}
+
+/** Shortcuts are keyed by script id per environment, so new ids must avoid every project's. */
+export function projectScriptIdsInEnvironment(
+  settings: ServerSettings,
+  environmentProjects: ReadonlyArray<{ id: ProjectId; scripts: readonly ProjectScript[] }>,
+): string[] {
+  return [
+    ...settings.defaultProjectScripts,
+    ...Object.values(settings.projectSettingsOverrides).flatMap(
+      (entry) => entry.defaultProjectScripts ?? [],
+    ),
+    ...environmentProjects.flatMap((project) => resolveProjectScripts(settings, project)),
+  ].map((script) => script.id);
 }
 
 export function nextProjectScriptId(name: string, existingIds: Iterable<string>): string {

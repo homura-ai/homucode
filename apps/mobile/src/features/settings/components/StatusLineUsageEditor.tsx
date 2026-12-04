@@ -131,16 +131,16 @@ export function StatusLineUsageEditor(props: {
   const { draft, onChange, options, disabled } = props;
   const selectedProvider = draft.providerInstanceId === null ? [] : [draft.providerInstanceId];
   const selectedResetAccount = draft.resetAccountId === "" ? [] : [draft.resetAccountId];
-  const commandLabel = gt("Start time command");
+  const commandLabel = gt`Start time command`;
   return (
     <>
       <StatusLineChoiceMenu<UsageSource["scope"]["kind"]>
-        label={gt("Usage scope")}
+        label={gt`Usage scope`}
         placeholder=""
         choices={[
-          { id: "provider", title: gt("Provider instance") },
-          { id: "models", title: gt("Models") },
-          { id: "accounts", title: gt("Quota accounts") },
+          { id: "provider", title: gt`Provider instance` },
+          { id: "models", title: gt`Models` },
+          { id: "accounts", title: gt`Quota accounts` },
         ]}
         selected={[draft.scopeKind]}
         disabled={disabled}
@@ -148,8 +148,8 @@ export function StatusLineUsageEditor(props: {
       />
       {draft.scopeKind === "provider" ? (
         <StatusLineChoiceMenu
-          label={gt("Provider instance")}
-          placeholder={gt("Choose provider")}
+          label={gt`Provider instance`}
+          placeholder={gt`Choose provider`}
           choices={withSelected(options.providers, selectedProvider)}
           selected={selectedProvider}
           disabled={disabled}
@@ -157,8 +157,8 @@ export function StatusLineUsageEditor(props: {
         />
       ) : draft.scopeKind === "models" ? (
         <StatusLineChoiceMenu
-          label={gt("Models")}
-          placeholder={gt("Choose models")}
+          label={gt`Models`}
+          placeholder={gt`Choose models`}
           choices={withSelected(options.models, draft.models)}
           selected={draft.models}
           disabled={disabled}
@@ -166,8 +166,8 @@ export function StatusLineUsageEditor(props: {
         />
       ) : (
         <StatusLineChoiceMenu
-          label={gt("Quota accounts")}
-          placeholder={gt("Choose quota accounts")}
+          label={gt`Quota accounts`}
+          placeholder={gt`Choose quota accounts`}
           choices={withSelected(options.accounts, draft.accountIds)}
           selected={draft.accountIds}
           disabled={disabled}
@@ -177,13 +177,13 @@ export function StatusLineUsageEditor(props: {
         />
       )}
       <StatusLineChoiceMenu<UsageSource["window"]["kind"]>
-        label={gt("Usage window")}
+        label={gt`Usage window`}
         placeholder=""
         choices={[
-          { id: "ema", title: gt("Exponential moving average") },
-          { id: "sliding", title: gt("Sliding window") },
-          { id: "reset", title: gt("Since last reset") },
-          { id: "command", title: gt("From command output") },
+          { id: "ema", title: gt`Exponential moving average` },
+          { id: "sliding", title: gt`Sliding window` },
+          { id: "reset", title: gt`Since last reset` },
+          { id: "command", title: gt`From command output` },
         ]}
         selected={[draft.windowKind]}
         disabled={disabled}
@@ -198,8 +198,8 @@ export function StatusLineUsageEditor(props: {
       ) : null}
       {draft.windowKind === "reset" ? (
         <StatusLineChoiceMenu
-          label={gt("Reset account")}
-          placeholder={gt("Choose quota account")}
+          label={gt`Reset account`}
+          placeholder={gt`Choose quota account`}
           choices={withSelected(options.accounts, selectedResetAccount)}
           selected={selectedResetAccount}
           disabled={disabled}
@@ -219,16 +219,16 @@ export function StatusLineUsageEditor(props: {
             onChangeText={(command) => onChange({ ...draft, command })}
           />
           <Text className="text-xs text-foreground-muted">
-            {gt("Runs on the server and prints the start time as an ISO timestamp.")}
+            {gt`Runs on the server and prints the start time as an ISO timestamp.`}
           </Text>
         </>
       ) : null}
       <StatusLineChoiceMenu<UsageSource["basis"]>
-        label={gt("Usage basis")}
+        label={gt`Usage basis`}
         placeholder=""
         choices={[
-          { id: "percentages", title: gt("Quota percentages") },
-          { id: "homucode", title: gt("HomuCode usage only") },
+          { id: "percentages", title: gt`Quota percentages` },
+          { id: "homucode", title: gt`HomuCode usage only` },
         ]}
         selected={[draft.basis]}
         disabled={disabled}

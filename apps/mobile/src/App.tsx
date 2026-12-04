@@ -364,8 +364,8 @@ function MadoHomuNavigation({ theme }: { theme: ReturnType<typeof useMobileNavig
         <Text className="text-lg font-semibold text-foreground">MadoHomu</Text>
         <Text className="text-center text-base text-foreground-muted">
           {wanted === false
-            ? gt("Enable MadoHomu in HomuCode Settings to use it.")
-            : gt("Waiting for a connection to your MadoHomu environment.")}
+            ? gt`Enable MadoHomu in HomuCode Settings to use it.`
+            : gt`Waiting for a connection to your MadoHomu environment.`}
         </Text>
       </View>
     );

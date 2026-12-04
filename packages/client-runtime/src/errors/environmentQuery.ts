@@ -1,10 +1,10 @@
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import * as Cause from "effect/Cause";
 
 export function formatEnvironmentQueryError(
   cause: Cause.Cause<unknown>,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   const error = Cause.squash(cause);
   if (

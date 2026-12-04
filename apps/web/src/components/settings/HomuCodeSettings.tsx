@@ -49,7 +49,7 @@ function useUnavailableReason() {
   return scope.kind === "unavailable"
     ? scope.message
     : scope.kind === "environment" && connectedEnvironments.length === 0
-      ? gt("Reconnect {label} to change its settings.", { label: scope.label })
+      ? gt`Reconnect ${{ label: scope.label }} to change its settings.`
       : null;
 }
 
@@ -115,45 +115,43 @@ function HomuCodeDeviceSettings() {
 
   return (
     <>
-      <SettingsSection title={gt("Settings sync")}>
+      <SettingsSection title={gt`Settings sync`}>
         <SettingsRow
           {...searchableSetting("settings-sync")}
-          description={gt(
-            "Keep this device's settings the same as your other devices', through connected servers. When a setting changed in two places, or on first setup, you choose which value to keep.",
-          )}
+          description={gt`Keep this device's settings the same as your other devices', through connected servers. When a setting changed in two places, or on first setup, you choose which value to keep.`}
           control={
             <Switch
               checked={settings.settingsSyncEnabled}
               onCheckedChange={(checked) =>
                 void updateClientSettings({ settingsSyncEnabled: Boolean(checked) })
               }
-              aria-label={gt("Settings sync")}
+              aria-label={gt`Settings sync`}
             />
           }
         />
       </SettingsSection>
-      <SettingsSection title={gt("Sent messages")}>
+      <SettingsSection title={gt`Sent messages`}>
         <SettingsRow
           {...searchableSetting("show-message-sender-labels")}
-          description={gt("Show who sent each message above its bubble in chat.")}
+          description={gt`Show who sent each message above its bubble in chat.`}
           control={
             <Switch
               checked={settings.showMessageSenderLabels}
               onCheckedChange={(showMessageSenderLabels) =>
                 void updateClientSettings({ showMessageSenderLabels })
               }
-              aria-label={gt("Show message sender labels")}
+              aria-label={gt`Show message sender labels`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("user-message-markdown")}
-          description={gt("Off shows your sent messages as the plain text you typed.")}
+          description={gt`Off shows your sent messages as the plain text you typed.`}
           resetAction={
             settings.userMessageMarkdownEnabled !==
             DEFAULT_UNIFIED_SETTINGS.userMessageMarkdownEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset sent message formatting to default")}
+                ariaLabel={gt`Reset sent message formatting to default`}
                 onClick={() =>
                   void updateClientSettings({
                     userMessageMarkdownEnabled: DEFAULT_UNIFIED_SETTINGS.userMessageMarkdownEnabled,
@@ -168,19 +166,17 @@ function HomuCodeDeviceSettings() {
               onCheckedChange={(checked) =>
                 void updateClientSettings({ userMessageMarkdownEnabled: Boolean(checked) })
               }
-              aria-label={gt("Format sent messages as Markdown")}
+              aria-label={gt`Format sent messages as Markdown`}
             />
           }
         />
         <SettingsRow
           {...searchableSetting("user-message-plus-bullets")}
-          description={gt(
-            "Off keeps a + at the start of a line in your sent messages as you typed it.",
-          )}
+          description={gt`Off keeps a + at the start of a line in your sent messages as you typed it.`}
           resetAction={
             settings.userMessagePlusBullets !== DEFAULT_UNIFIED_SETTINGS.userMessagePlusBullets ? (
               <SettingResetButton
-                ariaLabel={gt("Reset + bullets to default")}
+                ariaLabel={gt`Reset + bullets to default`}
                 onClick={() =>
                   void updateClientSettings({
                     userMessagePlusBullets: DEFAULT_UNIFIED_SETTINGS.userMessagePlusBullets,
@@ -196,22 +192,20 @@ function HomuCodeDeviceSettings() {
               onCheckedChange={(checked) =>
                 void updateClientSettings({ userMessagePlusBullets: Boolean(checked) })
               }
-              aria-label={gt("Lines starting with + become bullets")}
+              aria-label={gt`Lines starting with + become bullets`}
             />
           }
         />
       </SettingsSection>
-      <SettingsSection title={gt("Sidebar")}>
+      <SettingsSection title={gt`Sidebar`}>
         <SettingsRow
           {...searchableSetting("thread-folder-style")}
-          description={gt(
-            "Cards tint each folder. Tab groups color the folder name and draw a line beside its threads.",
-          )}
+          description={gt`Cards tint each folder. Tab groups color the folder name and draw a line beside its threads.`}
           resetAction={
             settings.sidebarThreadFolderStyle !==
             DEFAULT_UNIFIED_SETTINGS.sidebarThreadFolderStyle ? (
               <SettingResetButton
-                ariaLabel={gt("Reset folder style to default")}
+                ariaLabel={gt`Reset folder style to default`}
                 onClick={() =>
                   void updateClientSettings({
                     sidebarThreadFolderStyle: DEFAULT_UNIFIED_SETTINGS.sidebarThreadFolderStyle,
@@ -229,7 +223,7 @@ function HomuCodeDeviceSettings() {
                 }
               }}
             >
-              <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={gt("Folder style")}>
+              <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={gt`Folder style`}>
                 <SelectValue>
                   {SIDEBAR_THREAD_FOLDER_STYLE_LABELS[settings.sidebarThreadFolderStyle]}
                 </SelectValue>
@@ -261,21 +255,17 @@ function AgentBehaviorSettings() {
   const mixedStatusLineCommand = useScopedSettingsMixed(["statusLineCommand"]);
   const mixedProjectName = useScopedSettingsMixed(["threadTitleIncludeProjectName"]);
   const mixedIdPrefix = useScopedSettingsMixed(["threadTitleIdPrefix"]);
-  const depletionRatioDescription = gt(
-    "100% means the quota is projected to run out just at reset.",
-  );
+  const depletionRatioDescription = gt`100% means the quota is projected to run out just at reset.`;
 
   return (
     <>
       <BehaviorSettingsSection />
-      <SettingsSection id="subagents" title={gt("Subagents")}>
+      <SettingsSection id="subagents" title={gt`Subagents`}>
         <SettingsRow
           serverScoped
           {...searchableSetting("prefer-native-subagents")}
           settingKeys={["preferNativeSubagents"]}
-          description={gt(
-            "Use provider-native subagents for same-provider work. Off routes every subagent through HomuCode. Applies next turn; providers that load instructions at startup need a thread restart.",
-          )}
+          description={gt`Use provider-native subagents for same-provider work. Off routes every subagent through HomuCode. Applies next turn; providers that load instructions at startup need a thread restart.`}
           control={
             <ScopedSwitch
               settingKeys={["preferNativeSubagents"]}
@@ -283,7 +273,7 @@ function AgentBehaviorSettings() {
               onCheckedChange={(checked) =>
                 updateSettings({ preferNativeSubagents: Boolean(checked) })
               }
-              aria-label={gt("Prefer native subagents")}
+              aria-label={gt`Prefer native subagents`}
             />
           }
         />
@@ -291,9 +281,7 @@ function AgentBehaviorSettings() {
           serverScoped
           {...searchableSetting("subagents-inherit-parent-pin")}
           settingKeys={["subagentsInheritParentPin"]}
-          description={gt(
-            "Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.",
-          )}
+          description={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
           control={
             <ScopedSwitch
               settingKeys={["subagentsInheritParentPin"]}
@@ -301,19 +289,17 @@ function AgentBehaviorSettings() {
               onCheckedChange={(checked) =>
                 updateSettings({ subagentsInheritParentPin: Boolean(checked) })
               }
-              aria-label={gt("Subagents inherit parent pin")}
+              aria-label={gt`Subagents inherit parent pin`}
             />
           }
         />
       </SettingsSection>
-      <SettingsSection id="claude-background-commands" title={gt("Claude background commands")}>
+      <SettingsSection id="claude-background-commands" title={gt`Claude background commands`}>
         <SettingsRow
           serverScoped
           {...searchableSetting("claude-hold-background-commands")}
           settingKeys={["claudeHoldBackgroundCommands"]}
-          description={gt(
-            "Keep Claude threads in Working until new background commands finish or the agent releases them. Applies without restarting. Claude monitors always keep threads working.",
-          )}
+          description={gt`Keep Claude threads in Working until new background commands finish or the agent releases them. Applies without restarting. Claude monitors always keep threads working.`}
           control={
             <ScopedSwitch
               settingKeys={["claudeHoldBackgroundCommands"]}
@@ -321,55 +307,51 @@ function AgentBehaviorSettings() {
               onCheckedChange={(checked) =>
                 updateSettings({ claudeHoldBackgroundCommands: Boolean(checked) })
               }
-              aria-label={gt("Keep Claude threads working while background commands run")}
+              aria-label={gt`Keep Claude threads working while background commands run`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="autoreview" title={gt("Autoreviewers")}>
+      <SettingsSection id="autoreview" title={gt`Autoreviewers`}>
         <SettingsRow
           serverScoped
           {...searchableSetting("autoreviewers")}
-          description={gt(
-            "Not recommended: reviewers lag behind the thread, so findings are often stale. Lets agents attach reviewer subagents to a thread. Turning this off pauses attached reviewers.",
-          )}
+          description={gt`Not recommended: reviewers lag behind the thread, so findings are often stale. Lets agents attach reviewer subagents to a thread. Turning this off pauses attached reviewers.`}
           settingKeys={["autoreviewEnabled"]}
           control={
             <ScopedSwitch
               settingKeys={["autoreviewEnabled"]}
               checked={settings.autoreviewEnabled}
               onCheckedChange={(checked) => updateSettings({ autoreviewEnabled: Boolean(checked) })}
-              aria-label={gt("Autoreviewers (not recommended)")}
+              aria-label={gt`Autoreviewers (not recommended)`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection title={gt("New threads")}>
+      <SettingsSection title={gt`New threads`}>
         <QuickModelRow />
         <LocalThreadsUseDefaultBranchRow />
       </SettingsSection>
-      <SettingsSection title={gt("Thread titles")}>
+      <SettingsSection title={gt`Thread titles`}>
         <SettingsRow
           serverScoped
           settingKeys={["threadTitleIncludeProjectName"]}
           mixed={mixedProjectName}
           {...searchableSetting("thread-title-project-name")}
-          description={gt(
-            "Show the titler the project name, so titles can leave out what it already says.",
-          )}
+          description={gt`Show the titler the project name, so titles can leave out what it already says.`}
           resetAction={
             mixedProjectName || !settings.threadTitleIncludeProjectName ? (
               <SettingResetButton
-                ariaLabel={gt("Reset project name for titles to default")}
+                ariaLabel={gt`Reset project name for titles to default`}
                 onClick={() => updateSettings({ threadTitleIncludeProjectName: true })}
               />
             ) : null
           }
           control={
             <Switch
-              aria-label={gt("Show the project name to the titler")}
+              aria-label={gt`Show the project name to the titler`}
               mixed={mixedProjectName}
               checked={mixedProjectName ? false : settings.threadTitleIncludeProjectName}
               onCheckedChange={(enabled) =>
@@ -383,20 +365,18 @@ function AgentBehaviorSettings() {
           settingKeys={["threadTitleIdPrefix"]}
           mixed={mixedIdPrefix}
           {...searchableSetting("thread-title-id-prefix")}
-          description={gt(
-            "Show a short ID before each generated title: its first letter, plus a number when another active thread has it (F, F1, F2). Settled threads add a letter (F1a).",
-          )}
+          description={gt`Show a short ID before each generated title: its first letter, plus a number when another active thread has it (F, F1, F2). Settled threads add a letter (F1a).`}
           resetAction={
             mixedIdPrefix || settings.threadTitleIdPrefix ? (
               <SettingResetButton
-                ariaLabel={gt("Reset title IDs to default")}
+                ariaLabel={gt`Reset title IDs to default`}
                 onClick={() => updateSettings({ threadTitleIdPrefix: false })}
               />
             ) : null
           }
           control={
             <Switch
-              aria-label={gt("Prefix thread titles with an ID")}
+              aria-label={gt`Prefix thread titles with an ID`}
               mixed={mixedIdPrefix}
               checked={mixedIdPrefix ? false : settings.threadTitleIdPrefix}
               onCheckedChange={(enabled) => updateSettings({ threadTitleIdPrefix: enabled })}
@@ -404,18 +384,16 @@ function AgentBehaviorSettings() {
           }
         />
       </SettingsSection>
-      <SettingsSection title={gt("Status line")}>
+      <SettingsSection title={gt`Status line`}>
         <SettingsRow
           serverScoped
           settingKeys={["statusLineEnabled"]}
           {...searchableSetting("status-line")}
-          description={gt(
-            "Show context, usage limits, and estimated weekly usage per thread in the top bar.",
-          )}
+          description={gt`Show context, usage limits, and estimated weekly usage per thread in the top bar.`}
           resetAction={
             settings.statusLineEnabled !== DEFAULT_UNIFIED_SETTINGS.statusLineEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset status line to default")}
+                ariaLabel={gt`Reset status line to default`}
                 onClick={() =>
                   updateSettings({ statusLineEnabled: DEFAULT_UNIFIED_SETTINGS.statusLineEnabled })
                 }
@@ -427,7 +405,7 @@ function AgentBehaviorSettings() {
               settingKeys={["statusLineEnabled"]}
               checked={settings.statusLineEnabled}
               onCheckedChange={(checked) => updateSettings({ statusLineEnabled: Boolean(checked) })}
-              aria-label={gt("Show the status line")}
+              aria-label={gt`Show the status line`}
             />
           }
         />
@@ -436,25 +414,25 @@ function AgentBehaviorSettings() {
             [
               "statusLineHideSessionLimit",
               "status-line-hide-session-limit",
-              gt("Hide 5-hour limit"),
-              gt("When off, show the 5-hour limit when it is available."),
+              gt`Hide 5-hour limit`,
+              gt`When off, show the 5-hour limit when it is available.`,
             ],
             [
               "statusLineHideWeeklyLimit",
               "status-line-hide-weekly-limit",
-              gt("Hide weekly limit"),
-              gt("When off, show the weekly limit when it is available."),
+              gt`Hide weekly limit`,
+              gt`When off, show the weekly limit when it is available.`,
             ],
             [
               "statusLineShowSessionDepletionRatio",
               "status-line-session-depletion-ratio",
-              gt("5-hour quota pace"),
+              gt`5-hour quota pace`,
               depletionRatioDescription,
             ],
             [
               "statusLineShowWeeklyDepletionRatio",
               "status-line-weekly-depletion-ratio",
-              gt("Weekly quota pace"),
+              gt`Weekly quota pace`,
               depletionRatioDescription,
             ],
           ] as const
@@ -479,7 +457,7 @@ function AgentBehaviorSettings() {
           serverScoped
           settingKeys={["statusLineSessionBurnTauMinutes"]}
           {...searchableSetting("status-line-session-burn-rate")}
-          description={gt("A longer duration makes the forecast less sensitive to recent usage.")}
+          description={gt`A longer duration makes the forecast less sensitive to recent usage.`}
           control={
             <StatusLineBurnTauControl
               setting="statusLineSessionBurnTauMinutes"
@@ -509,13 +487,11 @@ function AgentBehaviorSettings() {
           serverScoped
           settingKeys={["statusLineCommand"]}
           {...searchableSetting("status-line-command")}
-          description={gt(
-            "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
-          )}
+          description={gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
           resetAction={
             settings.statusLineCommand !== DEFAULT_UNIFIED_SETTINGS.statusLineCommand ? (
               <SettingResetButton
-                ariaLabel={gt("Reset status line command to default")}
+                ariaLabel={gt`Reset status line command to default`}
                 onClick={() =>
                   updateSettings({ statusLineCommand: DEFAULT_UNIFIED_SETTINGS.statusLineCommand })
                 }
@@ -528,9 +504,9 @@ function AgentBehaviorSettings() {
               className="w-full sm:w-72"
               value={mixedStatusLineCommand ? "" : settings.statusLineCommand}
               onCommit={(next) => updateSettings({ statusLineCommand: next.trim() })}
-              placeholder={mixedStatusLineCommand ? gt("Mixed") : gt("Built-in")}
+              placeholder={mixedStatusLineCommand ? gt`Mixed` : gt`Built-in`}
               spellCheck={false}
-              aria-label={gt("Status line command")}
+              aria-label={gt`Status line command`}
             />
           }
         />
@@ -579,16 +555,16 @@ function BuildingHomuSettings() {
 
   return (
     <>
-      <SettingsSection id="building-t3" title={gt("Building Homu")}>
+      <SettingsSection id="building-t3" title={gt`Building Homu`}>
         <SettingsRow
           {...searchableSetting("show-building-t3")}
-          description={gt("Configure cloud builds, Android APK builds, and loading AppImages.")}
+          description={gt`Configure cloud builds, Android APK builds, and loading AppImages.`}
           serverScoped
           settingKeys={["buildToolsSettingsVisible"]}
           control={
             <Switch
               checked={settings.buildToolsSettingsVisible}
-              aria-label={gt("Show Building Homu settings")}
+              aria-label={gt`Show Building Homu settings`}
               onCheckedChange={(value) =>
                 updateSettings({ buildToolsSettingsVisible: Boolean(value) })
               }
@@ -636,20 +612,16 @@ function StatusLineTargetRateRow(props: {
       {...searchableSetting(weekly ? "status-line-weekly-target" : "status-line-session-target")}
       description={
         weekly
-          ? gt(
-              "Percentage points per hour at the midpoint of the color scale. Leave blank to color by quota remaining.",
-            )
-          : gt(
-              "Percentage points per hour at the midpoint of the color scale. Leave blank to color by the reset forecast.",
-            )
+          ? gt`Percentage points per hour at the midpoint of the color scale. Leave blank to color by quota remaining.`
+          : gt`Percentage points per hour at the midpoint of the color scale. Leave blank to color by the reset forecast.`
       }
       control={
         <DraftInput
           size="sm"
           className="w-28"
           inputMode="decimal"
-          aria-label={weekly ? gt("Weekly target rate") : gt("5-hour target rate")}
-          placeholder={mixed ? gt("Mixed") : gt("Default")}
+          aria-label={weekly ? gt`Weekly target rate` : gt`5-hour target rate`}
+          placeholder={mixed ? gt`Mixed` : gt`Default`}
           value={mixed || value == null ? "" : String(value)}
           normalizeDraft={(previous, next) => {
             const rate = parseStatusLineTargetRate(next);
@@ -683,7 +655,7 @@ function StatusLineEstimatorRow(props: {
       )}
       control={
         <StatusLineEstimatorControl
-          label={weekly ? gt("Weekly rate estimator") : gt("5-hour rate estimator")}
+          label={weekly ? gt`Weekly rate estimator` : gt`5-hour rate estimator`}
           value={mixed ? undefined : value}
           defaultMinutes={weekly ? 1440 : 30}
           onChange={(estimator) => {

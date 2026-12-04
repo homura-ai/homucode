@@ -68,14 +68,12 @@ export function SettingsHomuCodeRouteScreen() {
   const preferencesReady = AsyncResult.isSuccess(preferencesResult) && !preferencesResult.waiting;
 
   return (
-    <SettingsPage title={gt("Interface")}>
-      <SettingsSection title={gt("This phone")}>
+    <SettingsPage title={gt`Interface`}>
+      <SettingsSection title={gt`This phone`}>
         <MobileThisDeviceName />
         <ListToggleRow
-          label={gt("Faster phone launch")}
-          description={gt(
-            "Connect using the last signed-in account before sign-in loads. Applies next launch.",
-          )}
+          label={gt`Faster phone launch`}
+          description={gt`Connect using the last signed-in account before sign-in loads. Applies next launch.`}
           value={
             AsyncResult.isSuccess(preferencesResult) &&
             preferencesResult.value.fasterPhoneLaunch === true
@@ -84,21 +82,19 @@ export function SettingsHomuCodeRouteScreen() {
           onValueChange={(fasterPhoneLaunch) => savePreferences({ fasterPhoneLaunch })}
         />
       </SettingsSection>
-      <SettingsSection title={gt("Settings sync")}>
+      <SettingsSection title={gt`Settings sync`}>
         <ListToggleRow
-          label={gt("Sync settings")}
-          description={gt(
-            "Keep theme, chat and other settings the same as your other devices, through connected servers.",
-          )}
+          label={gt`Sync settings`}
+          description={gt`Keep theme, chat and other settings the same as your other devices, through connected servers.`}
           value={settingsSyncEnabled}
           disabled={!preferencesReady}
           onValueChange={(settingsSyncEnabled) => savePreferences({ settingsSyncEnabled })}
         />
       </SettingsSection>
-      <SettingsSection title={gt("Sent messages")}>
+      <SettingsSection title={gt`Sent messages`}>
         <ListToggleRow
-          label={gt("Show message sender labels")}
-          description={gt("Show who sent each message above its bubble in chat.")}
+          label={gt`Show message sender labels`}
+          description={gt`Show who sent each message above its bubble in chat.`}
           value={
             AsyncResult.isSuccess(preferencesResult) &&
             preferencesResult.value.showMessageSenderLabels === true
@@ -116,7 +112,7 @@ export function SettingsAgentBehaviorRouteScreen() {
   const gt = useGT();
   const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
   return (
-    <SettingsPage title={gt("Misc.+Agent behavior")}>
+    <SettingsPage title={gt`Misc.+Agent behavior`}>
       {selectedProjectKey === null
         ? selectedTargets.map((target) => (
             <MobileExtraSettings
@@ -187,17 +183,15 @@ function HomuCodeServerSettings() {
   };
 
   if (targets.length === 0) return null;
-  const quotaPaceDescription = gt("100% means the quota is projected to run out just at reset.");
+  const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
   return (
     <>
       {!projectSelected ? (
-        <SettingsSection title={gt("Subagents")}>
+        <SettingsSection title={gt`Subagents`}>
           <SettingsSwitchRow
             icon="pin"
-            label={gt("Subagents inherit parent pin")}
-            subtitle={gt(
-              "Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.",
-            )}
+            label={gt`Subagents inherit parent pin`}
+            subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
             value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
             disabled={
               !canWrite ||
@@ -209,13 +203,11 @@ function HomuCodeServerSettings() {
         </SettingsSection>
       ) : null}
       {!projectSelected && autoreviewTargets.length > 0 ? (
-        <SettingsSection title={gt("Autoreviewers")}>
+        <SettingsSection title={gt`Autoreviewers`}>
           <SettingsSwitchRow
             icon="checkmark.circle"
-            label={gt("Autoreviewers (not recommended)")}
-            subtitle={gt(
-              "Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.",
-            )}
+            label={gt`Autoreviewers (not recommended)`}
+            subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
             value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
             disabled={
               !canWrite ||
@@ -227,13 +219,11 @@ function HomuCodeServerSettings() {
         </SettingsSection>
       ) : null}
       {!projectSelected ? (
-        <SettingsSection title={gt("New threads")}>
+        <SettingsSection title={gt`New threads`}>
           <SettingsSwitchRow
             icon="arrow.triangle.branch"
-            label={gt("Start new local threads on the default branch")}
-            subtitle={gt(
-              "New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.",
-            )}
+            label={gt`Start new local threads on the default branch`}
+            subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
             value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
             disabled={
               !canWrite ||
@@ -245,13 +235,11 @@ function HomuCodeServerSettings() {
           />
         </SettingsSection>
       ) : null}
-      <SettingsSection title={gt("Status line")}>
+      <SettingsSection title={gt`Status line`}>
         <SettingsSwitchRow
           icon="terminal"
-          label={gt("Status line")}
-          subtitle={gt(
-            "Show the model, context, usage limits, and estimated weekly usage per thread in the top bar.",
-          )}
+          label={gt`Status line`}
+          subtitle={gt`Show the model, context, usage limits, and estimated weekly usage per thread in the top bar.`}
           value={uniformMobileSetting(targets, "statusLineEnabled")}
           disabled={
             !canWrite ||
@@ -264,16 +252,16 @@ function HomuCodeServerSettings() {
           [
             [
               "statusLineHideSessionLimit",
-              gt("Hide 5-hour limit"),
-              gt("When off, show the 5-hour limit when it is available."),
+              gt`Hide 5-hour limit`,
+              gt`When off, show the 5-hour limit when it is available.`,
             ],
             [
               "statusLineHideWeeklyLimit",
-              gt("Hide weekly limit"),
-              gt("When off, show the weekly limit when it is available."),
+              gt`Hide weekly limit`,
+              gt`When off, show the weekly limit when it is available.`,
             ],
-            ["statusLineShowSessionDepletionRatio", gt("5-hour quota pace"), quotaPaceDescription],
-            ["statusLineShowWeeklyDepletionRatio", gt("Weekly quota pace"), quotaPaceDescription],
+            ["statusLineShowSessionDepletionRatio", gt`5-hour quota pace`, quotaPaceDescription],
+            ["statusLineShowWeeklyDepletionRatio", gt`Weekly quota pace`, quotaPaceDescription],
           ] as const
         ).map(([setting, label, description]) => (
           <SettingsSwitchRow
@@ -309,8 +297,8 @@ function HomuCodeServerSettings() {
           <View className="gap-3 px-4 py-3">
             {(
               [
-                ["statusLineSessionRateEstimator", gt("5-hour rate estimator"), 30],
-                ["statusLineWeeklyRateEstimator", gt("Weekly rate estimator"), 1440],
+                ["statusLineSessionRateEstimator", gt`5-hour rate estimator`, 30],
+                ["statusLineWeeklyRateEstimator", gt`Weekly rate estimator`, 1440],
               ] as const
             ).map(([setting, label, defaultMinutes]) => {
               const first = statusLineTargets[0]?.settings[setting];
@@ -343,8 +331,8 @@ function HomuCodeServerSettings() {
             })}
             {(
               [
-                ["statusLineSessionTargetPercentPerHour", gt("5-hour target rate (pp/hour)")],
-                ["statusLineWeeklyTargetPercentPerHour", gt("Weekly target rate (pp/hour)")],
+                ["statusLineSessionTargetPercentPerHour", gt`5-hour target rate (pp/hour)`],
+                ["statusLineWeeklyTargetPercentPerHour", gt`Weekly target rate (pp/hour)`],
               ] as const
             ).map(([setting, label]) => {
               const value = uniformMobileSetting(statusLineTargets, setting);
@@ -369,7 +357,7 @@ function HomuCodeServerSettings() {
               );
             })}
             <Text className="text-xs text-foreground-muted">
-              {gt("Leave blank to use the default target rate.")}
+              {gt`Leave blank to use the default target rate.`}
             </Text>
           </View>
         ) : null}
@@ -409,11 +397,11 @@ function StatusLineCommandControl(props: {
   const [revision, setRevision] = useState(0);
   return (
     <View className="gap-2 px-4 py-3">
-      <Text className="text-sm">{gt("Status line command")}</Text>
+      <Text className="text-sm">{gt`Status line command`}</Text>
       <TextInput
         key={`${props.value}:${revision}`}
-        accessibilityLabel={gt("Status line command")}
-        placeholder={props.value === null ? gt("Mixed") : gt("Built-in")}
+        accessibilityLabel={gt`Status line command`}
+        placeholder={props.value === null ? gt`Mixed` : gt`Built-in`}
         defaultValue={props.value ?? ""}
         className={STATUS_LINE_INPUT_CLASS}
         autoCapitalize="none"
@@ -434,9 +422,7 @@ function StatusLineCommandControl(props: {
         }}
       />
       <Text className="text-xs text-foreground-muted">
-        {gt(
-          "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
-        )}
+        {gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
       </Text>
     </View>
   );

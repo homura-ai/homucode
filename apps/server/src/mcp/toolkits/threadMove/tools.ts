@@ -71,6 +71,6 @@ const ThreadBundleImportTool = Tool.make(ThreadEnvironmentMover.BUNDLE_IMPORT_TO
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(McpSchema.EnabledWhen, McpInvocationContext.onlyForLinkedClients);
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
 
 export const ThreadMoveToolkit = Toolkit.make(ThreadMoveTool, ThreadBundleImportTool);

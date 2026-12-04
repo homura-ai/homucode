@@ -36,7 +36,7 @@ export function BuildToolsSetup({
   const sectionTitle = (title: string) =>
     environmentLabel === undefined
       ? title
-      : gt("{title} · {environment}", { title, environment: environmentLabel });
+      : gt`${{ title }} · ${{ environment: environmentLabel }}`;
   const settings = useEnvironmentSettings(environmentId);
   const update = useAtomCommand(serverEnvironment.updateSettings);
   const run = useAtomCommand(serverEnvironment.buildToolsRun);
@@ -82,7 +82,7 @@ export function BuildToolsSetup({
           <T>This connection cannot run build tools.</T>
         </p>
       ) : null}
-      <SettingsSection title={sectionTitle(gt("Build folder and launcher"))}>
+      <SettingsSection title={sectionTitle(gt`Build folder and launcher`)}>
         {(
           [
             ["buildRepoPath", "build-repo-path", "Path to this machine's HomuCode checkout"],
@@ -120,12 +120,10 @@ export function BuildToolsSetup({
         </p>
         {showStagedBuild ? <StagedBuildSettingsRow environmentId={environmentId} /> : null}
       </SettingsSection>
-      <SettingsSection title={sectionTitle(gt("Cloud build"))}>
+      <SettingsSection title={sectionTitle(gt`Cloud build`)}>
         <SettingsRow
           {...searchableSetting("enable-cloud-builds")}
-          description={gt(
-            "Build or test a committed revision on a disposable boat.dev machine. Install the boat CLI and run boat login on this machine first.",
-          )}
+          description={gt`Build or test a committed revision on a disposable boat.dev machine. Install the boat CLI and run boat login on this machine first.`}
           control={
             <Checkbox
               checked={settings.cloudBuildEnabled}
@@ -135,23 +133,23 @@ export function BuildToolsSetup({
           }
         />
         <SettingsRow
-          title={gt("Revision")}
+          title={gt`Revision`}
           control={
             <Input
               value={ref}
               onChange={(event) => setRef(event.target.value)}
-              aria-label={gt("Build revision")}
+              aria-label={gt`Build revision`}
             />
           }
         />
         <SettingsRow
-          title={gt("Focused test files")}
-          description={gt("One path per line.")}
+          title={gt`Focused test files`}
+          description={gt`One path per line.`}
           control={
             <Input
               value={testFile}
               onChange={(event) => setTestFile(event.target.value)}
-              aria-label={gt("Focused test files")}
+              aria-label={gt`Focused test files`}
             />
           }
         />
@@ -171,12 +169,10 @@ export function BuildToolsSetup({
           </Button>
         </div>
       </SettingsSection>
-      <SettingsSection title={sectionTitle(gt("Android APK"))}>
+      <SettingsSection title={sectionTitle(gt`Android APK`)}>
         <SettingsRow
           {...searchableSetting("enable-android-builds")}
-          description={gt(
-            "Build a signed development APK on boat.dev. Uses this machine's existing Android signing key.",
-          )}
+          description={gt`Build a signed development APK on boat.dev. Uses this machine's existing Android signing key.`}
           control={
             <Checkbox
               checked={settings.androidBuildEnabled}
@@ -193,9 +189,7 @@ export function BuildToolsSetup({
         </Button>
         <SettingsRow
           {...searchableSetting("serve-apks-on-lan")}
-          description={gt(
-            "Serve ~/app/mobile on port 8767 until switched off or this server stops.",
-          )}
+          description={gt`Serve ~/app/mobile on port 8767 until switched off or this server stops.`}
           control={
             <Checkbox
               checked={Boolean(state?.lanUrl)}
@@ -211,15 +205,13 @@ export function BuildToolsSetup({
           </p>
         ) : null}
       </SettingsSection>
-      <SettingsSection title={sectionTitle(gt("Load build"))}>
+      <SettingsSection title={sectionTitle(gt`Load build`)}>
         <SettingsRow
           {...searchableSetting("enable-loading-builds")}
           description={
             state?.appImageAvailable
-              ? gt(
-                  "Verify a staged AppImage and restart Homu on it, with automatic rollback if it fails to return.",
-                )
-              : gt("Not available: this server is not running inside an AppImage install.")
+              ? gt`Verify a staged AppImage and restart Homu on it, with automatic rollback if it fails to return.`
+              : gt`Not available: this server is not running inside an AppImage install.`
           }
           control={
             <Checkbox
@@ -230,7 +222,7 @@ export function BuildToolsSetup({
           }
         />
         <SettingsRow
-          title={gt("Staged AppImage")}
+          title={gt`Staged AppImage`}
           control={
             <Input
               value={stagedFile}
@@ -240,7 +232,7 @@ export function BuildToolsSetup({
           }
         />
         <SettingsRow
-          title={gt("SHA-256")}
+          title={gt`SHA-256`}
           control={<Input value={sha256} onChange={(event) => setSha256(event.target.value)} />}
         />
         <Button
@@ -261,10 +253,8 @@ export function BuildToolsSetup({
         <div className="grid gap-2">
           <p className="text-sm">
             {confirmation === "load"
-              ? gt(
-                  "This restarts HomuCode. The loader restores the previous build if the new one fails.",
-                )
-              : gt("This starts a disposable cloud machine using your boat.dev account.")}
+              ? gt`This restarts HomuCode. The loader restores the previous build if the new one fails.`
+              : gt`This starts a disposable cloud machine using your boat.dev account.`}
           </p>
           <div className="flex gap-2">
             <Button
@@ -283,7 +273,7 @@ export function BuildToolsSetup({
         </div>
       ) : null}
       <div role="status" className="grid gap-2 text-sm">
-        <p>{query.error ?? state?.message ?? gt("Loading build tool status…")}</p>
+        <p>{query.error ?? state?.message ?? gt`Loading build tool status…`}</p>
         {state?.artifactPath ? <p className="break-all">{state.artifactPath}</p> : null}
         {state?.output ? (
           <pre className="max-h-64 overflow-auto whitespace-pre-wrap text-xs">{state.output}</pre>

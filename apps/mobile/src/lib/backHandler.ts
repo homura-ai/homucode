@@ -1,8 +1,9 @@
 import { useIsFocused } from "@react-navigation/native";
-import { createContext, useContext, useEffect, useEffectEvent } from "react";
+import { createContext, use, useEffect, useEffectEvent } from "react";
 import { BackHandler } from "react-native";
 
 import { usePaneRole } from "../components/ui/Pane";
+import { NativeWorkspaceTabActivityContext } from "../native/v5-workspace-context";
 
 export type AndroidTaskSurface = "main" | "madohomu";
 
@@ -26,7 +27,7 @@ export function dispatchTaskHardwareBack(surface: AndroidTaskSurface): boolean {
 
 /** Registers a screen handler ahead of the navigator fallback in its own Android task. */
 export function useTaskHardwareBack(active: boolean, onBack: () => boolean) {
-  const surface = useContext(AndroidTaskSurfaceContext);
+  const surface = use(AndroidTaskSurfaceContext);
   const handleBack = useEffectEvent(onBack);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- binds the active screen to its own task's Back event
   useEffect(() => {
@@ -48,6 +49,8 @@ export function useTaskHardwareBack(active: boolean, onBack: () => boolean) {
 export function useHardwareBack(active: boolean, onBack: () => boolean) {
   // The sidebar's route stays unfocused under the page beside it.
   const inSidebar = usePaneRole() === "sidebar";
-  const focused = useIsFocused() || inSidebar;
+  // A retained tab stays mounted while another tab is shown.
+  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const focused = (useIsFocused() || inSidebar) && tabActive;
   useTaskHardwareBack(active && focused, onBack);
 }

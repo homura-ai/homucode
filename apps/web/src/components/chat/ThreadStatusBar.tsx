@@ -712,7 +712,7 @@ function HeaderStatusLine(props: {
       ref={containerRef}
       data-chat-header-status-line={failed ? "error" : "true"}
       tabIndex={0}
-      aria-label={gt("Status line")}
+      aria-label={gt`Status line`}
       className="min-w-0 flex-1 rounded-sm text-muted-foreground text-xs outline-none [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       onMouseEnter={(event) => {
         measure(event.currentTarget);
@@ -740,7 +740,7 @@ function HeaderStatusLine(props: {
       {drawn ? (
         <StatusDialStrip stats={result.stats} createdAt={result.createdAt} nowMs={nowMs} />
       ) : failed ? (
-        <div className="truncate">{gt("Status line failed: {error}", { error: result.error })}</div>
+        <div className="truncate">{gt`Status line failed: ${{ error: result.error }}`}</div>
       ) : (
         <StatusLineRow items={props.items} modelName={result.modelName} />
       )}
@@ -751,7 +751,7 @@ function HeaderStatusLine(props: {
         >
           <div
             role="region"
-            aria-label={gt("Status line details")}
+            aria-label={gt`Status line details`}
             tabIndex={usage === null ? undefined : 0}
             className={`max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain ${drawn ? "px-4 py-3" : "px-2 py-1.5"}`}
           >
@@ -781,7 +781,7 @@ function HeaderStatusLine(props: {
                 hash="status-line"
                 className="text-xs text-foreground underline underline-offset-2"
               >
-                {gt("Status line settings")}
+                {gt`Status line settings`}
               </Link>
             </div>
           </div>
