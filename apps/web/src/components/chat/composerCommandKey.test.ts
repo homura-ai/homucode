@@ -21,6 +21,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     composerRichTextEnabled,
     routeKind: "draft",
     phase: "ready",
+    isSendBusy: false,
     canSteer: true,
     followUpBehavior: "queue",
     isSoftwareKeyboardOpen: false,
@@ -37,6 +38,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
         focusAt: vi.fn(),
         focusAtEnd: vi.fn(),
         pasteAtCodeBlockEnd: () => false,
+        isCaretAtEnd: () => true,
         readSelectionRange: () => ({ start: prompt.length, end: prompt.length }),
         captureAttachmentInsertion: () => undefined,
         requestCitationComment: vi.fn(),
@@ -64,6 +66,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     readComposerSnapshot: () => ({ value: prompt }),
     applyPromptReplacement,
     submitComposer,
+    steerAllQueued: () => false,
     promptSuggestion: null,
     dismissPromptSuggestion: vi.fn(),
   };

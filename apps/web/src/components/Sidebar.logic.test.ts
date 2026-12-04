@@ -2277,6 +2277,7 @@ describe("filterSidebarV2VisibleThreads", () => {
       id: ThreadId.make(id),
       projectId: "project",
       archivedAt: null,
+      pinnedAt: null,
       lineage: {
         rootThreadId: ThreadId.make(id),
         parentThreadId: null,
