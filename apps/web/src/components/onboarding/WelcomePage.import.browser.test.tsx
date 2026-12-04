@@ -507,7 +507,8 @@ it("names only the agents that are turned on", async () => {
   using _now = setup();
   await using _screen = await mountWelcome({ findProjects: false });
   expect(pageText()).toContain("read your Claude Code session history");
-  expect(pageText()).not.toContain("Pi");
+  // A word, since HomuCode's feature offers say "Pick the model".
+  expect(pageText()).not.toMatch(/\bPi\b/);
 });
 
 it("blocks leaving the page until the imported projects have landed", async () => {

@@ -30,6 +30,11 @@ vi.mock(import("./useScopedSettings"), async (original) => ({
     for (const listener of state.listeners) listener();
   }) as never,
 }));
+// HomuCode's restore list reads the settings scope for its status line rows.
+vi.mock(import("./SettingsScopeContext"), async (original) => ({
+  ...(await original()),
+  useSettingsScope: (() => ({ scope: { kind: "all" }, targets: [] })) as never,
+}));
 vi.mock(import("../../localApi"), async (original) => ({
   ...(await original()),
   readLocalApi: (() => ({ dialogs: { confirm: async () => true } })) as never,

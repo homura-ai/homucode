@@ -547,7 +547,11 @@ describe("instance-scoped model selection", () => {
       state.selectedModel,
     );
     expect(options.find((option) => option.slug === state.selectedModel)?.isUnavailable).toBe(true);
-    expect(dispatch.modelOptionsForDispatch).toBeUndefined();
+    // Codex catalogs can briefly omit a model, so its stored options stay with it.
+    // Sending still waits for an available model; see ChatComposer's missing-model block.
+    expect(dispatch.modelOptionsForDispatch).toEqual(
+      started ? undefined : [{ id: "effort", value: "max" }],
+    );
   });
 
   it("sends a Cursor thread's stored model and options when the catalog lacks them", () => {
