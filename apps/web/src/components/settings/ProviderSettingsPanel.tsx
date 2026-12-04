@@ -135,6 +135,7 @@ import {
   resolveSelectedProviderEnvironmentId,
 } from "./ProviderSettingsPanel.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 
 function providerInstanceName(instance: ProviderInstanceConfig): string {
   return (
@@ -1334,12 +1335,13 @@ function ProviderInstanceRow({
   const gt = useGT();
   const allProjects = useProjects();
   const secretSources = useSecretSources(environmentId);
+  const openProjects = useProjectsInSidebarOrder(
+    allProjects.filter(
+      (project) => project.environmentId === environmentId && project.archivedAt == null,
+    ),
+  );
   const acpProjects =
-    mode === "editor" && liveProvider?.driver === "acpRegistry"
-      ? allProjects.filter(
-          (project) => project.environmentId === environmentId && project.archivedAt == null,
-        )
-      : undefined;
+    mode === "editor" && liveProvider?.driver === "acpRegistry" ? openProjects : undefined;
   const instance = explicitInstance ?? { driver };
   const driverOption = providerClients.get(driver);
   const updateCandidate =

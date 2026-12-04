@@ -100,6 +100,7 @@ import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { useDebouncedValue } from "~/state/queries";
 import { primaryServerKeybindingsAtom } from "~/state/server";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 
 export interface IssuesSearch extends IssueListPreferences {
   readonly selectedEnvironmentId?: EnvironmentId | undefined;
@@ -211,13 +212,15 @@ export function IssuesPage() {
   );
   const hiddenProjects = issueProjectKeys(search.hideProjects);
   // Archived projects leave the menu unless already hidden; their issues still list.
-  const menuProjects = issueFilterProjects(
-    projects.filter(
-      (project) =>
-        capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
-        (project.archivedAt == null || hiddenProjects.has(pullRequestProjectKey(project))),
+  const menuProjects = useProjectsInSidebarOrder(
+    issueFilterProjects(
+      projects.filter(
+        (project) =>
+          capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
+          (project.archivedAt == null || hiddenProjects.has(pullRequestProjectKey(project))),
+      ),
+      environmentLabels,
     ),
-    environmentLabels,
   );
 
   const debouncedQuery = useDebouncedValue(search.q ?? "", 300);
