@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   createThreadFolderMemberKeysAtom,
+  interleaveSettledFolders,
   type EnvironmentThreadFolder,
   layoutThreadFolders,
   readThreadFolderMembers,
@@ -200,4 +201,25 @@ it("retains only folder members omitted from each environment's shell", () => {
   expect(read()).toEqual([{ environmentId: remote, threadId: "live" }]);
   registry.set(folders, []);
   expect(read()).toEqual([]);
+});
+
+it("places each settled folder by its newest member among the settled threads", () => {
+  const settledAt = (id: string, at: string) => ({
+    id,
+    settledAt: `2026-03-09T${at}:00Z`,
+    latestUserMessageAt: null,
+    latestRun: null,
+    updatedAt: "2026-03-01T00:00:00Z",
+    pinnedAt: null as string | null,
+  });
+  const newest = settledAt("newest", "12:00");
+  const middle = settledAt("middle", "10:00");
+  const oldest = settledAt("oldest", "08:00");
+  const recent = { name: "recent", threads: [settledAt("r1", "07:00"), settledAt("r2", "11:00")] };
+  const stale = { name: "stale", threads: [settledAt("s1", "06:00")] };
+  const pinned = { ...settledAt("pinned", "05:00"), pinnedAt: "2026-03-01T00:00:00Z" };
+  const entries = interleaveSettledFolders([pinned, newest, middle, oldest], [stale, recent]);
+  expect(
+    entries.map((entry) => (entry.kind === "thread" ? entry.thread.id : entry.block.name)),
+  ).toEqual(["pinned", "newest", "recent", "middle", "oldest", "stale"]);
 });

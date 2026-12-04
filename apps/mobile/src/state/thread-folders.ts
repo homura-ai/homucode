@@ -4,8 +4,10 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   createThreadFolderMemberKeysAtom,
   findThreadFolder,
+  scopedThreadFolderKey,
 } from "@t3tools/client-runtime/state/thread-folders";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { effectiveSnoozed, isShelvedSettled } from "@t3tools/client-runtime/state/thread-settled";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
   ThreadFolderId,
@@ -16,7 +18,7 @@ import {
 import * as Cause from "effect/Cause";
 import { Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import * as Dialog from "../components/ui/Dialog";
 import { uuidv4 } from "../lib/uuid";
@@ -60,10 +62,41 @@ const FOLDER_CREATE = "extra:thread-folder:create";
 const FOLDER_REMOVE = "extra:thread-folder:remove";
 const FOLDER_MOVE_PREFIX = "extra:thread-folder:move:";
 
-export function useThreadFolderMenu(folders: ReturnType<typeof useThreadFolders>) {
+/** Matches the thread list: a folder whose every loaded member is settled sits under Settled. */
+function settledFolderIds(
+  folders: ReturnType<typeof useThreadFolders>,
+  threads: readonly EnvironmentThreadShell[],
+  now: string,
+): ReadonlySet<string> {
+  const byKey = new Map(threads.map((thread) => [`${thread.environmentId}:${thread.id}`, thread]));
+  const settled = new Set<string>();
+  for (const folder of folders) {
+    const members = folder.threadIds.flatMap((threadId) => {
+      const thread = byKey.get(`${folder.environmentId}:${threadId}`);
+      return thread === undefined ? [] : [thread];
+    });
+    if (
+      members.length > 0 &&
+      members.every((member) => isShelvedSettled(member) && !effectiveSnoozed(member, { now }))
+    ) {
+      settled.add(scopedThreadFolderKey(folder));
+    }
+  }
+  return settled;
+}
+
+export function useThreadFolderMenu(
+  folders: ReturnType<typeof useThreadFolders>,
+  threads: readonly EnvironmentThreadShell[],
+  now: string,
+) {
   const gt = useGT();
   const writableEnvironments = useAtomValue(writableFolderEnvironmentsAtom);
   const mutate = useAtomCommand(serverEnvironment.mutateThreadFolders, { reportFailure: false });
+  const settledFolders = useMemo(
+    () => settledFolderIds(folders, threads, now),
+    [folders, threads, now],
+  );
 
   const forThread = (thread: EnvironmentThreadShell) => {
     const current = findThreadFolder(folders, thread);
@@ -72,6 +105,13 @@ export function useThreadFolderMenu(folders: ReturnType<typeof useThreadFolders>
     const destinations = folders.filter(
       (folder) => folder.environmentId === thread.environmentId && folder.id !== current?.id,
     );
+    const destination = (folder: (typeof destinations)[number]) => ({
+      id: `${FOLDER_MOVE_PREFIX}${folder.id}`,
+      title: folder.name,
+    });
+    const isSettled = (folder: (typeof destinations)[number]) =>
+      settledFolders.has(scopedThreadFolderKey(folder));
+    const settledDestinations = destinations.filter(isSettled);
     const actions: MenuAction[] = [
       {
         id: "extra:thread-folder",
@@ -79,10 +119,16 @@ export function useThreadFolderMenu(folders: ReturnType<typeof useThreadFolders>
         image: "folder",
         subactions: [
           { id: FOLDER_CREATE, title: gt("New folder…"), image: "folder.badge.plus" },
-          ...destinations.map((folder) => ({
-            id: `${FOLDER_MOVE_PREFIX}${folder.id}`,
-            title: folder.name,
-          })),
+          ...destinations.filter((folder) => !isSettled(folder)).map(destination),
+          ...(settledDestinations.length > 0
+            ? [
+                {
+                  id: "extra:thread-folder:settled",
+                  title: gt("Settled folders"),
+                  subactions: settledDestinations.map(destination),
+                },
+              ]
+            : []),
           ...(current ? [{ id: FOLDER_REMOVE, title: gt("Remove from folder") }] : []),
         ],
       },

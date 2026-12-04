@@ -135,6 +135,85 @@ it("groups synced folders by environment and keeps their settled members accessi
   const search = buildThreadListV2Items({ ...input, searchQuery: "Settled on PC" });
   expect(search.folders).toEqual([]);
   expect(search.items.map(({ thread }) => thread)).toEqual([settled]);
+
+  const settledAt = (id: string, at: string) =>
+    makeThread({
+      id: ThreadId.make(id),
+      title: id,
+      settledOverride: "settled",
+      settledAt: `2026-06-01T${at}:00.000Z`,
+    });
+  const done = {
+    ...folder,
+    id: ThreadFolderId.make("done"),
+    name: "Done",
+    threadIds: [ThreadId.make("done-member")],
+  };
+  const shelf = {
+    ...input,
+    threads: [
+      ...input.threads,
+      settledAt("newer", "12:00"),
+      settledAt("older", "08:00"),
+      settledAt("done-member", "10:00"),
+    ],
+    folders: [folder, done],
+    settledShelfExpanded: true,
+    isListedSettled: () => true,
+  };
+  const shelfRows = (layoutInput: Parameters<typeof buildThreadListV2Items>[0]) => {
+    const layout = buildThreadListV2Items(layoutInput);
+    return {
+      settledCount: layout.settledCount,
+      rows: buildThreadListV2ListItems({ ...layout, pendingTasks: [] }).map((row) =>
+        row.type === "v2-thread"
+          ? row.item.thread.id
+          : row.type === "v2-folder"
+            ? `${row.folder.name}${row.expanded ? "" : " (closed)"}`
+            : row.type,
+      ),
+    };
+  };
+  // An all-settled folder sits on the Settled shelf by its newest member, collapsed by default.
+  expect(shelfRows(shelf)).toEqual({
+    settledCount: 3,
+    rows: [
+      "From PC",
+      "filed",
+      "settled",
+      "filed",
+      "v2-settled-shelf",
+      "newer",
+      "Done (closed)",
+      "older",
+    ],
+  });
+  expect(
+    shelfRows({ ...shelf, collapsedFolderKeys: new Set([`${environmentId}:${done.id}`]) }).rows,
+  ).toEqual([
+    "From PC",
+    "filed",
+    "settled",
+    "filed",
+    "v2-settled-shelf",
+    "newer",
+    "Done",
+    "done-member",
+    "older",
+  ]);
+  expect(shelfRows({ ...shelf, settledShelfExpanded: false })).toEqual({
+    settledCount: 3,
+    rows: ["From PC", "filed", "settled", "filed", "v2-settled-shelf"],
+  });
+  // A folder holding only threads the list does not show still keeps the closed shelf reachable.
+  expect(
+    shelfRows({
+      ...input,
+      threads: [],
+      folders: [done],
+      settledShelfExpanded: false,
+    }),
+  ).toEqual({ settledCount: 0, rows: ["v2-settled-shelf"] });
 });
 
 describe("resolveThreadListV2SnoozeMenuSelection", () => {
