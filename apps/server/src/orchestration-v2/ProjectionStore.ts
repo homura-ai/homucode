@@ -4047,13 +4047,21 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       return [...new Set([...recent.map((row) => row.run_id), ...keep.keepRunIds])];
     });
 
+    // With the runs' live model switches, which `modelSelectionAtRun` reads for a restart.
     const readCommandPrompts = (threadId: ThreadId, runIds: ReadonlyArray<string>) =>
       sql<PayloadRow>`
         SELECT payload_json
         FROM orchestration_v2_projection_turn_items
           INDEXED BY orchestration_v2_projection_turn_items_thread_run_idx
-        WHERE thread_id = ${threadId} AND type = 'user_message'
+        WHERE thread_id = ${threadId}
           AND run_id IN (SELECT value FROM json_each(${encodeIdList(runIds)}))
+          AND (
+            type = 'user_message'
+            OR (
+              type IN ('notification', 'system_notice')
+              AND json_type(payload_json, '$.modelSwitch') = 'object'
+            )
+          )
       `.pipe(Effect.flatMap(decodeRows(decodeTurnItemPayload, threadId)));
 
     const completedCommandRunFloor = Effect.fn("ProjectionStore.completedCommandRunFloor")(
@@ -4145,9 +4153,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           INDEXED BY orchestration_v2_projection_turn_items_failed_error_idx
         WHERE thread_id = ${threadId} AND type = 'error' AND status = 'failed'
       `.pipe(Effect.flatMap(decodeRows(decodeTurnItemPayload, threadId)));
+      // The newest-ordinal index would walk the whole thread back to its first notice.
       const idlePick = yield* sql<PayloadRow>`
         SELECT payload_json
         FROM orchestration_v2_projection_turn_items
+          INDEXED BY orchestration_v2_projection_turn_items_thread_type_idx
         WHERE thread_id = ${threadId} AND run_id IS NULL AND type = 'system_notice'
           AND json_type(payload_json, '$.modelSwitch') = 'object'
         ORDER BY ordinal DESC, turn_item_id DESC
