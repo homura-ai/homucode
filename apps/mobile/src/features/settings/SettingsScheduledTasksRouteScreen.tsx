@@ -66,6 +66,7 @@ import { usePreparedConnection } from "../../state/session";
 import { buildModelOptions } from "../../lib/modelOptions";
 import { withImplicitFastModeSelection } from "../../lib/providerOptions";
 import { useProjects, useEnvironmentServerConfig } from "../../state/entities";
+import { useProjectsInSidebarOrder } from "../home/sidebarProjectOrder";
 import { useEnvironmentQuery } from "../../state/query";
 import { usePaginatedBranches } from "../../state/queries";
 import { serverEnvironment } from "../../state/server";
@@ -741,16 +742,16 @@ function TaskForm({
   const tasks = useEnvironmentQuery(
     serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
   );
-  // Pinned first. The chosen project stays listed after it is archived.
-  const projects = useProjects()
-    .filter(
+  // Sidebar order. The chosen project stays listed after it is archived.
+  const projects = useProjectsInSidebarOrder(
+    useProjects().filter(
       (project) =>
         project.environmentId === environmentId &&
         (project.archivedAt == null ||
           project.id === draft.projectId ||
           project.id === draft.task?.projectId),
-    )
-    .sort((left, right) => Number(right.pinnedAt != null) - Number(left.pinnedAt != null));
+    ),
+  );
   const automaticBaseRef = draft.workspace === "worktree" && !draft.baseRef.trim();
   const automaticBaseRefCwd = automaticBaseRef
     ? (projects.find((project) => project.id === draft.projectId)?.workspaceRoot ?? null)

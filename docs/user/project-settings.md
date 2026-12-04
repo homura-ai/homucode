@@ -31,7 +31,7 @@ device.
 ## Pin and archive projects
 
 - **Pin**: Pinned projects sort first in project pickers, the command palette, the sidebar filter, and mobile (`mod+shift+p` on a highlighted row, or **Settings → Projects**).
-- **Archive**: Archive finished projects in **Settings → Projects** (mobile: **Settings → Projects → Organize**). Archived projects leave pickers while keeping their threads, settings, and files; unarchive anytime from Settings.
+- **Archive**: Archive finished projects in **Settings → Projects** (mobile: **Settings → Projects → Organize**). Archived projects leave every project list and picker, including the Settings project filter on other pages, while keeping their threads, settings, and files. **Settings → Projects** lists them in their own Archived section, where you can unarchive them. Project pickers use the sidebar's project order.
 - Pinning or archiving a project that exists on multiple machines requires all of those machines to be connected.
 
 ## Project icons and multi-repo projects

@@ -4,6 +4,7 @@ import { orderItemsByPreferredIds, sortSidebarV2ProjectGroups } from "../compone
 import {
   getProjectOrderKey,
   selectProjectGroupingSettings,
+  sortProjectsByGroupOrder,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
 import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
@@ -46,4 +47,10 @@ export function useSidebarProjectGroups() {
     resolve,
   );
   return sortSidebarV2ProjectGroups(unsortedGroups, threads, sortOrder, delegatedUnderParent);
+}
+
+export function useProjectsInSidebarOrder<
+  TProject extends { readonly id: string; readonly environmentId: string },
+>(projects: ReadonlyArray<TProject>): TProject[] {
+  return sortProjectsByGroupOrder(projects, useSidebarProjectGroups());
 }

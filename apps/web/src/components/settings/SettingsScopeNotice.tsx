@@ -62,8 +62,11 @@ export function SettingsScopeNotice({
     target === "checkout"
       ? groups.filter((group) => !search.project || group.projectKey === search.project)
       : [null];
-  const projectGroups = projectScopeMenuGroups(groups, search);
-  const renderChoices = (group: SidebarProjectSnapshot | null) => {
+  // Projects lists archived projects in their own section; other pages leave them out.
+  const archivedSection = target === "project" && pathname === "/settings/projects";
+  const projectGroups = projectScopeMenuGroups(groups, search, archivedSection);
+  const archivedLabel = gt("Archived", { $context: "project state" });
+  const renderChoices = (group: SidebarProjectSnapshot | null, archived = false) => {
     const choices: ScopeChoice[] = group
       ? group.memberProjects.map((member) => {
           const environment = environments.find(
@@ -87,21 +90,24 @@ export function SettingsScopeNotice({
           };
         })
       : target === "project"
-        ? projectGroups.map((group) => ({
-            label: group.displayName,
-            secondary: [
-              ...(group.archived ? [gt("Archived", { $context: "project state" })] : []),
-              ...(projectGroups.some(
-                (other) =>
-                  other.projectKey !== group.projectKey && other.displayName === group.displayName,
-              )
-                ? settingsScopeProjectMachines(group, environments)
-                : []),
-              group.workspaceRoot,
-            ].join(" · "),
-            icon: <ProjectFavicon project={group} className="size-4 shrink-0" />,
-            search: selectProjectAxis(search, group.projectKey),
-          }))
+        ? projectGroups
+            .filter((group) => !archivedSection || group.archived === archived)
+            .map((group) => ({
+              label: group.displayName,
+              secondary: [
+                ...(group.archived && !archivedSection ? [archivedLabel] : []),
+                ...(projectGroups.some(
+                  (other) =>
+                    other.projectKey !== group.projectKey &&
+                    other.displayName === group.displayName,
+                )
+                  ? settingsScopeProjectMachines(group, environments)
+                  : []),
+                group.workspaceRoot,
+              ].join(" · "),
+              icon: <ProjectFavicon project={group} className="size-4 shrink-0" />,
+              search: selectProjectAxis(search, group.projectKey),
+            }))
         : target === "environment"
           ? environments
               .filter(
@@ -179,6 +185,9 @@ export function SettingsScopeNotice({
             <SettingsGroup key={group?.projectKey ?? target}>{renderChoices(group)}</SettingsGroup>
           ),
         )}
+        {archivedSection && projectGroups.some((group) => group.archived) ? (
+          <SettingsSection title={archivedLabel}>{renderChoices(null, true)}</SettingsSection>
+        ) : null}
       </div>
     </div>
   );

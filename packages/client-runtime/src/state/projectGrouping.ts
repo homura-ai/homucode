@@ -443,6 +443,27 @@ export function buildProjectGroups<TProject extends EnvironmentProject>(
   });
 }
 
+function groupOrderRank(
+  groups: ReadonlyArray<{
+    readonly memberProjectRefs: ReadonlyArray<ScopedProjectRef>;
+    readonly pinned: boolean;
+    readonly archived: boolean;
+  }>,
+): (environmentId: string, projectId: string) => number {
+  const rankByProject = new Map<string, number>();
+  // Archived groups follow the rest, still in their own order.
+  [...pickableProjectGroups(groups), ...groups.filter((group) => group.archived)].forEach(
+    (group, rank) => {
+      for (const ref of group.memberProjectRefs) {
+        const key = `${ref.environmentId}\0${ref.projectId}`;
+        if (!rankByProject.has(key)) rankByProject.set(key, rank);
+      }
+    },
+  );
+  return (environmentId, projectId) =>
+    rankByProject.get(`${environmentId}\0${projectId}`) ?? groups.length;
+}
+
 export function sortProjectsByGroupOrder<
   TProject extends { readonly id: string; readonly environmentId: string },
 >(
@@ -453,14 +474,39 @@ export function sortProjectsByGroupOrder<
     readonly archived: boolean;
   }>,
 ): TProject[] {
-  const rankByProject = new Map<string, number>();
-  pickableProjectGroups(groups).forEach((group, rank) => {
-    for (const ref of group.memberProjectRefs) {
-      const key = `${ref.environmentId}\0${ref.projectId}`;
-      if (!rankByProject.has(key)) rankByProject.set(key, rank);
-    }
-  });
-  const rankOf = (project: TProject) =>
-    rankByProject.get(`${project.environmentId}\0${project.id}`) ?? groups.length;
-  return [...projects].sort((left, right) => rankOf(left) - rankOf(right));
+  const rankOf = groupOrderRank(groups);
+  return [...projects].sort(
+    (left, right) => rankOf(left.environmentId, left.id) - rankOf(right.environmentId, right.id),
+  );
+}
+
+/** The projects a picker offers, in sidebar order: archived ones left out, pinned ones first. */
+export function pickableProjectsInGroupOrder<
+  TProject extends {
+    readonly id: string;
+    readonly environmentId: string;
+    readonly archivedAt?: string | null | undefined;
+  },
+>(
+  projects: ReadonlyArray<TProject>,
+  groups: Parameters<typeof sortProjectsByGroupOrder>[1],
+): TProject[] {
+  return sortProjectsByGroupOrder(
+    projects.filter((project) => project.archivedAt == null),
+    groups,
+  );
+}
+
+/** Orders other groupings of the same projects, such as a settings list, like the sidebar. */
+export function sortGroupsByGroupOrder<TGroup>(
+  items: ReadonlyArray<TGroup>,
+  memberRefs: (
+    item: TGroup,
+  ) => ReadonlyArray<{ readonly environmentId: string; readonly id: string }>,
+  groups: Parameters<typeof sortProjectsByGroupOrder>[1],
+): TGroup[] {
+  const rankOf = groupOrderRank(groups);
+  const rank = (item: TGroup) =>
+    Math.min(groups.length, ...memberRefs(item).map((ref) => rankOf(ref.environmentId, ref.id)));
+  return [...items].sort((left, right) => rank(left) - rank(right));
 }

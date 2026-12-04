@@ -449,6 +449,22 @@ describe("pullRequestProjectChoices", () => {
       { id: "worktree", environmentId: laptop, title: "t3code" },
     ]);
   });
+
+  it("leaves archived projects out unless one is the saved scope", () => {
+    const archived = [
+      { ...project("main", laptop), archivedAt: "2026-11-01T00:00:00Z" },
+      project("main", desktop),
+    ];
+    const pick = (scope: { projectId?: string; projectEnvironmentId?: string } = {}) =>
+      pullRequestProjectChoices(archived, {
+        environmentId: null,
+        controls: { ...DEFAULT_PR_LIST_CONTROLS, ...scope },
+        environmentLabels: new Map(),
+        servesPullRequests: () => true,
+      }).map(({ environmentId }) => environmentId);
+    expect(pick()).toEqual([desktop]);
+    expect(pick({ projectId: "main", projectEnvironmentId: laptop })).toEqual([desktop, laptop]);
+  });
 });
 
 describe("shown PR diff stats", () => {

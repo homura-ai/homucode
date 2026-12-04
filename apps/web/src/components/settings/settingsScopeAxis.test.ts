@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
+  projectScopeMenuGroups,
   selectEnvironmentAxis,
   selectProjectAxis,
   settingsScopeCheckoutChoices,
@@ -37,6 +38,26 @@ describe("settings scope axes", () => {
     expect(settingsScopeCheckoutChoices(group(a, b, c), { checkout: "b" })).toEqual([a, b]);
     expect(settingsScopeCheckoutChoices(group(a, b, c), {})).toEqual([]);
     expect(settingsScopeCheckoutChoices(group(a, b, c), { machine: "server" })).toEqual([]);
+  });
+
+  it("lists archived projects only on Projects, after the rest, or while one is chosen", () => {
+    const project = (projectKey: string, archived: boolean) =>
+      ({ projectKey, archived, memberProjects: [member("laptop", projectKey)] }) as never;
+    const groups: SidebarProjectSnapshot[] = [
+      project("old", true),
+      project("app", false),
+      project("tool", false),
+    ];
+    const keys = (offered: readonly SidebarProjectSnapshot[]) =>
+      offered.map((entry) => entry.projectKey);
+
+    expect(keys(projectScopeMenuGroups(groups, {}))).toEqual(["app", "tool"]);
+    expect(keys(projectScopeMenuGroups(groups, { project: "old" }))).toEqual([
+      "old",
+      "app",
+      "tool",
+    ]);
+    expect(keys(projectScopeMenuGroups(groups, {}, true))).toEqual(["app", "tool", "old"]);
   });
 
   it("labels a checkout by its full path only when its folder name repeats", () => {

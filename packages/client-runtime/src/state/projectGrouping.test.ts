@@ -10,6 +10,8 @@ import {
   derivePhysicalProjectKey,
   resolveGroupDefaultProject,
   resolveScratchProjectScopeKey,
+  pickableProjectsInGroupOrder,
+  sortGroupsByGroupOrder,
   sortProjectsByGroupOrder,
   type ProjectGroupingSettings,
 } from "./projectGrouping.ts";
@@ -571,5 +573,40 @@ describe("sortProjectsByGroupOrder", () => {
       ],
     );
     expect(sorted.map((entry) => entry.id)).toEqual(["pinned", "recent", "archived", "unlisted"]);
+  });
+
+  it("leaves archived projects out of pickers and orders the rest like the sidebar", () => {
+    const groups = [
+      { memberProjectRefs: [ref("recent")], pinned: false, archived: false },
+      { memberProjectRefs: [ref("pinned")], pinned: true, archived: false },
+    ];
+    const picked = pickableProjectsInGroupOrder(
+      [
+        { ...project("recent"), archivedAt: null },
+        { ...project("old"), archivedAt: "2026-01-01T00:00:00.000Z" },
+        { ...project("pinned"), archivedAt: null },
+      ],
+      groups,
+    );
+    expect(picked.map((entry) => entry.id)).toEqual(["pinned", "recent"]);
+  });
+
+  it("orders another grouping of the same projects by its earliest member, archived last", () => {
+    const sorted = sortGroupsByGroupOrder(
+      [
+        { key: "older", members: [project("older")] },
+        { key: "b", members: [project("b")] },
+        { key: "old", members: [project("old")] },
+        { key: "ac", members: [project("c"), project("a")] },
+      ],
+      (group) => group.members,
+      [
+        { memberProjectRefs: [ref("old")], pinned: false, archived: true },
+        { memberProjectRefs: [ref("a")], pinned: false, archived: false },
+        { memberProjectRefs: [ref("older")], pinned: false, archived: true },
+        { memberProjectRefs: [ref("b")], pinned: false, archived: false },
+      ],
+    );
+    expect(sorted.map((group) => group.key)).toEqual(["ac", "b", "old", "older"]);
   });
 });
