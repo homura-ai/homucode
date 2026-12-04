@@ -505,9 +505,11 @@ describe("resolveSnoozePresets", () => {
         { kind: "after", minutes: 0.75 },
       ],
     });
-    expect(presets.map((preset) => Date.parse(preset.snoozedUntil) - now.getTime())).toEqual([
-      15_000, 45_000,
-    ]);
+    expect(
+      presets
+        .filter((preset) => preset.id !== "indefinite")
+        .map((preset) => Date.parse(preset.snoozedUntil) - now.getTime()),
+    ).toEqual([15_000, 45_000]);
   });
 
   it("adds fractional days to the selected local time and skips unrepresentable dates", () => {
@@ -519,9 +521,9 @@ describe("resolveSnoozePresets", () => {
         { kind: "after", minutes: Number.MAX_VALUE },
       ],
     });
-    expect(presets.map((preset) => preset.snoozedUntil)).toEqual([
-      localDate(2026, 5, 18, 21).toISOString(),
-    ]);
+    expect(
+      presets.filter((preset) => preset.id !== "indefinite").map((preset) => preset.snoozedUntil),
+    ).toEqual([localDate(2026, 5, 18, 21).toISOString()]);
   });
 
   it("shows one row when two presets wake at the same time", () => {
