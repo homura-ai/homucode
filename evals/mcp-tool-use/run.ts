@@ -599,7 +599,7 @@ const forgeToolNames = new Set(
 const forArm = (value: string, arm: Arm | undefined) =>
   arm === "raw" ? value.replace(`\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`, "") : value;
 // Only another environment's link sees these; an agent thread never does.
-const onlyForLinkedClients = enabledWhen(McpInvocationContext.onlyForLinkedClients);
+const onlyForLinkedClients = enabledWhen(McpInvocationContext.linkedCallersOnly);
 const visibleT3Tools = (options: {
   readonly subagent?: boolean;
   readonly links?: boolean;
