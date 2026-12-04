@@ -9521,7 +9521,22 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                     frame: { method: "thread/closed", params: { threadId: BG_NATIVE_THREAD } },
                   },
                 ]
-              : []),
+              : [
+                  {
+                    type: "expect_outbound" as const,
+                    label: "verify writer absent",
+                    frame: {
+                      id: 7,
+                      method: "thread/read",
+                      params: { threadId: BG_NATIVE_THREAD, includeTurns: false },
+                    },
+                  },
+                  {
+                    type: "emit_inbound" as const,
+                    label: "writer absent",
+                    frame: { id: 7, result: { thread: { status: { type: "notLoaded" } } } },
+                  },
+                ]),
           ],
         }),
         undefined,
