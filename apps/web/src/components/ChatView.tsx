@@ -1336,7 +1336,8 @@ export default function ChatView(props: ChatViewProps) {
       : null;
   const activeProject = useProject(activeProjectRef);
   const canMoveWorkspace = useAtomValue(canMoveThreadWorkspaceAtom(environmentId));
-  const workspacePath = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
+  const workspacePath =
+    activeThread?.worktreePath ?? activeThreadShell?.workspaceRoot ?? activeProject?.workspaceRoot;
   const missingPath = missingWorkspacePath(serverRuntime?.lastError);
   const workspaceError =
     missingPath !== undefined || serverRuntime?.lastErrorCode === WORKSPACE_MISSING_ERROR_CODE;
@@ -1360,7 +1361,10 @@ export default function ChatView(props: ChatViewProps) {
     workspaceRecovery.data?.entries[0]?.kind !== "directory"
       ? {
           path: workspacePath,
-          changeProject: !activeThread?.worktreePath && activeProject?.isScratch !== true,
+          changeProject:
+            !activeThread?.worktreePath &&
+            activeThreadShell?.workspaceRoot === undefined &&
+            activeProject?.isScratch !== true,
           canMove:
             canMoveWorkspace &&
             canOperateThread &&
