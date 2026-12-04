@@ -754,6 +754,7 @@ export function IssuesPage() {
                   assignee={search.assignee}
                   onAssignee={(assignee) => updateSearch({ assignee })}
                   projects={menuProjects}
+                  allProjects={filterProjects}
                   hiddenProjects={hiddenProjects}
                   onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
                 />

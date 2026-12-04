@@ -54,6 +54,8 @@ export function IssueFiltersMenu(props: {
   assignee: string | undefined;
   onAssignee: (assignee: string | undefined) => void;
   projects: ReadonlyArray<ProjectFaviconProject & { readonly id: ProjectId }>;
+  /** Every project "Show all" hides, including archived ones the menu leaves out. */
+  allProjects: ReadonlyArray<ProjectFaviconProject & { readonly id: ProjectId }>;
   hiddenProjects: ReadonlySet<string>;
   onHiddenProjects: (hidden: ReadonlyArray<readonly [EnvironmentId, ProjectId]>) => void;
 }) {
@@ -108,6 +110,7 @@ export function IssueFiltersMenu(props: {
             <MenuSubPopup>
               <ProjectChoices
                 projects={props.projects}
+                allProjects={props.allProjects}
                 hidden={props.hiddenProjects}
                 onChange={props.onHiddenProjects}
               />
@@ -156,6 +159,7 @@ export function IssueFiltersMenu(props: {
 
 function ProjectChoices(props: {
   projects: ReadonlyArray<ProjectFaviconProject & { readonly id: ProjectId }>;
+  allProjects: ReadonlyArray<ProjectFaviconProject & { readonly id: ProjectId }>;
   hidden: ReadonlySet<string>;
   onChange: (hidden: ReadonlyArray<readonly [EnvironmentId, ProjectId]>) => void;
 }) {
@@ -183,7 +187,9 @@ function ProjectChoices(props: {
         checked={allShown}
         onCheckedChange={(shown) =>
           props.onChange(
-            shown ? [] : pairsOf(props.projects.map((project) => pullRequestProjectKey(project))),
+            shown
+              ? []
+              : pairsOf(props.allProjects.map((project) => pullRequestProjectKey(project))),
           )
         }
       >
