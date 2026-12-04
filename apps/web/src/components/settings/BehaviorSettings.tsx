@@ -18,6 +18,7 @@ import {
 } from "../../hooks/useSettings";
 import { useProjects } from "../../state/entities";
 import { useEnvironment, useEnvironments } from "../../state/environments";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
@@ -47,6 +48,15 @@ function WorkAssistancePicker({
   const projects = useProjects();
   const [chosenEnvironment, setChosenEnvironment] = useState(
     value?.environmentId ?? environments[0]?.environmentId ?? null,
+  );
+  // The chosen project stays listed after it is archived.
+  const pickerProjects = useProjectsInSidebarOrder(
+    projects.filter(
+      (project) =>
+        project.environmentId === chosenEnvironment &&
+        (project.archivedAt == null ||
+          (value?.environmentId === project.environmentId && value.projectId === project.id)),
+    ),
   );
   return (
     <div className="grid gap-3">
@@ -93,13 +103,11 @@ function WorkAssistancePicker({
           </SelectValue>
         </SelectTrigger>
         <SelectPopup>
-          {projects
-            .filter((project) => project.environmentId === chosenEnvironment)
-            .map((project) => (
-              <SelectItem key={project.id} value={project.id}>
-                {project.title}
-              </SelectItem>
-            ))}
+          {pickerProjects.map((project) => (
+            <SelectItem key={project.id} value={project.id}>
+              {project.title}
+            </SelectItem>
+          ))}
         </SelectPopup>
       </Select>
     </div>

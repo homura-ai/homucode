@@ -30,6 +30,7 @@ import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { toastManager } from "../ui/toast";
 import { SettingsRow } from "./settingsLayout";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 
 interface AcpSessionProject {
   readonly id: ProjectId;
@@ -92,17 +93,19 @@ interface AcpSessionManagementProps {
 }
 
 export function AcpSessionManagementSection(props: AcpSessionManagementProps) {
+  const projects = useProjectsInSidebarOrder(
+    props.projects.map((project) => ({ ...project, environmentId: props.environmentId })),
+  );
   const [selectedProjectId, setSelectedProjectId] = useState<ProjectId | null>(null);
   const projectId =
-    props.projects.find((project) => project.id === selectedProjectId)?.id ??
-    props.projects[0]?.id ??
-    null;
+    projects.find((project) => project.id === selectedProjectId)?.id ?? projects[0]?.id ?? null;
   if (selectedProjectId !== projectId) setSelectedProjectId(projectId);
 
   return (
     <InstanceSessionManagement
       key={JSON.stringify([props.environmentId, props.instanceId])}
       {...props}
+      projects={projects}
       projectId={projectId}
       onProjectChange={setSelectedProjectId}
     />

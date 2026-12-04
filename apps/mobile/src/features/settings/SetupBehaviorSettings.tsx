@@ -29,6 +29,7 @@ import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { useProjectsInSidebarOrder } from "../home/projects-in-sidebar-order";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
@@ -43,28 +44,31 @@ function MobileWorkAssistancePicker({
   readonly value: ServerSettings["workAssistanceTarget"];
   readonly onChange: (value: ServerSettings["workAssistanceTarget"]) => void;
 }) {
-  const projects = useProjects();
   const { environments } = useEnvironments();
+  const projects = useProjectsInSidebarOrder(
+    useProjects().filter(
+      (project) =>
+        project.environmentId === environmentId &&
+        (project.archivedAt == null ||
+          (value?.environmentId === project.environmentId && value.projectId === project.id)),
+    ),
+  );
   return (
     <View className="gap-2">
-      {projects
-        .filter((project) => project.environmentId === environmentId)
-        .map((project) => (
-          <ListChoiceRow
-            key={`${project.environmentId}:${project.id}`}
-            label={project.title}
-            description={
-              environments.find((entry) => entry.environmentId === project.environmentId)?.label ??
-              project.environmentId
-            }
-            selected={
-              value?.environmentId === project.environmentId && value.projectId === project.id
-            }
-            onPress={() =>
-              onChange({ environmentId: project.environmentId, projectId: project.id })
-            }
-          />
-        ))}
+      {projects.map((project) => (
+        <ListChoiceRow
+          key={`${project.environmentId}:${project.id}`}
+          label={project.title}
+          description={
+            environments.find((entry) => entry.environmentId === project.environmentId)?.label ??
+            project.environmentId
+          }
+          selected={
+            value?.environmentId === project.environmentId && value.projectId === project.id
+          }
+          onPress={() => onChange({ environmentId: project.environmentId, projectId: project.id })}
+        />
+      ))}
       {projects.length === 0 ? (
         <Text>
           <T>Connect an environment and add a project first.</T>
@@ -190,8 +194,11 @@ export function MobileDeviceNames({ environmentId }: { readonly environmentId: E
 
 export function MobileBuildVisibility({
   environmentId,
+  label,
 }: {
   readonly environmentId: EnvironmentId;
+  /** Names the environment when several are shown together. */
+  readonly label?: string;
 }) {
   const gt = useGT();
   const config = useEnvironmentServerConfig(environmentId);
@@ -209,7 +216,11 @@ export function MobileBuildVisibility({
   );
   return (
     <SettingsSwitchRow
-      label={gt`Show Building Homu settings`}
+      label={
+        label === undefined
+          ? gt`Show Building Homu settings`
+          : gt`Show Building Homu settings · ${{ environment: label }}`
+      }
       subtitle={
         reason ?? gt`Configure cloud builds, APK builds and loading AppImages on this environment.`
       }
@@ -431,6 +442,15 @@ export function SettingsBuildingT3RouteScreen() {
   return (
     <SettingsScreen title={gt`Building Homu`}>
       <ScreenScrollView contentContainerClassName="gap-6 p-5">
+        <SettingsSection title={gt`Building Homu`}>
+          {selectedTargets.map((target) => (
+            <MobileBuildVisibility
+              key={target.environmentId}
+              environmentId={target.environmentId}
+              {...(selectedTargets.length > 1 ? { label: target.label } : {})}
+            />
+          ))}
+        </SettingsSection>
         {selectedTargets
           .filter((target) => target.serverConfig?.settings.buildToolsSettingsVisible)
           .map((target) => (

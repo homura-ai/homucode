@@ -37,6 +37,7 @@ import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsProviderRow } from "./SettingsProviderRow";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsSection } from "./SettingsSection";
+import { useProjectsInSidebarOrder } from "../../home/projects-in-sidebar-order";
 
 const UNBOUND = "";
 const ThemedSvg = withUniwind(Svg);
@@ -277,7 +278,14 @@ export function IssueTrackerProjectRows(props: {
   const bind = useAtomCommand(issueTrackerEnvironment.bindProject, {
     label: `bind project to ${tracker.displayName}`,
   });
-  const projects = useProjects().filter((project) => project.environmentId === environmentId);
+  // Archived projects leave the list unless they are still bound.
+  const projects = useProjectsInSidebarOrder(
+    useProjects().filter(
+      (project) =>
+        project.environmentId === environmentId &&
+        (project.archivedAt == null || props.bindings[project.id] !== undefined),
+    ),
+  );
   const [picks, setPicks] = useState<Partial<Record<ProjectId, ReadonlyArray<string>>>>({});
   const [saving, setSaving] = useState(false);
   const held = Object.values(picks).some((scopes) => scopes !== undefined);

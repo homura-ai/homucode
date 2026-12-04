@@ -76,9 +76,9 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web/deskto
 ### Thread folders
 
 Folders group threads from one environment and sync between web, desktop, and mobile.
-On mobile, tap a folder above the thread list to open or collapse it. Long-press a thread
-and choose **Move to folder** to file it, create a new folder, or remove it from its folder.
-The phone remembers which folders you collapse and keeps settled folders above the list.
+On mobile, tap a folder to open or collapse it. Long-press a thread and choose **Move to folder**
+to file it, create a new folder, or remove it from its folder. The phone remembers which folders
+you open or collapse. A folder whose threads are all settled sits under **Settled**, as below.
 
 On web and desktop, right-click empty space in the sidebar and choose **New folder**, open a
 thread's menu and choose **Move to folder → New folder…**, or press `mod+g` on the open thread.

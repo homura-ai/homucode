@@ -37,6 +37,7 @@ import { Skeleton } from "../ui/skeleton";
 import { SecretInput } from "./SecretInput";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 
 type TrackerIcon = ElementType<{ className?: string }>;
 
@@ -328,7 +329,14 @@ function ProjectBindings({
   readonly refreshFailed: boolean;
 }) {
   const gt = useGT();
-  const projects = useProjects().filter((project) => project.environmentId === environmentId);
+  // Archived projects leave the list unless they are still bound.
+  const projects = useProjectsInSidebarOrder(
+    useProjects().filter(
+      (project) =>
+        project.environmentId === environmentId &&
+        (project.archivedAt == null || bindings[project.id] !== undefined),
+    ),
+  );
   const bind = useAtomCommand(issueTrackerEnvironment.bindProject, {
     label: `bind project to ${tracker.displayName}`,
   });

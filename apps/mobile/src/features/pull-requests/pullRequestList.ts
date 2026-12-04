@@ -45,7 +45,10 @@ export function withoutScratchProjectScope(
 type FilterProject = Parameters<typeof pullRequestFilterProjects>[0][number];
 
 export function pullRequestProjectChoices<
-  Project extends FilterProject & { readonly isScratch?: true },
+  Project extends FilterProject & {
+    readonly isScratch?: true;
+    readonly archivedAt?: string | null;
+  },
 >(
   projects: readonly Project[],
   input: {
@@ -63,7 +66,8 @@ export function pullRequestProjectChoices<
       (project) =>
         !project.isScratch &&
         (input.environmentId === null || project.environmentId === input.environmentId) &&
-        (input.servesPullRequests(project.environmentId) || isSelected(project)),
+        ((input.servesPullRequests(project.environmentId) && project.archivedAt == null) ||
+          isSelected(project)),
     ),
     input.environmentLabels,
     projects.find(isSelected),

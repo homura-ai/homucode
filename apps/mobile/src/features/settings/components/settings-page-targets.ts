@@ -4,6 +4,7 @@ export const SETTINGS_PAGE_TARGETS = [
   "SettingsNotifications",
   "SettingsThreads",
   "SettingsHomuCode",
+  "SettingsAgentBehavior",
   "SettingsBuildingT3",
   "SettingsAbout",
   "SettingsArchive",

@@ -1,4 +1,7 @@
-import { SettingsHomuCodeRouteScreen } from "./features/settings/SettingsHomuCodeRouteScreen";
+import {
+  SettingsAgentBehaviorRouteScreen,
+  SettingsHomuCodeRouteScreen,
+} from "./features/settings/SettingsHomuCodeRouteScreen";
 import { SettingsBuildingT3RouteScreen } from "./features/settings/SetupBehaviorSettings";
 import {
   isDraftThreadRoute,
@@ -184,7 +187,8 @@ const { title: _compactBrandTitle, ...compactBrandHeaderOptions } = getCompactBr
 // route options stay plain objects because registerPresentedRoutes reads them at load.
 const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   Settings: msg("Settings"),
-  SettingsHomuCode: "HomuCode",
+  SettingsHomuCode: msg("Interface"),
+  SettingsAgentBehavior: msg("Misc.+Agent behavior"),
   SettingsBuildingT3: msg("Building Homu"),
   SettingsMadoHomu: "MadoHomu",
   SettingsEnvironments: msg("Environments"),
@@ -195,7 +199,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
     context: "settings page of one source control provider",
   })`Provider`,
   SettingsIssueTracker: msg("Issue tracker"),
-  SettingsEnvironmentAgentBehavior: msg("Threads"),
   SettingsWorktrees: msg("Worktrees"),
   SettingsLabs: msg("Labs"),
   SettingsProviderAccounts: msg("Providers"),
@@ -291,8 +294,8 @@ const SETTINGS_SCREENS = {
     screen: SettingsIssueTrackerRouteScreen,
     options: settingsPage(),
   }),
-  SettingsEnvironmentAgentBehavior: createNativeStackScreen({
-    screen: SettingsThreadsRouteScreen,
+  SettingsAgentBehavior: createNativeStackScreen({
+    screen: SettingsAgentBehaviorRouteScreen,
     linking: "settings/agent-behavior",
     options: settingsPage(),
   }),
@@ -328,7 +331,7 @@ const SETTINGS_SCREENS = {
   }),
   SettingsBuildingT3: createNativeStackScreen({
     screen: SettingsBuildingT3RouteScreen,
-    linking: "settings/building-t3",
+    linking: { path: "settings/building-homu", alias: ["settings/building-t3"] },
     options: settingsPage(),
   }),
   SettingsThreads: createNativeStackScreen({

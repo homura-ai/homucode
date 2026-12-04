@@ -66,6 +66,8 @@ interface SettingsScopeMenuProps {
   readonly groups: readonly SidebarProjectSnapshot[];
   readonly environments: readonly EnvironmentPresentation[];
   readonly singleEnvironment: boolean;
+  /** Only Projects lists archived projects, in their own section. */
+  readonly archivedProjects: boolean;
   readonly onChange: (next: SettingsScopeSearch) => void;
 }
 
@@ -77,6 +79,7 @@ export function SettingsScopeSentence() {
   const props: SettingsScopeMenuProps = {
     value: scope.search,
     singleEnvironment: scope.singleEnvironment,
+    archivedProjects: pathname === "/settings/projects",
     groups: scope.groups,
     environments,
     onChange: scope.selectScope,
@@ -152,6 +155,8 @@ interface ScopeOption {
   secondary?: string;
   icon?: ReactNode;
   offline?: boolean;
+  /** Options with a section follow the others under its heading. */
+  section?: string;
 }
 
 function ScopeOptionLabel({ option }: { option: ScopeOption }) {
@@ -245,13 +250,20 @@ function ScopeMenu({
             <T>No matches found.</T>
           </ComboboxEmpty>
           <ComboboxList>
-            {(option: ScopeOption) => (
-              <ComboboxItem key={option.value} value={option}>
-                <ScopeOptionLabel option={option} />
-                {option.value === value ? (
-                  <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+            {(option: ScopeOption, index: number) => (
+              <Fragment key={option.value}>
+                {option.section && option.section !== filteredItems[index - 1]?.section ? (
+                  <div className="px-2 pt-2 pb-1 font-medium text-muted-foreground text-xs">
+                    {option.section}
+                  </div>
                 ) : null}
-              </ComboboxItem>
+                <ComboboxItem value={option}>
+                  <ScopeOptionLabel option={option} />
+                  {option.value === value ? (
+                    <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                  ) : null}
+                </ComboboxItem>
+              </Fragment>
             )}
           </ComboboxList>
         </ComboboxPopup>
@@ -271,6 +283,14 @@ function ScopeMenu({
           >
             {choices.map((option, index) => (
               <Fragment key={option.value}>
+                {option.section && option.section !== choices[index - 1]?.section ? (
+                  <>
+                    <MenuSeparator />
+                    <div className="px-2 py-1.5 font-medium text-muted-foreground text-xs">
+                      {option.section}
+                    </div>
+                  </>
+                ) : null}
                 <MenuRadioItem value={option.value} closeOnClick>
                   <span className="flex min-w-0 items-center gap-2">
                     <ScopeOptionLabel option={option} />
@@ -404,10 +424,17 @@ function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) 
   );
 }
 
-function ProjectScopeMenu({ value, groups, environments, onChange }: SettingsScopeMenuProps) {
+function ProjectScopeMenu({
+  value,
+  groups,
+  environments,
+  archivedProjects,
+  onChange,
+}: SettingsScopeMenuProps) {
   const gt = useGT();
   const selected = groups.find((group) => group.projectKey === value.project);
-  const projects = projectScopeMenuGroups(groups, value).map((group) => ({
+  const archivedLabel = gt({ context: "project state" })`Archived`;
+  const projects = projectScopeMenuGroups(groups, value, archivedProjects).map((group) => ({
     group,
     machines: settingsScopeProjectMachines(group, environments, true).join(", "),
   }));
@@ -437,9 +464,11 @@ function ProjectScopeMenu({ value, groups, environments, onChange }: SettingsSco
         return {
           value: group.projectKey,
           label: group.displayName,
-          secondary: group.archived
-            ? [gt({ context: "project state" })`Archived`, location].filter(Boolean).join(" · ")
-            : location,
+          secondary:
+            group.archived && !archivedProjects
+              ? [archivedLabel, location].filter(Boolean).join(" · ")
+              : location,
+          ...(group.archived && archivedProjects ? { section: archivedLabel } : {}),
           icon: <ProjectFavicon project={group} className="size-3.5 shrink-0" />,
         };
       })}

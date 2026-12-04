@@ -1,5 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { sortProjectsByGroupOrder } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  pickableProjectsInGroupOrder,
+  sortProjectsByGroupOrder,
+} from "@t3tools/client-runtime/state/project-grouping";
 import type { ScopedProjectRef, SidebarProjectGroupingMode } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
@@ -56,4 +59,16 @@ export function useProjectsInSidebarOrder<Project extends { id: string; environm
   const { sidebarProjectGroupingMode } = useMobileProjectGroupingSettings();
   const scopes = useAtomValue(sidebarProjectOrderFamily(sidebarProjectGroupingMode));
   return sortProjectsByGroupOrder(projects, scopes);
+}
+
+export function useSidebarProjectOrder(): ProjectOrder {
+  const { sidebarProjectGroupingMode } = useMobileProjectGroupingSettings();
+  return useAtomValue(sidebarProjectOrderFamily(sidebarProjectGroupingMode));
+}
+
+/** The projects a picker offers: archived ones left out, the rest in sidebar order. */
+export function usePickableProjects<
+  Project extends { id: string; environmentId: string; archivedAt?: string | null },
+>(projects: readonly Project[]) {
+  return pickableProjectsInGroupOrder(projects, useSidebarProjectOrder());
 }

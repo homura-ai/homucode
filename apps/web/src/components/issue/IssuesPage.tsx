@@ -119,6 +119,7 @@ import { issueEnvironment, useIssueList } from "~/state/issues";
 import { useDebouncedValue } from "~/state/queries";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "~/components/chat/composerFocusRedirect";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 
 export interface IssuesSearch extends IssueListPreferences {
   readonly selectedEnvironmentId?: EnvironmentId | undefined;
@@ -229,6 +230,17 @@ export function IssuesPage() {
     environmentLabels,
   );
   const hiddenProjects = issueProjectKeys(search.hideProjects);
+  // Archived projects leave the menu unless already hidden; their issues still list.
+  const menuProjects = useProjectsInSidebarOrder(
+    issueFilterProjects(
+      projects.filter(
+        (project) =>
+          capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
+          (project.archivedAt == null || hiddenProjects.has(pullRequestProjectKey(project))),
+      ),
+      environmentLabels,
+    ),
+  );
 
   const debouncedQuery = useDebouncedValue(search.q ?? "", 300);
   const listInput: IssueListInput = {
@@ -792,7 +804,8 @@ export function IssuesPage() {
                   onLabels={(label) => updateSearch({ label })}
                   assignee={search.assignee}
                   onAssignee={(assignee) => updateSearch({ assignee })}
-                  projects={filterProjects}
+                  projects={menuProjects}
+                  allProjects={filterProjects}
                   hiddenProjects={hiddenProjects}
                   onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
                 />

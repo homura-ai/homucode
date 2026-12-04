@@ -2,8 +2,8 @@ import { useGT, useMessages } from "gt-react-native";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { AuthSettingsWriteScope, type ServerSettingsPatch } from "@t3tools/contracts";
 import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
-import { useRef, useState } from "react";
-import { View } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { TextInput, View } from "react-native";
 import { AsyncResult } from "effect/reactivity";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,13 +17,8 @@ import {
 } from "../../state/preferences";
 import { readEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { MobileAgentMemorySettings } from "./MobileAgentMemorySettings";
-import {
-  MobileBuildVisibility,
-  MobileExtraSettings,
-  MobileThisDeviceName,
-} from "./SetupBehaviorSettings";
+import { MobileExtraSettings, MobileThisDeviceName } from "./SetupBehaviorSettings";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
-import { SettingsRow } from "./components/SettingsRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { StatusLineBurnTauControl } from "./components/StatusLineBurnTauControl";
@@ -32,6 +27,7 @@ import {
   StatusLineTargetRateControl,
 } from "./components/StatusLineCustomBarsSettings";
 import {
+  STATUS_LINE_INPUT_CLASS,
   StatusLineRateEstimatorControl,
   statusLineEstimatorKey,
 } from "./components/StatusLineRateEstimatorControl";
@@ -45,18 +41,11 @@ import {
 } from "./settings-scoped-server";
 import { useSettingsWriter } from "./useSettingsWriter";
 
-export function SettingsHomuCodeRouteScreen() {
-  const gt = useGT();
+function SettingsPage(props: { readonly title: string; readonly children: ReactNode }) {
   const menu = useSettingsEnvironmentMenu();
-  const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
   const insets = useSafeAreaInsets();
-  const preferencesResult = useAtomValue(mobilePreferencesAtom);
-  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
-  const settingsSyncEnabled = useAtomValue(mobileSettingsSyncEnabledAtom);
-  const preferencesReady = AsyncResult.isSuccess(preferencesResult) && !preferencesResult.waiting;
-
   return (
-    <SettingsScreen title="HomuCode" menus={[menu]}>
+    <SettingsScreen title={props.title} menus={[menu]}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -64,86 +53,88 @@ export function SettingsHomuCodeRouteScreen() {
         contentContainerClassName="gap-5 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
-        <SettingsSection title={gt`This phone`}>
-          <MobileThisDeviceName />
-          <ListToggleRow
-            label={gt`Faster phone launch`}
-            description={gt`Connect using the last signed-in account before sign-in loads. Applies next launch.`}
-            value={
-              AsyncResult.isSuccess(preferencesResult) &&
-              preferencesResult.value.fasterPhoneLaunch === true
-            }
-            disabled={!preferencesReady}
-            onValueChange={(fasterPhoneLaunch) => savePreferences({ fasterPhoneLaunch })}
-          />
-        </SettingsSection>
-        <SettingsSection title={gt`Sent messages`}>
-          <ListToggleRow
-            label={gt`Show message sender labels`}
-            description={gt`Show who sent each message above its bubble in chat.`}
-            value={
-              AsyncResult.isSuccess(preferencesResult) &&
-              preferencesResult.value.showMessageSenderLabels === true
-            }
-            disabled={!preferencesReady}
-            onValueChange={(showMessageSenderLabels) =>
-              savePreferences({ showMessageSenderLabels })
-            }
-          />
-        </SettingsSection>
-        <SettingsSection title={gt`Settings sync`}>
-          <ListToggleRow
-            label={gt`Sync settings`}
-            description={gt`Keep theme, chat and other settings the same as your other devices, through connected servers.`}
-            value={settingsSyncEnabled}
-            disabled={!preferencesReady}
-            onValueChange={(settingsSyncEnabled) => savePreferences({ settingsSyncEnabled })}
-          />
-        </SettingsSection>
-        <SettingsSection title="MadoHomu">
-          <SettingsRow
-            icon="bubble.left.and.bubble.right"
-            label="MadoHomu"
-            target="SettingsMadoHomu"
-            disabled={selectedTargets.length === 0}
-          />
-        </SettingsSection>
-        <SettingsSection title={gt`Building Homu`}>
-          {selectedTargets.map((target) => (
-            <MobileBuildVisibility
+        {props.children}
+      </ScreenScrollView>
+    </SettingsScreen>
+  );
+}
+
+/** HomuCode's Interface page: settings that belong to this phone. */
+export function SettingsHomuCodeRouteScreen() {
+  const gt = useGT();
+  const preferencesResult = useAtomValue(mobilePreferencesAtom);
+  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
+  const settingsSyncEnabled = useAtomValue(mobileSettingsSyncEnabledAtom);
+  const preferencesReady = AsyncResult.isSuccess(preferencesResult) && !preferencesResult.waiting;
+
+  return (
+    <SettingsPage title={gt`Interface`}>
+      <SettingsSection title={gt`This phone`}>
+        <MobileThisDeviceName />
+        <ListToggleRow
+          label={gt`Faster phone launch`}
+          description={gt`Connect using the last signed-in account before sign-in loads. Applies next launch.`}
+          value={
+            AsyncResult.isSuccess(preferencesResult) &&
+            preferencesResult.value.fasterPhoneLaunch === true
+          }
+          disabled={!preferencesReady}
+          onValueChange={(fasterPhoneLaunch) => savePreferences({ fasterPhoneLaunch })}
+        />
+      </SettingsSection>
+      <SettingsSection title={gt`Settings sync`}>
+        <ListToggleRow
+          label={gt`Sync settings`}
+          description={gt`Keep theme, chat and other settings the same as your other devices, through connected servers.`}
+          value={settingsSyncEnabled}
+          disabled={!preferencesReady}
+          onValueChange={(settingsSyncEnabled) => savePreferences({ settingsSyncEnabled })}
+        />
+      </SettingsSection>
+      <SettingsSection title={gt`Sent messages`}>
+        <ListToggleRow
+          label={gt`Show message sender labels`}
+          description={gt`Show who sent each message above its bubble in chat.`}
+          value={
+            AsyncResult.isSuccess(preferencesResult) &&
+            preferencesResult.value.showMessageSenderLabels === true
+          }
+          disabled={!preferencesReady}
+          onValueChange={(showMessageSenderLabels) => savePreferences({ showMessageSenderLabels })}
+        />
+      </SettingsSection>
+    </SettingsPage>
+  );
+}
+
+/** HomuCode's Misc.+Agent behavior page: server settings for how agents work. */
+export function SettingsAgentBehaviorRouteScreen() {
+  const gt = useGT();
+  const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
+  return (
+    <SettingsPage title={gt`Misc.+Agent behavior`}>
+      {selectedProjectKey === null
+        ? selectedTargets.map((target) => (
+            <MobileExtraSettings
               key={target.environmentId}
               environmentId={target.environmentId}
+              label={target.label}
             />
-          ))}
-          {selectedTargets.some(
-            (target) => target.serverConfig.settings.buildToolsSettingsVisible,
-          ) ? (
-            <SettingsRow icon="hammer" label={gt`Building Homu`} target="SettingsBuildingT3" />
-          ) : null}
-        </SettingsSection>
-        <HomuCodeServerSettings />
-        {selectedProjectKey === null ? (
-          <>
-            {selectedTargets.map((target) => (
-              <MobileExtraSettings
+          ))
+        : null}
+      <HomuCodeServerSettings />
+      {selectedProjectKey === null
+        ? selectedTargets
+            .filter((target) => target.serverConfig.environment.platform.os === "linux")
+            .map((target) => (
+              <MobileAgentMemorySettings
                 key={target.environmentId}
                 environmentId={target.environmentId}
                 label={target.label}
               />
-            ))}
-            {selectedTargets
-              .filter((target) => target.serverConfig.environment.platform.os === "linux")
-              .map((target) => (
-                <MobileAgentMemorySettings
-                  key={target.environmentId}
-                  environmentId={target.environmentId}
-                  label={target.label}
-                />
-              ))}
-          </>
-        ) : null}
-      </ScreenScrollView>
-    </SettingsScreen>
+            ))
+        : null}
+    </SettingsPage>
   );
 }
 
@@ -195,6 +186,55 @@ function HomuCodeServerSettings() {
   const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
   return (
     <>
+      {!projectSelected ? (
+        <SettingsSection title={gt`Subagents`}>
+          <SettingsSwitchRow
+            icon="pin"
+            label={gt`Subagents inherit parent pin`}
+            subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
+            value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
+            }
+            onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
+          />
+        </SettingsSection>
+      ) : null}
+      {!projectSelected && autoreviewTargets.length > 0 ? (
+        <SettingsSection title={gt`Autoreviewers`}>
+          <SettingsSwitchRow
+            icon="checkmark.circle"
+            label={gt`Autoreviewers (not recommended)`}
+            subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
+            value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
+            }
+            onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
+          />
+        </SettingsSection>
+      ) : null}
+      {!projectSelected ? (
+        <SettingsSection title={gt`New threads`}>
+          <SettingsSwitchRow
+            icon="arrow.triangle.branch"
+            label={gt`Start new local threads on the default branch`}
+            subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
+            value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["newLocalThreadsUseDefaultBranch"], resolve) !==
+                undefined
+            }
+            onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
+          />
+        </SettingsSection>
+      ) : null}
       <SettingsSection title={gt`Status line`}>
         <SettingsSwitchRow
           icon="terminal"
@@ -321,6 +361,18 @@ function HomuCodeServerSettings() {
             </Text>
           </View>
         ) : null}
+        {!projectSelected ? (
+          <StatusLineCommandControl
+            key={JSON.stringify(targets.map((target) => target.environment.environmentId))}
+            value={uniformMobileSetting(targets, "statusLineCommand")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["statusLineCommand"], resolve) !== undefined
+            }
+            onChange={(statusLineCommand) => write({ statusLineCommand })}
+          />
+        ) : null}
       </SettingsSection>
       {!projectSelected
         ? statusLineTargets.map((target) => (
@@ -331,38 +383,47 @@ function HomuCodeServerSettings() {
             />
           ))
         : null}
-      {!projectSelected ? (
-        <SettingsSection title={gt`Subagents`}>
-          <SettingsSwitchRow
-            icon="pin"
-            label={gt`Subagents inherit parent pin`}
-            subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
-            value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
-            }
-            onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
-      {!projectSelected && autoreviewTargets.length > 0 ? (
-        <SettingsSection title={gt`Autoreviewers`}>
-          <SettingsSwitchRow
-            icon="checkmark.circle"
-            label={gt`Autoreviewers (not recommended)`}
-            subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
-            value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
-            }
-            onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
     </>
+  );
+}
+
+function StatusLineCommandControl(props: {
+  readonly value: string | null;
+  readonly disabled: boolean;
+  readonly onChange: (command: string) => Promise<boolean>;
+}) {
+  const gt = useGT();
+  const changed = useRef(false);
+  const [revision, setRevision] = useState(0);
+  return (
+    <View className="gap-2 px-4 py-3">
+      <Text className="text-sm">{gt`Status line command`}</Text>
+      <TextInput
+        key={`${props.value}:${revision}`}
+        accessibilityLabel={gt`Status line command`}
+        placeholder={props.value === null ? gt`Mixed` : gt`Built-in`}
+        defaultValue={props.value ?? ""}
+        className={STATUS_LINE_INPUT_CLASS}
+        autoCapitalize="none"
+        autoCorrect={false}
+        spellCheck={false}
+        editable={!props.disabled}
+        onChangeText={() => {
+          changed.current = true;
+        }}
+        onEndEditing={({ nativeEvent }) => {
+          if (!changed.current) return;
+          changed.current = false;
+          const command = nativeEvent.text.trim();
+          if (props.disabled || command === props.value) return;
+          void props.onChange(command).then((saved) => {
+            if (!saved) setRevision((value) => value + 1);
+          });
+        }}
+      />
+      <Text className="text-xs text-foreground-muted">
+        {gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
+      </Text>
+    </View>
   );
 }

@@ -4,6 +4,13 @@ import { FEATURE_OFFERS } from "@t3tools/client-runtime/feature-offers";
 
 import { filterSettingsSections } from "./settings-search";
 
+const HOMUCODE_ROWS = [
+  { id: "SettingsHomuCode", label: "Interface" },
+  { id: "SettingsMadoHomu", label: "MadoHomu" },
+  { id: "SettingsAgentBehavior", label: "Misc.+Agent behavior" },
+  { id: "SettingsBuildingT3", label: "Building Homu" },
+];
+
 const SECTIONS = [
   { rows: [{ id: "usage", label: "Usage" }] },
   {
@@ -17,12 +24,15 @@ const SECTIONS = [
     title: "Interface",
     rows: [
       { id: "SettingsAppearance", label: "Appearance" },
-      { id: "SettingsHomuCode", label: "HomuCode" },
       { id: "SettingsKeyboard", label: "Keyboard" },
       { id: "SettingsVoice", label: "Voice" },
     ],
   },
   { title: "Code", rows: [{ id: "SettingsProjectOverview", label: "Projects" }] },
+  {
+    title: "HomuCode",
+    rows: HOMUCODE_ROWS,
+  },
   {
     title: "Server settings",
     rows: [
@@ -52,9 +62,16 @@ describe("filterSettingsSections", () => {
     { query: "appear", expected: [["Interface", ["Appearance"]]] },
     { query: "KEYBOARD", expected: [["Interface", ["Keyboard"]]] },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
-    { query: "settings sync", expected: [["Interface", ["HomuCode"]]] },
-    { query: "building homu", expected: [["Interface", ["HomuCode"]]] },
-    { query: "morning brief", expected: [["Interface", ["HomuCode"]]] },
+    { query: "settings sync", expected: [["HomuCode", ["Interface"]]] },
+    { query: "building homu", expected: [["HomuCode", ["Building Homu"]]] },
+    { query: "morning brief", expected: [["HomuCode", ["MadoHomu"]]] },
+    { query: "autoreviewers", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
+    { query: "status line command", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
+    {
+      query: "Start new local threads on the default branch",
+      expected: [["HomuCode", ["Misc.+Agent behavior"]]],
+    },
+    { query: "Show Building Homu settings", expected: [["HomuCode", ["Building Homu"]]] },
     { query: "microphone", expected: [["Interface", ["Voice"]]] },
     { query: "agent credits", expected: [["Server settings", ["Source control & issues"]]] },
     {
@@ -93,16 +110,15 @@ describe("filterSettingsSections", () => {
 });
 
 it.each(["Cloud machine type", "Build output folder", "Enable loading AppImages"])(
-  "finds HomuCode’s Building Homu controls by %s",
+  "finds Building Homu controls by %s",
   (title) => {
-    const row = { id: "SettingsHomuCode", label: "HomuCode" };
+    const row = { id: "SettingsBuildingT3", label: "Building Homu" };
     expect(filterSettingsSections([{ rows: [row] }], title)).toEqual([{ rows: [row] }]);
   },
 );
 
 describe("setup-wizard offers", () => {
   it.each(FEATURE_OFFERS)("$id is searchable under HomuCode", (offer) => {
-    const sections = [{ rows: [{ id: "SettingsHomuCode", label: "HomuCode" }] }];
-    expect(filterSettingsSections(sections, offer.title)).toHaveLength(1);
+    expect(filterSettingsSections([{ rows: HOMUCODE_ROWS }], offer.title)).toHaveLength(1);
   });
 });

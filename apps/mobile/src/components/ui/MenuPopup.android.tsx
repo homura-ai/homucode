@@ -72,10 +72,20 @@ export function MenuPopupItems(
     actions.map((action, index) => {
       const key = action.id ?? `${index}-${action.title}`;
       if (action.attributes?.hidden) return null;
-      if (action.displayInline && !action.title && action.subactions?.length) {
+      // Inline groups are sections, headed by their title when they have one, as on iOS.
+      if (action.displayInline && action.subactions?.length) {
         return (
           <Fragment key={key}>
             {index > 0 ? <HorizontalDivider color={colors["--color-border"]} /> : null}
+            {action.title ? (
+              <Text
+                color={muted}
+                style={{ typography: "bodySmall", ...caption }}
+                modifiers={[padding(16 * scale, 8 * scale, 16 * scale, 4 * scale)]}
+              >
+                {action.title}
+              </Text>
+            ) : null}
             {renderItems(action.subactions)}
             {index < actions.length - 1 ? (
               <HorizontalDivider color={colors["--color-border"]} />

@@ -1,5 +1,6 @@
 import { msg, plural, part as gtPart } from "gt-react-native";
 import {
+  interleaveSettledFolders,
   layoutThreadFolders,
   type EnvironmentThreadFolder,
 } from "@t3tools/client-runtime/state/thread-folders";
@@ -480,6 +481,8 @@ type ThreadListV2Folder = {
   readonly count: number;
   readonly expanded: boolean;
   readonly items: readonly ThreadListV2Item[];
+  /** Settled folders sit on the Settled shelf before this many of its thread rows. */
+  readonly settledIndex: number | null;
 };
 
 export interface ThreadListV2Layout {
@@ -548,7 +551,7 @@ export interface ThreadListV2SettledShelfListItem {
   readonly disabled: boolean;
 }
 
-export type ThreadListV2FolderListItem = Omit<ThreadListV2Folder, "items"> & {
+export type ThreadListV2FolderListItem = Omit<ThreadListV2Folder, "items" | "settledIndex"> & {
   readonly type: "v2-folder";
   readonly disabled: boolean;
 };
@@ -717,8 +720,8 @@ export function buildThreadListV2ListItems(input: {
   };
   const threadItems = input.items.map((item) => threadItem(item));
   const shelfDisabled = input.shelfPreferencesLoading === true;
-  const folderItems = (input.folders ?? []).flatMap(
-    ({ key, folder, count, expanded, items }): ThreadListV2ListItem[] => [
+  const folderItems = (folders: readonly ThreadListV2Folder[]) =>
+    folders.flatMap(({ key, folder, count, expanded, items }): ThreadListV2ListItem[] => [
       {
         type: "v2-folder",
         key: `v2-folder:${key}`,
@@ -728,8 +731,9 @@ export function buildThreadListV2ListItems(input: {
         disabled: shelfDisabled,
       },
       ...items.map((item) => threadItem(item, key)),
-    ],
-  );
+    ]);
+  const openFolders = (input.folders ?? []).filter((folder) => folder.settledIndex === null);
+  const settledFolders = (input.folders ?? []).filter((folder) => folder.settledIndex !== null);
   const pendingItems = input.pendingTasks.map((pendingTask, index): ThreadListV2ListItem => ({
     type: "v2-pending",
     key: `v2-${pendingTask.key}`,
@@ -748,7 +752,7 @@ export function buildThreadListV2ListItems(input: {
   const activeEnd = workingShelfHeaderIndex ?? workingEnd;
   const result: ThreadListV2ListItem[] = [
     ...pendingItems,
-    ...folderItems,
+    ...folderItems(openFolders),
     ...threadItems.slice(0, activeEnd),
   ];
   if (workingShelfHeaderIndex !== null && workingCount > 0) {
@@ -771,7 +775,7 @@ export function buildThreadListV2ListItems(input: {
     });
     result.push(...threadItems.slice(snoozedShelfHeaderIndex, snoozedEnd));
   }
-  if (settledShelfHeaderIndex !== null && settledCount > 0) {
+  if (settledShelfHeaderIndex !== null) {
     result.push({
       type: "v2-settled-shelf",
       key: "v2-settled-shelf",
@@ -779,7 +783,15 @@ export function buildThreadListV2ListItems(input: {
       expanded: input.settledShelfExpanded !== false,
       disabled: shelfDisabled,
     });
-    result.push(...threadItems.slice(settledShelfHeaderIndex));
+    const settledRows = threadItems.slice(settledShelfHeaderIndex);
+    let next = 0;
+    settledRows.forEach((row, index) => {
+      while (next < settledFolders.length && settledFolders[next]!.settledIndex! <= index) {
+        result.push(...folderItems([settledFolders[next++]!]));
+      }
+      result.push(row);
+    });
+    result.push(...folderItems(settledFolders.slice(next)));
   }
   return result.map((entry, index) => {
     if (entry.type !== "v2-thread" && entry.type !== "v2-pending") return entry;
@@ -1023,24 +1035,44 @@ export function buildThreadListV2Items(input: {
     isLast: false,
   });
   const folders: ThreadListV2Folder[] = [];
+  const settledFolders: {
+    readonly folder: ThreadListV2Folder;
+    readonly threads: readonly EnvironmentThreadShell[];
+  }[] = [];
+  let settledFolderCount = 0;
+  let settledFolderThreadCount = 0;
   if (folderLayout !== null) {
     const pinnedThreads = new Set(pinned);
     const snoozedThreads = new Set(snoozed);
     const settledThreads = new Set(settled);
     for (const { folder, key, threads } of folderLayout.blocks) {
+      // A folder whose every listed member is settled moves to the Settled shelf. With none
+      // listed, the server's member list decides, so it never sits empty among active work.
+      const folderSettled =
+        threads.length > 0
+          ? threads.every((thread) => settledThreads.has(thread))
+          : folder.threadIds.length > 0;
       if (projectKeys !== null && threads.length === 0) continue;
-      const expanded = input.collapsedFolderKeys?.has(key) !== true;
-      folders.push({
-        key,
-        folder,
-        count: threads.length,
-        expanded,
-        items: (expanded ? threads : threads.filter(isSelected)).map((thread) =>
-          snoozedThreads.has(thread) || settledThreads.has(thread)
-            ? parkedRow(thread, snoozedThreads.has(thread))
-            : liveRow(thread, pinnedThreads.has(thread)),
-        ),
-      });
+      // Settled folders start collapsed, so a stored key flips each folder from its default.
+      const expanded =
+        (input.collapsedFolderKeys?.has(key) === true) === folderSettled &&
+        !(folderSettled && input.settledShelfExpanded === false);
+      const items = (expanded ? threads : threads.filter(isSelected)).map((thread) =>
+        snoozedThreads.has(thread) || settledThreads.has(thread)
+          ? parkedRow(thread, snoozedThreads.has(thread))
+          : liveRow(thread, pinnedThreads.has(thread)),
+      );
+      const entry = { key, folder, count: threads.length, expanded, items, settledIndex: null };
+      if (!folderSettled) {
+        folders.push(entry);
+        continue;
+      }
+      settledFolderCount += 1;
+      settledFolderThreadCount += threads.length;
+      // A closed Settled shelf folds settled folders away, except the one holding the open thread.
+      if (input.settledShelfExpanded !== false || items.length > 0) {
+        settledFolders.push({ folder: entry, threads });
+      }
     }
   }
 
@@ -1081,8 +1113,13 @@ export function buildThreadListV2Items(input: {
   for (const thread of visibleWorking) items.push(liveRow(thread));
   const snoozedShelfHeaderIndex = unfiledSnoozed.length > 0 ? items.length : null;
   for (const thread of visibleSnoozed) items.push(parkedRow(thread, true));
-  const settledShelfHeaderIndex = settledTotal > 0 ? items.length : null;
+  const settledShelfHeaderIndex = settledTotal > 0 || settledFolderCount > 0 ? items.length : null;
   for (const thread of visibleSettled) items.push(parkedRow(thread, false));
+  let settledRowIndex = 0;
+  for (const entry of interleaveSettledFolders(visibleSettled, settledFolders)) {
+    if (entry.kind === "thread") settledRowIndex += 1;
+    else folders.push({ ...entry.block.folder, settledIndex: settledRowIndex });
+  }
   const last = items.at(-1);
   if (last) {
     items[items.length - 1] = { ...last, isLast: true };
@@ -1096,7 +1133,7 @@ export function buildThreadListV2Items(input: {
     workingShelfHeaderIndex,
     snoozedCount: unfiledSnoozed.length,
     snoozedShelfHeaderIndex,
-    settledCount: settledTotal,
+    settledCount: settledTotal + settledFolderThreadCount,
     settledShelfHeaderIndex,
     nextSnoozeWakeAt,
     contentOnlyThreadKeys,
