@@ -34,10 +34,10 @@ export function preferences(settings: ServerSettings) {
   } = settings;
   const characters = Array.from(sourceControlWritingStyle.customInstructions);
   return {
-    ...(Object.fromEntries(AGENT_SETTINGS.map((key) => [key, settings[key]])) as Pick<
-      ServerSettings,
-      (typeof AGENT_SETTINGS)[number]
-    >),
+    // Optional settings such as idleCompaction stay absent when unset; their schema rejects undefined.
+    ...(Object.fromEntries(
+      AGENT_SETTINGS.flatMap((key) => (settings[key] === undefined ? [] : [[key, settings[key]]])),
+    ) as Pick<ServerSettings, (typeof AGENT_SETTINGS)[number]>),
     defaultThreadEnvMode,
     newWorktreesStartFromOrigin,
     enableProviderUpdateChecks,
