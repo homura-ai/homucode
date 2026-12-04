@@ -114,6 +114,7 @@ import { useClientSettingsHydrated, useEnvironmentSettings } from "../../hooks/u
 import { resolveQuickCommandSend } from "./composerQuickCommand";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { resolveCdCommand } from "./composerCdCommand";
+import { getEnvironmentBrowsePlatform } from "../CommandPalette.logic";
 import { projectEnvironment } from "../../state/projects";
 import { inferProjectTitleFromPath } from "@t3tools/client-runtime/state/projects";
 import { threadCanChangeProjectDirectory } from "@t3tools/client-runtime/state/models";
@@ -1044,6 +1045,10 @@ export function useComposerSend(input: ComposerSendInput) {
               activeThread.workspaceRoot ??
               activeProject?.workspaceRoot ??
               null,
+            platform: getEnvironmentBrowsePlatform(
+              readEnvironmentPresentation(activeThread.environmentId)?.serverConfig?.environment
+                .platform.os,
+            ),
           })
         : ({ kind: "none" } as const);
     if (cdCommand.kind === "blocked") {

@@ -18,6 +18,8 @@ const isAbsoluteOrHome = (path: string) =>
 export function resolveCdCommand(input: {
   readonly prompt: string;
   readonly cwd: string | null;
+  /** The thread's server platform, as `getEnvironmentBrowsePlatform` names it. */
+  readonly platform?: string;
 }): CdCommand {
   const command = parseCdCommand(input.prompt);
   if (command === null) return { kind: "none" };
@@ -38,5 +40,8 @@ export function resolveCdCommand(input: {
     };
   }
   const relative = /^\.\.?(?:[\\/]|$)/.test(path) ? `${path}/` : `./${path}`;
-  return { kind: "cd", path: resolveProjectPathForDispatch(relative, input.cwd) };
+  return {
+    kind: "cd",
+    path: resolveProjectPathForDispatch(relative, input.cwd, input.platform ?? ""),
+  };
 }
