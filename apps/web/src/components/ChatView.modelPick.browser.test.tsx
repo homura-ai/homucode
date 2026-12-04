@@ -116,7 +116,8 @@ it("applies picks before sending and lets a cooling model receive queued message
   await router.navigate({ href: `/${ENVIRONMENT_ID}/${cooling.id}` });
   await expect.element(page.getByText(/Model cooldown: .+/)).toBeVisible();
   await expect
-    .element(page.getByRole("button", { name: /^gpt-6\.2-sol$/i }))
+    // Codex keeps a missing model's stored effort, so the name may carry it after the model.
+    .element(page.getByRole("button", { name: /^gpt-6\.2-sol(?:,|$)/i }))
     .toHaveAccessibleDescription(/Model cooldown: .+/);
   await userEvent.click(page.getByTestId("composer-editor"));
   await userEvent.keyboard("Send after cooldown{Enter}");

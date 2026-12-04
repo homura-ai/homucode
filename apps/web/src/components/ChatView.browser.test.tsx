@@ -1603,7 +1603,8 @@ it("the alternate steer shortcut sends the first queued message from an empty co
     // AppRoot brings its own router.
     router: false,
   });
-  await expect.element(page.getByRole("button", { name: "Send now" }).first()).toBeEnabled();
+  // HomuCode labels a queued message's promote button Steer now.
+  await expect.element(page.getByRole("button", { name: "Steer now" }).first()).toBeEnabled();
   await page.getByTestId("composer-editor").click();
   await userEvent.keyboard("{ControlOrMeta>}{Enter}{/ControlOrMeta}");
 
@@ -1614,6 +1615,12 @@ it("the alternate steer shortcut sends the first queued message from an empty co
       expect.objectContaining({
         threadId: thread.id,
         queuedRunId: first!.id,
+        targetRunId: active!.id,
+      }),
+      // HomuCode's empty-composer shortcut steers every queued message, in queue order.
+      expect.objectContaining({
+        threadId: thread.id,
+        queuedRunId: second!.id,
         targetRunId: active!.id,
       }),
     ]);
