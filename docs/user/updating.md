@@ -78,7 +78,7 @@ Open **Settings → Providers** and click **Update now** on individual providers
 
 ## Build a development version
 
-Enable **Show Building Homu settings** in **Settings → HomuCode → Building Homu**. On mobile, open **Building Homu** there.
+Enable **Show Building Homu settings** in **Settings → HomuCode → Building Homu**.
 Choose the server's T3 Code checkout, boat CLI, machine type and output folder. Enable cloud
 builds or Android APK builds, choose a committed ref (default `origin/main`), and confirm the
 build. The boat CLI must be installed and signed in on that server. Status reports the result

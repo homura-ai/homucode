@@ -95,8 +95,7 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 
 ## Status line
 
-Enable **Status line** under **Settings → HomuCode → Misc.+Agent behavior** on desktop and web, or
-**Settings → HomuCode** on mobile. The context dial shows the percentage used and the
+Enable **Status line** under **Settings → HomuCode → Misc.+Agent behavior**. The context dial shows the percentage used and the
 token count. The 5-hour and weekly dials show the percentage remaining. A tick marks
 the projected remainder at reset. In a narrow bar, labels shorten and the weekly limit
 stays visible longer than the 5-hour limit. The 5-hour dial appears when your provider

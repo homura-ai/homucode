@@ -258,7 +258,6 @@ function useSettingsIndexSections(): SettingsListSection[] {
     {
       rows: [
         page("SettingsOrganization", "gearshape", gt("General")),
-        page("SettingsHomuCode", "slider.horizontal.3", gt("HomuCode")),
         page("SettingsAppearance", "paintbrush", gt("Appearance")),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt("Chat")),
         ...(navigationCustomizationAvailable()
@@ -266,6 +265,15 @@ function useSettingsIndexSections(): SettingsListSection[] {
           : []),
         page("SettingsKeyboard", "keyboard", gt("Keyboard")),
         page("SettingsVoice", "mic", gt("Voice")),
+      ],
+    },
+    {
+      title: "HomuCode",
+      rows: [
+        page("SettingsHomuCode", "slider.horizontal.3", gt("Interface")),
+        serverPage("SettingsMadoHomu", "bubble.left.and.bubble.right", "MadoHomu"),
+        serverPage("SettingsAgentBehavior", "brain", gt("Misc.+Agent behavior")),
+        serverPage("SettingsBuildingT3", "hammer", gt("Building Homu")),
       ],
     },
     {

@@ -3815,7 +3815,6 @@
   "1a07e4d043f5df4e": "接続",
   "1be65659f947b808": "「{query}」に一致する設定はありません。",
   "1cf216566c1ee064": "利用できないプロジェクト",
-  "3ac2cd4be1e2be67": "HomuCode",
   "2632f324dc2d9c48": "エージェント",
   "2a546119bf3879ee": "アーカイブ",
   "e1d918265a01d82f": "実行ごとに新しいスレッド",
@@ -6139,5 +6138,17 @@
   "36b8a249f381831d": "アプリの再インストールが必要です",
   "3ca336699a966983": "HomuCode {tag} には新しいアプリのビルドが必要です。新しい APK をインストールするまで、このインストールにはアップデートが届きません。",
   "5ba39ccaa4ee50c1": "APK をダウンロード",
-  "a0db23ab82bbf132": "アップデートを受け取り続けるには {tag} の APK をダウンロードしてください"
+  "a0db23ab82bbf132": "アップデートを受け取り続けるには {tag} の APK をダウンロードしてください",
+  "009ed3b10618aa5f": "インターフェイス",
+  "2ffb3b0af8824537": "その他＋エージェントの動作",
+  "aa4ac6c779e90d18": "Start new local threads on the default branch",
+  "b287a9457fba540c": "New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.",
+  "3fd8dc92fd2fd3f8": "Status line command",
+  "c9a7c50f6de62fd6": "組み込み",
+  "2df1e75448f9ea04": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
+  "dd604f0e122d0edc": "Show Building Homu settings · {environment}",
+  "6d444995fbb77ce2": "this phone",
+  "2d6585bd7c1908bc": "device name",
+  "5bb12f562c335242": "local threads default branch",
+  "98a0186ec3da64fb": "status line command"
 }
