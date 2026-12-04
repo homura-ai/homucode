@@ -204,8 +204,11 @@ export function IssuesPage() {
   );
   const environmentLabels = new Map(environments.map((e) => [e.environmentId, e.label] as const));
   const filterProjects = issueFilterProjects(
-    projects.filter((project) =>
-      capableEnvironments.some((e) => e.environmentId === project.environmentId),
+    projects.filter(
+      (project) =>
+        capableEnvironments.some((e) => e.environmentId === project.environmentId) &&
+        (project.archivedAt == null ||
+          issueProjectKeys(search.hideProjects).has(pullRequestProjectKey(project))),
     ),
     environmentLabels,
   );

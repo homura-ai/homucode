@@ -72,15 +72,22 @@ export function projectAxisValue(search: SettingsScopeSearch): string {
   return search.project ?? ALL_PROJECTS_VALUE;
 }
 
+/** Archived projects follow the rest on Projects; other pages keep only a selected one. */
 export function projectScopeMenuGroups(
   groups: readonly SidebarProjectSnapshot[],
-  search: Pick<SettingsScopeSearch, "machine">,
+  search: Pick<SettingsScopeSearch, "machine" | "project">,
+  archivedProjects = false,
 ) {
-  const { machine } = search;
-  if (machine === undefined) return groups;
-  return groups.filter((group) =>
-    group.memberProjects.some((member) => member.environmentId === machine),
+  const { machine, project } = search;
+  const offered = groups.filter(
+    (group) =>
+      (machine === undefined ||
+        group.memberProjects.some((member) => member.environmentId === machine)) &&
+      (!group.archived || archivedProjects || group.projectKey === project),
   );
+  return archivedProjects
+    ? [...offered.filter((group) => !group.archived), ...offered.filter((group) => group.archived)]
+    : offered;
 }
 
 export function selectEnvironmentAxis(

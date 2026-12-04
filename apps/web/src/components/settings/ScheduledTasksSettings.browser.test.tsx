@@ -191,6 +191,10 @@ vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProjects: (() => [{ id: projectId, environmentId, title: "Project" }]) as never,
 }));
+vi.mock(import("../../hooks/useSidebarProjectGroups"), async (original) => ({
+  ...(await original()),
+  useProjectsInSidebarOrder: ((projects: readonly unknown[]) => [...projects]) as never,
+}));
 vi.mock(import("../../hooks/useSettings"), async (original) => ({
   ...(await original()),
   useEnvironmentSettings: (() => state.settings) as never,

@@ -12,6 +12,7 @@ import { View } from "react-native";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useProjects } from "../../state/entities";
+import { usePickableProjects } from "../home/sidebarProjectOrder";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { useEnvironmentPresentation } from "../../state/presentation";
 import { useEnvironmentsWithScope } from "../../state/session";
@@ -39,10 +40,8 @@ export function MadoHomuProjectPicker(props: {
   const currentEnvironment = useEnvironmentPresentation(props.environmentId).presentation;
   const isSelected = (project: { environmentId: EnvironmentId; id: ProjectId }) =>
     props.environmentId === project.environmentId && props.projectId === project.id;
-  const projects = useProjects().filter(
-    (project) =>
-      project.archivedAt === null &&
-      (environmentById.has(project.environmentId) || isSelected(project)),
+  const projects = usePickableProjects(useProjects()).filter(
+    (project) => environmentById.has(project.environmentId) || isSelected(project),
   );
   const canCreate = useEnvironmentsWithScope(props.environments, AuthOrchestrationOperateScope);
   // Back here means the add-project flow finished or was abandoned.

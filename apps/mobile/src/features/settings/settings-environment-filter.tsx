@@ -1,5 +1,8 @@
 import type { EnvironmentId } from "@t3tools/contracts";
-import { buildProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
+import {
+  buildProjectGroups,
+  sortGroupsByGroupOrder,
+} from "@t3tools/client-runtime/state/project-grouping";
 import { useLocale, useMessages } from "gt-react-native";
 import {
   createContext,
@@ -16,6 +19,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import { useEnvironments, type EnvironmentPresentation } from "../../state/environments";
 import { useProjects } from "../../state/entities";
 import { useMobileProjectGroupingSettings } from "../../state/project-grouping";
+import { useSidebarProjectOrder } from "../home/sidebarProjectOrder";
 import { toggleSettingsEnvironment } from "./settings-environment-filter.logic";
 
 export type SettingsTarget = EnvironmentPresentation & {
@@ -138,14 +142,20 @@ export function useSettingsEnvironmentFilter() {
       ),
     [availableTargets, selectedIds],
   );
+  const sidebarOrder = useSidebarProjectOrder();
+  // Sidebar order. Pages leave archived ones out of their menu; only Projects lists them.
   const selectableProjectGroups = useMemo(
     () =>
-      projectGroups.filter((group) =>
-        group.members.some((member) =>
-          selectedTargets.some((target) => target.environmentId === member.project.environmentId),
+      sortGroupsByGroupOrder(
+        projectGroups.filter((group) =>
+          group.members.some((member) =>
+            selectedTargets.some((target) => target.environmentId === member.project.environmentId),
+          ),
         ),
+        (group) => group.members.map((member) => member.project),
+        sidebarOrder,
       ),
-    [projectGroups, selectedTargets],
+    [projectGroups, selectedTargets, sidebarOrder],
   );
   return useMemo(
     () => ({

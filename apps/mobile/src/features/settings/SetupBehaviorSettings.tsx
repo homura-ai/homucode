@@ -29,6 +29,7 @@ import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { useProjectsInSidebarOrder } from "../home/sidebarProjectOrder";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
@@ -43,28 +44,31 @@ function MobileWorkAssistancePicker({
   readonly value: ServerSettings["workAssistanceTarget"];
   readonly onChange: (value: ServerSettings["workAssistanceTarget"]) => void;
 }) {
-  const projects = useProjects();
   const { environments } = useEnvironments();
+  const projects = useProjectsInSidebarOrder(
+    useProjects().filter(
+      (project) =>
+        project.environmentId === environmentId &&
+        (project.archivedAt == null ||
+          (value?.environmentId === project.environmentId && value.projectId === project.id)),
+    ),
+  );
   return (
     <View className="gap-2">
-      {projects
-        .filter((project) => project.environmentId === environmentId)
-        .map((project) => (
-          <ListChoiceRow
-            key={`${project.environmentId}:${project.id}`}
-            label={project.title}
-            description={
-              environments.find((entry) => entry.environmentId === project.environmentId)?.label ??
-              project.environmentId
-            }
-            selected={
-              value?.environmentId === project.environmentId && value.projectId === project.id
-            }
-            onPress={() =>
-              onChange({ environmentId: project.environmentId, projectId: project.id })
-            }
-          />
-        ))}
+      {projects.map((project) => (
+        <ListChoiceRow
+          key={`${project.environmentId}:${project.id}`}
+          label={project.title}
+          description={
+            environments.find((entry) => entry.environmentId === project.environmentId)?.label ??
+            project.environmentId
+          }
+          selected={
+            value?.environmentId === project.environmentId && value.projectId === project.id
+          }
+          onPress={() => onChange({ environmentId: project.environmentId, projectId: project.id })}
+        />
+      ))}
       {projects.length === 0 ? (
         <Text>
           <T>Connect an environment and add a project first.</T>

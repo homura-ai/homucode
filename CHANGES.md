@@ -4,6 +4,8 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Fast worktree checkout on Linux.** Settings → Labs → Fast worktree checkout also works on Linux when the T3 home is on a filesystem with reflinks (Btrfs, XFS, bcachefs): new worktrees are reflink clones of a cached checkout, so they take almost no extra disk until files change. Upstream offers it on macOS only. Other filesystems keep Git's normal checkout and don't show the setting. See [Fast worktree checkout](./docs/user/project-settings.md#fast-worktree-checkout).
 
+- **Archived projects stay out of the way.** On web, desktop and mobile, archived projects leave every project picker and filter, including Settings' project filter, work assistance, scheduled tasks, issue trackers and the pull request and issue filters. A picker keeps an archived project only while it is the current choice. Settings → Projects lists archived projects in their own Archived section. Project pickers and the Settings project filter use the sidebar's project order.
+
 - **Mobile reconnect.** Reconnect in an environment’s connection settings turns a switched-off environment back on and connects it.
 
 - **Unavailable chat models.** Web and desktop keep a missing model visible and ask you to choose an available model before sending.

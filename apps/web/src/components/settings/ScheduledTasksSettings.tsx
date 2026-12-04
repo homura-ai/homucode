@@ -54,6 +54,7 @@ import { m, type MessageResolver } from "../../i18n/messages";
 
 import { formatRelativeTime } from "../../timestampFormat";
 import { useClientSettings, useEnvironmentSettings } from "../../hooks/useSettings";
+import { useProjectsInSidebarOrder } from "../../hooks/useSidebarProjectGroups";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
@@ -1549,15 +1550,15 @@ function ScheduledTaskEditorForm({
           projectId: defaultScheduledTaskProjectId(scopedProjects, scope),
         },
   );
-  // Pinned first. The chosen project stays listed after it is archived.
-  const projects = scopedProjects
-    .filter(
+  // Sidebar order. The chosen project stays listed after it is archived.
+  const projects = useProjectsInSidebarOrder(
+    scopedProjects.filter(
       (project) =>
         project.archivedAt == null ||
         project.id === draft.projectId ||
         project.id === task?.projectId,
-    )
-    .sort((left, right) => Number(right.pinnedAt != null) - Number(left.pinnedAt != null));
+    ),
+  );
   const submissionPending = useRef(false);
   const editingTaskMissing =
     draft.editingId !== null &&
