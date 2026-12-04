@@ -87,15 +87,15 @@ describe("filterSettingsSections", () => {
     {
       query: "pin",
       expected: [
-        ["Interface", ["HomuCode"]],
         ["Code", ["Projects"]],
+        ["HomuCode", ["Misc.+Agent behavior"]],
       ],
     },
     {
       query: "pin project",
       expected: [
-        ["Interface", ["HomuCode"]],
         ["Code", ["Projects"]],
+        ["HomuCode", ["Misc.+Agent behavior"]],
       ],
     },
     { query: "pinned projects", expected: [["Code", ["Projects"]]] },
