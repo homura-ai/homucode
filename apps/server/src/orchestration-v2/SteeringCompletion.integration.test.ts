@@ -4555,7 +4555,7 @@ it.effect("does not report success when Send now cannot move a queued command an
       assert.deepEqual(steered, []);
       assert.deepEqual(yield* read(threadId), {
         queue: ["/ultrathink about how to set this up"],
-        started: ["first"],
+        started: [timestamped("first")],
         stopRequested: false,
       });
       // Nothing changed, so the click must come back as an error the client can show.

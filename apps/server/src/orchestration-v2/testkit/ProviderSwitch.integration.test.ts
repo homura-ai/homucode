@@ -5827,13 +5827,14 @@ describe("orchestration v2 provider switching", () => {
         });
         yield* settle;
         const turns = yield* Ref.get(capturedTurns);
-        const turnFor = (name: string) => turns.find((turn) => turn.text.endsWith(name));
+        const turnFor = (name: string) =>
+          turns.find((turn) => withoutSourceLine(turn.text).endsWith(name));
         assert.notEqual(
           turnFor("scheduled")!.nativeThreadId,
           turnFor("user-first")!.nativeThreadId,
         );
         // The task belongs to the user's session; the scheduled side session never saw it.
-        const wake = turns.find((turn) => turn.text.startsWith(`Delegated task ${taskId}`));
+        const wake = turns.find((turn) => turn.text.includes(`Delegated task ${taskId}`));
         assert.equal(wake?.nativeThreadId, turnFor("user-first")!.nativeThreadId);
       }).pipe(
         Effect.provide(
@@ -6000,14 +6001,14 @@ describe("orchestration v2 provider switching", () => {
         const followUpTask = yield* completeTaskOfLatestRun("follow-up");
         const turns = yield* Ref.get(capturedTurns);
         const scheduledThread = turns.find((turn) =>
-          turn.text.endsWith("scheduled"),
+          withoutSourceLine(turn.text).endsWith("scheduled"),
         )!.nativeThreadId;
         assert.notEqual(
           scheduledThread,
-          turns.find((turn) => turn.text.endsWith("user-first"))!.nativeThreadId,
+          turns.find((turn) => withoutSourceLine(turn.text).endsWith("user-first"))!.nativeThreadId,
         );
         const wakeFor = (taskId: string) =>
-          turns.find((turn) => turn.text.startsWith(`Delegated task ${taskId}`));
+          turns.find((turn) => turn.text.includes(`Delegated task ${taskId}`));
         assert.equal(wakeFor(firstTask)?.nativeThreadId, scheduledThread);
         assert.equal(wakeFor(followUpTask)?.nativeThreadId, scheduledThread);
       }).pipe(
