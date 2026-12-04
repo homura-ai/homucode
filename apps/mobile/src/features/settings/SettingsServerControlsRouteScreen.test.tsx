@@ -85,6 +85,10 @@ vi.mock("../../state/entities", () => ({
   useProjects: () => [],
 }));
 vi.mock("../../state/query", () => ({ useEnvironmentQuery: () => ({}) }));
+vi.mock("../home/sidebarProjectOrder", () => ({
+  useSidebarProjectOrder: () => [],
+  useProjectsInSidebarOrder: (projects: readonly unknown[]) => [...projects],
+}));
 vi.mock("../../lib/modelOptions", () => ({
   buildModelOptions: () => [{ key: "sol", label: "Sol", selection: mocks.model }],
 }));
