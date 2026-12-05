@@ -2186,6 +2186,7 @@ it.effect("a native fork whose source session is gone starts fresh with the sour
     assert.equal(projection.contextTransfers[0]?.status, "resolved_portable");
     assert.isNull(projection.providerThreads[0]?.forkedFrom);
     assert.include(JSON.stringify(turn), "FORKED_SOURCE_MARKER");
+    assert.include(turn.message.text, "This thread is a fork of thread");
     const notices = projection.turnItems.flatMap((item) =>
       item.type === "system_notice" ? [item.message] : [],
     );
@@ -2197,8 +2198,9 @@ it.effect("a native fork whose source session is gone starts fresh with the sour
 
 it.effect("a native fork that fails before its last attempt still forks natively", () =>
   Effect.gen(function* () {
-    const { projection, forkCalls } = yield* runForkWithFailingNativeSource(1);
+    const { projection, forkCalls, turn } = yield* runForkWithFailingNativeSource(1);
     assert.equal(forkCalls, 2);
+    assert.include(turn.message.text, "This thread is a fork of thread");
     assert.equal(projection.contextTransfers[0]?.status, "consumed");
     assert.equal(projection.contextTransfers[0]?.resolution?.strategy, "native_fork");
   }),

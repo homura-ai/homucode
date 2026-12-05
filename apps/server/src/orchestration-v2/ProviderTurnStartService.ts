@@ -1,3 +1,4 @@
+import { forkThreadContext } from "./ForkThreadContext.ts";
 import { madohomuThreadContext } from "./MadoHomuThreadContext.ts";
 import { withSentFromLine } from "./MessageSentFrom.ts";
 import { withMessageTimestamp } from "./MessageTimestamp.ts";
@@ -2534,6 +2535,10 @@ export const layer: Layer.Layer<
         });
       });
       const madohomuContext = madohomuThreadContext(madohomuSettings, projection.thread);
+      const forkContext = forkThreadContext(
+        projection.thread,
+        projection.providerTurns.filter(isDeliveredProviderTurn).length,
+      );
       let inlineDeliveredHandoffs: ReadonlyArray<OrchestrationV2ContextHandoff> = [];
       let promptDroppedOnTerminal = false;
       const inlineDeliveryLock = yield* Semaphore.make(1);
@@ -2582,7 +2587,13 @@ export const layer: Layer.Layer<
             ),
             ...(sideChatContext === "" || sideChatHandoff === undefined ? [] : [sideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, restartNote, madohomuContext]
+          const context = [
+            forkContext,
+            delivery.context,
+            sideChatContext,
+            restartNote,
+            madohomuContext,
+          ]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;
