@@ -20,8 +20,10 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
 import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import { forkThreadContext } from "../ForkThreadContext.ts";
 import {
   materializeReplayPromptTimestamps,
+  timestampedPrompt,
   UNKNOWN_DEVICE_HUMAN_LINE,
 } from "./ReplayMessageTimestamps.ts";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
@@ -122,6 +124,43 @@ function readTranscript(transcriptPath: string) {
       UNKNOWN_DEVICE_HUMAN_LINE,
     );
   });
+}
+
+/** A fork's first prompt carries the note naming its source thread, known only once IDs exist. */
+function withForkNote(
+  transcript: ProviderReplayTranscript,
+  sourceThreadId: ThreadId,
+  prompt: string,
+): ProviderReplayTranscript {
+  const note = forkThreadContext(
+    {
+      lineage: {
+        parentThreadId: sourceThreadId,
+        relationshipToParent: "fork",
+        rootThreadId: sourceThreadId,
+      },
+    },
+    0,
+  );
+  const sentAt = DateTime.makeUnsafe(0);
+  const plain = timestampedPrompt(prompt, sentAt, UNKNOWN_DEVICE_HUMAN_LINE);
+  const noted = timestampedPrompt(
+    `${note}\n\nUser message:\n${prompt}`,
+    sentAt,
+    UNKNOWN_DEVICE_HUMAN_LINE,
+  );
+  const replace = (value: unknown): unknown => {
+    if (value === plain) return noted;
+    if (Array.isArray(value)) return value.map(replace);
+    if (typeof value !== "object" || value === null) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, replace(entry)]));
+  };
+  return {
+    ...transcript,
+    entries: transcript.entries.map((entry) =>
+      entry.type === "expect_outbound" ? { ...entry, frame: replace(entry.frame) } : entry,
+    ),
+  };
 }
 
 function metadataString(transcript: ProviderReplayTranscript, key: string): string {
@@ -248,7 +287,13 @@ describe("orchestration V2 thread fork", () => {
         const result = yield* runOrchestratorV2ProviderReplayScenario(
           {
             name: "thread_fork_native/claude",
-            transcript,
+            transcript: yield* ClaudeOrchestratorReplayHarness.decodeTranscript(
+              withForkNote(
+                rawTranscript,
+                materialized.sourceThreadId,
+                THREAD_FORK_NATIVE_TARGET_PROMPT,
+              ),
+            ),
             commands: materialized.commands,
             steps: [
               { type: "dispatch", command: materialized.commands[0]!, await: true },
@@ -305,9 +350,6 @@ describe("orchestration V2 thread fork", () => {
           Effect.flatMap((fs) => fs.remove(directory, { recursive: true, force: true })),
           Effect.orDie,
         ),
-      );
-      const transcript = yield* CodexOrchestratorReplayHarness.decodeTranscript(
-        materializeReplayTranscriptWorkspace(rawTranscript, cwd),
       );
 
       const materialized = yield* Effect.gen(function* () {
@@ -407,7 +449,16 @@ describe("orchestration V2 thread fork", () => {
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
           name: "thread_fork_native_prior_turn/codex",
-          transcript,
+          transcript: yield* CodexOrchestratorReplayHarness.decodeTranscript(
+            materializeReplayTranscriptWorkspace(
+              withForkNote(
+                rawTranscript,
+                materialized.sourceThreadId,
+                THREAD_FORK_NATIVE_PRIOR_TURN_REPEAT_PROMPT,
+              ),
+              cwd,
+            ),
+          ),
           commands: materialized.commands,
           steps: [
             { type: "dispatch", command: materialized.commands[0]!, await: true },
@@ -617,7 +668,13 @@ describe("orchestration V2 thread fork", () => {
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
           name: "thread_fork_native_prior_turn_source_rollback/claude",
-          transcript,
+          transcript: yield* ClaudeOrchestratorReplayHarness.decodeTranscript(
+            withForkNote(
+              rawTranscript,
+              materialized.sourceThreadId,
+              THREAD_FORK_NATIVE_PRIOR_TURN_REPEAT_PROMPT,
+            ),
+          ),
           commands: materialized.commands,
           steps: [
             { type: "dispatch", command: materialized.commands[0]!, await: true },
@@ -834,7 +891,9 @@ describe("orchestration V2 thread fork", () => {
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
           name: "thread_fork_native_fork_local_rollback/claude",
-          transcript,
+          transcript: yield* ClaudeOrchestratorReplayHarness.decodeTranscript(
+            withForkNote(rawTranscript, materialized.sourceThreadId, forkFirstPrompt),
+          ),
           commands: materialized.commands,
           steps: [
             { type: "dispatch", command: materialized.commands[0]!, await: true },
