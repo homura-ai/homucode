@@ -19,6 +19,7 @@ import * as Layer from "effect/Layer";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import {
   materializeReplayPromptTimestamps,
+  withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
 } from "./ReplayMessageTimestamps.ts";
 
@@ -423,7 +424,7 @@ describe("orchestration V2 merge-back provider replay", () => {
               : providerMessage(secondSummary, SECOND_SIBLING_MERGE_USER_TEXT),
           ],
         ]);
-        const transcript = materializeReplayPromptTimestamps(
+        const timestamped = materializeReplayPromptTimestamps(
           handoffTranscript,
           [
             THREAD_MERGE_BACK_SIBLINGS_SOURCE_PROMPT,
@@ -439,6 +440,13 @@ describe("orchestration V2 merge-back provider replay", () => {
           ],
           DateTime.makeUnsafe(0),
           UNKNOWN_DEVICE_HUMAN_LINE,
+        );
+        const transcript = [
+          THREAD_MERGE_BACK_SIBLINGS_FIRST_FORK_PROMPT,
+          THREAD_MERGE_BACK_SIBLINGS_SECOND_FORK_PROMPT,
+        ].reduce(
+          (current, prompt) => withForkNote(current, materialized.sourceThreadId, prompt),
+          timestamped,
         );
         const cwd = yield* Effect.acquireRelease(
           Effect.promise(() => makeCheckpointWorkspace(`merge-back-siblings-${variant.driver}`)),

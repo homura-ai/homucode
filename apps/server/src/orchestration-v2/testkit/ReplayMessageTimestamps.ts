@@ -1,5 +1,6 @@
-import type { ProviderReplayTranscript } from "@t3tools/contracts";
+import type { ProviderReplayTranscript, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
+import { forkThreadContext } from "../ForkThreadContext.ts";
 
 /** The line T3 appends to a human's message that names no device. */
 export const UNKNOWN_DEVICE_HUMAN_LINE =
@@ -37,6 +38,46 @@ export function materializeReplayPromptTimestamps(
         value,
       );
     }
+    if (Array.isArray(value)) return value.map(replace);
+    if (typeof value !== "object" || value === null) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, replace(entry)]));
+  };
+  return {
+    ...transcript,
+    entries: transcript.entries.map((entry) =>
+      entry.type === "expect_outbound" ? { ...entry, frame: replace(entry.frame) } : entry,
+    ),
+  };
+}
+
+/**
+ * A fork's first prompt carries the note naming its source thread, known only once IDs exist.
+ * Applies to a transcript already given `materializeReplayPromptTimestamps` at time zero.
+ */
+export function withForkNote(
+  transcript: ProviderReplayTranscript,
+  sourceThreadId: ThreadId,
+  prompt: string,
+): ProviderReplayTranscript {
+  const note = forkThreadContext(
+    {
+      lineage: {
+        parentThreadId: sourceThreadId,
+        relationshipToParent: "fork",
+        rootThreadId: sourceThreadId,
+      },
+    },
+    0,
+  );
+  const sentAt = DateTime.makeUnsafe(0);
+  const plain = timestampedPrompt(prompt, sentAt, UNKNOWN_DEVICE_HUMAN_LINE);
+  const noted = timestampedPrompt(
+    `${note}\n\nUser message:\n${prompt}`,
+    sentAt,
+    UNKNOWN_DEVICE_HUMAN_LINE,
+  );
+  const replace = (value: unknown): unknown => {
+    if (value === plain) return noted;
     if (Array.isArray(value)) return value.map(replace);
     if (typeof value !== "object" || value === null) return value;
     return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, replace(entry)]));
