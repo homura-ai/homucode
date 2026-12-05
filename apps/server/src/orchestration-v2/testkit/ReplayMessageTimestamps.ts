@@ -52,7 +52,8 @@ export function materializeReplayPromptTimestamps(
 
 /**
  * A fork's first prompt carries the note naming its source thread, known only once IDs exist.
- * Applies to a transcript already given `materializeReplayPromptTimestamps` at time zero.
+ * Applies to a transcript already given `materializeReplayPromptTimestamps` at time zero,
+ * including the `<user_request>` form ACP agents get.
  */
 export function withForkNote(
   transcript: ProviderReplayTranscript,
@@ -78,6 +79,12 @@ export function withForkNote(
   );
   const replace = (value: unknown): unknown => {
     if (value === plain) return noted;
+    if (typeof value === "string")
+      return value.replace(
+        `<user_request>\n${prompt}\n\n${UNKNOWN_DEVICE_HUMAN_LINE}\n</user_request>`,
+        () =>
+          `<user_request>\n${note}\n\nUser message:\n${prompt}\n\n${UNKNOWN_DEVICE_HUMAN_LINE}\n</user_request>`,
+      );
     if (Array.isArray(value)) return value.map(replace);
     if (typeof value !== "object" || value === null) return value;
     return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, replace(entry)]));

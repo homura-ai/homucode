@@ -30,6 +30,7 @@ import {
 } from "./ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
+  withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
 } from "./ReplayMessageTimestamps.ts";
 import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
@@ -148,6 +149,17 @@ const runFixtureProvider = Effect.fn("runOrchestratorReplayFixture")(function* <
       );
     }
   }
+  const materialized = yield* materializeFixtureInput({
+    scenario: input.fixtureName,
+    fixtureInput,
+    driver: input.driver.driver,
+    modelSelection: input.driver.modelSelection,
+  }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+  const sourceThreadId = materialized.projectionThreadIds[0];
+  for (const step of fixtureInput.steps) {
+    if (step.type === "fork" && sourceThreadId !== undefined)
+      timestampedTranscript = withForkNote(timestampedTranscript, sourceThreadId, step.text);
+  }
   const rawTranscript = input.transformTranscript?.(timestampedTranscript) ?? timestampedTranscript;
   const replayTranscript = materializeReplayTranscriptRuntimeInstructions(
     transcriptEntriesThroughLabel(rawTranscript, input.driver.transcriptEntriesThroughLabel),
@@ -159,12 +171,6 @@ const runFixtureProvider = Effect.fn("runOrchestratorReplayFixture")(function* <
       ? replayTranscript
       : yield* input.materializeWorkspace(replayTranscript, workspace),
   );
-  const materialized = yield* materializeFixtureInput({
-    scenario: input.fixtureName,
-    fixtureInput,
-    driver: input.driver.driver,
-    modelSelection: input.driver.modelSelection,
-  }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
   const scenario = {
     name: `${input.fixtureName}/${input.driver.driver}`,
     transcript,
