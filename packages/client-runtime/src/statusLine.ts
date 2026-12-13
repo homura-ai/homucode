@@ -14,6 +14,7 @@ import {
   getModelSelectionStringOptionValue,
 } from "@t3tools/shared/model";
 import {
+  antigravityWindowMatchesModel,
   collectLimitPools,
   collectProviderUsageLimits,
   isSubscriptionWeeklyWindow,
@@ -262,7 +263,11 @@ function usageWindows(
   const instanceId = source.modelSelection?.instanceId;
   const provider = source.providers.find((candidate) => candidate.instanceId === instanceId);
   if (instanceId === undefined || !provider) return [];
-  return providerUsageWindows(provider, source, false, estimate);
+  const windows = providerUsageWindows(provider, source, false, estimate);
+  const model = source.modelSelection?.model;
+  return provider.driver === "antigravity" && model
+    ? windows.filter((window) => antigravityWindowMatchesModel(window.id, model))
+    : windows;
 }
 
 function providerUsageWindows(
