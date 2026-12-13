@@ -36,6 +36,19 @@ export function planUsageWindows(
     : windows;
 }
 
+// `agy usage` meters Gemini and Claude/GPT ("3p-") models in separate buckets.
+export function antigravityWindowForModel(provider: ServerProvider, model: string) {
+  // A saved default is an alias of the model the instance advertises as its default.
+  const slug = provider.models.find((entry) => entry.aliases?.includes(model))?.slug ?? model;
+  const family = slug.match(/^(gemini|claude|gpt)-/)?.[1];
+  return (window: Pick<ServerProviderUsageWindow, "id">) => {
+    const pool = window.id.match(/^(gemini|3p)-/)?.[1];
+    return (
+      pool === undefined || family === undefined || (pool === "gemini") === (family === "gemini")
+    );
+  };
+}
+
 const SCOPED_WINDOW_PREFIX = "seven_day_";
 const scopeToken = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
 
@@ -127,20 +140,8 @@ export function exhaustedUsageWindow(
           : undefined;
       return total ?? (/^(auto|default|grok|composer)/.test(model) ? auto && api : api);
     }
-    case "antigravity": {
-      // `agy usage` meters Gemini and Claude/GPT ("3p-") models in separate buckets.
-      // A saved default is an alias of the model the instance advertises as its default.
-      const slug = provider.models.find((entry) => entry.aliases?.includes(model))?.slug ?? model;
-      const family = slug.match(/^(gemini|claude|gpt)-/)?.[1];
-      return exhausted.find((window) => {
-        const pool = window.id.match(/^(gemini|3p)-/)?.[1];
-        return (
-          pool === undefined ||
-          family === undefined ||
-          (pool === "gemini") === (family === "gemini")
-        );
-      });
-    }
+    case "antigravity":
+      return exhausted.find(antigravityWindowForModel(provider, model));
     case "opencode":
       return exhausted.find(
         (window) => !window.id.startsWith("go_") || model.startsWith("opencode-go/"),

@@ -346,6 +346,38 @@ describe("buildStatusLineInput", () => {
     nowMs: Date.parse("2026-11-16T00:48:31.000Z"),
   };
 
+  it("uses the selected Antigravity model's subscription pool for both limits", () => {
+    const instanceId = ProviderInstanceId.make("antigravity");
+    const input = {
+      ...source,
+      modelSelection: { instanceId, model: "gemini-4-neon" },
+      providers: [
+        {
+          ...source.providers[0]!,
+          instanceId,
+          driver: ProviderDriverKind.make("antigravity"),
+          usageLimits: {
+            checkedAt: source.providers[0]!.checkedAt,
+            windows: [
+              { id: "3p-5h", kind: "session", label: "Claude/GPT", usedPercent: 0 },
+              { id: "3p-weekly", kind: "weekly", label: "Claude/GPT", usedPercent: 0 },
+              { id: "gemini-5h", kind: "session", label: "Gemini", usedPercent: 17 },
+              { id: "gemini-weekly", kind: "weekly", label: "Gemini", usedPercent: 19 },
+            ],
+          },
+        },
+      ],
+    } satisfies StatusLineInputSource;
+    expect(buildStatusLineStats(input)).toMatchObject({
+      fiveHour: { remainingPercent: 83 },
+      weekly: { remainingPercent: 81 },
+    });
+    expect(buildStatusLineInput(input).rate_limits).toMatchObject({
+      five_hour: { used_percentage: 17 },
+      seven_day: { used_percentage: 19 },
+    });
+  });
+
   it("maps a thread onto Claude Code's status line fields", () => {
     const input = stampStatusLineInput(
       buildStatusLineInput(source),
