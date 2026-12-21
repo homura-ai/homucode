@@ -25,7 +25,7 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { ModelCooldowns } from "../usage/UsageLimitSources.ts";
 import * as Sqlite from "../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapter.ts";
 import { nextAutoSteerPromotion, readAutoSteerRecords } from "./AutoSteerQueuedService.ts";
 import * as Events from "./EventSink.ts";
 import * as Outbox from "./EffectOutbox.ts";

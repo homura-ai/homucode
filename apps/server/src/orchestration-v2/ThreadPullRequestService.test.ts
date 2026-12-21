@@ -455,7 +455,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
     ({ existingPaths, unreadablePaths, cwd, workspaceRoot }) =>
       Effect.gen(function* () {
         const thread = {
-          ...threadShell("worktree-thread"),
+          ...makeThread("worktree-thread"),
           settledOverride: "settled" as const,
           settledAt: NOW,
           branch: "feature/worktree",

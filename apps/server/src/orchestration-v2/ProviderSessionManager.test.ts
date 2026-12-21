@@ -2566,6 +2566,7 @@ it.effect.each([
               : { normalizeThreadLoadModelSelection }),
             portDiscoveryLayer: PortScanner.layerTestWith({
               hasAgentServerForThreads: () => Ref.get(listening),
+            }),
             serverSettingsLayer: Layer.succeed(ServerSettings.ServerSettingsService, settings),
           }),
         ),

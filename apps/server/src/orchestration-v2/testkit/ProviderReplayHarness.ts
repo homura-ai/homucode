@@ -390,7 +390,7 @@ export function layerWithRegistry<Error>(
     CommandReceiptStore.layer,
     layerEffectOutboxProvided,
     TurnItemPositionStore.layer,
-  ).pipe(Layer.provide(Layer.mergeAll(layerDatabase, NodeCrypto.layer, layerServerSettings)));
+  ).pipe(Layer.provideMerge(Layer.mergeAll(layerDatabase, NodeCrypto.layer, layerServerSettings)));
   const layerEventSinkProvided = EventSink.layerFromStores.pipe(
     Layer.provide(
       Layer.mergeAll(layerStores, layerDatabase, layerServerSettings, ThreadViewers.layer),

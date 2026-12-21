@@ -39,7 +39,7 @@ import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import {
   CodexProviderCapabilitiesV2,
   resolveCodexRollbackTurnCount,
-} from "./Adapters/CodexAdapterV2.ts";
+} from "./Adapters/CodexAdapter.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";

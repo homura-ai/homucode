@@ -46,11 +46,11 @@ import {
   ClaudeAppendSystemPromptFileError,
   ClaudeBackgroundWorkBlocksQueryReplacementError,
   ClaudeProviderCapabilitiesV2,
-} from "../Adapters/ClaudeAdapterV2.ts";
+} from "../Adapters/ClaudeAdapter.ts";
 import {
   CodexProviderCapabilitiesV2,
   canReuseCodexContextUsage,
-} from "../Adapters/CodexAdapterV2.ts";
+} from "../Adapters/CodexAdapter.ts";
 import { AcpProviderCapabilitiesV2 } from "@t3tools/provider-acp/server/adapter";
 import * as EventSink from "../EventSink.ts";
 import * as EventStore from "../EventStore.ts";
