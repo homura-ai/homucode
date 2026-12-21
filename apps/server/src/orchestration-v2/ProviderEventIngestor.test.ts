@@ -53,6 +53,14 @@ const layerEmptyInstances = Layer.mock(ProviderInstanceRegistry.ProviderInstance
   getInstance: () => Effect.undefined,
 });
 const layerServerSettings = ServerSettings.layerTest();
+const layerTestDatabase = SqlitePersistence.layerMemory;
+const layerTestStores = Layer.mergeAll(
+  EventStore.layer,
+  ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
+).pipe(Layer.provide(layerTestDatabase));
+const layerTestEventSink = EventSink.layerFromStores.pipe(
+  Layer.provide(Layer.mergeAll(layerTestStores, layerTestDatabase, layerServerSettings)),
+);
 const makeLayerTest = <E>(
   ingestorEventSink: Layer.Layer<EventSink.EventSinkV2, E>,
   instances = layerEmptyInstances,
