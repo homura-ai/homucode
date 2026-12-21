@@ -81,6 +81,8 @@ const makeLayerTest = <E>(
     ),
   );
 
+const layer = makeLayerTest(layerTestEventSink);
+
 const reportedBy = (runId: RunId) =>
   Effect.gen(function* () {
     const refreshed = yield* Deferred.make<void>();
@@ -420,7 +422,7 @@ describe("ProviderEventIngestor progress writes", () => {
               stored.event.payload.status === "cancelled",
           ),
         );
-      }),
+      }).pipe(Effect.provide(layer)),
   );
 
   it.effect("persists a failed provider terminal as one expected error item", () =>
