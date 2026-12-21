@@ -630,9 +630,6 @@ it.effect.each([
   ),
 );
 
-  );
-});
-
 const box = EnvironmentId.make("environment-box");
 const linkedProbe = {
   ...probe,

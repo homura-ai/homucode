@@ -17,8 +17,8 @@ import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
-import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
+import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import {
   materializeReplayPromptTimestamps,

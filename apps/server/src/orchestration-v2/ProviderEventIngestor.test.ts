@@ -80,7 +80,6 @@ const makeLayerTest = <E>(
       ),
     ),
   );
-})();
 
 const reportedBy = (runId: RunId) =>
   Effect.gen(function* () {

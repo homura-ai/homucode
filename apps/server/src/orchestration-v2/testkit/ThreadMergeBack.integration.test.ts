@@ -23,8 +23,8 @@ import {
   UNKNOWN_DEVICE_HUMAN_LINE,
 } from "../../../testkit/ReplayMessageTimestamps.ts";
 
-import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
-import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
+import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
 import {

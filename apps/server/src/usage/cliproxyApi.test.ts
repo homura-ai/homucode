@@ -380,9 +380,9 @@ describe("CLIProxyAPI built-in management API", () => {
                 "Anthropic-Ratelimit-Unified-7d-Reset": "invalid",
                 "Anthropic-Ratelimit-Unified-7d_oi-Utilization": "0.8",
               },
-            ],
+            },
           },
-        }),
+        ],
       });
       const api = yield* test.api;
       const { accounts: result } = yield* api.readAccounts(config);

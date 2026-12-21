@@ -1,6 +1,6 @@
 import type { ProviderReplayTranscript, ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { forkThreadContext } from "../ForkThreadContext.ts";
+import { forkThreadContext } from "../src/orchestration-v2/ForkThreadContext.ts";
 
 /** The line T3 appends to a human's message that names no device. */
 export const UNKNOWN_DEVICE_HUMAN_LINE =
