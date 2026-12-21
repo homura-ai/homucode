@@ -652,7 +652,7 @@ export function layerWithRegistry<Error>(
   ).pipe(
     Layer.provide(ProviderTurnStartServiceTestkit.layer),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-    Layer.provideMerge(layerProvidedRegistry),
+    Layer.provide(layerProvidedRegistry),
   );
 
   if (options.runEffectWorker === false) {
