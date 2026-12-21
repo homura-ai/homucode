@@ -5201,6 +5201,8 @@ export const layerWsRpc = (
       }),
     ),
   );
+      }),
+    );
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {

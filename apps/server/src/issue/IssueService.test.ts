@@ -28,8 +28,8 @@ import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as RuntimeLayer from "../orchestration-v2/runtimeLayer.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import IssueTrackerBindingsMigration from "../persistence/Migrations/103_IssueTrackerBindings.ts";
-import IssueTrackerAdditionalScopesMigration from "../persistence/Migrations/103_IssueTrackerAdditionalScopes.ts";
-import IssueTrackerAccountsMigration from "../persistence/Migrations/109_IssueTrackerAccounts.ts";
+import IssueTrackerAdditionalScopesMigration from "../persistence/Migrations/109_IssueTrackerAdditionalScopes.ts";
+import IssueTrackerAccountsMigration from "../persistence/Migrations/115_IssueTrackerAccounts.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { normalizeGitRemoteUrl } from "@t3tools/shared/git";
 

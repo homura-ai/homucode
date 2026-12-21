@@ -2,12 +2,9 @@ import type { ProjectIconOverride } from "@t3tools/contracts";
 import { T } from "gt-react";
 import { useState } from "react";
 
+import { initialProjectIconDraft, projectIconFromDraft } from "../projectIconOptions";
 import { ThreadGroupIcon } from "./ProjectFavicon";
-import {
-  initialProjectIconDraft,
-  ProjectIconPicker,
-  projectIconFromDraft,
-} from "./settings/ProjectIconPickerDialog";
+import { ProjectIconPicker } from "./settings/ProjectIconPickerDialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";

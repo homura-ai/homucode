@@ -56,7 +56,7 @@ import * as ProviderInstallationGate from "../../provider/ProviderInstallationGa
 import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
 import * as ProviderRuntimeRecoveryService from "../ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "../ProviderSessionManager.ts";
-import * as CommandOutputRecorder from "./CommandOutputRecorder.ts";
+import * as CommandOutputRecorder from "../../../testkit/CommandOutputRecorder.ts";
 import * as ProviderSwitchService from "../ProviderSwitchService.ts";
 import * as ProviderTurnControlService from "../ProviderTurnControlService.ts";
 import * as ProviderTurnStartService from "../ProviderTurnStartService.ts";
@@ -79,7 +79,7 @@ import {
   type OrchestratorV2ScenarioStepError,
   type OrchestratorV2Scenario,
   type OrchestratorV2ScenarioResult,
-} from "./OrchestratorScenario.ts";
+} from "../../../testkit/OrchestratorScenario.ts";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,

@@ -96,7 +96,7 @@ import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
 import type { SidebarThreadSummary } from "../../types";
 import { canShareWithGuestAtom } from "../chat/guestShareAvailability";
-import { requestCustomSnooze } from "../CustomSnoozeDialog";
+import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { sidebarProviderEntriesAtom } from "../Sidebar";
 import {
   buildBulkTitleRegenerationContextMenuItem,

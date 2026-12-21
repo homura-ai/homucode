@@ -195,8 +195,7 @@ const reportedBy = (runId: RunId) =>
           }),
       }),
     );
-  }),
-);
+  });
 
 it.effect("records accepted billed turn usage once without billing the context window", () => {
   const recorded: Array<ProviderUsageAnalytics.ProviderTurnReport> = [];
