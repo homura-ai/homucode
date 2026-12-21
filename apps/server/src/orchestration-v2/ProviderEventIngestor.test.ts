@@ -58,7 +58,7 @@ const layerTestDatabase = SqlitePersistence.layerMemory;
 const layerTestStores = Layer.mergeAll(
   EventStore.layer,
   ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
-).pipe(Layer.provide(layerTestDatabase));
+).pipe(Layer.provideMerge(layerTestDatabase), Layer.provideMerge(NodeCrypto.layer));
 const layerTestEventSink = EventSink.layerFromStores.pipe(
   Layer.provide(
     Layer.mergeAll(layerTestStores, layerTestDatabase, layerServerSettings, ThreadViewers.layer),
