@@ -115,3 +115,15 @@ unstorage -> uploadthing/server
 alchemy -> react
 drizzle-orm -> mysql2
 drizzle-orm -> mysql2/promise
+
+# Unresolved type imports in upstream dependency upgrades.
+@alchemy.run/aws -> ../../../../submodules/distilled/packages/core/src/protocol-http
+@alchemy.run/aws -> ../../../../submodules/distilled/packages/core/src/protocol-http.ts
+@alchemy.run/aws -> ../../../../submodules/distilled/packages/core/src/sdk-error
+@alchemy.run/aws -> ../../../../submodules/distilled/packages/core/src/sdk-error.ts
+@alchemy.run/aws -> ../../../submodules/distilled/packages/core/src/protocol-http.ts
+@alchemy.run/aws -> ../../../submodules/distilled/packages/core/src/sdk-error.ts
+@alchemy.run/aws -> mongodb
+@clerk/clerk-js -> @/utils/moduleManager
+alchemy -> @cloudflare/workers-types
+unstorage -> ioredis
