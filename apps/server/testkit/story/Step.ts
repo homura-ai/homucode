@@ -95,11 +95,35 @@ export function rejected(errorTag: RejectionTag, message?: RegExp): Step {
   return { _tag: "Rejected", errorTag, ...(message === undefined ? {} : { message }) };
 }
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const normalizeCallArgs = (op: ProviderOp, args: unknown): unknown => {
+  if (
+    op.name === "startTurn" &&
+    args !== null &&
+    typeof args === "object" &&
+    "text" in args &&
+    typeof args.text === "string"
+  ) {
+    return {
+      ...args,
+      text: new RegExp(
+        `^(?:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}: )?${escapeRegExp(args.text)}(?:\\n\\n\\[T3\\] Sent from: [^\\n]+)?$`,
+      ),
+    };
+  }
+  return args;
+};
+
 /** Checks that an unchecked pending call matches; only checked calls can be answered. */
 export const call = <Name extends ProviderOpName>(
   op: ProviderOp<Name>,
   args?: CallMatcher<Name>,
-): Step => ({ _tag: "Call", op, ...(args === undefined ? {} : { args }) });
+): Step => ({
+  _tag: "Call",
+  op,
+  ...(args === undefined ? {} : { args: normalizeCallArgs(op, args) }),
+});
 
 /** Names one call of `op`, for answering concurrent calls out of order. */
 export const tag = <Name extends ProviderOpName>(

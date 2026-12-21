@@ -397,8 +397,13 @@ export function layerWithRegistry<Error>(
       Layer.mergeAll(layerStores, layerDatabase, layerServerSettings, ThreadViewers.layer),
     ),
   );
+  const layerProviderInstanceRegistry = Layer.mock(
+    ProviderInstanceRegistry.ProviderInstanceRegistry,
+  )(options.providerInstances ?? { getInstance: () => Effect.undefined });
   const layerRuntime = RuntimePolicy.layerEnforcingCeiling.pipe(
-    Layer.provide(Layer.merge(layerRuntimeBase, layerServerSettings)),
+    Layer.provide(
+      Layer.mergeAll(layerRuntimeBase, layerServerSettings, layerProviderInstanceRegistry),
+    ),
   );
   const layerCommandReceiptStoreProvided = CommandReceiptStore.layer.pipe(
     Layer.provide(layerDatabase),
@@ -406,9 +411,7 @@ export function layerWithRegistry<Error>(
   const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)(
-          options.providerInstances ?? { getInstance: () => Effect.undefined },
-        ),
+        layerProviderInstanceRegistry,
         layerStores,
         layerEventSinkProvided,
         layerServerSettings,
@@ -478,6 +481,7 @@ export function layerWithRegistry<Error>(
   );
   const layerProviderSwitchServiceProvided = ProviderSwitchService.layer.pipe(
     Layer.provide(layerProvidedRegistry),
+    Layer.provide(layerProviderInstanceRegistry),
   );
   const layerRunExecutionServiceProvided = RunExecutionService.layer.pipe(
     Layer.provide(
@@ -585,7 +589,7 @@ export function layerWithRegistry<Error>(
         TaskFolderStore.layer.pipe(Layer.provide(layerDatabase)),
         ThreadCommandExecutor.layer,
         ThreadViewers.layer,
-        DelegateLaunches.layer.pipe(Layer.provide(layerProvidedRegistry)),
+        DelegateLaunches.layer.pipe(Layer.provide(layerProviderInstanceRegistry)),
         ThreadForkService.layer,
       ),
     ),
@@ -653,6 +657,7 @@ export function layerWithRegistry<Error>(
     Layer.provide(ProviderTurnStartServiceTestkit.layer),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     Layer.provide(layerProvidedRegistry),
+    Layer.provide(layerProviderInstanceRegistry),
   );
 
   if (options.runEffectWorker === false) {
