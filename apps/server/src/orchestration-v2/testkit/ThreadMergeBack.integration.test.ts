@@ -21,7 +21,7 @@ import {
   materializeReplayPromptTimestamps,
   withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
 
 import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
 import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";

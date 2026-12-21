@@ -24,7 +24,7 @@ import {
   materializeReplayPromptTimestamps,
   withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
 import {
   THREAD_FORK_NATIVE_PRIOR_TURN_ALPHA_PROMPT,
