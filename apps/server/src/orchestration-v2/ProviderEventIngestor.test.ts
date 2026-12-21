@@ -1,3 +1,4 @@
+import * as ThreadViewers from "./ThreadViewers.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -59,7 +60,9 @@ const layerTestStores = Layer.mergeAll(
   ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
 ).pipe(Layer.provide(layerTestDatabase));
 const layerTestEventSink = EventSink.layerFromStores.pipe(
-  Layer.provide(Layer.mergeAll(layerTestStores, layerTestDatabase, layerServerSettings)),
+  Layer.provide(
+    Layer.mergeAll(layerTestStores, layerTestDatabase, layerServerSettings, ThreadViewers.layer),
+  ),
 );
 const makeLayerTest = <E>(
   ingestorEventSink: Layer.Layer<EventSink.EventSinkV2, E>,
@@ -73,6 +76,7 @@ const makeLayerTest = <E>(
     layerTestEventSink,
     IdAllocator.layer,
     ThreadCommandExecutor.layer,
+    NodeCrypto.layer,
     layerGit,
     ProviderEventIngestor.layer.pipe(
       Layer.provide(

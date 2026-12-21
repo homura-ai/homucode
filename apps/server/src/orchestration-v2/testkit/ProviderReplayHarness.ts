@@ -71,6 +71,7 @@ import * as WorkspaceFolders from "../../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../../workspace/TaskFolderStore.ts";
 import * as TurnItemPositionStore from "../TurnItemPositionStore.ts";
 import * as RuntimeRequestService from "../RuntimeRequestService.ts";
+import * as DelegateLaunches from "../DelegateLaunches.ts";
 import * as ThreadCommandExecutor from "../ThreadCommandExecutor.ts";
 import * as ThreadForkService from "../ThreadForkService.ts";
 import { ThreadWorktreeRestore } from "../../workspace/restoreMissingWorktree.ts";
@@ -583,6 +584,7 @@ export function layerWithRegistry<Error>(
         TaskFolderStore.layer.pipe(Layer.provide(layerDatabase)),
         ThreadCommandExecutor.layer,
         ThreadViewers.layer,
+        DelegateLaunches.layer.pipe(Layer.provide(layerProvidedRegistry)),
         ThreadForkService.layer,
       ),
     ),
