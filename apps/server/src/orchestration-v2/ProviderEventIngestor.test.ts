@@ -347,11 +347,11 @@ describe("ProviderEventIngestor progress writes", () => {
               Effect.andThen(eventSink.write(input)),
             ),
         });
-        const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2.pipe(
+        const gatedIngestor = yield* ProviderEventIngestor.ProviderEventIngestorV2.pipe(
           Effect.provide(Layer.fresh(ProviderEventIngestor.layer)),
           Effect.provideService(EventSink.EventSinkV2, gatedSink),
         );
-        const terminal = yield* ingestor
+        const terminal = yield* gatedIngestor
           .ingestNormalized({
             providerSessionId,
             providerInstanceId: modelSelection.instanceId,
