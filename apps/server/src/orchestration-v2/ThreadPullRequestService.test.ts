@@ -461,7 +461,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
           branch: "feature/worktree",
           worktreePath: "/workspace/worktree",
           workspaceRoot: workspaceRoot ?? undefined,
-        };
+        });
         const project: OrchestrationProjectShell = {
           id: thread.projectId,
           title: "Project",
@@ -783,7 +783,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
           branchPullRequest: savedReference,
           linkedPullRequest: savedReference,
           workspaceRoot: workspaceRoot ?? undefined,
-        };
+        });
         const project = defaultProject({ id: thread.projectId });
         const activation = yield* Deferred.make<void>();
         const sweepStarted = yield* Deferred.make<void>();
