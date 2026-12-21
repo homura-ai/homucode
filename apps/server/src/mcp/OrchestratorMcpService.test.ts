@@ -2967,6 +2967,11 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                     childWorktreeRepositories: () => Effect.succeed(nested),
                   }),
               }),
+            ),
+          );
+        }),
+      ),
+  );
 
   it.effect("refuses to add an autoreviewer while autoreviewers are off", () =>
     Effect.gen(function* () {
@@ -3023,7 +3028,33 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               }) as never,
             ),
         }),
-      ),
+        ServerSettings.layerTest(),
+        providerRegistryLayer([
+          providerSnapshot({
+            instanceId: codexInstanceId,
+            driver: ProviderDriverKind.make("codex"),
+            model: "gpt-5.4",
+          }),
+        ]),
+        adapterRegistryLayer([codexInstanceId]),
+        Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+      );
+      const error = yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        return yield* service
+          .delegateTask(scope, {
+            task: "Summarize the diff.",
+            mode: "async",
+            clientRequestId: "delegate-dispatch-cause",
+          })
+          .pipe(Effect.flip);
+      }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(layerDependencies))));
+      assert.equal(error.code, "orchestration_error");
+      assert.equal(error.message, "Unable to create delegated task: refused by the orchestrator");
+    }),
   );
 
   it.effect("driver-only delegation skips an instance the project turned off", () =>
@@ -4096,6 +4127,9 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
             service(
               masterRepository,
               yield* Ref.make<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>([]),
+              existing,
+              undefined,
+              undefined,
               inputs,
             ),
           ),
@@ -4110,6 +4144,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           ["Check the build every morning"],
         );
       }),
+    );
 
     it.effect(
       "saves an explicit scheduled model on create and update without resetting other settings",

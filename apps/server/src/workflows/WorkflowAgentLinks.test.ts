@@ -121,6 +121,7 @@ const launched = {
   threadId: "thread-1",
   projectId: "p-app",
   modelSelection: { provider: "codex", instanceId: "codex", model: "gpt-5" },
+  messageId: "message-1",
   runId: "turn-1",
   status: "running",
 };
