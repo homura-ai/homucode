@@ -623,6 +623,7 @@ export function layerWithRegistry<Error>(
         layerServerSettings,
         layerThreadManagementProvided,
         layerStores,
+        ThreadCommandExecutor.layer,
         ProjectionMaintenance.layer.pipe(Layer.provide(layerDatabase)),
       ),
     ),

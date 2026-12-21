@@ -373,6 +373,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
     );
     // Each pull is announced, so a second pull proves Stop evaluated the first event and kept waiting.
     const pulls = yield* Queue.unbounded<void>();
+    const committed = yield* Queue.unbounded<OrchestrationV2StoredEvent>();
     const layerEvents = Layer.succeed(
       EventSink.EventSinkV2,
       EventSink.EventSinkV2.of({

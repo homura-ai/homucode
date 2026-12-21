@@ -645,6 +645,7 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/projects", "project-defaults")).toBeNull();
     expect(movedSettingsPath("/settings/connections", "remote-environments")).toBeNull();
     expect(movedSettingsPath("/settings/appearance", "theme")).toBeNull();
+  });
 
   it("opens commit and pull request writing targets from project and checkout scopes", () => {
     for (const id of ["source-control-writing-style", "follow-change-request-templates"]) {

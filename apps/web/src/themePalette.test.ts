@@ -148,6 +148,7 @@ describe("theme files", () => {
 
     expect(theme.colors.accent).toBe("oklch(0.5 1e+303 0)");
     expect(themeColorToHex(theme.colors.accent)).toBe("#b5005e");
+  });
 
   it("derives readable, distinctive vivid palettes from exact seeds", () => {
     const seeds: ReadonlyArray<["light" | "dark", string, string]> = [
