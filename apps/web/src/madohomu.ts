@@ -55,9 +55,9 @@ import {
 import { waitForAtomValue } from "./state/waitForAtomValue";
 import { newThreadId } from "./lib/utils";
 import { threadHasStarted } from "./lib/chatThreadActions";
-import { scheduledTaskDefaultModel } from "./components/settings/scheduledTasksSettings.logic";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import { providerInstanceEntriesFor } from "./providerInstances";
-import { resolveSidebarThreadStatus } from "./components/Sidebar.logic";
+import { resolveSidebarThreadStatus } from "./components/sidebar/SidebarThreadRow";
 
 const DEVICE_DESTINATION_KEY = "t3code:madohomu-destination";
 const DEVICE_DESKTOP_LAUNCHER_ENABLED_KEY = "t3code:madohomu-desktop-launcher-enabled";

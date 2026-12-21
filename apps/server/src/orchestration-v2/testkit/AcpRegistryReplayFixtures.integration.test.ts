@@ -18,7 +18,7 @@ import { AcpRegistryOrchestratorReplayHarness } from "../Adapters/AcpRegistryAda
 import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
-import { materializeFixtureInput, SIMPLE_PROMPT } from "./fixtures/shared.ts";
+import { materializeFixtureInput, SIMPLE_PROMPT } from "../../../testkit/fixtures/shared.ts";
 import {
   itRunsReplayFixtures,
   readReplayFixtureTranscript,

@@ -1,4 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import {
   isManagedSettingPath,
@@ -232,7 +232,7 @@ function homuUnavailableReason(
 export function getBuildToolsUnavailableReason(
   environment: HomuSetupEnvironment | null | undefined,
   canWrite?: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   const legacyRelease = legacyHomuRelease(environment?.serverVersion);
   if (!(environment?.capabilities.buildTools ?? legacyRelease >= 32)) {
@@ -269,7 +269,7 @@ export function getHomuSettingUnavailableReason(
   environment: HomuSetupEnvironment | null | undefined,
   setting: keyof ServerSettings,
   permissions: HomuSetupPermissions = {},
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   const supported =
     environment?.capabilities.homuSetup ??
@@ -304,7 +304,7 @@ export function supportsHomuSettingsSync(environment: HomuSetupEnvironment): boo
 export function getHomuSetupSupport(
   environment: HomuSetupEnvironment | null | undefined,
   permissions: HomuSetupPermissions = {},
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): {
   readonly supportedFeatureIds: ReadonlySet<string>;
   readonly unavailableFeatureReasons: ReadonlyMap<string, string>;

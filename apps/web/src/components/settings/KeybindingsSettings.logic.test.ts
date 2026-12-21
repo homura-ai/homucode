@@ -106,7 +106,7 @@ describe("KeybindingsSettings.logic", () => {
     const rows = buildKeybindingRows(bindings);
     const custom = rows.find((row) => row.command === "bash:npm run build.prod");
     expect(custom).toMatchObject({ source: "Custom", defaultKey: null });
-    expect(groupKeybindingRows(rows).map((group) => mFallback(group.title))).toEqual([
+    expect(groupKeybindingRows(rows).map((group) => mSource(group.title))).toEqual([
       "Project scripts",
       "Custom scripts",
     ]);

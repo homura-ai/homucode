@@ -32,7 +32,7 @@ import {
   THREAD_FORK_NATIVE_PRIOR_TURN_REPEAT_PROMPT,
   THREAD_FORK_NATIVE_SOURCE_PROMPT,
   THREAD_FORK_NATIVE_TARGET_PROMPT,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import { runOrchestratorV2ProviderReplayScenario } from "./ProviderReplayHarness.ts";
 import {
   decodeProviderReplayNdjson,

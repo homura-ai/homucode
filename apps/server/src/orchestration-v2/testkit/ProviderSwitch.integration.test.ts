@@ -67,7 +67,7 @@ import {
   CLAUDE_MODEL_SELECTION,
   CODEX_MODEL_SELECTION,
   GROK_MODEL_SELECTION,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
 import { UNKNOWN_DEVICE_HUMAN_LINE } from "../../../testkit/ReplayMessageTimestamps.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";

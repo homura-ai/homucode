@@ -7,7 +7,7 @@ import {
 import { FEATURE_OFFERS } from "@t3tools/client-runtime/feature-offers";
 import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t3tools/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
-import { mFallback, mSource, type Msg } from "gt-react";
+import { mSource, type Msg } from "gt-react";
 
 import ja from "../../i18n/translations/ja.json";
 
@@ -411,7 +411,7 @@ describe("searchSettings", () => {
     (offer) => {
       const row = FEATURE_OFFER_SETTINGS[offer.id];
       expect(row).toBeDefined();
-      expect(searchSettings(mFallback(offer.title))).toContainEqual(
+      expect(searchSettings(mSource(offer.title))).toContainEqual(
         expect.objectContaining({
           id: row,
           to: expect.stringMatching(
@@ -444,7 +444,7 @@ describe("searchSettings", () => {
       searchSettings(
         "共有辞書",
         SETTINGS_SEARCH_ITEMS,
-        (message) => japanese[mFallback(message)] ?? mFallback(message),
+        (message) => japanese[mSource(message)] ?? mSource(message),
       ).map((item) => item.id),
     ).toContain("speech-project-dictionary");
   });
@@ -578,7 +578,7 @@ describe("source control host search items", () => {
 
   it("lists a host by its label, its keywords, and its settings fields", () => {
     const items = sourceControlHostSearchItems([UNKNOWN_SOURCE_CONTROL_CLIENT, definition]);
-    expect(items.map((item) => mFallback(item.title))).toEqual(["Example credentials"]);
+    expect(items.map((item) => mSource(item.title))).toEqual(["Example credentials"]);
     expect(searchSettings("sample apitoken", items).map((item) => item.id)).toEqual([
       sourceControlHostSettingsSearchId("example"),
     ]);
@@ -598,7 +598,7 @@ describe("source control host search items", () => {
         },
       },
     ]);
-    expect(items.map((item) => mFallback(item.title))).toEqual(["Example accounts and token"]);
+    expect(items.map((item) => mSource(item.title))).toEqual(["Example accounts and token"]);
     expect(searchSettings("ex switch accounts", items)).toHaveLength(1);
   });
 

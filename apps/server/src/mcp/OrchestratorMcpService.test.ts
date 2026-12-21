@@ -3022,7 +3022,6 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                 cause: new Error("refused by the orchestrator"),
               }) as never,
             ),
-          );
         }),
       ),
   );
