@@ -1466,6 +1466,9 @@ it.effect("replays an attachment send after the client loses the reply", () => {
           }),
         ),
       ),
+    ),
+  );
+});
 
 it.effect("t3_thread_configure sets modes up to the caller's own and refuses broader ones", () => {
   const commands: Array<{ readonly type: string; readonly runtimeMode?: string }> = [];

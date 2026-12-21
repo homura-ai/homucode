@@ -263,6 +263,7 @@ const createThread = Effect.gen(function* () {
     ],
   });
 });
+});
 
 describe("ProviderEventIngestor plan updates", () => {
   it.effect("records the run that reported each todo list update", () =>
