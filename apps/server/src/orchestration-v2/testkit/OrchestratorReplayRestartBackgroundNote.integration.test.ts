@@ -305,7 +305,10 @@ describe("restart-cancelled background work", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(
+            IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+            Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
+          ),
         ),
       ),
   );
@@ -326,7 +329,10 @@ describe("restart-cancelled background work", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(
+            IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+            Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
+          ),
         ),
       ),
     ),

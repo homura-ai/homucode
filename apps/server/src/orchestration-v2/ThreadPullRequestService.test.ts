@@ -24,6 +24,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
@@ -434,6 +435,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
       worktree: "a missing folder",
       workspaceRoot: null,
       existingPaths: [],
+      unreadablePaths: [],
       cwd: "/workspace/project",
     },
     {

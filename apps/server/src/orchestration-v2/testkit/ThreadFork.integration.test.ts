@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -12,6 +13,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
@@ -244,7 +246,10 @@ describe("orchestration V2 thread fork", () => {
             targetThreadId,
             commands,
           };
-        }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+        }).pipe(
+          Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+          provideDeterministicTestRuntime,
+        );
 
         const result = yield* runOrchestratorV2ProviderReplayScenario(
           {
@@ -406,7 +411,10 @@ describe("orchestration V2 thread fork", () => {
           targetThreadId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
@@ -625,7 +633,10 @@ describe("orchestration V2 thread fork", () => {
           secondRunId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
@@ -848,7 +859,10 @@ describe("orchestration V2 thread fork", () => {
           targetSecondRunId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {

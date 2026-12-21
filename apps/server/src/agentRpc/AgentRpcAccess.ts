@@ -79,9 +79,7 @@ const restrictedCall = (
         return command?.type === "thread.guest-share.close";
       }
       const { patch } = payload as { readonly patch: ServerSettingsPatch };
-      return (
-        patch.guestSharingEnabled !== undefined || patch.linkedEnvironmentsEnabled !== undefined
-      );
+      return patch.guestSharingEnabled !== undefined;
     }
     case "credentials":
       return method === WS_METHODS.secretsAnswerRequest;

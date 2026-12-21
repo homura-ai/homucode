@@ -663,7 +663,7 @@ export function layerWithRegistry<Error>(
             Layer.mergeAll(
               layerStores,
               layerEventSinkProvided,
-              IdAllocator.layer,
+              IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
               layerServerSettings,
             ),
           ),
