@@ -127,7 +127,10 @@ describe("Pi orchestration prompt section", () => {
   });
 
   it("routes delegation according to the active Pi tools on each turn", async () => {
-    const bridge = await loadMcpBridge({ activatesOnRegistration: true });
+    const bridge = await loadMcpBridge({
+      activatesOnRegistration: true,
+      preferNativeSubagents: "true",
+    });
     const sections: Record<string, string> = {};
     const start = () =>
       bridge.handlers.get("before_agent_start")!(
@@ -135,7 +138,7 @@ describe("Pi orchestration prompt section", () => {
         { ui: { notify: assert.fail } },
       );
     assert.isUndefined(await start());
-    assert.include(sections.t3_code_orchestration, t3CodeOrchestrationSections(false)[0]!);
+    assert.include(sections.t3_code_orchestration, t3CodeOrchestrationSections(false, false)[0]!);
     assert.include(sections.t3_code_orchestration, PULL_REQUEST_LINKING_INSTRUCTIONS);
 
     bridge.restoreActiveTools([...bridge.getActiveTools(), "subagent"]);
@@ -1062,6 +1065,7 @@ describe("Pi skill references", () => {
 describe("Pi subagent guidance", () => {
   it("starts from the launch setting and follows later setting changes", async () => {
     const bridge = await loadMcpBridge({ preferNativeSubagents: "true" });
+    bridge.restoreActiveTools([...bridge.getActiveTools(), "subagent"]);
     const hook = bridge.handlers.get("before_agent_start")!;
     const ctx = { ui: { notify: assert.fail } };
     const prompt = async () => {

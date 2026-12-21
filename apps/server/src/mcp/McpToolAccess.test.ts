@@ -607,6 +607,7 @@ it.layer(probeServer())("local tool access", (it) => {
         Effect.provide(McpToolAccess.HandlersLayer.layer(layerProbeHandlers)),
         Effect.provideService(McpInvocationContext.McpInvocationContext, fullAccessClient),
       ),
+  );
 
 // Below full access, a thread asks its user; clients keep the ceiling they were approved with.
 it.effect.each([

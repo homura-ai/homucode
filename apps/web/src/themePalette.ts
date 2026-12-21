@@ -1,4 +1,4 @@
-import { THEME_CSS_MAX_LENGTH, type EnvironmentTheme } from "@t3tools/contracts";
+import type { EnvironmentTheme } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -8,24 +8,13 @@ import { msg } from "gt-react";
 import type { MessageResolver } from "./i18n/messages";
 import {
   canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
-  formatThemeColorNumber,
   isThemeColor,
-  mixThemeRgbColors,
   parseThemeColor,
-  solveOklchLightness,
-  themeContrastRatio,
-  themeOklchToRgb,
-  themeRelativeLuminance,
-  themeRgbToHexColor,
-  THEME_BLACK_FOREGROUND,
-  THEME_WHITE_FOREGROUND,
-  type ThemeRgbColor,
 } from "@t3tools/shared/themeColors";
 import {
   getThemeColorsForMode,
   getThemeModes,
   isRecord,
-  isReservedThemeId,
   isThemeAppearance,
   isThemeCss,
   isThemeId,
@@ -57,7 +46,6 @@ import {
 import {
   contextChipVariables,
   createVividThemeColors,
-  decodeThemeColors,
   getDefaultThemeColors,
   getStandardThemeColors,
   lenientThemeColorOverrides,
@@ -93,6 +81,7 @@ export { isThemeColor } from "@t3tools/shared/themeColors";
 export {
   getThemeColorsForMode,
   getThemeModes,
+  THEME_FILE_VERSION,
   themeIdFromName,
   withInstalledThemeId,
 } from "@t3tools/shared/themeFile";
@@ -108,7 +97,6 @@ const GROVE_THEME_ID = "grove" as const;
 const OCEAN_THEME_ID = "ocean" as const;
 const EMBER_THEME_ID = "ember" as const;
 const IRIS_THEME_ID = "iris" as const;
-export const THEME_FILE_VERSION = 1 as const;
 export const THEME_STORAGE_KEY = "t3code:theme";
 export const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
 export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -121,7 +109,6 @@ const LEGACY_T3_CHAT_DARK_THEME_ID = "t3-chat-dark";
 export const ThemePreference = Schema.String;
 export type ThemePreference = typeof ThemePreference.Type;
 
-const THEME_COLOR_ROLE_SET: ReadonlySet<string> = new Set(THEME_COLOR_ROLES);
 export type ThemePreferenceMode = ThemeAppearance | "system";
 
 const customThemeListeners = new Set<() => void>();
@@ -177,19 +164,6 @@ function setThemePreviewAppearance(appearance: ThemeAppearance | null): void {
   if (themePreviewAppearance === appearance) return;
   themePreviewAppearance = appearance;
   for (const listener of themePreviewListeners) listener();
-}
-
-function lenientThemeColorOverrides(
-  value: Readonly<Record<string, unknown>>,
-): Partial<Record<ThemeColorRole, string>> {
-  const overrides: Partial<Record<ThemeColorRole, string>> = {};
-  for (const [role, color] of Object.entries(value)) {
-    const normalized = toCanonicalThemeColor(color);
-    if (THEME_COLOR_ROLE_SET.has(role) && normalized) {
-      overrides[role as ThemeColorRole] = normalized;
-    }
-  }
-  return overrides;
 }
 
 function parseStoredThemeColors(value: unknown, appearance: ThemeAppearance): ThemeColors | null {
@@ -411,59 +385,6 @@ const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>>
 /** The standard theme as index.css paints it, for solves that measure the page. */
 function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
   return { ...getStandardThemeColors(appearance), ...STANDARD_WEB_PAINTED_COLORS[appearance] };
-}
-
-/** A chip kind's per-theme contrast-solved lightness with `color`'s hue and chroma. */
-export function contextChipAccentWithHueOf(
-  kind: ContextChipAccentKind,
-  color: string,
-): string | null {
-  const parsed = parseThemeColor(color);
-  if (!parsed) return null;
-  const { C, h } = parsed.color;
-  return `oklch(from var(${contextChipColorVariable(kind)}) l ${formatThemeColorNumber(C, 4)} ${formatThemeColorNumber(h, 2)})`;
-}
-
-const CONTEXT_CHIP_CONTRAST = 5;
-const CONTEXT_CHIP_MESSAGE_VARIABLE = "--context-chip-message";
-const CONTEXT_CHIP_INVALID_VARIABLE = "--context-chip-invalid";
-
-function contextChipVariables(colors: ThemeColors): Readonly<Record<string, string>> {
-  // CSS paints surfaces from their unrounded OKLCH, so measure them unrounded.
-  const parsedCanvas = parseThemeColor(colors.canvas);
-  const canvas = parsedCanvas ? themeOklchToRgb(parsedCanvas.color, false) : THEME_WHITE_FOREGROUND;
-  const onCanvas = (value: string) => {
-    const parsed = parseThemeColor(value);
-    return parsed
-      ? mixThemeRgbColors(canvas, themeOklchToRgb(parsed.color, false), parsed.alpha)
-      : canvas;
-  };
-  const isDark = (color: ThemeRgbColor) => themeRelativeLuminance(color) < 0.179;
-  const messageMatchesCanvas = isDark(onCanvas(colors.messageSurface)) === isDark(canvas);
-  const surfaces = [canvas, onCanvas(colors.surface), onCanvas(colors.surfaceRaised)];
-  if (messageMatchesCanvas) surfaces.push(onCanvas(colors.messageSurface));
-  const contrastOnSurfaces = (color: ThemeRgbColor) =>
-    Math.min(...surfaces.map((surface) => themeContrastRatio(color, surface)));
-  const blackContrast = contrastOnSurfaces(THEME_BLACK_FOREGROUND);
-  const whiteContrast = contrastOnSurfaces(THEME_WHITE_FOREGROUND);
-  const direction = blackContrast >= whiteContrast ? "darker" : "lighter";
-  const minContrast = Math.min(CONTEXT_CHIP_CONTRAST, Math.max(blackContrast, whiteContrast));
-  const accents: Array<[string, string]> = [
-    ...(Object.entries(CONTEXT_CHIP_ACCENTS) as Array<[ContextChipAccentKind, string]>).map(
-      ([kind, accent]): [string, string] => [contextChipColorVariable(kind), accent],
-    ),
-    [CONTEXT_CHIP_INVALID_VARIABLE, colors.errorForeground],
-  ];
-  const variables: Record<string, string> = Object.fromEntries(
-    accents.flatMap(([variable, accent]) => {
-      const parsed = parseThemeColor(accent);
-      if (!parsed) return [];
-      const solved = solveOklchLightness(parsed.color, surfaces, minContrast, direction);
-      return [[variable, themeRgbToHexColor(themeOklchToRgb(solved))]];
-    }),
-  );
-  if (!messageMatchesCanvas) variables[CONTEXT_CHIP_MESSAGE_VARIABLE] = colors.messageForeground;
-  return variables;
 }
 
 function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void {

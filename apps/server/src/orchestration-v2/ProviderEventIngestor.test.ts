@@ -194,9 +194,8 @@ const reportedBy = (runId: RunId) =>
             return "2026-11-13T18:00:00.000Z";
           }),
       }),
-    );
-  }),
-);
+    ),
+  );
 
 it.effect("records accepted billed turn usage once without billing the context window", () => {
   const recorded: Array<ProviderUsageAnalytics.ProviderTurnReport> = [];

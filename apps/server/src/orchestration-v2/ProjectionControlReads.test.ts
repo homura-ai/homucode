@@ -395,8 +395,6 @@ it.effect("controls and replies read only their exact durable targets", () =>
     yield* Effect.gen(function* () {
       const control = yield* ProviderTurnControlService.ProviderTurnControlServiceV2;
       const reply = yield* RuntimeRequestService.RuntimeRequestServiceV2;
-      const control = yield* ProviderTurnControlService.ProviderTurnControlServiceV2;
-      const reply = yield* RuntimeRequestService.RuntimeRequestServiceV2;
       const target = {
         threadId,
         providerThreadId,

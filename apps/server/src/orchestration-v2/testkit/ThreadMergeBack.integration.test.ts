@@ -26,7 +26,7 @@ import {
 import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
 import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
 import {
   CODEX_MODEL_SELECTION,
   THREAD_MERGE_BACK_SIBLINGS_FIRST_FORK_PROMPT,

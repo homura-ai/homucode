@@ -283,20 +283,28 @@ describe("IssueFiltersMenu keyboard focus", () => {
       />,
       { router: false },
     );
-    await using screen = await render(ui());
-    const row = screen.getByRole("button", { name: /Selected issue/ });
-    await act(() => (row.element() as HTMLButtonElement).click());
 
-    await act(() => {
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: "C",
-          ctrlKey: true,
-          shiftKey: true,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+    const filtersButton = screen.getByRole("button", { name: "Filters" });
+    filtersButton.element().focus();
+    await userEvent.keyboard("{Enter}");
+
+    const labelsTrigger = page.getByRole("menuitem", { name: /Labels/ });
+    const assigneeTrigger = page.getByRole("menuitem", { name: /Assignee/ });
+    await expect.element(labelsTrigger).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expect.element(labelsTrigger).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+
+    const labelsSearch = page.getByPlaceholder("Search labels");
+    await expect.element(labelsSearch).toHaveFocus();
+    await userEvent.keyboard("docs");
+    await expect.element(page.getByRole("menuitemcheckbox", { name: /docs/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("menuitemcheckbox", { name: /bug/ }))
+      .not.toBeInTheDocument();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await vi.waitFor(() => {
+      expect(onLabels).toHaveBeenLastCalledWith(["docs"]);
     });
 
     await userEvent.keyboard("{Escape}");

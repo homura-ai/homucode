@@ -5450,6 +5450,7 @@ export const layer = Layer.unwrap(
           ),
         ),
       ),
+      ),
       { agentRpcRestrictions },
     );
   }),

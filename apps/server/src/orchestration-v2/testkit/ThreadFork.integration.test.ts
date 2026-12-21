@@ -25,7 +25,7 @@ import {
   withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
 } from "../../../testkit/ReplayMessageTimestamps.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
 import {
   THREAD_FORK_NATIVE_PRIOR_TURN_ALPHA_PROMPT,
   THREAD_FORK_NATIVE_PRIOR_TURN_BETA_PROMPT,

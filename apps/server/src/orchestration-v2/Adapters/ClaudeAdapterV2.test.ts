@@ -132,7 +132,7 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapter.testkit.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
-import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
+import { provideDeterministicTestRuntime } from "../../testkit/DeterministicRuntime.ts";
 import { runOrchestratorV2Scenario } from "../testkit/OrchestratorScenario.ts";
 import { layerProviderReplay } from "../testkit/ProviderReplayHarness.ts";
 import {
