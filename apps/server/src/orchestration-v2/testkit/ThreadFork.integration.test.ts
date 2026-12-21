@@ -47,10 +47,10 @@ const CLAUDE_MODEL_SELECTION = {
   instanceId: ProviderInstanceId.make("claudeAgent"),
   model: "claude-sonnet-4-6",
 } as const;
-const PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson`;
-const CLAUDE_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native/claude_transcript.ndjson`;
-const CLAUDE_PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_prior_turn/claude_transcript.ndjson`;
-const CLAUDE_FORK_LOCAL_ROLLBACK_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_fork_local_rollback/claude_transcript.ndjson`;
+const PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson`;
+const CLAUDE_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native/claude_transcript.ndjson`;
+const CLAUDE_PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_prior_turn/claude_transcript.ndjson`;
+const CLAUDE_FORK_LOCAL_ROLLBACK_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_fork_local_rollback/claude_transcript.ndjson`;
 const CODEX_READ_ONLY_NEVER_POLICY = {
   approvalPolicy: "never",
   sandboxPolicy: {

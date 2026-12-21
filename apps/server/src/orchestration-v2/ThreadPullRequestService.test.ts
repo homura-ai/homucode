@@ -461,7 +461,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
           branch: "feature/worktree",
           worktreePath: "/workspace/worktree",
           workspaceRoot: workspaceRoot ?? undefined,
-        });
+        };
         const project: OrchestrationProjectShell = {
           id: thread.projectId,
           title: "Project",

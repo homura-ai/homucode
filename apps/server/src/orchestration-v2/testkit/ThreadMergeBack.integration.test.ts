@@ -123,7 +123,7 @@ const PROVIDERS: ReadonlyArray<ProviderVariant> = [
 
 function transcriptPath(scenario: string, driver: ProviderDriverKind): string {
   const fileName = driver === "codex" ? "codex_transcript.ndjson" : "claude_transcript.ndjson";
-  return `${import.meta.dirname}/fixtures/${scenario}/${fileName}`;
+  return `${import.meta.dirname}/../../../testkit/fixtures/${scenario}/${fileName}`;
 }
 
 function readTranscript(scenario: string, driver: ProviderDriverKind) {

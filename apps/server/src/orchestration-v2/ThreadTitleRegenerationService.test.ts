@@ -1,3 +1,4 @@
+import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, describe, it, vi } from "@effect/vitest";
