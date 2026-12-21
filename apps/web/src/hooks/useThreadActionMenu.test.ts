@@ -282,6 +282,7 @@ describe("thread menu extras", () => {
 });
 
 describe("thread menu mark unread", () => {
+});
 
 describe("thread menu snooze", () => {
   it.each([

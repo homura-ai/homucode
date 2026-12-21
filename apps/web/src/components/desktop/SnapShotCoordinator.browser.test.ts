@@ -1,10 +1,8 @@
-import { createElement } from "react";
 import {
   scopedProjectKey,
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { type DesktopBridge, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import {
   type DesktopBridge,
   type DesktopSnapShotEvent,
@@ -24,11 +22,13 @@ import {
   hydrateImagesFromPersisted,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import { render } from "../../../test/render";
-import { readLastUsedProjectKey, useHandleNewThread } from "../../hooks/useHandleNewThread";
+import {
+  LAST_USED_PROJECT_STORAGE_KEY,
+  readLastUsedProjectKey,
+  useHandleNewThread,
+} from "../../hooks/useHandleNewThread";
 import { makeThreadFixture } from "../../test-fixtures";
 import * as imageCompression from "../../lib/imageCompression";
-import { LAST_USED_PROJECT_STORAGE_KEY, useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import {
   __resetClientSettingsPersistenceForTests,
@@ -44,7 +44,6 @@ import {
   deliverSnapShot,
   resolveSnapShotAttachmentTarget,
   resolveSnapShotDeliveryTarget,
-  SnapShotCoordinator,
 } from "./SnapShotCoordinator";
 import {
   beginSnapShotAnimation,

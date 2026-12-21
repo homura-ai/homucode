@@ -178,6 +178,8 @@ export interface ThreadActionMenuState {
     readonly projects: ReadonlyArray<{ readonly id: string; readonly title: string }>;
   };
   readonly hasRunningSubagents?: boolean;
+  /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
+  readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
 }
 
 /** Whether any subagent thread directly under `threadId` is still running. */

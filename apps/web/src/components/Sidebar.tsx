@@ -118,8 +118,8 @@ import {
 } from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import { ArrowUpLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import {
+  ArrowUpLeftIcon,
   CheckIcon,
   ChevronDownIcon,
   FolderIcon,

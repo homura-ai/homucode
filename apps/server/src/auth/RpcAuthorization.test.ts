@@ -1,5 +1,4 @@
 import {
-  CommandId,
   AuthEnvironmentMaintainScope,
   AuthDiagnosticsReadScope,
   AuthFilesystemReadScope,

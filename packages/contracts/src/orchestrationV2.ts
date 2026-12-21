@@ -2922,6 +2922,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
 export type OrchestrationV2ThreadShell = typeof OrchestrationV2ThreadShell.Type;
 
 export const OrchestrationV2ThreadShellPatch = Schema.Struct({
+  automationOrigin: OrchestrationV2ThreadShell.fields.automationOrigin,
   createdBy: Schema.optionalKey(OrchestrationV2ThreadShell.fields.createdBy),
   creationSource: Schema.optionalKey(OrchestrationV2ThreadShell.fields.creationSource),
   projectId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.projectId),
@@ -2932,6 +2933,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   interactionMode: Schema.optionalKey(OrchestrationV2ThreadShell.fields.interactionMode),
   branch: Schema.optionalKey(OrchestrationV2ThreadShell.fields.branch),
   worktreePath: Schema.optionalKey(OrchestrationV2ThreadShell.fields.worktreePath),
+  workspaceRoot: OrchestrationV2ThreadShell.fields.workspaceRoot,
   linkedPullRequest: OrchestrationV2ThreadShell.fields.linkedPullRequest,
   pullRequests: OrchestrationV2ThreadShell.fields.pullRequests,
   branchPullRequest: OrchestrationV2ThreadShell.fields.branchPullRequest,
@@ -2989,6 +2991,9 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   snoozedAt: OrchestrationV2ThreadShell.fields.snoozedAt,
   limitRecovery: OrchestrationV2ThreadShell.fields.limitRecovery,
   pinnedAt: OrchestrationV2ThreadShell.fields.pinnedAt,
+  devicePins: OrchestrationV2ThreadShell.fields.devicePins,
+  legacyPin: OrchestrationV2ThreadShell.fields.legacyPin,
+  titleId: OrchestrationV2ThreadShell.fields.titleId,
   autoSettleDisabledAt: OrchestrationV2ThreadShell.fields.autoSettleDisabledAt,
   pinOrderKey: OrchestrationV2ThreadShell.fields.pinOrderKey,
   activeOrderKey: OrchestrationV2ThreadShell.fields.activeOrderKey,

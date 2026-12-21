@@ -89,19 +89,11 @@ import { themeServerEnvironmentThemesAtom } from "./state/server";
 
 export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
-export {
-  createVividThemeColors,
-  getStandardThemeColors,
-  isThemeColor,
-  themeColorToHex,
-  toCanonicalThemeColor,
-  updateThemeColorFamily,
-} from "@t3tools/shared/themeColors";
+export { isThemeColor } from "@t3tools/shared/themeColors";
 export {
   getThemeColorsForMode,
   getThemeModes,
   themeIdFromName,
-  THEME_FILE_VERSION,
   withInstalledThemeId,
 } from "@t3tools/shared/themeFile";
 export type {

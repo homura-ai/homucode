@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vite-plus/test";
 import { EnvironmentId } from "@t3tools/contracts";
+import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
   projectScopeMenuGroups,
   selectEnvironmentAxis,
   selectProjectAxis,
+  settingsScopeCheckoutChoices,
+  settingsScopeCheckoutLabel,
   settingsScopeEnvironmentLabels,
 } from "./settingsScopeAxis";
+
+const member = (environmentId: string, physicalProjectKey: string, workspaceRoot = "") =>
+  ({
+    environmentId,
+    physicalProjectKey,
+    workspaceRoot,
+  }) as SidebarProjectSnapshot["memberProjects"][number];
+const group = (...memberProjects: SidebarProjectSnapshot["memberProjects"]) =>
+  ({ memberProjects }) as SidebarProjectSnapshot;
 
 describe("settings scope axes", () => {
   it("drops a checkout narrowing from older links when either axis changes", () => {

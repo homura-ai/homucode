@@ -593,6 +593,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         timeLabel={row.timeLabel}
         showTrailingDivider={row.showTrailingDivider}
         project={null}
+        projectIconFallbacks={undefined}
         leading={leadingOf(thread)}
         providerInstance={resolveProviderInstance(thread)}
         providers={providersByEnvironmentId.get(thread.environmentId)}

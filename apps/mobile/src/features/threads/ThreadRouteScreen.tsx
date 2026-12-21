@@ -27,7 +27,6 @@ import {
   useEffectEvent,
   useRef,
   useState,
-  type ComponentProps,
   type ReactNode,
 } from "react";
 import { msg, useGT, useMessages } from "gt-react-native";
