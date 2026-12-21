@@ -23,7 +23,7 @@ import {
   itRunsReplayFixtures,
   readReplayFixtureTranscript,
   runReplayFixture,
-} from "./ProviderReplayFixtures.ts";
+} from "../../../testkit/ProviderReplayFixtures.ts";
 import { layerProviderReplay } from "./ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
