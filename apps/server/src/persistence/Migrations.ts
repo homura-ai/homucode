@@ -728,7 +728,7 @@ const HOMU_TAIL_OFFSET = 6;
 // Older Homu builds recorded their own migrations at 82-86; drop those rows so they rerun as 96-100.
 // Upstream recorded its tail from 96: the v0.1.11 part reruns, and a longer tail moves to its
 // HomuCode ids because later entries are not safe to rerun. Rows missing here are run by the reconcile.
-export function reconciledHomuMigrationHistory(
+function reconciledHomuMigrationHistory(
   recorded: ReadonlyArray<{ readonly id: number; readonly name: string }>,
 ): ReadonlyArray<{ readonly id: number; readonly name: string }> {
   const upstreamRepair = recorded.some(

@@ -222,7 +222,7 @@ export const PROJECT_EMOJI_CATEGORIES: ReadonlyArray<{
   },
 ];
 
-export const PROJECT_EMOJIS = PROJECT_EMOJI_CATEGORIES.flatMap((category) => category.emojis);
+const PROJECT_EMOJIS = PROJECT_EMOJI_CATEGORIES.flatMap((category) => category.emojis);
 
 export function filterProjectIconNames(query: string): ReadonlyArray<string> {
   const tokens = query

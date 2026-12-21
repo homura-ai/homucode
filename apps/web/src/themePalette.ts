@@ -55,11 +55,9 @@ import {
 
 export {
   contextChipAccentWithHueOf,
-  contextChipVariables,
   createVividThemeColors,
   getDefaultThemeColors,
   getStandardThemeColors,
-  readableThemeColorOn,
   themeColorToHex,
   toCanonicalThemeColor,
   updateThemeColorFamily,
@@ -75,7 +73,7 @@ import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
-export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
+export { GROVE_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
 export { isThemeColor } from "@t3tools/shared/themeColors";
 export {

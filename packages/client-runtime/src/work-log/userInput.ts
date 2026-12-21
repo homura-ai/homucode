@@ -77,7 +77,7 @@ export function getQuestionAnswerPreview(
     .trim();
 }
 
-export function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
+function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
   return (
     Object.values(answer.answers).some((value) => getQuestionAnswerText(value)) ||
     Object.values(answer.attachmentsByQuestionId).some((attachments) => attachments.length > 0)

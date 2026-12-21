@@ -263,7 +263,7 @@ export function localizedError(resolve: M, text: string | Msg, options?: ErrorOp
   return Object.assign(new Error(resolve(text), options), { i18nMessage: [text] });
 }
 
-export function decodeThemeColors(colors: ThemeColors, resolve: M = mSource): ThemeColors {
+function decodeThemeColors(colors: ThemeColors, resolve: M = mSource): ThemeColors {
   return Object.fromEntries(
     THEME_COLOR_ROLES.map((role) => {
       const color = toCanonicalThemeColor(colors[role]);
@@ -298,7 +298,7 @@ export function canonicalizeThemeDefinition(
   };
 }
 
-export function mixThemeRgbColors(
+function mixThemeRgbColors(
   base: ThemeRgbColor,
   overlay: ThemeRgbColor,
   amount: number,
