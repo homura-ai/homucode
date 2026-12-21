@@ -1,32 +1,7 @@
-import * as AzureDevOpsDriver from "@t3tools/source-control-azure-devops/server/driver";
-import * as BitbucketDriver from "@t3tools/source-control-bitbucket/server/driver";
-import * as CursorOriginDriver from "@t3tools/source-control-cursor-origin/server/driver";
-import { builtInSourceControlDefinitions } from "@t3tools/source-control-definitions/registry";
-import * as ForgejoDriver from "@t3tools/source-control-forgejo/server/driver";
-import * as GitCafeDriver from "@t3tools/source-control-gitcafe/server/driver";
-import * as GitHubDriver from "@t3tools/source-control-github/server/driver";
-import * as GitLabDriver from "@t3tools/source-control-gitlab/server/driver";
-import * as TanStackSourceDriver from "@t3tools/source-control-tanstack-source/server/driver";
+import { sourceControlDefinitions } from "@t3tools/source-control-core/definitions";
 
-/**
- * In the shared registry's order, which is the order hosts are listed and probed in. Feature
- * flags leave some out; see `builtInDrivers.ts`.
- */
-export const BUILT_IN_SOURCE_CONTROL_DRIVER_LIST = [
-  GitHubDriver.driver,
-  CursorOriginDriver.driver,
-  GitLabDriver.driver,
-  GitCafeDriver.driver,
-  TanStackSourceDriver.driver,
-  ForgejoDriver.driver,
-  BitbucketDriver.driver,
-  AzureDevOpsDriver.driver,
-];
-
-export const sourceControlDefinitions = builtInSourceControlDefinitions;
-
-/** A host CLI command that merges or closes a change request, such as `gh pr merge`. */
-export const isChangeRequestCloseCommand = (command: string) =>
+/** Whether a shell command merges or closes a change request. */
+export const isChangeRequestCloseCommand = (command: string): boolean =>
   sourceControlDefinitions.definitions.some(
     (definition) => definition.changeRequestCloseCommand?.test(command) === true,
   );
@@ -35,10 +10,16 @@ export const isChangeRequestCloseCommand = (command: string) =>
 const SHELL_TOKEN = /[;&|\n]|(?:\\[^\n]|"(?:\\[\s\S]|[^"\\])*"?|'[^']*'?|[^\s"'\\;&|])+/gu;
 const SHELL_QUOTING = /"((?:\\[\s\S]|[^"\\])*)"?|'([^']*)'?|\\([\s\S])/gu;
 const SHELL_SEPARATOR = /^[;&|\n]$/u;
+// A quoted or bare shell word. Used to unwrap shell wrapper scripts such as `/bin/zsh -lc "..."`.
+const SHELL_WORD =
+  /"((?:\\[\s\S]|[^"\\])*)"?|'([^']*)'?|((?:\\[\s\S]|[^\s"'\\])+(?:(?<==)(?:"(?:\\[\s\S]|[^"\\])*"|'[^']*'))?)/gu;
 // A whole word that names one, so a number inside `--subject "Release 20"` does not. Of the
 // hosts' close commands only Azure's selects one with a flag, so `--subject=2026` and
 // `--body=<pull request URL>` are option text.
-const NAMED_CHANGE_REQUEST = /^(?:--id=)?#?(\d+)$|^(?!-)\S*\/(?:pulls?|merge_requests)\/(\d+)\/?$/u;
+const NAMED_CHANGE_REQUEST = /^(?:--id=)?(?:#?(\d+)|(https?:\/\/\S+\/(\d+)))$/iu;
+// A shell wrapper hides its inner quotes behind its own, as in
+// `"gh pr merge --body \"it's done\"'!"'`, so the words are read from the script the shell gets.
+const SHELL_WRAPPER = /^\S+ -l?c ((?:"(?:\\[\s\S]|[^"\\])*"|'[^']*')+)$/u;
 
 const CLOSE_OPTION_VALUES = new Set([
   "--body",
@@ -54,10 +35,18 @@ const CLOSE_OPTION_VALUES = new Set([
 ]);
 
 /** The explicit and branch-based targets of merge or close commands in one shell invocation. */
-export function changeRequestsClosedBy(command: string): {
+export function changeRequestsClosedBy(input: string): {
   readonly named: ReadonlySet<number | string>;
   readonly implicit: boolean;
 } {
+  const [, script] = SHELL_WRAPPER.exec(input) ?? [];
+  const command =
+    script === undefined
+      ? input
+      : Array.from(
+          script.matchAll(SHELL_WORD),
+          ([, double, single]) => double?.replace(/\\([\\"$`])/gu, "$1") ?? single,
+        ).join("");
   const named = new Set<number | string>();
   let implicit = false;
   for (const { changeRequestCloseCommand: close } of sourceControlDefinitions.definitions) {

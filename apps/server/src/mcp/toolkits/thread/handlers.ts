@@ -1,7 +1,10 @@
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
+import { graphemeSegmenter } from "../../../utils/graphemePrefix.ts";
+
 import {
   type CommandId,
   type ProjectIconOverride,
+  type ProviderUserInputAnswers,
   type RuntimeRequestId,
   type ThreadFolderError,
   type ThreadFolderRule,
@@ -15,7 +18,10 @@ import {
 } from "@t3tools/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { modelSelectionCommandType } from "@t3tools/shared/model";
 import { pinOrderKeyBetween, topOfPinnedRunOrderKey } from "@t3tools/shared/pinOrderKey";
 
@@ -44,7 +50,26 @@ import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOr
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
 import { AssistanceToolkit, ThreadToolkit } from "./tools.ts";
 
-function queueEntry(
+const MARK = /^\p{M}/u;
+
+// Keep whole grapheme clusters within the code point limit so a flag or joined emoji is never cut.
+function cutQueuedText(text: string, limit: number) {
+  const starts: number[] = [];
+  let count = 0;
+  for (const { index, segment } of graphemeSegmenter().segment(text)) {
+    count += Array.from(segment).length;
+    if (count > limit) {
+      // Segmenter splits some dependent vowel signs (Myanmar ါ) off their letter; drop the letter too.
+      let end = index;
+      while (end > 0 && MARK.test(text.slice(end, end + 2))) end = starts.pop() ?? 0;
+      return { text: text.slice(0, end), truncated: true };
+    }
+    starts.push(index);
+  }
+  return { text, truncated: false };
+}
+
+export function queueEntry(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
   runId: RunId,
   limit: number,
@@ -52,12 +77,7 @@ function queueEntry(
   const run = projection.runs.find((run) => run.id === runId && run.status === "queued");
   const message = projection.messages.find((message) => message.id === run?.userMessageId);
   if (run === undefined || message === undefined) return undefined;
-  const characters = Array.from(message.text);
-  return {
-    queuedRunId: run.id,
-    text: characters.slice(0, limit).join(""),
-    truncated: characters.length > limit,
-  };
+  return { queuedRunId: run.id, ...cutQueuedText(message.text, limit) };
 }
 const dispatch = Effect.fn("mcp.dispatchThreadCommand")(function* (
   threadId: ThreadId | undefined,
@@ -127,6 +147,54 @@ const pinReorderKey = Effect.fn("mcp.pinReorderKey")(function* (
   }
   return orderKey;
 });
+const decodeQuotedQuestionId = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.String));
+
+function unwrapQuotedQuestionId(key: string, questionIds: ReadonlySet<string>): string | undefined {
+  if (key.length < 2 || !key.startsWith('"') || !key.endsWith('"')) return undefined;
+  const parsed = decodeQuotedQuestionId(key);
+  if (Option.isSome(parsed) && questionIds.has(parsed.value)) {
+    return parsed.value;
+  }
+  const stripped = key.slice(1, -1);
+  return questionIds.has(stripped) ? stripped : undefined;
+}
+
+/**
+ * Some MCP tool-call harnesses (such as Antigravity/Gemini) wrap non-identifier object keys
+ * like `"0"` or full-sentence question IDs in literal double quotes (`"\"0\""`).
+ * When a key does not match a pending question ID directly, unwrap one pair of quotes if doing so
+ * unambiguously matches a question ID not already answered directly.
+ */
+export function normalizeAnswerKeys(
+  answers: ProviderUserInputAnswers,
+  questionIds: ReadonlySet<string>,
+): ProviderUserInputAnswers {
+  const remapped = new Map<string, string>();
+  const targetCounts = new Map<string, number>();
+
+  for (const key of Object.keys(answers)) {
+    if (questionIds.has(key)) continue;
+    const unwrapped = unwrapQuotedQuestionId(key, questionIds);
+    if (unwrapped === undefined || Object.hasOwn(answers, unwrapped)) continue;
+    remapped.set(key, unwrapped);
+    targetCounts.set(unwrapped, (targetCounts.get(unwrapped) ?? 0) + 1);
+  }
+
+  if (remapped.size === 0) return answers;
+
+  let changed = false;
+  const normalized = Object.fromEntries(
+    Object.entries(answers).map(([key, value]) => {
+      const target = remapped.get(key);
+      if (target !== undefined && targetCounts.get(target) === 1) {
+        changed = true;
+        return [target, value] as const;
+      }
+      return [key, value] as const;
+    }),
+  );
+  return changed ? normalized : answers;
+}
 
 const readQuestion = Effect.fn("mcp.readQuestion")(function* (input: {
   threadId?: ThreadId | undefined;
@@ -267,6 +335,21 @@ const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A,
   handle: (params: P) => Effect.Effect<A, E, R>,
 ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
 
+// The tool is hidden while the setting is off. A call that still arrives is refused here too.
+const threadGroupsOn = McpInvocationContext.McpInvocationContext.pipe(
+  Effect.flatMap((scope) =>
+    scope.threadGroups === true
+      ? Effect.void
+      : Effect.fail(
+          new OrchestratorMcpFailure({
+            code: "capability_denied",
+            message:
+              "Thread groups is off on this machine. The user can turn it on in its Settings → Labs.",
+          }),
+        ),
+  ),
+);
+
 export const layerAssistance = McpToolAccess.toLayer(AssistanceToolkit, {
   t3_thread_activity: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
@@ -320,7 +403,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
             : {
                 link: McpInvocationContext.threadLinkFor(scope, threadId),
               }),
-          lastRunStatus: task.lastRunStatus,
+          lastRunStatus: task.lastRunStatus === "succeeded" && (task.lastRunQueued || task.lastRunInProgress) ? "running" : task.lastRunStatus,
+          ...(task.lastRunQueued ? { lastRunQueued: true } : {}),
           lastRunError: task.lastRunError,
           runCount: task.runCount,
           nextRunAt: task.nextRunAt,
@@ -328,7 +412,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       }),
     { approval: McpToolAccess.approvalPrompt("run a scheduled task now") },
   ),
-  t3_thread_search: McpToolAccess.reads((input) =>
+  t3_thread_search: McpToolAccess.readsHistory((input) =>
     Effect.gen(function* () {
       const { caller } = yield* readCaller();
       const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -522,7 +606,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         const requestId = yield* required(input.requestId, "requestId");
         const answers =
           input.action === "dismiss" ? undefined : yield* required(input.answers, "answers");
-        const { threads, projection } = yield* readQuestion({
+        const { threads, projection, item } = yield* readQuestion({
           threadId: input.threadId,
           requestId,
         });
@@ -531,11 +615,12 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           commandId: yield* newCommandId(),
           requestId,
         };
+        const questionIds = new Set(item.questions.map((question) => question.id));
         const result = yield* threads
           .dispatch(
             answers === undefined
               ? { ...common, type: "thread.user-input.dismiss" }
-              : { ...common, type: "runtime-request.respond", answers, createdBy: "agent" },
+              : { ...common, type: "runtime-request.respond", answers: normalizeAnswerKeys(answers, questionIds), createdBy: "agent", creationSource: "mcp" },
           )
           .pipe(Effect.mapError(dispatchFailure));
         return { sequence: result.sequence };
@@ -758,13 +843,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
             };
             break;
           case "snooze":
-            if (input.snoozedUntil === undefined) {
-              return yield* new OrchestratorMcpFailure({
-                code: "invalid_request",
-                message: "snooze requires snoozedUntil.",
-              });
-            }
-            command = { ...common, type: "thread.snooze", snoozedUntil: input.snoozedUntil };
+            command = { ...common, type: "thread.snooze", snoozedUntil: input.snoozedUntil ?? INDEFINITE_SNOOZE_UNTIL };
             break;
           case "unsnooze":
           case "unsettle":
@@ -804,5 +883,41 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         const result = yield* threads.dispatch(command).pipe(Effect.mapError(dispatchFailure));
         return { sequence: result.sequence };
       }),
+  ),
+  t3_thread_group: writesThread((input) =>
+    Effect.gen(function* () {
+      yield* threadGroupsOn;
+      const { threads, projection } = yield* readThread(input.threadId);
+      const common = { commandId: yield* newCommandId(), threadId: projection.thread.id };
+      const current = projection.thread.group ?? null;
+      if (input.action === "group" && !input.group) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "group requires `group` with an id and name.",
+        });
+      }
+      // Repeating a call, or renaming the thread's own group, is safe. Moving is the user's call.
+      if (input.action === "group" && current !== null && current.id !== input.group?.id) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `Thread is already in the group "${current.name}" (${current.id}). Use ungroup first to move it.`,
+        });
+      }
+      const icon =
+        input.group?.icon ?? (current?.id === input.group?.id ? current?.icon : undefined);
+      const result = yield* threads
+        .dispatch(
+          input.action === "group" && input.group
+            ? {
+                ...common,
+                type: "thread.group.set",
+                group: { ...input.group, ...(icon ? { icon } : {}) },
+                expectedGroup: current,
+              }
+            : { ...common, type: "thread.group.set", group: null },
+        )
+        .pipe(Effect.mapError(dispatchFailure));
+      return { sequence: result.sequence };
+    }),
   ),
 });

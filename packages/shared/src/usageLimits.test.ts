@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  type LimitAccount,
+  type LimitAccount, collectHttpQuotaSources, usageLimitDisplayPercent, unshownFailedHubAccounts,
   displayLimitWindows,
   cursorUsageWindowDetails,
   collectProviderUsageLimits,
@@ -213,6 +213,13 @@ describe("new thread model fallback", () => {
 });
 
 describe("pace", () => {
+  it("shows consumed quota and elapsed pace when used display is selected", () => {
+    expect(usageLimitDisplayPercent(80, false)).toBe(80);
+    expect(usageLimitDisplayPercent(80, true)).toBe(20);
+    expect(usageLimitDisplayPercent(40, true)).toBe(60);
+    expect(usageLimitDisplayPercent(100, true)).toBe(0);
+    expect(usageLimitDisplayPercent(0, true)).toBe(100);
+  });
   it("places the clock three fifths through a five-hour window with two hours left", () => {
     expect(elapsedShare(window, now)).toBeCloseTo(0.6);
     expect(paceRemainingPercent(window, now)).toBe(40);
@@ -976,6 +983,37 @@ describe("pools", () => {
     ]);
   });
 
+  it("names a failed account of a hub shared by two environments once", () => {
+    const hub = {
+      ...source,
+      endpoint: "http://100.64.0.1:8317",
+      accounts: [
+        {
+          id: "acct",
+          driver: claude,
+          email: "failed@example.com",
+          usageLimits: { checkedAt, windows: [], unavailable: { reason: "probeFailed" as const } },
+        },
+      ],
+    };
+    const failed = unshownFailedHubAccounts(
+      new Map([
+        [
+          EnvironmentId.make("env-a"),
+          { ...laptop, serverConfig: { providers: [], usageLimitSources: [hub] } },
+        ],
+        [
+          EnvironmentId.make("env-b"),
+          {
+            entry: { target: { label: "Desktop" } },
+            serverConfig: { providers: [], usageLimitSources: [structuredClone(hub)] },
+          },
+        ],
+      ]),
+    );
+    expect([...failed.values()]).toEqual(["failed@example.com"]);
+  });
+
   it("pools Codex windows by kind, whichever slot reported them", () => {
     const codexAccount = (id: string, slots: readonly string[]) => ({
       id,
@@ -1013,6 +1051,51 @@ describe("pools", () => {
         (window) => window.id,
       ),
     ).toEqual(["weekly", "weekly:secondary"]);
+  });
+
+  it("keeps Codex monthly subscription usage separate from individual credit caps", () => {
+    const monthly = {
+      id: "primary",
+      kind: "monthly",
+      label: "Monthly",
+      usedPercent: 20,
+      windowDurationMins: 30 * 24 * 60,
+    } as const;
+    const individual = {
+      id: "individual",
+      kind: "monthly",
+      label: "Monthly credit limit",
+      usedPercent: 100,
+    } as const;
+    const account = (id: string, windows: LimitAccount["limits"]["windows"]): LimitAccount => ({
+      key: id,
+      driver: ProviderDriverKind.make("codex"),
+      displayName: id,
+      email: undefined,
+      plan: undefined,
+      accentColor: undefined,
+      environments: [],
+      sourceLabel: null,
+      redeem: null,
+      limits: { checkedAt, windows },
+    });
+
+    for (const accounts of [
+      [account("a", [monthly]), account("b", [individual])],
+      [account("a", [individual]), account("b", [monthly])],
+      [account("a", [monthly, individual]), account("b", [individual])],
+      [account("a", [individual, monthly]), account("b", [monthly])],
+    ]) {
+      const [pool] = collectLimitPools(accounts, now);
+      const rows = new Map(pool?.windows.map((row) => [row.id, row]));
+      expect(rows.size).toBe(2);
+      const subscription = rows.get("monthly");
+      const credits = rows.get("monthly:individual");
+      expect(subscription).toMatchObject({ label: "Monthly", remainingPercent: 80 });
+      expect(credits).toMatchObject({ label: "Monthly credit limit", remainingPercent: 0 });
+      expect(subscription?.members.every((member) => member.window.id === "primary")).toBe(true);
+      expect(credits?.members.every((member) => member.window.id === "individual")).toBe(true);
+    }
   });
 
   it("weights weekly Codex usage, burn and refills by monthly plan price", () => {

@@ -1,9 +1,10 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
-import { Outlet, createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { RotateCcwIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { Spinner } from "../components/ui/spinner";
 import { useSettingsRestore } from "../components/settings/SettingsPanels";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
@@ -19,6 +20,7 @@ import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScope
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
 import { useRenderedSettingsPathname } from "../components/settings/useRenderedSettingsPathname";
 import {
+  redirectSettingsEntry,
   retainSettingsScope,
   validateSettingsRouteSearch,
 } from "../components/settings/settingsScopeNavigation";
@@ -28,7 +30,6 @@ import {
   HOMUCODE_SETTINGS_PATHS,
   getThreadAutoSettlementSearchAvailability,
   isSettingsSearchScopeAvailable,
-  movedSettingsPath,
 } from "../components/settings/settingsSearch";
 
 function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {
@@ -49,7 +50,7 @@ function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void })
 }
 
 function SettingsScopeBoundary({ pathname, children }: { pathname: string; children: ReactNode }) {
-  const { scope, connectedEnvironments } = useSettingsScope();
+  const { scope, connectedEnvironments, configPending } = useSettingsScope();
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -91,6 +92,7 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
         : null);
   if (
     scope.kind !== "unavailable" &&
+    !configPending &&
     searchTarget &&
     targetAvailability &&
     !targetAvailability.isTargetAvailable
@@ -124,9 +126,11 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
       </SettingsScopeNotice>
     );
   }
+  // Scheduled tasks shows disconnected machines itself and must keep an open editor's draft.
   if (
     SETTINGS_DEVICE_ONLY_PATHS.has(pathname) ||
     pathname === "/settings/projects" ||
+    pathname === "/settings/scheduled-tasks" ||
     HOMUCODE_SETTINGS_PATHS.has(pathname)
   ) {
     return children;
@@ -137,6 +141,16 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
         <p className="text-sm text-muted-foreground">{scope.message}</p>
       </SettingsPageContainer>
     );
+  if (scope.kind === "environment" && configPending) {
+    return (
+      <SettingsPageContainer>
+        <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner size="sm" tone="muted" aria-hidden />
+          <T>Loading…</T>
+        </p>
+      </SettingsPageContainer>
+    );
+  }
   if (scope.kind === "environment" && connectedEnvironments.length === 0) {
     return (
       <SettingsPageContainer>
@@ -158,7 +172,9 @@ function SettingsContentLayout() {
   const pathname = useRenderedSettingsPathname();
   const { search, environment } = useSettingsScope();
   const contentScopeKey =
-    pathname === "/settings/diagnostics" || pathname === "/settings/providers"
+    pathname === "/settings/diagnostics" ||
+    pathname === "/settings/providers" ||
+    pathname === "/settings/tools"
       ? environment?.environmentId
       : JSON.stringify(search);
   const [restoreSignal, setRestoreSignal] = useState(0);
@@ -198,7 +214,11 @@ function SettingsRouteLayout() {
   return (
     <SettingsScopeProvider
       search={rawSearch}
-      singleEnvironment={pathname === "/settings/providers" || pathname === "/settings/secrets"}
+      singleEnvironment={
+        pathname === "/settings/providers" ||
+        pathname === "/settings/secrets" ||
+        pathname === "/settings/tools"
+      }
       deviceOnly={SETTINGS_DEVICE_ONLY_PATHS.has(pathname)}
       onChange={(next) => {
         // Send every axis so retain middleware recognizes "all" as an explicit target.

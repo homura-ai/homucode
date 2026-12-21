@@ -66,11 +66,10 @@ export function modelSwitchSince(
   to: ModelSelection,
   baseline?: ModelSelection,
 ): Pick<Extract<OrchestrationV2TurnItem, { type: "user_message" }>, "modelSwitch"> {
-  const shown = new Set(
-    projection.turnItems.flatMap((item) =>
-      item.type === "user_message" && isShownUserMessageItem(item) ? [item.messageId] : [],
-    ),
-  );
+  const shown = new Set<string>();
+  for (const item of projection.turnItems) {
+    if (item.type === "user_message" && isShownUserMessageItem(item)) shown.add(item.messageId);
+  }
   const markedRuns = new Set(
     projection.turnItems.flatMap((item) =>
       (item.type === "notification" || item.type === "system_notice") && item.modelSwitch
@@ -78,7 +77,7 @@ export function modelSwitchSince(
         : [],
     ),
   );
-  let previous: OrchestrationV2Run | undefined;
+  let previous: ModelSwitchRun | undefined;
   for (const run of projection.runs) {
     if (!isModelSwitchCandidate(run)) continue;
     // A wake can show its selection through a switch or handoff even when it has no user bubble.

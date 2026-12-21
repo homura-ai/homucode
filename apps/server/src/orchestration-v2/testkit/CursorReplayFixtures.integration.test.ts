@@ -1,19 +1,19 @@
 import { describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
-import { CursorOrchestratorReplayHarness } from "../Adapters/CursorAdapterV2.testkit.ts";
-import { timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "./ReplayMessageTimestamps.ts";
+import { CursorOrchestratorReplayHarness } from "../Adapters/CursorAdapter.testkit.ts";
+import { timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "../../../testkit/ReplayMessageTimestamps.ts";
 import {
   MESSAGE_STEERING_INITIAL_PROMPT,
   MESSAGE_STEERING_STEER_PROMPT,
   SKILL_INVOCATION_CURSOR_MESSAGE,
-} from "./fixtures/shared.ts";
-import { messageRestartInput } from "./fixtures/message_steering/input.ts";
+} from "../../../testkit/fixtures/shared.ts";
+import { messageRestartInput } from "../../../testkit/fixtures/message_steering/input.ts";
 import {
   findReplayFixture,
   itRunsReplayFixtures,
   runReplayFixture,
-} from "./ProviderReplayFixtures.ts";
+} from "../../../testkit/ProviderReplayFixtures.ts";
 
 describe("Cursor replay fixtures", () => {
   itRunsReplayFixtures("cursor", (input) =>
@@ -54,7 +54,7 @@ describe("Cursor replay fixtures", () => {
         driver: {
           ...cursorSteeringProvider,
           transcriptFile: new URL(
-            "./fixtures/message_steering/cursor_restart_transcript.ndjson",
+            "../../../testkit/fixtures/message_steering/cursor_restart_transcript.ndjson",
             import.meta.url,
           ),
         },

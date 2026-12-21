@@ -4,6 +4,39 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
+
+import type { MessageResolver } from "./i18n/messages";
+import {
+  canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
+  formatThemeColorNumber,
+  isThemeColor,
+  mixThemeRgbColors,
+  parseThemeColor,
+  solveOklchLightness,
+  themeContrastRatio,
+  themeOklchToRgb,
+  themeRelativeLuminance,
+  themeRgbToHexColor,
+  THEME_BLACK_FOREGROUND,
+  THEME_WHITE_FOREGROUND,
+  type ThemeRgbColor,
+} from "@t3tools/shared/themeColors";
+import {
+  getThemeColorsForMode,
+  getThemeModes,
+  isRecord,
+  isReservedThemeId,
+  isThemeAppearance,
+  isThemeCss,
+  isThemeId,
+  isThemeLabel,
+  parseThemeCollection,
+  parseThemeFile as parseSharedThemeFile,
+  parseThemeSyntax,
+  renameTheme as renameSharedTheme,
+  THEME_FILE_VERSION,
+  type ThemeFile,
+} from "@t3tools/shared/themeFile";
 import {
   BUILT_IN_THEMES,
   EMBER_THEME,
@@ -12,6 +45,7 @@ import {
   OCEAN_THEME,
   T3_CHAT_THEME,
   RESERVED_THEME_IDS,
+  APP_THEME_VARIABLES,
   THEME_COLOR_ROLES,
   type ThemeAppearance,
   type ThemeColorRole,
@@ -43,7 +77,11 @@ export {
   updateThemeColorFamily,
 } from "@t3tools/shared/themeColors";
 
-import { m } from "./i18n/messages";
+import {
+  markedTextEnglish,
+  translatableError,
+  type MarkedText,
+} from "@t3tools/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
@@ -51,6 +89,27 @@ import { themeServerEnvironmentThemesAtom } from "./state/server";
 
 export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
+export {
+  createVividThemeColors,
+  getStandardThemeColors,
+  isThemeColor,
+  themeColorToHex,
+  toCanonicalThemeColor,
+  updateThemeColorFamily,
+} from "@t3tools/shared/themeColors";
+export {
+  getThemeColorsForMode,
+  getThemeModes,
+  themeIdFromName,
+  THEME_FILE_VERSION,
+  withInstalledThemeId,
+} from "@t3tools/shared/themeFile";
+export type {
+  ThemeCollection,
+  ThemeColorOverrides,
+  ThemeFile,
+  ThemeVariantOverrides,
+} from "@t3tools/shared/themeFile";
 
 const T3_CHAT_THEME_ID = "t3-chat" as const;
 const GROVE_THEME_ID = "grove" as const;
@@ -63,7 +122,7 @@ export const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
 export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
 export const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
 export const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
-export const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
+const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
 
 const LEGACY_T3_CHAT_DARK_THEME_ID = "t3-chat-dark";
 
@@ -71,22 +130,7 @@ export const ThemePreference = Schema.String;
 export type ThemePreference = typeof ThemePreference.Type;
 
 const THEME_COLOR_ROLE_SET: ReadonlySet<string> = new Set(THEME_COLOR_ROLES);
-export type ThemeColorOverrides = Readonly<Partial<Record<ThemeColorRole, string>>>;
-export type ThemeVariantOverrides = Readonly<Partial<Record<ThemeAppearance, ThemeColorOverrides>>>;
 export type ThemePreferenceMode = ThemeAppearance | "system";
-export type ThemeCollection = Readonly<{ id: string; label: string }>;
-export type ThemeFile = Readonly<{
-  version: typeof THEME_FILE_VERSION;
-  id: string;
-  name: string;
-  appearance: ThemeAppearance;
-  colors: ThemeColorOverrides;
-  variants?: ThemeVariantOverrides;
-  collection?: ThemeCollection;
-  managed?: boolean;
-  css?: string;
-  syntax?: ThemeDefinition["syntax"];
-}>;
 
 const customThemeListeners = new Set<() => void>();
 type CustomThemeLibrarySnapshot =
@@ -143,37 +187,17 @@ function setThemePreviewAppearance(appearance: ThemeAppearance | null): void {
   for (const listener of themePreviewListeners) listener();
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isThemeAppearance(value: unknown): value is ThemeAppearance {
-  return value === "light" || value === "dark";
-}
-
-export function isThemeColor(value: unknown): value is string {
-  return typeof value === "string" && toCanonicalThemeColor(value) !== null;
-}
-
-function isThemeId(value: unknown): value is string {
-  return typeof value === "string" && /^[a-z0-9](?:[a-z0-9-]{0,47})$/.test(value);
-}
-
-function isThemeLabel(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0 && value.trim().length <= 48;
-}
-
-function isThemeCss(value: unknown): value is string {
-  return typeof value === "string" && value.length <= THEME_CSS_MAX_LENGTH;
-}
-
-function parseThemeCollection(value: unknown): ThemeCollection | undefined {
-  return isRecord(value) &&
-    typeof value.id === "string" &&
-    /^[a-z0-9][a-z0-9.:-]{0,127}$/i.test(value.id) &&
-    isThemeLabel(value.label)
-    ? { id: value.id, label: value.label.trim() }
-    : undefined;
+function lenientThemeColorOverrides(
+  value: Readonly<Record<string, unknown>>,
+): Partial<Record<ThemeColorRole, string>> {
+  const overrides: Partial<Record<ThemeColorRole, string>> = {};
+  for (const [role, color] of Object.entries(value)) {
+    const normalized = toCanonicalThemeColor(color);
+    if (THEME_COLOR_ROLE_SET.has(role) && normalized) {
+      overrides[role as ThemeColorRole] = normalized;
+    }
+  }
+  return overrides;
 }
 
 function parseStoredThemeColors(value: unknown, appearance: ThemeAppearance): ThemeColors | null {
@@ -198,30 +222,6 @@ function parseStoredThemeVariants(
     variants[appearance] = parsedColors;
   }
   return Object.keys(variants).length > 0 ? variants : undefined;
-}
-
-function parseThemeSyntax(value: unknown): ThemeDefinition["syntax"] {
-  if (!isRecord(value)) return undefined;
-  const syntax: Partial<Record<ThemeAppearance, ThemeSyntax>> = {};
-  for (const appearance of ["light", "dark"] as const) {
-    const styles = value[appearance];
-    if (!isRecord(styles)) continue;
-    const parsed: Record<string, ThemeSyntax[string]> = {};
-    for (const [tokenType, style] of Object.entries(styles)) {
-      if (!isRecord(style)) continue;
-      const { font_style, font_weight } = style;
-      const parsedStyle: ThemeSyntax[string] = {
-        ...(typeof style.color === "string" && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(style.color)
-          ? { color: style.color }
-          : {}),
-        ...(font_style === "italic" || font_style === "normal" ? { font_style } : {}),
-        ...(font_weight === 700 || font_weight === 400 ? { font_weight } : {}),
-      };
-      if (Object.keys(parsedStyle).length > 0) parsed[tokenType] = parsedStyle;
-    }
-    if (Object.keys(parsed).length > 0) syntax[appearance] = parsed;
-  }
-  return Object.keys(syntax).length > 0 ? syntax : undefined;
 }
 
 function parseStoredTheme(value: unknown): ThemeDefinition | null {
@@ -351,10 +351,6 @@ function getEnvironmentThemes(): ReadonlyArray<ThemeDefinition> {
   return appAtomRegistry.get(environmentThemeDefinitionsAtom);
 }
 
-export function isReservedThemeId(themeId: string): boolean {
-  return RESERVED_THEME_IDS.has(themeId);
-}
-
 export function getStoredCustomThemeCollection(
   collectionId: string,
 ): ReadonlyArray<ThemeDefinition> {
@@ -421,25 +417,61 @@ const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>>
 };
 
 /** The standard theme as index.css paints it, for solves that measure the page. */
-export function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
+function getStandardPaintedThemeColors(appearance: ThemeAppearance): ThemeColors {
   return { ...getStandardThemeColors(appearance), ...STANDARD_WEB_PAINTED_COLORS[appearance] };
 }
 
-function canonicalizeThemeDefinition(theme: ThemeDefinition): ThemeDefinition {
-  return {
-    ...theme,
-    colors: decodeThemeColors(theme.colors, m),
-    ...(theme.variants
-      ? {
-          variants: Object.fromEntries(
-            Object.entries(theme.variants).map(([appearance, colors]) => [
-              appearance,
-              decodeThemeColors(colors, m),
-            ]),
-          ) as ThemeVariants,
-        }
-      : {}),
+/** A chip kind's per-theme contrast-solved lightness with `color`'s hue and chroma. */
+export function contextChipAccentWithHueOf(
+  kind: ContextChipAccentKind,
+  color: string,
+): string | null {
+  const parsed = parseThemeColor(color);
+  if (!parsed) return null;
+  const { C, h } = parsed.color;
+  return `oklch(from var(${contextChipColorVariable(kind)}) l ${formatThemeColorNumber(C, 4)} ${formatThemeColorNumber(h, 2)})`;
+}
+
+const CONTEXT_CHIP_CONTRAST = 5;
+const CONTEXT_CHIP_MESSAGE_VARIABLE = "--context-chip-message";
+const CONTEXT_CHIP_INVALID_VARIABLE = "--context-chip-invalid";
+
+function contextChipVariables(colors: ThemeColors): Readonly<Record<string, string>> {
+  // CSS paints surfaces from their unrounded OKLCH, so measure them unrounded.
+  const parsedCanvas = parseThemeColor(colors.canvas);
+  const canvas = parsedCanvas ? themeOklchToRgb(parsedCanvas.color, false) : THEME_WHITE_FOREGROUND;
+  const onCanvas = (value: string) => {
+    const parsed = parseThemeColor(value);
+    return parsed
+      ? mixThemeRgbColors(canvas, themeOklchToRgb(parsed.color, false), parsed.alpha)
+      : canvas;
   };
+  const isDark = (color: ThemeRgbColor) => themeRelativeLuminance(color) < 0.179;
+  const messageMatchesCanvas = isDark(onCanvas(colors.messageSurface)) === isDark(canvas);
+  const surfaces = [canvas, onCanvas(colors.surface), onCanvas(colors.surfaceRaised)];
+  if (messageMatchesCanvas) surfaces.push(onCanvas(colors.messageSurface));
+  const contrastOnSurfaces = (color: ThemeRgbColor) =>
+    Math.min(...surfaces.map((surface) => themeContrastRatio(color, surface)));
+  const blackContrast = contrastOnSurfaces(THEME_BLACK_FOREGROUND);
+  const whiteContrast = contrastOnSurfaces(THEME_WHITE_FOREGROUND);
+  const direction = blackContrast >= whiteContrast ? "darker" : "lighter";
+  const minContrast = Math.min(CONTEXT_CHIP_CONTRAST, Math.max(blackContrast, whiteContrast));
+  const accents: Array<[string, string]> = [
+    ...(Object.entries(CONTEXT_CHIP_ACCENTS) as Array<[ContextChipAccentKind, string]>).map(
+      ([kind, accent]): [string, string] => [contextChipColorVariable(kind), accent],
+    ),
+    [CONTEXT_CHIP_INVALID_VARIABLE, colors.errorForeground],
+  ];
+  const variables: Record<string, string> = Object.fromEntries(
+    accents.flatMap(([variable, accent]) => {
+      const parsed = parseThemeColor(accent);
+      if (!parsed) return [];
+      const solved = solveOklchLightness(parsed.color, surfaces, minContrast, direction);
+      return [[variable, themeRgbToHexColor(themeOklchToRgb(solved))]];
+    }),
+  );
+  if (!messageMatchesCanvas) variables[CONTEXT_CHIP_MESSAGE_VARIABLE] = colors.messageForeground;
+  return variables;
 }
 
 function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void {
@@ -477,41 +509,12 @@ export function singleAppearanceOf(theme: ThemeDefinition): ThemeAppearance | nu
   return modes.length === 1 ? modes[0]! : null;
 }
 
-export function getThemeColorsForMode(
-  theme: ThemeDefinition,
-  mode: ThemeAppearance,
-): ThemeColors | null {
-  if (mode === theme.appearance) return theme.colors;
-  return theme.variants?.[mode] ?? null;
-}
-
-export function getThemeModes(theme: ThemeDefinition): ReadonlyArray<ThemeAppearance> {
-  return (["light", "dark"] as const).filter((mode) => getThemeColorsForMode(theme, mode) !== null);
-}
-
 export function getThemePreferenceMode(theme: ThemePreference): ThemeAppearance | null {
   if (theme === "system") return null;
   if (theme === "light" || theme === "dark") return theme;
   const legacyMode = legacyThemeMode(theme);
   if (legacyMode) return legacyMode;
   return getThemeDefinition(theme)?.appearance ?? null;
-}
-
-export function themeIdFromName(name: string): string {
-  const label = name.trim().toLowerCase();
-  const normalized = label
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  if (normalized || !label) return normalized || "custom-theme";
-
-  // Names without ASCII letters or digits still need independent, stable ids.
-  let hash = 2_166_136_261;
-  for (let index = 0; index < label.length; index += 1) {
-    hash ^= label.charCodeAt(index);
-    hash = Math.imul(hash, 16_777_619);
-  }
-  return `theme-${(hash >>> 0).toString(36)}`;
 }
 
 export class ThemeLibraryStorageError extends Schema.TaggedError<ThemeLibraryStorageError>()(
@@ -524,9 +527,15 @@ export class ThemeLibraryStorageError extends Schema.TaggedError<ThemeLibrarySto
   },
 ) {
   override get message(): string {
-    return this.operation === "read"
-      ? m(msg`Failed to read the theme library from ${{ storageKey: this.storageKey }}.`)
-      : m(msg`Failed to write the theme library to ${{ storageKey: this.storageKey }}.`);
+    return markedTextEnglish(this.i18nMessage);
+  }
+
+  get i18nMessage(): MarkedText {
+    return [
+      this.operation === "read"
+        ? msg`Failed to read the theme library from ${{ storageKey: this.storageKey }}.`
+        : msg`Failed to write the theme library to ${{ storageKey: this.storageKey }}.`,
+    ];
   }
 }
 
@@ -588,14 +597,14 @@ function storedThemeHasCollectionId(storedTheme: unknown, collectionId: string):
 
 export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   if (RESERVED_THEME_IDS.has(theme.id)) {
-    throw new Error(m(msg`The theme id "${{ id: theme.id }}" is reserved.`));
+    throw translatableError(msg`The theme id "${{ id: theme.id }}" is reserved.`);
   }
   const library = getWritableCustomThemeLibrary();
   if (
     BUILT_IN_THEME_DEFINITIONS.some((existing) => existing.id === theme.id) ||
     library.storedThemes.some((storedTheme) => storedThemeHasId(storedTheme, theme.id))
   ) {
-    throw new Error(m(msg`A theme named "${{ label: theme.label }}" is already installed.`));
+    throw translatableError(msg`A theme named "${{ label: theme.label }}" is already installed.`);
   }
   const canonicalTheme = canonicalizeThemeDefinition(theme);
   const themes = [...library.themes, canonicalTheme];
@@ -605,14 +614,14 @@ export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
 
 export function updateCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   if (RESERVED_THEME_IDS.has(theme.id)) {
-    throw new Error(m(msg`The theme id "${{ id: theme.id }}" is reserved.`));
+    throw translatableError(msg`The theme id "${{ id: theme.id }}" is reserved.`);
   }
 
   const library = getWritableCustomThemeLibrary();
   const themes = library.themes;
   const themeIndex = themes.findIndex((existing) => existing.id === theme.id);
   if (themeIndex === -1) {
-    throw new Error(m(msg`The theme "${{ label: theme.label }}" is not installed.`));
+    throw translatableError(msg`The theme "${{ label: theme.label }}" is not installed.`);
   }
 
   const canonicalTheme = canonicalizeThemeDefinition(theme);
@@ -638,14 +647,14 @@ export function replaceCustomThemeCollection(
   themes: ReadonlyArray<ThemeDefinition>,
   options?: { expectedCollection?: ReadonlyArray<ThemeDefinition> },
 ): ReadonlyArray<ThemeDefinition> {
-  if (themes.length === 0) throw new Error(m(msg("A theme collection cannot be empty.")));
+  if (themes.length === 0) throw translatableError(msg("A theme collection cannot be empty."));
 
   const validated = themes.map((theme) => parseStoredTheme(theme));
   if (
     validated.some((theme) => theme === null || theme.collection?.id !== collectionId) ||
     new Set(validated.map((theme) => theme?.id)).size !== validated.length
   ) {
-    throw new Error(m(msg("That theme collection is invalid.")));
+    throw translatableError(msg("That theme collection is invalid."));
   }
   const replacement = validated as ThemeDefinition[];
   const library = readWritableCustomThemeLibrary();
@@ -655,8 +664,8 @@ export function replaceCustomThemeCollection(
     options?.expectedCollection &&
     JSON.stringify(currentCollection) !== JSON.stringify(options.expectedCollection)
   ) {
-    throw new Error(
-      m(msg("Your installed themes changed while this package was downloading. Try again.")),
+    throw translatableError(
+      msg("Your installed themes changed while this package was downloading. Try again."),
     );
   }
   const occupiedIds = new Set(BUILT_IN_THEME_DEFINITIONS.map((theme) => theme.id));
@@ -673,8 +682,8 @@ export function replaceCustomThemeCollection(
     (theme) => RESERVED_THEME_IDS.has(theme.id) || occupiedIds.has(theme.id),
   );
   if (conflictingTheme) {
-    throw new Error(
-      m(msg`A theme named "${{ label: conflictingTheme.label }}" is already installed.`),
+    throw translatableError(
+      msg`A theme named "${{ label: conflictingTheme.label }}" is already installed.`,
     );
   }
 
@@ -715,133 +724,17 @@ export function removeCustomThemes(themeIds: ReadonlyArray<string>): void {
   );
 }
 
-function parseThemeColorOverrides(value: unknown): ThemeColorOverrides {
-  if (!isRecord(value)) throw new Error(m(msg("Theme colors must be objects.")));
-
-  const overrides: Partial<Record<ThemeColorRole, string>> = {};
-  for (const [role, color] of Object.entries(value)) {
-    if (!THEME_COLOR_ROLE_SET.has(role)) {
-      throw new Error(m(msg`"${{ role }}" is not a supported theme color role.`));
-    }
-    const normalized = toCanonicalThemeColor(color);
-    if (!normalized) {
-      throw new Error(
-        m(
-          msg`The color for "${{ role }}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
-        ),
-      );
-    }
-    overrides[role as ThemeColorRole] = normalized;
-  }
-  if (Object.keys(overrides).length === 0) {
-    throw new Error(m(msg("Add at least one color role to the theme file.")));
-  }
-  return overrides;
-}
-
-function parseThemeSeedColor(name: string, value: unknown): string {
-  if (typeof value !== "string" || !toCanonicalThemeColor(value)) {
-    throw new Error(m(msg`The theme's "${{ name }}" must be a literal CSS color.`));
-  }
-  return value;
-}
-
-export function parseThemeFile(value: unknown): ThemeDefinition {
-  if (!isRecord(value)) {
-    throw new Error(m(msg("Theme files must contain a JSON object.")));
-  }
-  if (value.version !== THEME_FILE_VERSION) {
-    throw new Error(
-      m(
-        msg`This theme file uses an unsupported version. Expected ${{ version: THEME_FILE_VERSION }}.`,
-      ),
-    );
-  }
-
-  const name = value.name;
-  const appearance = value.appearance;
-  const rawColors = value.colors;
-  if (!isThemeLabel(name))
-    throw new Error(m(msg("Theme files need a name (48 characters or fewer).")));
-  if (!isThemeAppearance(appearance)) {
-    throw new Error(m(msg('Theme files need an appearance of "light" or "dark".')));
-  }
-  if (!isRecord(rawColors)) throw new Error(m(msg("Theme files need a colors object.")));
-
-  const id = value.id === undefined ? themeIdFromName(name) : value.id;
-  if (!isThemeId(id)) {
-    throw new Error(m(msg("Theme ids may only contain lowercase letters, numbers, and hyphens.")));
-  }
-  if (RESERVED_THEME_IDS.has(id)) {
-    throw new Error(m(msg`The theme id "${{ id }}" is reserved.`));
-  }
-
-  const overrides = parseThemeColorOverrides(rawColors);
-  const collection = parseThemeCollection(value.collection);
-  if (value.collection !== undefined && !collection) {
-    throw new Error(m(msg("Theme collections need a valid id and label.")));
-  }
-
-  if (value.css !== undefined && !isThemeCss(value.css)) {
-    throw new Error(
-      m(msg`Theme CSS must be text of ${{ max: THEME_CSS_MAX_LENGTH }} characters or fewer.`),
-    );
-  }
-
-  const fallback =
-    value.canvas !== undefined && value.accent !== undefined
-      ? createVividThemeColors(
-          appearance,
-          parseThemeSeedColor("canvas", value.canvas),
-          parseThemeSeedColor("accent", value.accent),
-        )
-      : getDefaultThemeColors(appearance);
-  const variants: Partial<Record<ThemeAppearance, ThemeColors>> = {};
-  if (value.variants !== undefined) {
-    if (!isRecord(value.variants)) throw new Error(m(msg("Theme variants must be an object.")));
-    for (const [variantAppearance, variantColors] of Object.entries(value.variants)) {
-      if (!isThemeAppearance(variantAppearance)) {
-        throw new Error(m(msg('Theme variants may only be named "light" or "dark".')));
-      }
-      if (variantAppearance === appearance) {
-        throw new Error(
-          m(msg`Theme variants must not repeat the base appearance "${{ appearance }}".`),
-        );
-      }
-      const variantFallback = getDefaultThemeColors(variantAppearance);
-      variants[variantAppearance] = {
-        ...variantFallback,
-        ...parseThemeColorOverrides(variantColors),
-      };
-    }
-  }
-  const syntax = parseThemeSyntax(value.syntax);
-
-  return {
-    id,
-    label: name.trim(),
-    appearance,
-    colors: { ...fallback, ...overrides },
-    ...(Object.keys(variants).length > 0 ? { variants } : {}),
-    ...(syntax ? { syntax } : {}),
-    ...(collection ? { collection } : {}),
-    ...(value.managed === true ? { managed: true } : {}),
-    ...(value.css ? { css: value.css } : {}),
-  };
+export function parseThemeFile(value: unknown, resolve?: MessageResolver): ThemeDefinition {
+  return parseSharedThemeFile(value, resolve);
 }
 
 /** A copy of `theme` under `name` and the id it derives. The collection stays behind. */
 export function renameTheme(theme: ThemeDefinition, name: string): ThemeDefinition {
-  return parseThemeFile({
-    version: THEME_FILE_VERSION,
-    name,
-    appearance: theme.appearance,
-    colors: theme.colors,
-    ...(theme.variants ? { variants: theme.variants } : {}),
-    ...(theme.managed ? { managed: true } : {}),
-    ...(theme.css ? { css: theme.css } : {}),
-    ...(theme.syntax ? { syntax: theme.syntax } : {}),
-  });
+  return renameSharedTheme(theme, name);
+}
+
+function canonicalizeThemeDefinition(theme: ThemeDefinition): ThemeDefinition {
+  return canonicalizeSharedThemeDefinition(theme);
 }
 
 export function serializeThemeFile(theme: ThemeDefinition): string {
@@ -860,70 +753,6 @@ export function serializeThemeFile(theme: ThemeDefinition): string {
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
-
-const APP_THEME_VARIABLES: Readonly<Record<ThemeColorRole, string>> = {
-  canvas: "--app-theme-canvas",
-  chrome: "--app-theme-chrome",
-  toolbar: "--app-theme-toolbar",
-  toolbarForeground: "--app-theme-toolbar-foreground",
-  toolbarBorder: "--app-theme-toolbar-border",
-  toolbarControl: "--app-theme-toolbar-control",
-  toolbarControlForeground: "--app-theme-toolbar-control-foreground",
-  toolbarControlHover: "--app-theme-toolbar-control-hover",
-  surface: "--app-theme-surface",
-  surfaceRaised: "--app-theme-surface-raised",
-  surfaceOverlay: "--app-theme-surface-overlay",
-  text: "--app-theme-text",
-  textMuted: "--app-theme-text-muted",
-  border: "--app-theme-border",
-  input: "--app-theme-input",
-  focus: "--app-theme-focus",
-  accent: "--app-theme-accent",
-  accentForeground: "--app-theme-accent-foreground",
-  secondary: "--app-theme-secondary",
-  secondaryForeground: "--app-theme-secondary-foreground",
-  muted: "--app-theme-muted",
-  mutedForeground: "--app-theme-muted-foreground",
-  placeholder: "--app-theme-placeholder",
-  secondaryLabel: "--app-theme-secondary-label",
-  iconMuted: "--app-theme-icon-muted",
-  error: "--app-theme-error",
-  errorForeground: "--app-theme-error-foreground",
-  errorSurface: "--app-theme-error-surface",
-  warning: "--app-theme-warning",
-  warningForeground: "--app-theme-warning-foreground",
-  warningSurface: "--app-theme-warning-surface",
-  update: "--app-theme-update",
-  updateForeground: "--app-theme-update-foreground",
-  updateSurface: "--app-theme-update-surface",
-  accentSurface: "--app-theme-accent-surface",
-  accentSurfaceForeground: "--app-theme-accent-surface-foreground",
-  messageSurface: "--app-theme-message-surface",
-  messageForeground: "--app-theme-message-foreground",
-  messageAction: "--app-theme-message-action",
-  messageActionForeground: "--app-theme-message-action-foreground",
-  messageActionHover: "--app-theme-message-action-hover",
-  codeBackground: "--app-theme-code-background",
-  codeForeground: "--app-theme-code-foreground",
-  searchMatchBackground: "--app-theme-search-match-background",
-  searchMatchForeground: "--app-theme-search-match-foreground",
-  searchMatchActiveBackground: "--app-theme-search-match-active-background",
-  searchMatchActiveForeground: "--app-theme-search-match-active-foreground",
-  sidebar: "--app-theme-sidebar",
-  sidebarForeground: "--app-theme-sidebar-foreground",
-  sidebarMutedForeground: "--app-theme-sidebar-muted-foreground",
-  sidebarControlSurface: "--app-theme-sidebar-control-surface",
-  sidebarRowHover: "--app-theme-sidebar-row-hover",
-  sidebarRowActive: "--app-theme-sidebar-row-active",
-  sidebarRowSelected: "--app-theme-sidebar-row-selected",
-  sidebarBorder: "--app-theme-sidebar-border",
-  terminalBackground: "--app-theme-terminal-background",
-  terminalForeground: "--app-theme-terminal-foreground",
-  terminalCursor: "--app-theme-terminal-cursor",
-  terminalSelection: "--app-theme-terminal-selection-background",
-  terminalScrollbar: "--app-theme-terminal-scrollbar",
-  terminalScrollbarHover: "--app-theme-terminal-scrollbar-hover",
-};
 
 export function getThemeColorVariable(role: ThemeColorRole): string {
   return APP_THEME_VARIABLES[role];

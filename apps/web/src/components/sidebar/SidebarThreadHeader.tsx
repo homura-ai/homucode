@@ -15,6 +15,7 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { textDirection } from "~/textDirection";
 
 /** Marks the search's menus and results, so using them keeps the search controls shown. */
 const SIDEBAR_SEARCH_ATTRIBUTE = "data-sidebar-search";
@@ -33,6 +34,7 @@ export interface SidebarThreadHeaderProps {
   searchInputRef: RefObject<HTMLInputElement | null>;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
+  onSearchFocus: () => void;
   onSearchKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   /** A query or a list filter replaces the thread list. */
   isSearching: boolean;
@@ -55,6 +57,7 @@ export function SidebarThreadHeader({
   searchInputRef,
   searchQuery,
   onSearchQueryChange,
+  onSearchFocus,
   onSearchKeyDown,
   isSearching,
   canClearSearch,
@@ -63,9 +66,10 @@ export function SidebarThreadHeader({
   onClearSearch,
 }: SidebarThreadHeaderProps) {
   const gt = useGT();
-  const resultsVisible = isSearching && searchResultCount > 0;
+  const resultsVisible = searchResultCount > 0;
   // Shrinking results can remove the active option; never leave aria-activedescendant pointing at it.
-  const activeResultExists = resultsVisible && activeSearchResultIndex < searchResultCount;
+  const activeResultExists =
+    activeSearchResultIndex >= 0 && activeSearchResultIndex < searchResultCount;
   const newThreadLabel = newThreadShortcutLabel
     ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
     : gt`New thread`;
@@ -106,7 +110,7 @@ export function SidebarThreadHeader({
   return (
     <div
       ref={rowRef}
-      className="flex items-center gap-1"
+      className="isolate flex items-center gap-1"
       onPointerDownCapture={engageWhileSearching}
       onFocusCapture={engageWhileSearching}
     >
@@ -116,9 +120,10 @@ export function SidebarThreadHeader({
           ref={searchInputRef}
           nativeInput
           type="search"
+          dir={textDirection(searchQuery) ?? "auto"}
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
-          onFocus={() => setEngaged(true)}
+          onFocus={() => { setEngaged(true); onSearchFocus(); }}
           // Picking a result keeps focus here, so a press must engage a field already focused.
           onPointerDown={() => setEngaged(true)}
           onKeyDown={(event) => {
@@ -221,7 +226,7 @@ export function SidebarHeaderIconButton({
           type="button"
           aria-label={label}
           {...rest}
-          className={cn("relative size-7 shrink-0", className)}
+          className={cn("relative size-7 shrink-0 not-pointer-fine:overflow-visible", className)}
         />
       }
       label={tooltip}
@@ -229,7 +234,7 @@ export function SidebarHeaderIconButton({
       {children}
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+        className="absolute left-1/2 top-1/2 -z-10 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
       />
     </SharedTooltipTrigger>
   );

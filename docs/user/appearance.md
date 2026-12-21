@@ -15,6 +15,8 @@ choices, including the sync switch and Faster phone launch, stay on that device.
 - **Mobile**: Open **Settings → Appearance**. Alongside built-in themes, mobile offers published themes from your first enabled saved environment, applying their colors only, without CSS. Text, code, and terminal preferences remain specific to the device.
   - On Android 12+, **Material You** pulls colors from your wallpaper (configurable separately for light and dark), and **Material You Layout** controls Material You shapes and spacing independently of the theme.
 
+To replace the desktop interface with your own build or try live edits, see [Custom frontends on desktop](./custom-frontends.md).
+
 ## Composer context
 
 Git-backed projects show branch and worktree controls below the composer before the first message. Turn on **Settings → Appearance → Composer context** (web and desktop) to keep those controls visible after the thread starts.
@@ -25,7 +27,7 @@ Turn on **Settings → Appearance → Render math** (it follows Settings sync, i
 
 - Supports `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and fenced `math` blocks outside of code.
 - Currency like `$5 and $10` stays plain text; use `\$` to escape other literal dollar signs.
-- Copying a formula or exporting a table preserves the raw TeX. The composer keeps TeX source editable.
+- Copying a formula or exporting a table preserves the raw TeX. The composer and sent prompts do not typeset math.
 
 ## Motion
 
@@ -46,7 +48,7 @@ Open **Custom CSS** in the theme editor for styling beyond palette colors. Custo
 
 ### Ask an agent
 
-An agent running on the same machine as the server can restyle T3 Code for you (for example, "give T3 Code a solarized theme"). It publishes an [environment theme](#environment-themes) and switches connected web and desktop clients to it. Below Full access, T3 Code asks for your approval before changing the theme. When you ask for a small change, such as darker message bubbles, it builds on the theme you are using, so everything else stays as it was. To undo, ask it to set the theme you had before. HomuTheme is the default.
+An agent running on the same machine as the server can restyle T3 Code for you (for example, "give T3 Code a solarized theme"). It publishes an [environment theme](#environment-themes) and switches connected web and desktop clients to it. Below Full access, T3 Code asks for your approval before changing the theme. When you ask for a small change, such as darker message bubbles, it builds on the theme you are using, so everything else stays as it was. To undo, ask it to set the theme you had before. HomuTheme is the default. It can also arrange thread rows in the sidebar and the mobile thread list (for example, "put the branch on the top line and hide the project name"). Each device applies the layout once; your own later edits in **Settings → Appearance** (mobile: **Settings → Thread rows**) win.
 
 ## Environment themes
 

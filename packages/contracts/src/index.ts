@@ -1,5 +1,6 @@
 export * from "./baseSchemas.ts";
 export * from "./statusLine.ts";
+export * from "./canonicalDigest.ts";
 export * from "./assistantCitations.ts";
 export * from "./composerContext.ts";
 export * from "./composerContextClipboard.ts";
@@ -71,6 +72,7 @@ export * from "./previewCapture.ts";
 export * from "./usage.ts";
 export * from "./scheduledTask.ts";
 export * from "./threadFolder.ts";
+export * from "./homeWidget.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
 export * from "./worktreeMcp.ts";
@@ -88,3 +90,4 @@ export * from "./workAssistance.ts";
 export * from "./threadPins.ts";
 
 export * from "./buildTools.ts";
+export * from "./readAloud.ts";

@@ -1,5 +1,5 @@
-import { mFallback, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
+import type { M, Msg } from "gt-i18n";
 import { pipe } from "effect/Function";
 import type { EnvironmentTheme } from "@t3tools/contracts";
 import "culori/css";
@@ -14,6 +14,7 @@ import {
   type ThemeColorRole,
   type ThemeColors,
   type ThemeDefinition,
+  type ThemeVariants,
 } from "./themePalettes.ts";
 import {
   CONTEXT_CHIP_ACCENTS,
@@ -155,6 +156,10 @@ export function publishedThemeDefinitions(
     .map(environmentThemeDefinition);
 }
 
+export function isThemeColor(value: unknown): value is string {
+  return typeof value === "string" && toCanonicalThemeColor(value) !== null;
+}
+
 export function getStandardThemeColors(appearance: ThemeAppearance): ThemeColors {
   if (appearance === "dark") {
     return (standardDarkThemeColors ??= decodeThemeColors({
@@ -254,15 +259,18 @@ function themeRgbToThemeColor(color: ThemeRgbColor): string {
   return formatOklchThemeColor(themeRgbToOklch(color));
 }
 
-export function decodeThemeColors(colors: ThemeColors, resolve: M = mFallback): ThemeColors {
+export function localizedError(resolve: M, text: string | Msg, options?: ErrorOptions): Error {
+  return Object.assign(new Error(resolve(text), options), { i18nMessage: [text] });
+}
+
+export function decodeThemeColors(colors: ThemeColors, resolve: M = mSource): ThemeColors {
   return Object.fromEntries(
     THEME_COLOR_ROLES.map((role) => {
       const color = toCanonicalThemeColor(colors[role]);
       if (!color) {
-        throw new Error(
-          resolve(
-            msg`The color for "${{ role }}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
-          ),
+        throw localizedError(
+          resolve,
+          msg`The color for "${{ role }}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
         );
       }
       return [role, color];
@@ -270,7 +278,27 @@ export function decodeThemeColors(colors: ThemeColors, resolve: M = mFallback): 
   ) as Record<ThemeColorRole, string>;
 }
 
-function mixThemeRgbColors(
+export function canonicalizeThemeDefinition(
+  theme: ThemeDefinition,
+  resolve: M = mSource,
+): ThemeDefinition {
+  return {
+    ...theme,
+    colors: decodeThemeColors(theme.colors, resolve),
+    ...(theme.variants
+      ? {
+          variants: Object.fromEntries(
+            Object.entries(theme.variants).map(([appearance, colors]) => [
+              appearance,
+              decodeThemeColors(colors, resolve),
+            ]),
+          ) as ThemeVariants,
+        }
+      : {}),
+  };
+}
+
+export function mixThemeRgbColors(
   base: ThemeRgbColor,
   overlay: ThemeRgbColor,
   amount: number,

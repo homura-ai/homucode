@@ -34,9 +34,7 @@ import * as MobilePreferences from "../persistence/mobile-preferences";
 
 function deferred<A>() {
   let resolve!: (value: A) => void;
-  const promise = new Promise<A>((resume) => {
-    resolve = resume;
-  });
+  const promise = new Promise<A>((resume) => { resolve = resume; });
   return { promise, resolve } as const;
 }
 
@@ -218,6 +216,12 @@ describe("mobile preferences state", () => {
         }),
       );
       expect(persisted.modelFavorites).toEqual([{ provider, model: "sol" }]);
+
+      expect(persisted.streamingHapticsEnabled).toBeUndefined();
+      yield* Effect.promise(() => savePreferences({ streamingHapticsEnabled: true }));
+      expect(persisted.streamingHapticsEnabled).toBe(true);
+      yield* Effect.promise(() => savePreferences({ streamingHapticsEnabled: false }));
+      expect(persisted.streamingHapticsEnabled).toBe(false);
 
       unmountPreferences();
       registry.dispose();

@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m as resolveMessage } from "~/i18n/messages";
+
 import { useEnvironmentScope } from "../../state/session";
 import { useEnvironmentsWithScope, readEnvironmentScope } from "../../state/session";
 import {
@@ -16,6 +16,7 @@ import {
 import { useLocation } from "@tanstack/react-router";
 import {
   type KeyboardEvent,
+  memo,
   type ReactNode,
   type RefObject,
   useDeferredValue,
@@ -91,6 +92,7 @@ import {
   buildKeybindingCommandOptions,
   buildWhenVariableOptions,
   commandLabel,
+  commandMatchesQuery,
   DEFAULT_WHEN_VARIABLE,
   isKnownWhenVariable,
   keybindingConflictLabels,
@@ -739,7 +741,7 @@ type KeybindingRowDraftState = {
 function createKeybindingRowDraft(row: KeybindingRow): KeybindingRowDraftState {
   return {
     keyDraft: row.key,
-    whenDraft: row.binding.whenAst,
+    whenDraft: row.binding?.whenAst,
     isRecording: false,
     isWhenDraftValid: true,
     scriptDraft: customScriptFromCommand(row.command)?.source ?? "",
@@ -818,7 +820,7 @@ function useKeybindingRowEditor({
       command: commandDraft,
       key: keyDraft,
       when: whenDraftExpression.trim().length > 0 ? whenDraftExpression : undefined,
-      replace: rowKeybindingTarget(row),
+      ...(row.binding ? { replace: rowKeybindingTarget(row) } : {}),
     });
   };
 
@@ -910,7 +912,7 @@ function KeybindingKeyControl({
   } = editor;
   const gt = useGT();
   const m = useMessages();
-  const showPill = !isRecording && keyDraft === row.key && row.key.length > 0 && !isDirty;
+  const showPill = !isRecording && !isDirty;
 
   return (
     <>
@@ -925,16 +927,17 @@ function KeybindingKeyControl({
           type="button"
           onClick={() => setDraft({ isRecording: true })}
           aria-label={gt`Edit shortcut for ${{ command: commandLabel(row.command, m) }}: ${{
-            shortcut: row.isUnassigned
-              ? gt({ context: "keyboard shortcut with no key assigned" })`Unassigned`
-              : formatShortcutLabel(row.binding.shortcut),
+            shortcut:
+              row.isUnassigned || !row.binding
+                ? gt({ context: "keyboard shortcut with no key assigned" })`Unassigned`
+                : formatShortcutLabel(row.binding.shortcut),
           }}`}
           className={cn(
             "inline-flex h-8 cursor-pointer items-center rounded-md border border-transparent px-1.5 sm:h-7 outline-none transition-colors hover:border-border/70 hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/24",
             pillClassName,
           )}
         >
-          {row.isUnassigned ? (
+          {row.isUnassigned || !row.binding ? (
             <span className="text-sm text-muted-foreground">
               <T context="keyboard shortcut with no key assigned">Unassigned</T>
             </span>
@@ -1028,9 +1031,10 @@ function KeybindingRowMenu({
   const gt = useGT();
   const m = useMessages();
   const canReset = row.source === "Custom" && row.defaultKey !== null;
-  const canUnassign = row.source === "Default";
+  const canUnassign = row.source === "Default" && row.binding !== null;
   // Reset to default is the way back; removing would drop the default for good.
   const canRemove = row.source !== "Default" && !row.isUnassigned;
+  if (!canReset && !canUnassign && !canRemove) return null;
 
   return (
     <Menu>
@@ -1225,7 +1229,7 @@ function CustomScriptInput({
   );
 }
 
-function KeybindingSettingsRow(props: KeybindingRowProps) {
+const KeybindingSettingsRow = memo(function KeybindingSettingsRow(props: KeybindingRowProps) {
   const gt = useGT();
   const messages = useMessages();
   const { row, isSaving, anchorId, allRows, variables, onSave, onReset, onUnassign, onRemove } =
@@ -1289,7 +1293,7 @@ function KeybindingSettingsRow(props: KeybindingRowProps) {
       }
     />
   );
-}
+});
 
 function useNewKeybindingDraft({
   allRows,
@@ -1410,7 +1414,7 @@ function NewKeybindingCommandSelect({
       items={commandOptions}
       defaultOpen
       itemToStringLabel={(command) => commandLabel(command, m)}
-      filter={(command, query) => filterKeybindingCommandOptions([command], query, m).length > 0}
+      filter={(command, query) => commandMatchesQuery(command, query, m)}
       autoHighlight
       value={draft.commandDraft || null}
       onValueChange={(value) => value && draft.setCommandDraft(value)}
@@ -1598,13 +1602,13 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
 
 interface KeybindingsGroupsProps extends KeybindingRowActions {
   groups: ReadonlyArray<KeybindingGroup>;
-  anchorIds: ReadonlyMap<string, string>;
   savingCommand: KeybindingCommand | null;
 }
 
 function KeybindingsGroups(props: KeybindingsGroupsProps) {
-  const { groups, anchorIds, savingCommand, ...rowActions } = props;
+  const { groups, savingCommand, ...rowActions } = props;
   const m = useMessages();
+  const anchorIds = keybindingAnchorIds(groups.flatMap((group) => group.rows));
   return groups.map((group) => (
     <SettingsSection key={group.id} id={`keybindings-${group.id}`} title={m(group.title)}>
       {group.rows.map((row) => (
@@ -1670,8 +1674,8 @@ function keybindingAnchorIds(rows: ReturnType<typeof buildKeybindingRows>) {
 function useKeybindingCatalog() {
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const serverKeybindings = useSettingsScope().environment?.serverConfig?.keybindings;
-  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []);
   const m = useMessages();
+  const merged = mergeWithDefaultKeybindings(serverKeybindings ?? []);
   return {
     commandOptions: buildKeybindingCommandOptions(merged, m),
     allRows: buildKeybindingRows(merged, navigator.platform, sendShortcut, m),
@@ -1682,13 +1686,15 @@ export function KeybindingsSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
-  const { environment: primaryEnvironment, connectedEnvironments } = useSettingsScope();
+  const { scope, environment: primaryEnvironment, connectedEnvironments } = useSettingsScope();
   const canOpenKeybindingsFile = useEnvironmentScope(
     primaryEnvironment?.environmentId ?? null,
     AuthOrchestrationOperateScope,
   );
   const writableIds = useEnvironmentsWithScope(connectedEnvironments, AuthSettingsWriteScope);
+  const projectScoped = scope.kind === "project" || scope.kind === "checkout";
   const canWriteSettings =
+    !projectScoped &&
     connectedEnvironments.length > 0 &&
     connectedEnvironments.every((target) => writableIds.has(target.environmentId));
   const keybindingsConfigPath = primaryEnvironment?.serverConfig?.keybindingsConfigPath ?? null;
@@ -1721,7 +1727,6 @@ export function KeybindingsSettingsPanel() {
   // Building every row takes a long frame, so the page opens at once and the list fills in
   // without blocking input. A search the user types renders the same way.
   const shownGroups = useDeferredValue(groups, null);
-  const anchorIds = keybindingAnchorIds(rows);
 
   const openKeybindingsFile = () => {
     if (
@@ -1740,7 +1745,7 @@ export function KeybindingsSettingsPanel() {
         title: gt`Unable to open keybindings file`,
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+            ? (thrownErrorMessage(error, m) ?? error.message)
             : gt`The keybindings file was not opened.`,
         type: "error",
       });
@@ -1781,7 +1786,7 @@ export function KeybindingsSettingsPanel() {
           title: gt`Unable to save keybinding`,
           description:
             error instanceof Error
-              ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+              ? (thrownErrorMessage(error, m) ?? error.message)
               : gt`The keybinding was not saved.`,
           type: "error",
         });
@@ -1815,7 +1820,7 @@ export function KeybindingsSettingsPanel() {
           title: gt`Unable to remove keybinding`,
           description:
             error instanceof Error
-              ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
+              ? (thrownErrorMessage(error, m) ?? error.message)
               : gt`The keybinding was not removed.`,
           type: "error",
         });
@@ -1869,6 +1874,8 @@ export function KeybindingsSettingsPanel() {
           <Button
             type="button"
             variant="outline"
+            size="multiline"
+            className="max-w-full"
             disabled={isAddingBinding || !canWriteSettings}
             onClick={() => setIsAddingBinding(true)}
           >
@@ -1899,9 +1906,11 @@ export function KeybindingsSettingsPanel() {
 
       {!canWriteSettings ? (
         <p className="text-xs text-muted-foreground">
-          {connectedEnvironments.length === 0
-            ? gt`Connect an environment to change keybindings.`
-            : gt`This connection can view keybindings but cannot change them.`}
+          {projectScoped
+            ? gt`Environment-wide setting. Select All projects to change it.`
+            : connectedEnvironments.length === 0
+              ? gt`Connect an environment to change keybindings.`
+              : gt`This connection can view keybindings but cannot change them.`}
         </p>
       ) : null}
       <div inert={!canWriteSettings} className="flex flex-col gap-8">
@@ -1921,12 +1930,7 @@ export function KeybindingsSettingsPanel() {
         {shownGroups === null ? (
           <KeybindingsGroupsSkeleton />
         ) : shownGroups.length > 0 ? (
-          <KeybindingsGroups
-            groups={shownGroups}
-            anchorIds={anchorIds}
-            savingCommand={savingCommand}
-            {...rowActions}
-          />
+          <KeybindingsGroups groups={shownGroups} savingCommand={savingCommand} {...rowActions} />
         ) : (
           <SettingsGroup>
             <div className="px-4 py-12 text-center text-sm text-muted-foreground">

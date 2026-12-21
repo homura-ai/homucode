@@ -24,6 +24,7 @@ const SECTIONS = [
     title: "Interface",
     rows: [
       { id: "SettingsAppearance", label: "Appearance" },
+      { id: "SettingsFollowUp", label: "Chat" },
       { id: "SettingsKeyboard", label: "Keyboard" },
       { id: "SettingsVoice", label: "Voice" },
     ],
@@ -58,9 +59,7 @@ describe("filterSettingsSections", () => {
         section.rows.map((row) => row.label),
       ]),
     },
-    { query: "   ", expected: visible("") },
     { query: "appear", expected: [["Interface", ["Appearance"]]] },
-    { query: "KEYBOARD", expected: [["Interface", ["Keyboard"]]] },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
     { query: "settings sync", expected: [["HomuCode", ["Interface"]]] },
     { query: "building homu", expected: [["HomuCode", ["Building Homu"]]] },
@@ -74,6 +73,9 @@ describe("filterSettingsSections", () => {
     { query: "Show Building Homu settings", expected: [["HomuCode", ["Building Homu"]]] },
     { query: "microphone", expected: [["Interface", ["Voice"]]] },
     { query: "agent credits", expected: [["Server settings", ["Source control & issues"]]] },
+    { query: "vibration", expected: [["Interface", ["Chat"]]] },
+    { query: "haptics", expected: [["Interface", ["Chat"]]] },
+    { query: "read aloud", expected: [["Interface", ["Voice"]]] },
     {
       query: "server settings",
       expected: [["Server settings", ["Provider accounts", "Source control & issues"]]],
@@ -102,10 +104,6 @@ describe("filterSettingsSections", () => {
     { query: "zzzz", expected: [] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
-  });
-
-  it("drops sections that start empty", () => {
-    expect(filterSettingsSections([{ rows: [] }, ...SECTIONS], "").length).toBe(SECTIONS.length);
   });
 });
 

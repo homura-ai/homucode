@@ -19,11 +19,11 @@ import type {
 } from "@t3tools/contracts";
 
 import {
-  buildThreadListV2ListItems,
-  resolveThreadListV2Status,
-  resolveThreadListV2WokeAt,
-  type ThreadListV2ThreadListItem,
-} from "../threads/threadListV2";
+  buildThreadListRowItems,
+  resolveThreadListStatus,
+  resolveThreadListWokeAt,
+  type ThreadListThreadRow,
+} from "../threads/threadList";
 
 import type { MessageResolver } from "../../i18n/messages";
 
@@ -65,7 +65,7 @@ export interface MadoHomuThreadRow {
   readonly key: string;
   readonly kind: MadoHomuGroupKind;
   readonly sectionId: string;
-  readonly row: ThreadListV2ThreadListItem;
+  readonly row: ThreadListThreadRow;
   readonly canMoveUp: boolean;
   readonly canMoveDown: boolean;
 }
@@ -81,7 +81,7 @@ const ALWAYS_SHOWN: ReadonlySet<MadoHomuGroupKind> = new Set(["pinned", "custom"
 
 /** Whether a thread's row shows it waiting on the user: an approval, a question or a guest. */
 function madohomuNeedsUser(thread: EnvironmentThreadShell): boolean {
-  const status = resolveThreadListV2Status(thread);
+  const status = resolveThreadListStatus(thread);
   return status === "approval" || status === "input" || status === "request";
 }
 
@@ -160,7 +160,7 @@ export function buildMadoHomuListRows(input: {
               canPage ? group.threads.filter(input.isListedSettled) : group.threads,
             ).slice(0, input.settledLimit)
           : group.threads;
-    const items = buildThreadListV2ListItems({
+    const items = buildThreadListRowItems({
       items: shown.map((thread, index) => ({
         thread,
         variant: group.kind === "settled" ? ("slim" as const) : ("card" as const),
@@ -168,7 +168,7 @@ export function buildMadoHomuListRows(input: {
         // MadoHomu's own pin is its section; T3 Code's pin glyph would read as that.
         pinned: false,
         wokeAt:
-          group.kind === "settled" ? null : resolveThreadListV2WokeAt(thread, { now: input.now }),
+          group.kind === "settled" ? null : resolveThreadListWokeAt(thread, { now: input.now }),
         isLast: index === shown.length - 1,
       })),
       pendingTasks: [],
@@ -178,7 +178,7 @@ export function buildMadoHomuListRows(input: {
       ...(input.resolve ? { resolve: input.resolve } : {}),
     });
     items.forEach((item, index) => {
-      if (item.type !== "v2-thread") return;
+      if (item.type !== "list-thread") return;
       rows.push({
         type: "thread",
         key: item.key,

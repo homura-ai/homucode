@@ -1,4 +1,5 @@
 import { ClerkProvider, getClerkInstance } from "@clerk/expo";
+import { resourceCache } from "@clerk/expo/resource-cache";
 import { tokenCache } from "@clerk/expo/token-cache";
 import * as Effect from "effect/Effect";
 import { runtime } from "../../lib/runtime";
@@ -19,7 +20,7 @@ const publishableKey = cloudConfig.relay.url ? cloudConfig.clerk.publishableKey 
 if (publishableKey) {
   // The same native singleton ClerkProvider renders with, so the service
   // observes it for the app's lifetime without a React subscription.
-  const clerk = getClerkInstance({ publishableKey });
+  const clerk = getClerkInstance({ publishableKey, __experimental_resourceCache: resourceCache });
   cloudAccountService.attach(clerk);
   void runtime
     .runPromise(
@@ -41,7 +42,11 @@ export function CloudAuthProvider(props: { readonly children: ReactNode }) {
   }
 
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+    <ClerkProvider
+      publishableKey={publishableKey}
+      tokenCache={tokenCache}
+      __experimental_resourceCache={resourceCache}
+    >
       {props.children}
     </ClerkProvider>
   );

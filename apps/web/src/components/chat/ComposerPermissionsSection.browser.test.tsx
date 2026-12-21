@@ -1,23 +1,20 @@
-import { ProviderDriverKind, ProviderInstanceId, type RuntimeMode } from "@t3tools/contracts";
-import { type ReactNode, useRef, useState } from "react";
+import { type RuntimeMode } from "@t3tools/contracts";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../../test/render";
-import { ComposerHandleContext, type ComposerHandleRef } from "../../composerHandleContext";
-import { deriveProviderInstanceEntries } from "../../providerInstances";
+import { act, render } from "../../../test/render";
+import { OwnerWindowContext } from "../../lib/ownerWindow";
 import { ComposerContextPermissions } from "../ComposerContextPermissions";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { PortalContainerContext } from "../ui/portal-container";
 import {
   focusRequestedPermission,
-  markOpenToEffort,
   markOpenToPermissions,
   useComposerMenuProps,
 } from "./composerEventScope";
-import { ComposerFooterModeControls, ComposerPermissionsSection } from "./ComposerFooterControls";
-import { ComposerPickerFooter } from "./ComposerModelEffort";
-import { ProviderModelPicker } from "./ProviderModelPicker";
+import { ComposerPermissionsSection } from "./ComposerFooterControls";
 import { resolveRuntimeModeOption, runtimeModeOptions } from "./runtimeModeConfig";
 
 const options = runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode));
@@ -237,85 +234,44 @@ it("opens permissions directly from the context strip and applies a supported mo
   await expect.element(trigger).toHaveFocus();
 });
 
-const instanceId = ProviderInstanceId.make("codex");
-const entries = deriveProviderInstanceEntries([
-  {
-    instanceId,
-    driver: ProviderDriverKind.make("codex"),
-    enabled: true,
-    installed: true,
-    version: null,
-    status: "ready",
-    auth: { status: "authenticated" },
-    checkedAt: "2026-01-01T00:00:00.000Z",
-    models: [{ slug: "model-a", name: "Model A", isCustom: false, capabilities: {} }],
-    slashCommands: [],
-    skills: [],
-  },
-]);
-const modelOptions = new Map(entries.map((entry) => [entry.instanceId, entry.models]));
-
-function Picker() {
-  const [mode, setMode] = useState<RuntimeMode>("full-access");
-  return (
-    <ProviderModelPicker
-      environmentId={null}
-      activeInstanceId={instanceId}
-      model="model-a"
-      lockedProvider={null}
-      instanceEntries={entries}
-      modelOptionsByInstance={modelOptions}
-      triggerAriaLabel="Choose model"
-      onInstanceModelChange={() => {}}
-      effortColumn={
-        <button type="button" role="radio" aria-checked="true" data-effort-row data-effort-level>
-          Medium
-        </button>
-      }
-      footer={
-        <ComposerPickerFooter
-          traits={null}
-          runtimeMode={mode}
-          runtimeModeOptions={options}
-          onRuntimeModeChange={setMode}
-        />
-      }
-    />
+it("focuses the checked permission and navigates with Left and Right arrows in a thread pop-out", async () => {
+  const popoutWindow = window.open("about:blank", "", "popup,width=480,height=320");
+  if (popoutWindow === null) throw new Error("expected pop-out window to open");
+  using _popout = { [Symbol.dispose]: () => popoutWindow.close() };
+  await using _screen = await render(
+    createPortal(
+      <OwnerWindowContext value={popoutWindow}>
+        <PortalContainerContext value={popoutWindow.document.body}>
+          <OverflowMenu />
+        </PortalContainerContext>
+      </OwnerWindowContext>,
+      popoutWindow.document.body,
+    ),
+    { router: false },
   );
-}
 
-it("closes the nested Permissions menu when composer.effort moves focus to effort", async () => {
-  await using screen = await render(<Picker />);
-  const trigger = screen.getByRole("button", { name: "Choose model" });
-  await userEvent.click(trigger);
-  await expect.element(page.getByPlaceholder("Search models...")).toHaveFocus();
+  const trigger = popoutWindow.document.querySelector<HTMLButtonElement>("button");
+  if (trigger === null) throw new Error("expected pop-out menu trigger");
+  markOpenToPermissions(trigger);
+  await act(async () => {
+    trigger.click();
+  });
 
-  const triggerElement = trigger.element() as HTMLButtonElement;
-  triggerElement.focus({ preventScroll: true });
-  markOpenToPermissions(triggerElement);
-  triggerElement.click();
+  await vi.waitFor(() => {
+    expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
+  });
 
-  const fullAccess = page.getByRole("menuitemradio", { name: "Full access" });
-  await expect.element(fullAccess).toHaveFocus();
+  const press = (key: string) =>
+    act(async () => {
+      const PopoutKeyboardEvent = (popoutWindow as typeof window).KeyboardEvent;
+      popoutWindow.document.activeElement?.dispatchEvent(
+        new PopoutKeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
 
-  triggerElement.focus({ preventScroll: true });
-  markOpenToEffort(triggerElement);
-  triggerElement.click();
+  await press("ArrowLeft");
+  expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Auto");
 
-  await expect.element(fullAccess).not.toBeInTheDocument();
-  await expect.element(page.getByRole("radio", { name: "Medium" })).toHaveFocus();
-});
-
-it("closes the nested Permissions menu on Tab and returns focus to its trigger", async () => {
-  await using screen = await render(<Picker />);
-  await userEvent.click(screen.getByRole("button", { name: "Choose model" }));
-  const permissionsTrigger = page.getByRole("button", { name: "Permissions: Full access" });
-  await userEvent.click(permissionsTrigger);
-  const fullAccess = page.getByRole("menuitemradio", { name: "Full access" });
-  await expect.element(fullAccess).toHaveFocus();
-
-  await userEvent.tab();
-
-  await expect.element(fullAccess).not.toBeInTheDocument();
-  await expect.element(permissionsTrigger).toHaveFocus();
+  await press("ArrowRight");
+  expect(popoutWindow.document.activeElement?.getAttribute("aria-label")).toBe("Full access");
 });

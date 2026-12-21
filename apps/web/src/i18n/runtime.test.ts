@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const settings = vi.hoisted(() => ({ language: "system" }));
+const state = vi.hoisted(() => ({ language: "system", locale: "en" }));
 
 vi.mock("gt-react", () => ({
-  getTranslationsSnapshot: async (locale: string) => ({ [locale]: { greeting: locale } }),
+  onLocaleChange: () => () => {},
+  setLocale: async (locale: string) => { state.locale = locale; },
+  getMessages: async () => (message: string) => message,
 }));
 vi.mock("../hooks/useSettings", () => ({
-  getClientSettings: () => settings,
+  getClientSettings: () => state,
   subscribeClientSettings: () => () => {},
 }));
-vi.mock("./initializeI18n", () => ({ initializeI18n: () => {} }));
-vi.mock("./messages", () => ({ setActiveLocale: () => {} }));
+vi.mock("./messages", () => ({ setCurrentMessages: () => {} }));
 
 describe("startI18n", () => {
   let languages: string[];
@@ -19,35 +20,25 @@ describe("startI18n", () => {
     vi.resetModules();
     languages = ["en-US"];
     vi.stubGlobal("window", new EventTarget());
-    vi.stubGlobal("navigator", {
-      get languages() {
-        return languages;
-      },
-    });
+    vi.stubGlobal("navigator", { get languages() { return languages; } });
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => { vi.unstubAllGlobals(); });
 
-  // A fixed language keeps its catalog, but its formatting locale still follows the browser.
-  it.each([
-    ["system", "fr", undefined],
-    ["en", "en", "en"],
-  ])(
+  it.each([["system", "fr", undefined], ["en", "en", "en"]] as const)(
     "with language %s, browser languagechange selects %s",
     async (language, locale, formatting) => {
-      settings.language = language;
-      const { getI18nSnapshot, startI18n, whenLocaleReady } = await import("./runtime");
+      state.language = language;
+      const { getFormattingLocale, startI18n, whenLocaleReady } = await import("./runtime");
       startI18n();
       await whenLocaleReady();
-      expect(getI18nSnapshot()).toMatchObject({ locale: "en", formattingLocale: undefined });
-
+      expect(state.locale).toBe("en");
+      expect(getFormattingLocale()).toBeUndefined();
       languages = ["fr-CA", "en-US"];
       window.dispatchEvent(new Event("languagechange"));
       await whenLocaleReady();
-
-      expect(getI18nSnapshot()).toMatchObject({ locale, formattingLocale: formatting });
+      expect(state.locale).toBe(locale);
+      expect(getFormattingLocale()).toBe(formatting);
     },
   );
 });

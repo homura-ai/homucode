@@ -1,4 +1,4 @@
-import { getCurrentMessages, initializeGT, msg, part, plural } from "gt-react/testing";
+import { getMessages, initializeGT, msg, part, plural, setLocale } from "gt-react/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { resolveWebLocaleSelection } from "./locales";
@@ -36,31 +36,21 @@ describe("resolveWebLocaleSelection", () => {
 });
 
 describe("ru catalog", () => {
-  // The testing entry renders this catalog with no provider.
-  beforeAll(() => initializeGT({ defaultLocale: "en", locale: "ru", translations: { ru } }));
+  beforeAll(async () => {
+    initializeGT({ defaultLocale: "en", locales: ["en", "ru"], loadTranslations: async () => ru });
+    await setLocale("ru");
+  });
   afterAll(() => initializeGT());
 
   it.each([
-    [
-      1,
-      "Промпт восстановлен или удалён до сохранения 1 изображения. Прикрепите его снова, если оно ещё нужно.",
-    ],
-    [
-      21,
-      "Промпт восстановлен или удалён до сохранения 21 изображения. Прикрепите их снова, если они ещё нужны.",
-    ],
-  ])("asks to reattach the stash images that did not save (%i)", (count, expected) => {
-    // The stash toast's sentence, as useComposerStash writes it.
-    expect(
-      getCurrentMessages()(
-        msg`${plural(
-          { count },
-          {
-            one: part`That prompt was restored or deleted before ${{ count }} image finished saving. Re-attach it if you still need it.`,
-            other: part`That prompt was restored or deleted before ${{ count }} images finished saving. Re-attach them if you still need them.`,
-          },
-        )}`,
-      ),
-    ).toBe(expected);
+    [1, "Промпт восстановлен или удалён до сохранения 1 изображения. Прикрепите его снова, если оно ещё нужно."],
+    [21, "Промпт восстановлен или удалён до сохранения 21 изображения. Прикрепите их снова, если они ещё нужны."],
+  ])("asks to reattach the stash images that did not save (%i)", async (count, expected) => {
+    expect((await getMessages())(
+      msg`${plural({ count }, {
+        one: part`That prompt was restored or deleted before ${{ count }} image finished saving. Re-attach it if you still need it.`,
+        other: part`That prompt was restored or deleted before ${{ count }} images finished saving. Re-attach them if you still need them.`,
+      })}`,
+    )).toBe(expected);
   });
 });

@@ -3,7 +3,10 @@ import {
   type OrchestrationV2UserInputQuestion,
   type UserInputAttachmentAnswerPayload,
 } from "@t3tools/contracts";
-import { composerContextProviderTextForDisplay } from "@t3tools/shared/composerContextReferences";
+import { getQuestionAnswerText, questionAnswerEntries } from "@t3tools/shared/questionAnswers";
+import { mSource, msg, type M } from "gt-i18n";
+
+export { getQuestionAnswerText } from "@t3tools/shared/questionAnswers";
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -19,24 +22,26 @@ export function userInputRequestQuestions(
   return item?.type === "user_input_request" ? item.questions : undefined;
 }
 
-export function getQuestionAnswerText(
-  value: unknown,
-  question?: Pick<AnsweredQuestion, "options">,
-): string {
-  if (typeof value === "string") {
-    // Options with an explicit value were submitted as that value, not their label.
-    const option = question?.options.find((candidate) => candidate.value === value);
-    // Answers holding context chips are stored in provider form.
-    return option ? option.label : composerContextProviderTextForDisplay(value);
-  }
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => getQuestionAnswerText(entry, question))
+export function noneSelectedLabel(resolve: M = mSource) {
+  return resolve(msg("None selected"));
+}
+
+export function getQuestionAnswerHistory(
+  answer: UserInputAttachmentAnswerPayload,
+  questions: ReturnType<typeof userInputRequestQuestions>,
+  resolve: M = mSource,
+) {
+  const entries = questionAnswerEntries(answer, questions).map(({ noneSelected, ...entry }) => ({
+    ...entry,
+    text: noneSelected ? noneSelectedLabel(resolve) : entry.text,
+  }));
+  const preview =
+    entries
+      .map((entry) => entry.text)
       .filter(Boolean)
-      .join(", ");
-  }
-  const nested = record(value);
-  return nested ? getQuestionAnswerText(nested.answers, question) : "";
+      .join(" · ") ||
+    entries.flatMap((entry) => entry.attachments.map((file) => file.name)).join(", ");
+  return { entries, preview: preview.replace(/\s+/g, " ").trim() };
 }
 
 export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload): string {
