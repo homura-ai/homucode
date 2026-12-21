@@ -20,7 +20,6 @@ import {
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
-  hasUnseenCompletion,
   resolveSidebarRowThreadId,
   filterSidebarV2VisibleThreads,
   orderItemsByPreferredIds,
@@ -37,7 +36,6 @@ import {
   type SidebarSearchShelf,
   type SidebarSearchSort,
   shouldRecedeSidebarThread,
-  sortInboxThreadsByReturn,
   resolveSidebarDropTarget,
   sidebarMarkerId,
   planSidebarGroupMove,
@@ -77,7 +75,6 @@ import {
   adjacentGroupMembers,
   placePinnedGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";

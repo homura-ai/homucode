@@ -1,4 +1,5 @@
-import { sourceControlDefinitions } from "@t3tools/source-control-core/definitions";
+import { builtInSourceControlDefinitions } from "@t3tools/source-control-definitions/registry";
+export const sourceControlDefinitions = builtInSourceControlDefinitions;
 
 /** Whether a shell command merges or closes a change request. */
 export const isChangeRequestCloseCommand = (command: string): boolean =>

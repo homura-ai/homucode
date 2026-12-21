@@ -275,8 +275,7 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
                 onFailure: () => execute(pinInput),
                 onSuccess: (deviceId) => execute({ ...pinInput, deviceId }),
               }),
-            ),
-      )(input);
+            )))(input);
 
   const sent = {
     armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),

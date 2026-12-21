@@ -19,7 +19,6 @@ import {
   ThreadId,
   type OrchestrationV2Subagent,
   type ResponseContextRecord,
-  DEFAULT_CLIENT_SETTINGS,
 } from "@t3tools/contracts";
 import { type LegendListRef } from "@legendapp/list/react";
 import {

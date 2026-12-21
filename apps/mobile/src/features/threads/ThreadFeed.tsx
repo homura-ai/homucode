@@ -1936,6 +1936,9 @@ function MessageSenderLabel({ label }: { readonly label: string }) {
     <Text className="mb-1 pr-1 font-t3-medium text-2xs text-foreground-muted opacity-60">
       {label}
     </Text>
+  );
+}
+
 function ThreadHomeWidgetUnsupported() {
   return (
     <View className="mb-3 gap-1 rounded-[20px] border border-border bg-card-alt p-4">

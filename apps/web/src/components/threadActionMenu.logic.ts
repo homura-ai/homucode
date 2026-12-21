@@ -284,8 +284,6 @@ export function resolveThreadMoveOptions(
 export function moveParentFromMenuId(id: string): ThreadId | null | undefined {
   if (id === "move-to-root") return null;
   return id.startsWith("move-under:") ? (id.slice("move-under:".length) as ThreadId) : undefined;
-  /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
-  readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
 }
 
 /**
