@@ -5233,6 +5233,192 @@ it.layer(
               owesOutput: false,
               onFailure: "pause",
             },
+          }).pipe(
+            Effect.provide(
+              WorkflowAgentThreads.layer.pipe(
+                Layer.provide(
+                  Layer.mergeAll(
+                    Layer.mock(ThreadLaunchService.ThreadLaunchService)({}),
+                    Layer.mock(ThreadIssueService.ThreadIssueService)({}),
+                    Layer.mock(PeerLinks.PeerLinks)({}),
+                    Layer.mock(PeerMcpClient.PeerMcpClient)({}),
+                    Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+                    Layer.mock(ServerEnvironment.ServerEnvironment)({
+                      getEnvironmentId: Effect.succeed(EnvironmentId.make("workflow-deadline")),
+                    }),
+                    Layer.succeed(WorkflowForge, unavailableForge),
+                    NodeCrypto.layer,
+                    ServerSettings.layerTest(),
+                  ),
+                ),
+              ),
+            ),
+            TestClock.withLive,
+          );
+        });
+        const outcome =
+          restart === "failed before retry" || restart === "retry settled"
+            ? yield* Effect.gen(function* () {
+                yield* publish;
+                const continuation = (yield* orchestrator.getThreadProjection(threadId)).runs[1]!;
+                const nodeId = continuation.rootNodeId;
+                assert.isNotNull(nodeId);
+                const queued = yield* orchestrator.dispatch({
+                  type: "message.dispatch",
+                  createdBy: "user",
+                  creationSource: "web",
+                  commandId: CommandId.make(`${threadId}:queued`),
+                  threadId,
+                  messageId: MessageId.make(`${threadId}:queued`),
+                  text: "Later work",
+                  attachments: [],
+                  modelSelection,
+                  dispatchMode: { type: "queue_after_active" },
+                });
+                const released = eventSink
+                  .stream({ threadId, afterSequence: queued.sequence })
+                  .pipe(
+                    Stream.filter(
+                      ({ event }) =>
+                        event.type === "run.updated" && event.payload.queueHeld === true,
+                    ),
+                    Stream.runHead,
+                  );
+                const executor = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+                const held = yield* Deferred.make<void>();
+                const resume = yield* Deferred.make<void>();
+                const withLock = executor.withLock;
+                let pauseNext = true;
+                const observeLock: ThreadCommandExecutor.ThreadCommandExecutor["Service"]["withLock"] =
+                  (key, effect) => {
+                    if (key !== threadId || !pauseNext) return withLock(key, effect);
+                    pauseNext = false;
+                    return Deferred.succeed(held, undefined).pipe(
+                      Effect.andThen(Deferred.await(resume)),
+                      Effect.andThen(withLock(key, effect)),
+                    );
+                  };
+                const lockSpy = vi.spyOn(executor, "withLock").mockImplementation(observeLock);
+                return yield* Effect.gen(function* () {
+                  yield* eventSink.write({
+                    events: [
+                      {
+                        id: EventId.make(`${threadId}:failure-item`),
+                        type: "turn-item.updated",
+                        threadId,
+                        runId: continuation.id,
+                        occurredAt: now,
+                        payload: {
+                          id: TurnItemId.make(`${threadId}:failure-item`),
+                          type: "error",
+                          threadId,
+                          runId: continuation.id,
+                          nodeId,
+                          providerThreadId: continuation.providerThreadId,
+                          providerTurnId: null,
+                          nativeItemRef: null,
+                          parentItemId: null,
+                          ordinal: 2,
+                          status: "failed",
+                          title: "Provider failure",
+                          startedAt: now,
+                          completedAt: now,
+                          updatedAt: now,
+                          failure: {
+                            class: "provider_error",
+                            message: "Provider start timed out.",
+                            code: null,
+                            retryable: null,
+                          },
+                        },
+                      },
+                      {
+                        id: EventId.make(`${threadId}:failed`),
+                        type: "run.updated",
+                        threadId,
+                        runId: continuation.id,
+                        occurredAt: now,
+                        payload: { ...continuation, status: "failed", completedAt: now },
+                      },
+                    ],
+                  });
+                  yield* Deferred.await(held);
+                  if (restart === "retry settled") {
+                    yield* Deferred.succeed(resume, undefined);
+                    yield* released;
+                    assert.isTrue(yield* orchestrator.restartContinuationPending(continuation));
+                    const outbox = yield* EffectOutbox.EffectOutboxV2;
+                    const cancelled = yield* outbox.cancelUnsettled({
+                      threadId,
+                      effectTypes: ["provider-runtime.continue"],
+                      reason: "Recovery was disabled",
+                    });
+                    assert.include(cancelled, `effect:restart-continuation:${continuation.id}`);
+                    return yield* settle;
+                  }
+                  const result = yield* settle;
+                  yield* Deferred.succeed(resume, undefined);
+                  yield* released;
+                  assert.isFalse(yield* orchestrator.restartContinuationPending(continuation));
+                  return result;
+                }).pipe(
+                  Effect.ensuring(Effect.sync(() => lockSpy.mockRestore())),
+                  Effect.ensuring(Deferred.succeed(resume, undefined)),
+                );
+              })
+            : yield* settle;
+        if (restart === "pending") yield* publish;
+        const { runs } = yield* orchestrator.getThreadProjection(threadId);
+        assert.deepEqual(
+          runs.slice(1).map((run) => run.status),
+          {
+            pending: [],
+            published: ["interrupted"],
+            "failed before retry": ["failed", "queued"],
+            "retry settled": ["failed", "queued"],
+          }[restart],
+        );
+        assert.nestedPropertyVal(
+          outcome,
+          "result.ending",
+          restart === "retry settled" ? "failed" : "stopped",
+        );
+        assert.nestedPropertyVal(
+          outcome,
+          "result.detail",
+          restart === "retry settled" ? "failed" : "it was not done after 1m",
+        );
+      }),
+  );
+});
+
+
+  it.effect("starts a step's turn without waiting on its issue tracker, and gives up on it", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectService.ProjectService;
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projectId = ProjectId.make("workflow-issue");
+      const threadId = ThreadId.make("workflow-issue");
+      yield* projects.create({
+        commandId: CommandId.make(`${threadId}:project`),
+        projectId,
+        title: "Workflow issue",
+        workspaceRoot: "/tmp/workflow-issue",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${threadId}:thread`),
+        threadId,
+        projectId,
+        title: "Workflow issue",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
       const reading = yield* Deferred.make<void>();
       const gaveUp = yield* Deferred.make<void>();
       const hungTracker = Layer.succeed(WorkflowForge, {
@@ -5273,7 +5459,6 @@ it.layer(
       );
     }),
   );
-});
 
 it.layer(layerSharedApplicationDataPlaneTest)("pending provider interruption", (it) => {
   it.effect("a first prompt stopped before provider start keeps a thread-start checkpoint", () =>

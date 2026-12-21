@@ -351,6 +351,39 @@ const layerIdentityRefresh = <R>(
               Layer.succeed(ProjectFaviconResolver.ProjectFaviconResolver, {
                 invalidate: () => Effect.void,
                 resolvePath: () => Effect.succeed(null),
+              }),
+            ),
+          ),
+        ),
+        Layer.mock(WorkspaceEntries.WorkspaceEntries)({ refresh: () => Effect.void }),
+        Layer.mock(PullRequestService.PullRequestService)({ refreshAfterTurn: () => Effect.void }),
+        Layer.mock(VcsStatusBroadcaster.VcsStatusBroadcaster)({
+          refreshLocalStatus: () =>
+            Effect.succeed({
+              isRepo: true,
+              hasPrimaryRemote: true,
+              isDefaultRef: true,
+              refName: "main",
+              hasWorkingTreeChanges: false,
+              workingTree: { files: [], insertions: 0, deletions: 0 },
+            }),
+        }),
+        Layer.mock(ProjectionStore.ProjectionStoreV2)({
+          getThreadShell: () =>
+            Effect.succeed({
+              id: identityThreadId,
+              projectId: identityProjectId,
+              branch: "main",
+              activeRunId: null,
+            } as OrchestrationV2ThreadShell),
+        }),
+        Layer.mock(ProjectService.ProjectService)({
+          getById: () => Effect.succeedSome({ id: identityProjectId, workspaceRoot } as Project),
+        }),
+      ),
+    ),
+  );
+
 it.effect(
   "completes finalization without waiting for the display refresh and swallows refresh errors",
   () => {

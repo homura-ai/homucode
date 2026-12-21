@@ -664,6 +664,7 @@ export function layerWithRegistry<Error>(
               layerStores,
               layerEventSinkProvided,
               IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+              ThreadCommandExecutor.layer,
               layerServerSettings,
             ),
           ),
