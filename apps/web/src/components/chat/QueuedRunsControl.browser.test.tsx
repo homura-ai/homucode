@@ -422,8 +422,9 @@ const steerCall = (queuedRunId: string) => ({
   input: { threadId: "thread:test", queuedRunId, targetRunId: "run:active" },
 });
 
-const queuedRun = (id: string, run: object = {}) => ({
-  run: { id, userMessageId: `message:${id}`, ...run },
+const queuedRun = (id: string, startsOwnTurn = false) => ({
+  run: { id, userMessageId: `message:${id}` },
+  startsOwnTurn,
   text: id,
   attachments: [],
 });
@@ -436,7 +437,7 @@ it("steers the whole queue in order and stops before a message that starts its o
     queuedRuns: [
       queuedRun("run:first"),
       queuedRun("run:second"),
-      queuedRun("run:fresh", { freshContext: true }),
+      queuedRun("run:fresh", true),
       queuedRun("run:after-fresh"),
     ],
   };
