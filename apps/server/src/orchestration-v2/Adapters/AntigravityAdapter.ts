@@ -11,6 +11,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -80,6 +81,7 @@ import {
 } from "@t3tools/provider-acp/server/adapter";
 
 import { AntigravityProviderCapabilities } from "../../provider/acp/AntigravityConfig.ts";
+import * as ServerSettings from "../../serverSettings.ts";
 
 const ANTIGRAVITY_IDLE_TIMEOUT_MS = 30 * 60_000;
 const ANTIGRAVITY_PROVIDER = ProviderDriverKind.make("antigravity");
@@ -186,6 +188,7 @@ interface AntigravityFlavorServices {
   readonly fileSystem: FileSystem.FileSystem;
   readonly path: Path.Path;
   readonly host: ProviderHost.ProviderHost["Service"];
+  readonly steersInterruptReplies?: Effect.Effect<boolean>;
 }
 
 export function makeAntigravityAcpAdapterFlavor(
@@ -450,6 +453,10 @@ export function makeAntigravityAcpAdapterFlavor(
     // `agy acp` reads a prompt sent mid-turn as a steer; cancel-and-restart killed its subagents.
     steersWithPrompt: antigravitySteersWithPrompt,
     promptSteerBoundary: createAntigravityPromptSteerBoundary,
+    ...(options.steersInterruptReplies === undefined
+      ? {}
+      : { steersInterruptReplies: options.steersInterruptReplies }),
+    canSendSteerNow: true,
     ...(options.onSessionEvent === undefined ? {} : { onSessionEvent: options.onSessionEvent }),
     applyModelSelection: Effect.fn("AntigravityAdapter.applyModelSelection")(function* ({
       runtime,
@@ -561,11 +568,19 @@ export function makeAntigravityAcpAdapterFlavor(
 export const makeAntigravityAdapter = Effect.fn("makeAntigravityAdapter")(function* (
   options: AntigravityAdapterOptions,
 ) {
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const steersInterruptReplies = Option.isSome(serverSettings)
+    ? serverSettings.value.getSettings.pipe(
+        Effect.map((settings) => settings.claudeSteersInterruptReplies),
+        Effect.orElseSucceed(() => true),
+      )
+    : Effect.succeed(true);
   const services: AntigravityFlavorServices = {
     random: yield* SecureRandom.SecureRandom,
     fileSystem: yield* FileSystem.FileSystem,
     path: yield* Path.Path,
     host: yield* ProviderHost.ProviderHost,
+    steersInterruptReplies,
   };
   return yield* makeAcpAdapter({
     instanceId: options.instanceId,

@@ -15285,7 +15285,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       run?.status !== "running" ||
       turn?.status !== "running" ||
       turn.runAttemptId !== run.activeAttemptId ||
-      providerThread?.driver !== "claudeAgent" ||
+      providerThread === undefined ||
       providerThread.providerSessionId === null ||
       (yield* stopReachedRun(command, command.threadId, run.id))
     ) {
