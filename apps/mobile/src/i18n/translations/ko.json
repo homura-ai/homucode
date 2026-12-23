@@ -4424,11 +4424,6 @@
   "ece7c59acc26a52f": "델타 처리 중",
   "72ff7998c0bc5796": "파일 체크아웃 중",
   "f999afca00c8768e": "멈춤",
-  "1c0b60942485e277": [["organization"], "에서 T3 Code 업데이트를 관리합니다."],
-  "3790963245580be2": [
-    ["organization"],
-    "에서 T3 Code 업데이트를 관리합니다. 안정 버전만 설치할 수 있습니다."
-  ],
   "78f24f0bffc911e5": [["organization"], "에서 스레드를 감독 모드로 제한합니다."],
   "3d01047596ba4f86": [["organization"], "에서 스레드를 편집 자동 수락 모드로 제한합니다."],
   "82c17aed007413e9": [["organization"], "에서 스레드를 자동 모드로 제한합니다."],
@@ -6849,23 +6844,15 @@
     ["host"],
     "에 연결하려면 앱을 업데이트하거나 호환되는 릴리스를 사용하세요."
   ],
-  "c74f5d4944999841": [
-    "이 클라이언트에는 더 최신 서버가 필요합니다. 연결하려면 ",
-    ["host"],
-    "의 T3 Code를 업데이트하세요."
-  ],
   "061db4286660c980": "이 기기는 오프라인입니다",
   "7ada273df5553bca": "이 기기에서 아직 T3 Connect 로그인을 불러오는 중입니다",
   "bc1e9f13486ec3a5": [["host"], "에서 이 기기의 승인을 기다리는 중입니다"],
-  "48914c27b7c236c1": [["host"], "에서 이전 버전의 T3 Code를 실행 중입니다"],
   "1264a8595d7f54c0": "이 기기의 시계가 맞지 않습니다",
   "7f1fbbeca06af652": [["host"], "이(가) T3 Connect 계정에 연결되어 있지 않습니다"],
   "a74cb03733de05dd": "T3 Connect에서 오류를 반환했습니다",
   "9cb566bb725d2984": [["host"], "의 터널을 아직 설정하는 중입니다"],
   "57dea97fc7fb406f": [["host"], "에서 T3 Connect가 켜져 있지 않습니다"],
   "ec84381209552a7a": [["host"], "의 터널이 오프라인입니다"],
-  "ff7dd3aab2eb7853": ["터널은 작동하지만 ", ["host"], "의 T3 Code가 응답하지 않았습니다"],
-  "d5e292bd317ce0f5": [["host"], "의 T3 Code가 예상치 못한 응답을 보냈습니다"],
   "1eaee247ae41504e": [["host"], "의 터널 주소를 확인할 수 없습니다"],
   "e10f24b8aaffb6cc": [["host"], "의 터널에 대한 보안 연결에 실패했습니다"],
   "89afd6fd3f7e1da0": [["host"], "의 터널이 연결을 거부했습니다"],
@@ -6875,15 +6862,10 @@
   "c987a6d0235cc6c4": "이 기기에서 T3 Connect에 연결할 수 없습니다",
   "8f820ec6dbabefd2": ["이 기기에서 ", ["host"], "의 터널에 연결할 수 없습니다"],
   "5ec39810fe974f5c": ["T3 Connect에서 ", ["host"], "의 터널에 연결할 수 없습니다"],
-  "51ae508ed80acee6": [["host"], "의 T3 Code가 이 기기를 수락하지 않았습니다"],
-  "0bdc021cb93821d7": [["host"], "의 T3 Code가 응답하지 않았습니다"],
   "bb54c41bcdcd711b": [
     ["host"],
     "에서 설정 > 공유 및 액세스를 확인하거나 `t3 connect status`를 실행하세요."
   ],
-  "b3fb340aca1c3cf1": "이 기기를 인터넷에 연결하세요. T3 Code가 자동으로 다시 연결합니다.",
-  "6c121f1343c70355": "잠시 기다리세요. T3 Code가 자동으로 다시 시도합니다.",
-  "50aa3d832d08ed63": "계속 대기 중이면 이 기기에서 T3 Code를 새로 고치거나 다시 시작하세요.",
   "d8acbd125d2486c5": [
     ["host"],
     "에 이미 연결된 기기에서 설정 > 공유 및 액세스를 열고 ",
@@ -6901,7 +6883,6 @@
     ["code"],
     "`를 실행하세요."
   ],
-  "2cdb53a074eaf3e2": [["host"], "의 T3 Code를 업데이트하세요."],
   "1bac9f2b328d0f1a": [
     "이 기기와 ",
     ["host"],
@@ -6909,17 +6890,12 @@
   ],
   "959db46811a67482": "이 기기가 호스트와 같은 T3 Connect 계정에 로그인되어 있는지 확인하세요.",
   "08623649139481e8": [["host"], "에서 설정 > 공유 및 액세스를 열고 T3 Connect를 켜세요."],
-  "5aa542d96a0586e4": "1분 정도 기다리세요. T3 Code가 자동으로 다시 시도합니다.",
-  "da20a85d67fc4a71": "몇 분 기다리세요. T3 Code가 자동으로 다시 시도합니다.",
   "e3f82d69d5f4af68": "계속 실패하면 진단 정보를 복사하여 보고하세요.",
-  "22c061bbf746d551": [["host"], "이(가) 깨어 있고 T3 Code가 실행 중인지 확인하세요."],
   "39eb7a38b5f05efa": [
     ["host"],
     "의 VPN 또는 Tailscale 출구 노드가 터널(포트 7844)을 차단할 수 있습니다. 끄거나 터널을 허용하세요."
   ],
-  "3819e28f9f4791d8": [["host"], "에서 T3 Code를 열거나 다시 시작하세요."],
   "9bf7e48e6694d2cf": [["host"], "이(가) 깨어 있고 온라인인지 확인하세요."],
-  "66be29976146fa46": "이 기기에서 T3 Code를 다시 시작하세요.",
   "a06bdd94d9a766d7": ["계속 실패하면 이 기기에서 ", ["host"], "을(를) 제거한 후 다시 추가하세요."],
   "a300aff809415eee": "T3 Connect에서 로그아웃한 후 다시 로그인하세요.",
   "e074b845dd506894": "이 기기의 인터넷 연결을 확인하세요.",
@@ -6933,10 +6909,8 @@
     ["host"],
     "의 새 페어링 링크로 다시 페어링하세요."
   ],
-  "af6e26f55b8534f4": [["host"], "에서 T3 Code가 실행 중인지 확인하세요."],
   "908211dc25baaa25": "다시 시도하세요. 계속 실패하면 진단 정보를 복사하세요.",
   "febd60fc49e52e52": [["host"], " 터널"],
-  "77cf0dd437e97fc8": [["host"], "의 T3 Code"],
   "19525502f7f9d83d": "원인",
   "142615b813f083e3": "HTTP 상태",
   "5097e97ca9105f0b": "시도 횟수",
@@ -6971,7 +6945,6 @@
     ["load"],
     ")."
   ],
-  "c8b5aa11f271a13f": [["host"], "의 T3 Code가 너무 바빠서 응답하지 못했습니다."],
   "8abbb805af80b2a5": "페어링 정보가 올바르지 않습니다.",
   "f0d1a3ad1f6a872f": [
     "이 주소는 다른 머신인 ",
@@ -6981,8 +6954,6 @@
   "9e0bfb0117e752dd": "환경 URL이 올바르지 않습니다.",
   "78b74c9039fcde9a": "저장된 bearer 환경만 편집할 수 있습니다.",
   "3aebd53b885b54da": "저장된 bearer 자격 증명을 사용할 수 없습니다.",
-  "b621c5f18bf15dbe": [["host"], "의 T3 Code는 스스로 업데이트할 수 없으니 직접 업데이트하세요."],
-  "eb5348123c451d7e": [["host"], "이(가) 호환되는 T3 Code 버전으로 돌아오지 않았습니다."],
   "967e098b5f1cd486": "사용 가능",
   "e5178e2feb17b236": "연결하는 중...",
   "fc6c336587b4276a": "호스트에서 승인을 기다리는 중",
@@ -7104,7 +7075,6 @@
   "95690dfe04bff138": ["릴레이에서 내부 오류가 발생했습니다(", ["reason"], ")."],
   "451052f59781a678": "릴레이가 요청을 완료하기 전에 시간이 초과되었습니다(HTTP 504). 몇 분 후 다시 시도하세요. 계속 실패하면 보고할 때 추적 ID를 복사하세요.",
   "cd1b7f7fe4209f60": ["릴레이가 예상치 못한 HTTP ", ["status"], "을(를) 반환했습니다."],
-  "9aaa21da01497d8d": "한동안 오프라인이어서 T3 Connect 터널이 제거되었습니다. 해당 컴퓨터에서 T3 Code를 시작하고 최신 버전으로 업데이트하면 다시 연결됩니다.",
   "2047a3b7ca77f365": "릴레이 DPoP 증명 키를 불러올 수 없습니다.",
   "9516251633488486": "릴레이 DPoP 액세스 토큰 교환 시간이 초과되었습니다.",
   "1860144bdea16f13": "릴레이 환경 목록 조회 시간이 초과되었습니다.",
@@ -7232,7 +7202,6 @@
   "805d4132c9755233": "버전을 아직 확인하지 않았습니다. 호스트를 다시 연결하고 버전을 확인하세요.",
   "ee8f10f9673d9aa2": "업데이트 대기 중입니다. 필요한 도구는 다음에 사용할 때 자동으로 설치됩니다. 호스트에 네트워크 액세스가 필요하며, 이전 설치는 대체용으로 사용되지 않습니다.",
   "97ecf466ac79272d": "필요한 도구는 필요할 때 자동으로 설치됩니다. 버전 확인은 아무것도 설치하거나 시작하지 않습니다.",
-  "6f99299bcc321604": "이 환경의 T3 서버가 자신과 SSH 호스트에 사용할 기기 도구 버전을 결정합니다. 최신 도구 버전을 받으려면 해당 서버를 업데이트하세요. 브라우저나 모바일 앱만 업데이트해서는 원격 서버가 업데이트되지 않습니다.",
   "eb6ece736b73c30b": "환경 요청을 인증할 DPoP 서명자가 없습니다.",
   "1cc3606699b32265": "환경 요청 인증 증명을 만들 수 없습니다.",
   "b99d23b1147d1483": "환경 요청에 사용할 릴레이 인증 서비스가 없습니다.",
@@ -7489,12 +7458,9 @@
   "94e485621988ab44": ["경로: ", ["path"]],
   "ff56417bdb195448": ["환경: ", ["environment"]],
   "d4c2ae84e841347e": ["그룹화된 프로젝트 항목 ", ["count"], "개를 제거합니다."],
-  "883dcb0264d65bf1": "해당 스레드와 보관된 스레드는 T3 Code에서 삭제됩니다. 제공자 세션은 유지됩니다.",
-  "f8991a490732b907": "보관된 스레드는 T3 Code에서 삭제됩니다. 제공자 세션은 유지됩니다.",
   "bebcd316dae945d9": "디스크의 파일이 아닌 프로젝트 항목만 제거합니다.",
   "35dbd4fa0d95b57e": "이 그룹화된 프로젝트의 다른 항목은 영향을 받지 않습니다.",
   "0e54bead1984a4c7": "이 작업은 되돌릴 수 없습니다.",
-  "fc2ffe5f298d89fa": "이 환경 세션은 더 이상 유효하지 않습니다(invalid_credential). 페이지를 새로 고치거나 T3 Code를 종료했다가 다시 여세요.",
   "f35ed412353e4761": "환경이 PR 요청에 응답하지 않았습니다.",
   "fbd8f6c6e68baa18": "환경이 제거되었습니다.",
   "d08ccb18ce9f350f": "환경 HTTP 연결이 준비되지 않았습니다.",
@@ -7730,7 +7696,6 @@
   "86fd5e56fce46f08": "설정된 훅",
   "983f531acc51c3c2": "왜 이 질문을 받나요?",
   "2f74dfe54d8347e3": "전체 액세스는 승인을 건너뛰지만, 에이전트 자체 설정의 ask 규칙이 이 작업과 일치하므로 계속 확인을 요청합니다. 이 메시지를 멈추려면 해당 규칙을 제거하거나 범위를 좁히세요.",
-  "ec72bcb7a2beb08b": "전체 액세스는 승인을 건너뛰지만, 에이전트는 경로를 확인할 수 없는 삭제처럼 어떤 설정으로도 건너뛸 수 없는 자체 안전 검사에서는 여전히 멈춥니다. T3 Code는 이를 끌 수 없으므로 요청을 확인하고 예상한 내용이면 승인하세요.",
   "1c7d050a23500052": [
     [
       "count",
@@ -9783,16 +9748,7 @@
   "b6696b946a92478c": [["name"], "(설정, 정리 시)"],
   "28876a1af0f91aaf": [["name"], "(설정)"],
   "88cabe9d3d76aa3c": [["name"], "(정리 시)"],
-  "1d532ae8b2574e59": ["이 프롬프트는 ", ["maxLength"], "자를 넘어 T3 Code에서 열지 않았습니다."],
-  "6c259b0d84925fb1": "이 프롬프트에는 숨겨진 문자만 있어 악성일 수 있습니다. T3 Code에서 열지 않았습니다.",
-  "5ce2e1997e265e92": "이 링크는 T3 Code가 읽을 수 없는 풀 리퀘스트를 가리킵니다.",
   "7e2a2a42f64ae9aa": "이 링크에는 프롬프트가 없습니다.",
-  "a1c2c8fb58478ef7": "이 링크는 T3 Code가 읽을 수 없는 저장소를 가리킵니다.",
-  "f6dd82054d2c8b75": [
-    "녹음을 멈추면 ",
-    ["environment"],
-    "이(가) 녹음을 OpenRouter로 보냅니다. 모델을 실행할 곳은 OpenRouter가 정합니다. T3는 데이터 보존 안 함을 요청하지만, OpenRouter 계정 설정에 따라 안전 목적 보존이 허용될 수 있습니다."
-  ],
   "3dddfb8a85fbfab9": [
     "녹음을 멈추면 ",
     ["environment"],
@@ -10063,7 +10019,6 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Preview",
   "72204cfcf2944f48": "실행 중인 코딩 환경을 위한 모바일 제어 화면",
-  "4dff75c6cde64b6e": "T3 Code, 스레드",
   "fef8fba3d31d6e90": [["name"], " 다시 업로드"],
   "c487d01b5d9e8bf4": [["name"], " 업로드 중, ", ["percent"], "%"],
   "b7fc3c8b11777d62": [["name"], " 열기"],
@@ -12258,7 +12213,6 @@
   "5d10a3131a8d5949": "자동화",
   "4fb2612d7b539d95": "대기열을 재개할 수 없습니다",
   "88fd7892a67d9bac": "이 메시지를 입력창에서 열어 편집합니다",
-  "b5e9dcc6e500bf20": ["지금 보내기, 대기 메시지 ", ["number"]],
   "2ef0a0cae25e2ffd": "대기열 일시 중지됨",
   "62180f6d3648fd2f": "이 대기열에 대기 중인 메시지가 없습니다.",
   "d506b798402041ab": "지금 보내기",
@@ -12363,7 +12317,6 @@
       }
     ]
   ],
-  "ae8b77333f48483d": "대기 메시지를 열어 지금 보내거나, 편집하거나, 제거합니다",
   "17b875b68b15c9d7": "끝으로 스크롤",
   "0670e7f30dbecd48": "기기 승인 대기 중",
   "54749e4dbf685fcb": "다시 연결하는 중…",
@@ -12796,7 +12749,6 @@
     ]
   ],
   "02696cd6db3aca1f": "연결된 모든 환경",
-  "a5e29a3587e3625c": [["project"], " · 보관됨"],
   "5b447cf6a1f6c98e": "법적 문서 닫기",
   "911df238f32f635f": "외부 브라우저에서 법적 문서 열기",
   "e41992e7a0c790d7": [["document"], "을(를) 불러올 수 없습니다"],
@@ -13928,7 +13880,6 @@
     ["label"],
     " is required to change the project."
   ],
-  "b587ba15d20394a8": ["실행 ", ["count"], "개 진행 중"],
   "22bd8eeebcf58bf2": [
     "This client requires a newer server. Update HomuCode on ",
     ["host"],
@@ -13954,10 +13905,8 @@
   "304c521c46402780": ["Make sure HomuCode is running on ", ["host"], "."],
   "4175619a8c4e4ed9": ["HomuCode on ", ["host"]],
   "020e15df4cf8f965": ["HomuCode on ", ["host"], " was too busy to answer."],
-  "91944040850cf263": "환경 레이블은 비워 둘 수 없습니다.",
   "6b3fa33bbc77edc2": ["Update HomuCode on ", ["host"], " manually; it cannot update itself."],
   "70c484b07554cc35": [["host"], " did not come back on a compatible HomuCode version."],
-  "29c315e16c5b92cc": "T3 Connect 환경은 여기에서 이름을 변경할 수 없습니다.",
   "03569c3c7fb521de": "Offline for a while, so its T3 Connect tunnel was removed. Start HomuCode on that computer and update it to the latest version to reconnect.",
   "9a1845fc1b0c9afc": "This environment's Homu server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "d53ae76a7ed65c14": "Those threads and any archived threads are deleted from HomuCode. Provider sessions are kept.",
@@ -13965,9 +13914,6 @@
   "f7bd76dc9c7d6914": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen HomuCode.",
   "62634509b2cc02f2": "Waiting for memory",
   "e251ccba38d8bfc6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. HomuCode can't turn these off, so check the request and approve it if it's what you expect.",
-  "a3bf51268bc1a6eb": "대화 기록",
-  "83d4b58f3b272668": "음성 녹음은 5분으로 제한됩니다.",
-  "b3b574a4fc90cc14": [["items"], " 및 ", ["last"]],
   "edde2774b776c634": [
     "This prompt is longer than ",
     ["maxLength"],
@@ -13986,12 +13932,7 @@
   "ae718f151c87307e": "인터페이스",
   "3ee965cd49957a87": "기타 + 에이전트 동작",
   "f24643f9fae42705": "Building Homu",
-  "11d80d67a8861a8c": "Beta",
   "a9591c4481a1d7ba": "HomuCode, Threads",
-  "7c3356f5c9b20257": "<1분",
-  "be0b1613de92e6ea": [["count"], "분"],
-  "2623428ac6566efa": [["count"], "시간"],
-  "0494da6b334ce1dc": [["count"], "일"],
   "141076390f7aca5a": "Could not update folder",
   "0419036b6f89d63d": "The folder could not be updated.",
   "b746ff89419e03ef": "New folder",
@@ -14009,35 +13950,6 @@
     " runs a version of ",
     ["product"],
     " that can't open its localhost pages on this device. Update it there, then try again."
-  ],
-  "4511b9ef8154582f": "레이블",
-  "85ef3a0deeaf2ece": "내 MacBook",
-  "fe7ed9a799b19956": [["command"], " 또는 데스크톱 연결 설정의 코드를 스캔하세요"],
-  "215302adde97fdc9": "네트워크 설정 없이 어디서든 머신에 접속하세요.",
-  "b39cfcc77695cca9": "또는 직접 입력",
-  "c1d2d725cc63205d": [["size"], "까지만 탐색할 수 있습니다. ZIP을 저장해 다른 앱에서 여세요."],
-  "3525064e6cf55976": [["count"], "대의 머신에서 메모리 때문에 에이전트가 느려지고 있습니다"],
-  "847ec2ad5b53f900": "메모리 때문에 에이전트가 느려지고 있습니다",
-  "4da3405f90f44f9a": [["name"], "에서 메모리 때문에 에이전트가 느려지고 있습니다"],
-  "79c1175191d93fb9": "작업이 대부분의 시간 동안 여유 CPU를 기다리고 있어 에이전트와 빌드가 느리게 실행됩니다.",
-  "a6932d527b6e3772": "작업이 대부분의 시간 동안 디스크 읽기와 쓰기를 기다리고 있어 에이전트가 느리게 실행됩니다.",
-  "c690eb4cecfe1ee0": "모든 환경의 스레드 표시",
-  "95777969dc4e701b": "모든 프로젝트의 스레드 표시",
-  "dd9fcfe87ea82d44": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "전에 닫힘"
-  ],
-  "a2660cb34c30e67d": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "전에 열림"
   ],
   "0cc22d676fa1fdc9": ["Update the environment's ", ["product"], " server to browse issues."],
   "923f23c203c37117": "Tasks",
@@ -14152,14 +14064,6 @@
   "aaaacd56f1ccdf9b": "Extra features",
   "5d9050c5b7ed6308": "This phone",
   "e2f13ac062a4dc83": "Server choices apply to every selected environment. Phone choices apply to this phone.",
-  "eee7d2e73ea2c1eb": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "전에 업데이트됨"
-  ],
   "bf1726f1692ef411": "Per-agent throttle (bytes)",
   "e2363ce18ecdb19f": "Per-agent cap (bytes)",
   "e235a9af5cf61997": "Group throttle (bytes)",
@@ -14231,7 +14135,6 @@
   "0e664591e303e30b": "Working threads",
   "ebead49b7b1f3819": "Daily time (HH:MM)",
   "a4a9a7d28bc608b3": "Enter a time such as 09:00.",
-  "da0dc475b7661db3": "설정을 포함해 섹션이 여섯 개가 되면 탭을 사용자 지정할 수 있습니다.",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",
@@ -14252,11 +14155,6 @@
   "3b27a6a490c52fa4": "Apply",
   "983cb1fed85ac8ed": "Decide later",
   "8b3d3732c59f64c8": "Turn off sync on this phone",
-  "0a1c9427cbd01f9d": "사이드바에 대한 간단한 질문",
-  "c614c08c639817dd": "샘플 스레드",
-  "909dbf92f5234c01": "항목을 길게 눌러 다른 줄로 끌거나 숨김으로 끌어 숨기세요. 제목, 브랜치 또는 환경을 탭하면 표시 방식을 바꿀 수 있습니다.",
-  "4c038f36c3acf7ca": [["environment"], "의 방식"],
-  "8826d571202a4a94": "선호 순서",
   "6f4187907c093c8f": "HomuCode checkout",
   "8d3cf277f4e18918": "Boat CLI",
   "02a4014a5b1be73e": "Cloud machine type",
@@ -14324,13 +14222,9 @@
   "6bca48a0a043576e": "Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.",
   "b069a767ce3382a0": "Device names",
   "7c0ea8ffddb8eb7d": "This connection cannot run build tools.",
-  "1c1929d5704758d3": "연결된 환경",
-  "c7bf5f50c9f01bd4": "한 머신의 에이전트가 다른 머신에서, 다른 머신의 에이전트가 이 머신에서 작업하도록 허용합니다. 머신마다 켜세요. 꺼져 있으면 링크를 통해 새 작업이 시작되지 않으며, 실행 중인 작업은 끝까지 진행됩니다.",
   "3d9d8c6250b89612": "On a Mac, or on Linux with Btrfs or XFS, clone new worktrees from a checkout cached in the Homu home folder instead of writing every file, so they share disk space until files change. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "feeb0e98e2b2eea6": "Keep watched pull requests in Working",
   "c28c917078593085": "Keep threads in Working after their pull request checks finish.",
-  "115808deb6cce3ae": "베타: 에이전트 피드백",
-  "0679c5c182b11ff5": ["베타: 에이전트 피드백 · ", ["label"]],
   "267d3b7b6b0d049e": "settings sync",
   "c56e09aac08ebf7a": "sync devices",
   "86b104c2feb33b12": "faster phone launch",
@@ -14390,37 +14284,7 @@
   "fa42f6e3fc9514dc": "Reconnect to its machine or restore the project to continue.",
   "f3bcfdb45a006756": "What should we build?",
   "cdbb4006ff40316e": "This draft belongs to its original MadoHomu project.",
-  "4a498d0b15b91d52": "사용자 입력 필요",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "other": [
-          "질문 ",
-          {
-            "i": 2,
-            "v": "v"
-          },
-          "개"
-        ]
-      },
-      "t": "p"
-    }
-  },
-  "a5ab121035166e53": "대기 중인 답변을 입력하세요",
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · 독립적으로 실행"
-  ],
   "f10d3b69032abd76": "Chosen",
-  "4c0433f2ec281a32": "이 턴에 에이전트가 없습니다.",
-  "56a4f42d7088ad75": "모니터",
-  "51501c6c2d5a471e": "백그라운드 작업",
-  "f23bdd9e60895d3b": ["서브에이전트 ", ["label"], " 열기"],
   "e429aed8d5735c23": "현재 작업을 중단하고 이 메시지를 전달합니다",
   "e70ce9efab950129": "방향 조정 메시지를 보낼 수 없습니다",
   "56c299dfc7925874": "Automatic · Scheduled task",
@@ -14429,29 +14293,11 @@
   "de15a761c845d969": "Previous match",
   "0a64b8e3c2f85eed": "Next match",
   "a5c773ea160bd33a": "Close find",
-  "d2332b6459392f0d": [
-    "메모리 때문에 에이전트가 느려지는 동안 ",
-    ["usage"],
-    "를 사용하고 있습니다. 중지하면 나머지에 도움이 됩니다."
-  ],
   "dad80e13aba5dbc6": ["Automatic · ", ["task"]],
   "5b829bb5831fcb62": ["지금 방향 전환, 대기 메시지 ", ["number"]],
   "1a3a884eff776d18": "지금 방향 전환",
   "929fa6f166a04e99": "이 스레드는 현재 모바일 스냅샷에서 사용할 수 없습니다.",
   "f07f7b8c68b73545": "Back to MadoHomu",
-  "ec8d146a2c411dc1": ["모델 표시: ", ["provider"], ", ", ["model"]],
-  "b574088365d63a31": ["모델 숨기기: ", ["provider"], ", ", ["model"]],
-  "eb063890f20c2cbb": "카탈로그",
-  "a146ee1d9ef69ff7": "숨긴 모델 관리",
-  "fd0e3dabf28f6c06": "스레드 설정",
-  "92482884b20a2264": "스레드 설정 취소",
-  "686ff5c5493e3e5b": "모델 필터",
-  "056a7d2d40da10d3": "즐겨찾기만",
-  "c1899370994a56c8": "제공자",
-  "3810eda57e4cf9bb": "레거시 모델 표시",
-  "6981a79a41fb2188": "저장",
-  "58ca2fa0558f5710": "완료",
-  "44e006e05711cd76": "옵션",
   "63182d7d549d3704": ["Status line failed: ", ["error"]],
   "6e29e5c4f5cc2da1": "HomuCode 설정",
   "00f51a6430e3c5cd": "기간 종료",
@@ -14496,11 +14342,7 @@
   "cffcfa7f2f6db5ea": "Enable MadoHomu and select the original project in MadoHomu settings, then try again.",
   "0faafa25c57bee17": "Collapses the folder.",
   "80611706bf178fec": "Expands the folder.",
-  "eb9aaa1c6dc69dd7": [["label"], "(", ["count"], ")"],
   "098d74dec417a467": "Show more settled threads",
-  "9391c14f43d2300f": "동기화 대기 중",
-  "e42976095384db57": [["label"], ", ", ["summary"]],
-  "d45dc451f6f567a2": "정렬",
   "b84493eb86ee0b33": "앱을 새로 설치해야 합니다",
   "c673cc3e76d19be1": [
     "HomuCode ",
@@ -14508,91 +14350,6 @@
     "에는 더 새로운 앱 빌드가 필요합니다. 새 APK를 설치할 때까지 이 설치본에는 업데이트가 전달되지 않습니다."
   ],
   "274e2ec91115bac6": "APK 다운로드",
-  "15e5138588b1ae1d": [
-    {
-      "t": "Text",
-      "i": 1,
-      "c": [
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    },
-    " ",
-    "남음"
-  ],
-  "7b93ae1a94cbf801": "원시 토큰 비용",
-  "5adf08393a398d50": "* 전체 API 요율로 청구되는 경우",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "other": ["세션 ", ["sessions"], "개 전체"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": ["비용의 ", ["share"], " · 토큰 ", ["tokens"], "개"],
-  "537e46319d96bb6d": ["토큰의 ", ["share"], " · ", ["cost"]],
-  "fa9f7f538b97854d": ["토큰의 ", ["share"], " · 알려진 요율 없음"],
-  "cf2ff8847f78cd79": ["알려진 요율 없음 · 토큰 ", ["tokens"], "개"],
-  "f03e8cc5b9869a42": "받아쓰기 완료",
-  "28e0e9951a3121ab": [["status"], ", ", ["destination"], "에 받아쓰는 중"],
-  "26fd3bee79115f93": "받아쓰기 컨트롤을 표시합니다",
-  "c43ff42b3f7fabea": "받아쓰기 컨트롤을 숨깁니다",
-  "7c2c2c4718b7abf6": "Update HomuCode to transcribe on an environment.",
-  "357e12a1c75e47a0": ["녹음 중 ", ["time"]],
-  "5609160185fd6322": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "질문"
-  ],
-  "de0fac3298075778": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " ",
-    "시작"
-  ],
-  "4706e84535c91ec9": [
-    "나,",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "182751b6ee839a4a": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "답변됨"
-  ],
-  "9697d26849df3c8d": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ",",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "717fd012104018c8": "보관됨",
   "6a1eed35c5d4c0ea": "5시간 한도 소진 속도 평활화",
   "eee81b5b3293a530": "주간 한도 소진 속도 평활화",

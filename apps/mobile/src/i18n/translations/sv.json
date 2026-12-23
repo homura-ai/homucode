@@ -4522,11 +4522,6 @@
   "ece7c59acc26a52f": "Löser deltan",
   "72ff7998c0bc5796": "Checkar ut filer",
   "f999afca00c8768e": "Har stannat",
-  "1c0b60942485e277": [["organization"], " hanterar uppdateringar av T3 Code."],
-  "3790963245580be2": [
-    ["organization"],
-    " hanterar uppdateringar av T3 Code. Bara stabila versioner kan installeras."
-  ],
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "3d01047596ba4f86": [["organization"], " begränsar trådar till Godkänn ändringar automatiskt."],
   "82c17aed007413e9": [["organization"], " begränsar trådar till Auto."],
@@ -7272,23 +7267,15 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Den här klienten kräver en nyare server. Uppdatera T3 Code på ",
-    ["host"],
-    " för att ansluta."
-  ],
   "061db4286660c980": "Den här enheten är offline",
   "7ada273df5553bca": "Den här enheten läser fortfarande in sin T3 Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
-  "48914c27b7c236c1": [["host"], " kör en äldre T3 Code"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "7f1fbbeca06af652": [["host"], " är inte länkad till ditt T3 Connect-konto"],
   "a74cb03733de05dd": "T3 Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
   "57dea97fc7fb406f": ["T3 Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
-  "ff7dd3aab2eb7853": ["Tunneln fungerar, men T3 Code på ", ["host"], " svarade inte"],
-  "d5e292bd317ce0f5": ["T3 Code på ", ["host"], " skickade ett oväntat svar"],
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "e10f24b8aaffb6cc": ["Den säkra anslutningen till tunneln för ", ["host"], " misslyckades"],
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
@@ -7298,16 +7285,11 @@
   "c987a6d0235cc6c4": "Den här enheten når inte T3 Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
-  "51ae508ed80acee6": ["T3 Code på ", ["host"], " godtog inte den här enheten"],
-  "0bdc021cb93821d7": ["T3 Code på ", ["host"], " svarade inte"],
   "bb54c41bcdcd711b": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
     " eller kör `t3 connect status`."
   ],
-  "b3fb340aca1c3cf1": "Anslut den här enheten till internet. T3 Code återansluter av sig själv.",
-  "6c121f1343c70355": "Vänta en stund. T3 Code försöker igen av sig själv.",
-  "50aa3d832d08ed63": "Om den fortsätter att vänta, läs in igen eller starta om T3 Code på den här enheten.",
   "d8acbd125d2486c5": [
     "Öppna Inställningar > Delning och åtkomst på en enhet som redan är ansluten till ",
     ["host"],
@@ -7327,7 +7309,6 @@
     ["host"],
     "."
   ],
-  "2cdb53a074eaf3e2": ["Uppdatera T3 Code på ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktivera automatiskt datum och tid på den här enheten och på ",
     ["host"],
@@ -7339,18 +7320,13 @@
     ["host"],
     " och aktivera T3 Connect."
   ],
-  "5aa542d96a0586e4": "Vänta en minut. T3 Code försöker igen av sig själv.",
-  "da20a85d67fc4a71": "Vänta några minuter. T3 Code försöker igen av sig själv.",
   "e3f82d69d5f4af68": "Om det fortsätter att misslyckas, kopiera diagnostiken och rapportera det.",
-  "22c061bbf746d551": ["Se till att ", ["host"], " är vaken och att T3 Code körs på den."],
   "39eb7a38b5f05efa": [
     "Ett VPN eller en Tailscale-exitnod på ",
     ["host"],
     " kan blockera tunneln (port 7844). Stäng av det eller tillåt tunneln."
   ],
-  "3819e28f9f4791d8": ["Öppna eller starta om T3 Code på ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
-  "66be29976146fa46": "Starta om T3 Code på den här enheten.",
   "a06bdd94d9a766d7": [
     "Om det fortsätter att misslyckas, ta bort ",
     ["host"],
@@ -7368,10 +7344,8 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Se till att T3 Code körs på ", ["host"], "."],
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
   "febd60fc49e52e52": ["Tunnel för ", ["host"]],
-  "77cf0dd437e97fc8": ["T3 Code på ", ["host"]],
   "19525502f7f9d83d": "Orsak",
   "142615b813f083e3": "HTTP-status",
   "5097e97ca9105f0b": "Försök",
@@ -7417,7 +7391,6 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code på ", ["host"], " var för upptagen för att svara."],
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -7427,12 +7400,6 @@
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
-  "b621c5f18bf15dbe": [
-    "Uppdatera T3 Code på ",
-    ["host"],
-    " manuellt; det kan inte uppdatera sig självt."
-  ],
-  "eb5348123c451d7e": [["host"], " kom inte tillbaka med en kompatibel version av T3 Code."],
   "967e098b5f1cd486": "Tillgänglig",
   "e5178e2feb17b236": "Ansluter...",
   "fc6c336587b4276a": "Väntar på godkännande på värden",
@@ -7562,7 +7529,6 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "9aaa21da01497d8d": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta T3 Code på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -7685,7 +7651,6 @@
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
   "ee8f10f9673d9aa2": "Uppdatering väntar. Nödvändiga verktyg installeras automatiskt nästa gång de används. Värden behöver nätverksåtkomst; en äldre installation används inte som reserv.",
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
-  "6f99299bcc321604": "Den här miljöns T3-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "b99d23b1147d1483": "Ingen auktoriseringstjänst för reläet finns för miljöbegäran.",
@@ -7931,12 +7896,9 @@
   "94e485621988ab44": ["Sökväg: ", ["path"]],
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
   "d4c2ae84e841347e": ["Det här tar bort ", ["count"], " grupperade projektposter."],
-  "883dcb0264d65bf1": "De trådarna och eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
-  "f8991a490732b907": "Eventuella arkiverade trådar tas bort från T3 Code. Leverantörssessioner behålls.",
   "bebcd316dae945d9": "Det här tar bara bort projektposterna, inte filerna på disken.",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
-  "fc2ffe5f298d89fa": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna T3 Code igen.",
   "f35ed412353e4761": "Miljön svarade inte på PR-begäran.",
   "fbd8f6c6e68baa18": "Miljön togs bort.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
@@ -8180,7 +8142,6 @@
   "86fd5e56fce46f08": "Konfigurerad hook",
   "983f531acc51c3c2": "Varför får jag den här frågan?",
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
-  "ec72bcb7a2beb08b": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. T3 Code kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
   "1c7d050a23500052": [
     [
       "count",
@@ -10263,20 +10224,7 @@
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "88cabe9d3d76aa3c": [["name"], " (när klar)"],
-  "1d532ae8b2574e59": [
-    "Den här prompten är längre än ",
-    ["maxLength"],
-    " tecken, så T3 Code öppnade den inte."
-  ],
-  "6c259b0d84925fb1": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. T3 Code öppnade den inte.",
-  "5ce2e1997e265e92": "Den här länken pekar på en pull request som T3 Code inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
-  "a1c2c8fb58478ef7": "Den här länken pekar på ett repo som T3 Code inte kan läsa.",
-  "f6dd82054d2c8b75": [
-    "När du stoppar skickar ",
-    ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T3 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
-  ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
     ["environment"],
@@ -10551,7 +10499,6 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Förhandsversion",
   "72204cfcf2944f48": "Mobil kontrollyta för dina aktiva kodmiljöer",
-  "4dff75c6cde64b6e": "T3 Code, trådar",
   "fef8fba3d31d6e90": ["Försök ladda upp ", ["name"], " igen"],
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
   "b7fc3c8b11777d62": ["Öppna ", ["name"]],
@@ -12900,7 +12847,6 @@
   "5d10a3131a8d5949": "Automatisering",
   "4fb2612d7b539d95": "Kunde inte återuppta kön",
   "88fd7892a67d9bac": "Öppnar meddelandet i inmatningsfältet för redigering",
-  "b5e9dcc6e500bf20": ["Skicka nu, köat meddelande ", ["number"]],
   "2ef0a0cae25e2ffd": "Kön är pausad",
   "62180f6d3648fd2f": "Inga meddelanden väntar i kön.",
   "d506b798402041ab": "Skicka nu",
@@ -13009,7 +12955,6 @@
       }
     ]
   ],
-  "ae8b77333f48483d": "Öppnar köade meddelanden för att skicka nu, redigera eller ta bort",
   "17b875b68b15c9d7": "Rulla till slutet",
   "0670e7f30dbecd48": "Väntar på godkännande av enheten",
   "54749e4dbf685fcb": "Återansluter…",
@@ -13461,7 +13406,6 @@
     ]
   ],
   "02696cd6db3aca1f": "Alla anslutna miljöer",
-  "a5e29a3587e3625c": [["project"], " · Arkiverat"],
   "5b447cf6a1f6c98e": "Stäng det juridiska dokumentet",
   "911df238f32f635f": "Öppna juridiska dokument i extern webbläsare",
   "e41992e7a0c790d7": ["Kunde inte läsa in ", ["document"]],
@@ -14631,7 +14575,6 @@
     ["label"],
     " is required to change the project."
   ],
-  "b587ba15d20394a8": [["count"], " körningar pågår"],
   "22bd8eeebcf58bf2": [
     "This client requires a newer server. Update HomuCode on ",
     ["host"],
@@ -14657,10 +14600,8 @@
   "304c521c46402780": ["Make sure HomuCode is running on ", ["host"], "."],
   "4175619a8c4e4ed9": ["HomuCode on ", ["host"]],
   "020e15df4cf8f965": ["HomuCode on ", ["host"], " was too busy to answer."],
-  "91944040850cf263": "Miljöns etikett får inte vara tom.",
   "6b3fa33bbc77edc2": ["Update HomuCode on ", ["host"], " manually; it cannot update itself."],
   "70c484b07554cc35": [["host"], " did not come back on a compatible HomuCode version."],
-  "29c315e16c5b92cc": "T3 Connect-miljöer kan inte byta namn här.",
   "03569c3c7fb521de": "Offline for a while, so its T3 Connect tunnel was removed. Start HomuCode on that computer and update it to the latest version to reconnect.",
   "9a1845fc1b0c9afc": "This environment's Homu server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "d53ae76a7ed65c14": "Those threads and any archived threads are deleted from HomuCode. Provider sessions are kept.",
@@ -14668,9 +14609,6 @@
   "f7bd76dc9c7d6914": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen HomuCode.",
   "62634509b2cc02f2": "Waiting for memory",
   "e251ccba38d8bfc6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. HomuCode can't turn these off, so check the request and approve it if it's what you expect.",
-  "a3bf51268bc1a6eb": "Konversationshistorik",
-  "83d4b58f3b272668": "Röstinspelningar är begränsade till fem minuter.",
-  "b3b574a4fc90cc14": [["items"], " och ", ["last"]],
   "edde2774b776c634": [
     "This prompt is longer than ",
     ["maxLength"],
@@ -14689,12 +14627,7 @@
   "ae718f151c87307e": "Gränssnitt",
   "3ee965cd49957a87": "Övrigt + Agentbeteende",
   "f24643f9fae42705": "Building Homu",
-  "11d80d67a8861a8c": "Beta",
   "a9591c4481a1d7ba": "HomuCode, Threads",
-  "7c3356f5c9b20257": "<1 min",
-  "be0b1613de92e6ea": [["count"], " min"],
-  "2623428ac6566efa": [["count"], " h"],
-  "0494da6b334ce1dc": [["count"], " d"],
   "141076390f7aca5a": "Could not update folder",
   "0419036b6f89d63d": "The folder could not be updated.",
   "b746ff89419e03ef": "New folder",
@@ -14712,47 +14645,6 @@
     " runs a version of ",
     ["product"],
     " that can't open its localhost pages on this device. Update it there, then try again."
-  ],
-  "4511b9ef8154582f": "Etikett",
-  "85ef3a0deeaf2ece": "Min MacBook",
-  "fe7ed9a799b19956": [
-    "Skanna koden från ",
-    ["command"],
-    " eller inställningen Anslutningar på skrivbordet"
-  ],
-  "215302adde97fdc9": "Nå dina datorer var som helst, utan nätverkskonfiguration.",
-  "b39cfcc77695cca9": "Eller ange den",
-  "c1d2d725cc63205d": [
-    "Bläddring fungerar upp till ",
-    ["size"],
-    ". Spara ZIP-filen för att öppna den i en annan app."
-  ],
-  "3525064e6cf55976": ["Minnet gör agenterna långsamma på ", ["count"], " datorer"],
-  "847ec2ad5b53f900": "Minnet gör agenterna långsamma",
-  "4da3405f90f44f9a": ["Minnet gör agenterna långsamma på ", ["name"]],
-  "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
-  "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
-  "c690eb4cecfe1ee0": "Visa trådar från alla miljöer",
-  "95777969dc4e701b": "Visa trådar från alla projekt",
-  "dd9fcfe87ea82d44": [
-    "Stängdes för",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "sedan"
-  ],
-  "a2660cb34c30e67d": [
-    "Öppnades för",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "sedan"
   ],
   "0cc22d676fa1fdc9": ["Update the environment's ", ["product"], " server to browse issues."],
   "923f23c203c37117": "Tasks",
@@ -14867,16 +14759,6 @@
   "aaaacd56f1ccdf9b": "Extra features",
   "5d9050c5b7ed6308": "This phone",
   "e2f13ac062a4dc83": "Server choices apply to every selected environment. Phone choices apply to this phone.",
-  "eee7d2e73ea2c1eb": [
-    "Uppdaterad för",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "sedan"
-  ],
   "bf1726f1692ef411": "Per-agent throttle (bytes)",
   "e2363ce18ecdb19f": "Per-agent cap (bytes)",
   "e235a9af5cf61997": "Group throttle (bytes)",
@@ -14948,7 +14830,6 @@
   "0e664591e303e30b": "Working threads",
   "ebead49b7b1f3819": "Daily time (HH:MM)",
   "a4a9a7d28bc608b3": "Enter a time such as 09:00.",
-  "da0dc475b7661db3": "Anpassning av flikar blir tillgänglig när det finns sex avsnitt, inklusive Inställningar.",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",
@@ -14969,11 +14850,6 @@
   "3b27a6a490c52fa4": "Apply",
   "983cb1fed85ac8ed": "Decide later",
   "8b3d3732c59f64c8": "Turn off sync on this phone",
-  "0a1c9427cbd01f9d": "Snabb fråga om sidofältet",
-  "c614c08c639817dd": "Exempeltrådar",
-  "909dbf92f5234c01": "Tryck och håll på ett objekt för att dra det till en annan rad, eller till Dolda för att dölja det. Tryck på titeln, Gren eller Miljö för att ändra hur det visas.",
-  "4c038f36c3acf7ca": ["Metod på ", ["environment"]],
-  "8826d571202a4a94": "Föredragen ordning",
   "6f4187907c093c8f": "HomuCode checkout",
   "8d3cf277f4e18918": "Boat CLI",
   "02a4014a5b1be73e": "Cloud machine type",
@@ -15041,13 +14917,9 @@
   "6bca48a0a043576e": "Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.",
   "b069a767ce3382a0": "Device names",
   "7c0ea8ffddb8eb7d": "This connection cannot run build tools.",
-  "1c1929d5704758d3": "Länkade miljöer",
-  "c7bf5f50c9f01bd4": "Låt agenter på en dator arbeta på dina andra datorer, och deras på den. Aktivera det på varje dator. När det är av startar inget nytt via en länk; pågående uppgifter slutförs.",
   "3d9d8c6250b89612": "On a Mac, or on Linux with Btrfs or XFS, clone new worktrees from a checkout cached in the Homu home folder instead of writing every file, so they share disk space until files change. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "feeb0e98e2b2eea6": "Keep watched pull requests in Working",
   "c28c917078593085": "Keep threads in Working after their pull request checks finish.",
-  "115808deb6cce3ae": "Beta: återkoppling från agenter",
-  "0679c5c182b11ff5": ["Beta: återkoppling från agenter · ", ["label"]],
   "267d3b7b6b0d049e": "settings sync",
   "c56e09aac08ebf7a": "sync devices",
   "86b104c2feb33b12": "faster phone launch",
@@ -15107,47 +14979,7 @@
   "fa42f6e3fc9514dc": "Reconnect to its machine or restore the project to continue.",
   "f3bcfdb45a006756": "What should we build?",
   "cdbb4006ff40316e": "This draft belongs to its original MadoHomu project.",
-  "4a498d0b15b91d52": "Användarindata krävs",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " fråga"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " frågor"
-        ]
-      },
-      "t": "p"
-    }
-  },
-  "a5ab121035166e53": "Fyll i de väntande svaren",
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Körs på egen hand"
-  ],
   "f10d3b69032abd76": "Chosen",
-  "4c0433f2ec281a32": "Inga agenter i den här omgången.",
-  "56a4f42d7088ad75": "Övervakare",
-  "51501c6c2d5a471e": "Bakgrundsuppgift",
-  "f23bdd9e60895d3b": ["Öppna subagenten ", ["label"]],
   "e429aed8d5735c23": "Avbryter det pågående arbetet för att leverera meddelandet",
   "e70ce9efab950129": "Det gick inte att skicka styrmeddelandet",
   "56c299dfc7925874": "Automatic · Scheduled task",
@@ -15156,29 +14988,11 @@
   "de15a761c845d969": "Previous match",
   "0a64b8e3c2f85eed": "Next match",
   "a5c773ea160bd33a": "Close find",
-  "d2332b6459392f0d": [
-    "Använder ",
-    ["usage"],
-    " medan minnet gör agenterna långsamma. Att stoppa den hjälper resten."
-  ],
   "dad80e13aba5dbc6": ["Automatic · ", ["task"]],
   "5b829bb5831fcb62": ["Styr nu, köat meddelande ", ["number"]],
   "1a3a884eff776d18": "Styr nu",
   "929fa6f166a04e99": "Tråden är inte tillgänglig i den aktuella mobilögonblicksbilden.",
   "f07f7b8c68b73545": "Back to MadoHomu",
-  "ec8d146a2c411dc1": ["Visa modell: ", ["provider"], ", ", ["model"]],
-  "b574088365d63a31": ["Dölj modell: ", ["provider"], ", ", ["model"]],
-  "eb063890f20c2cbb": "Katalog",
-  "a146ee1d9ef69ff7": "Hantera dolda modeller",
-  "fd0e3dabf28f6c06": "Trådinställningar",
-  "92482884b20a2264": "Avbryt trådinställningar",
-  "686ff5c5493e3e5b": "Modellfilter",
-  "056a7d2d40da10d3": "Endast favoriter",
-  "c1899370994a56c8": "Leverantör",
-  "3810eda57e4cf9bb": "Visa äldre modeller",
-  "6981a79a41fb2188": "Spara",
-  "58ca2fa0558f5710": "Klar",
-  "44e006e05711cd76": "Alternativ",
   "63182d7d549d3704": ["Status line failed: ", ["error"]],
   "6e29e5c4f5cc2da1": "HomuCode-inställningar",
   "00f51a6430e3c5cd": "perioden har löpt ut",
@@ -15224,11 +15038,7 @@
   "cffcfa7f2f6db5ea": "Enable MadoHomu and select the original project in MadoHomu settings, then try again.",
   "0faafa25c57bee17": "Collapses the folder.",
   "80611706bf178fec": "Expands the folder.",
-  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "098d74dec417a467": "Show more settled threads",
-  "9391c14f43d2300f": "Väntar på synkronisering",
-  "e42976095384db57": [["label"], ", ", ["summary"]],
-  "d45dc451f6f567a2": "Ordna",
   "b84493eb86ee0b33": "Ny installation av appen behövs",
   "c673cc3e76d19be1": [
     "HomuCode ",
@@ -15236,92 +15046,6 @@
     " behöver ett nyare appbygge. Uppdateringar når inte den här installationen förrän du installerar den nya APK:n."
   ],
   "274e2ec91115bac6": "Ladda ner APK",
-  "15e5138588b1ae1d": [
-    {
-      "t": "Text",
-      "i": 1,
-      "c": [
-        {
-          "i": 2,
-          "v": "v"
-        },
-        " %"
-      ]
-    },
-    " ",
-    "kvar"
-  ],
-  "7b93ae1a94cbf801": "Rå tokenkostnad",
-  "5adf08393a398d50": "* om det debiterades till fullt API-pris",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Över ", ["sessions"], " session"],
-        "other": ["Över ", ["sessions"], " sessioner"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [["share"], " av kostnaden · ", ["tokens"], " token"],
-  "537e46319d96bb6d": [["share"], " av token · ", ["cost"]],
-  "fa9f7f538b97854d": [["share"], " av token · inga kända priser"],
-  "cf2ff8847f78cd79": ["inga kända priser · ", ["tokens"], " token"],
-  "f03e8cc5b9869a42": "Avsluta diktering",
-  "28e0e9951a3121ab": [["status"], ", dikterar till ", ["destination"]],
-  "26fd3bee79115f93": "Visar dikteringskontroller",
-  "c43ff42b3f7fabea": "Döljer dikteringskontroller",
-  "7c2c2c4718b7abf6": "Update HomuCode to transcribe on an environment.",
-  "357e12a1c75e47a0": ["Spelar in ", ["time"]],
-  "5609160185fd6322": [
-    "frågade",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "de0fac3298075778": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · startade",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "4706e84535c91ec9": [
-    "av dig,",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "182751b6ee839a4a": [
-    "besvarad",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "9697d26849df3c8d": [
-    "av ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ",",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "717fd012104018c8": "Arkiverat",
   "6a1eed35c5d4c0ea": "Utjämning av förbrukningstakt för 5-timmarsgränsen",
   "eee81b5b3293a530": "Utjämning av förbrukningstakt för veckogränsen",

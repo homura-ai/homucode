@@ -4564,11 +4564,6 @@
   "ece7c59acc26a52f": "Resolviendo deltas",
   "72ff7998c0bc5796": "Haciendo checkout de archivos",
   "f999afca00c8768e": "Detenido",
-  "1c0b60942485e277": [["organization"], " gestiona las actualizaciones de T3 Code."],
-  "3790963245580be2": [
-    ["organization"],
-    " gestiona las actualizaciones de T3 Code. Solo se pueden instalar versiones estables."
-  ],
   "78f24f0bffc911e5": [["organization"], " limita los hilos a Supervisado."],
   "3d01047596ba4f86": [["organization"], " limita los hilos a Aceptar ediciones automáticamente."],
   "82c17aed007413e9": [["organization"], " limita los hilos a Automático."],
@@ -7313,23 +7308,15 @@
     ["host"],
     "."
   ],
-  "c74f5d4944999841": [
-    "Este cliente necesita un servidor más reciente. Actualiza T3 Code en ",
-    ["host"],
-    " para conectarte."
-  ],
   "061db4286660c980": "Este dispositivo no tiene conexión",
   "7ada273df5553bca": "Este dispositivo aún está cargando su inicio de sesión de T3 Connect",
   "bc1e9f13486ec3a5": [["host"], " está esperando a que alguien apruebe este dispositivo"],
-  "48914c27b7c236c1": [["host"], " ejecuta una versión antigua de T3 Code"],
   "1264a8595d7f54c0": "El reloj de este dispositivo no está en hora",
   "7f1fbbeca06af652": [["host"], " no está vinculado a tu cuenta de T3 Connect"],
   "a74cb03733de05dd": "T3 Connect devolvió un error",
   "9cb566bb725d2984": ["El túnel de ", ["host"], " aún se está configurando"],
   "57dea97fc7fb406f": ["T3 Connect no está activado en ", ["host"]],
   "ec84381209552a7a": ["El túnel de ", ["host"], " no tiene conexión"],
-  "ff7dd3aab2eb7853": ["El túnel funciona, pero T3 Code en ", ["host"], " no respondió"],
-  "d5e292bd317ce0f5": ["T3 Code en ", ["host"], " envió una respuesta inesperada"],
   "1eaee247ae41504e": ["No se pudo resolver la dirección del túnel de ", ["host"]],
   "e10f24b8aaffb6cc": ["Falló la conexión segura con el túnel de ", ["host"]],
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
@@ -7339,16 +7326,11 @@
   "c987a6d0235cc6c4": "Este dispositivo no puede acceder a T3 Connect",
   "8f820ec6dbabefd2": ["Este dispositivo no puede acceder al túnel de ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect no pudo acceder al túnel de ", ["host"]],
-  "51ae508ed80acee6": ["T3 Code en ", ["host"], " no aceptó este dispositivo"],
-  "0bdc021cb93821d7": ["T3 Code en ", ["host"], " no respondió"],
   "bb54c41bcdcd711b": [
     "En ",
     ["host"],
     ", revisa Ajustes > Compartir y acceso o ejecuta `t3 connect status`."
   ],
-  "b3fb340aca1c3cf1": "Conecta este dispositivo a internet. T3 Code se vuelve a conectar solo.",
-  "6c121f1343c70355": "Espera un momento. T3 Code lo reintenta solo.",
-  "50aa3d832d08ed63": "Si sigue esperando, recarga o reinicia T3 Code en este dispositivo.",
   "d8acbd125d2486c5": [
     "En un dispositivo ya conectado a ",
     ["host"],
@@ -7368,7 +7350,6 @@
     ["host"],
     "."
   ],
-  "2cdb53a074eaf3e2": ["Actualiza T3 Code en ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Activa la fecha y hora automáticas en este dispositivo y en ",
     ["host"],
@@ -7376,22 +7357,13 @@
   ],
   "959db46811a67482": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de T3 Connect que el host.",
   "08623649139481e8": ["En ", ["host"], ", abre Ajustes > Compartir y acceso y activa T3 Connect."],
-  "5aa542d96a0586e4": "Espera un minuto. T3 Code lo reintenta solo.",
-  "da20a85d67fc4a71": "Espera unos minutos. T3 Code lo reintenta solo.",
   "e3f82d69d5f4af68": "Si sigue fallando, copia el diagnóstico e infórmalo.",
-  "22c061bbf746d551": [
-    "Asegúrate de que ",
-    ["host"],
-    " está activo y de que T3 Code se está ejecutando en él."
-  ],
   "39eb7a38b5f05efa": [
     "Una VPN o un nodo de salida de Tailscale en ",
     ["host"],
     " puede bloquear el túnel (puerto 7844). Desactívalo o permite el túnel."
   ],
-  "3819e28f9f4791d8": ["Abre o reinicia T3 Code en ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Asegúrate de que ", ["host"], " está activo y conectado."],
-  "66be29976146fa46": "Reinicia T3 Code en este dispositivo.",
   "a06bdd94d9a766d7": [
     "Si sigue fallando, quita ",
     ["host"],
@@ -7409,10 +7381,8 @@
     ["host"],
     "."
   ],
-  "af6e26f55b8534f4": ["Asegúrate de que T3 Code se está ejecutando en ", ["host"], "."],
   "908211dc25baaa25": "Vuelve a intentarlo. Si sigue fallando, copia el diagnóstico.",
   "febd60fc49e52e52": ["Túnel de ", ["host"]],
-  "77cf0dd437e97fc8": ["T3 Code en ", ["host"]],
   "19525502f7f9d83d": "Causa",
   "142615b813f083e3": "Estado HTTP",
   "5097e97ca9105f0b": "Intentos",
@@ -7454,7 +7424,6 @@
     ],
     ")."
   ],
-  "c8b5aa11f271a13f": ["T3 Code en ", ["host"], " estaba demasiado ocupado para responder."],
   "8abbb805af80b2a5": "Los datos de emparejamiento no son válidos.",
   "f0d1a3ad1f6a872f": [
     "Esa dirección lleva a ",
@@ -7464,12 +7433,6 @@
   "9e0bfb0117e752dd": "La URL del entorno no es válida.",
   "78b74c9039fcde9a": "Solo se pueden editar los entornos bearer guardados.",
   "3aebd53b885b54da": "La credencial bearer guardada no está disponible.",
-  "b621c5f18bf15dbe": [
-    "Actualiza T3 Code en ",
-    ["host"],
-    " manualmente; no puede actualizarse solo."
-  ],
-  "eb5348123c451d7e": [["host"], " no volvió con una versión compatible de T3 Code."],
   "967e098b5f1cd486": "Disponible",
   "e5178e2feb17b236": "Conectando...",
   "fc6c336587b4276a": "Esperando aprobación en el host",
@@ -7611,7 +7574,6 @@
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "9aaa21da01497d8d": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia T3 Code en ese equipo y actualízalo a la última versión para volver a conectar.",
   "2047a3b7ca77f365": "No se pudo cargar la clave de prueba DPoP del relay.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -7744,7 +7706,6 @@
   "805d4132c9755233": "No se han comprobado las versiones. Vuelve a conectar el host y comprueba las versiones.",
   "ee8f10f9673d9aa2": "Actualización pendiente. Las herramientas requeridas se instalarán automáticamente la próxima vez que se usen. El host necesita acceso a la red; no se usa una instalación anterior como alternativa.",
   "97ecf466ac79272d": "Las herramientas requeridas se instalan automáticamente cuando hacen falta. Comprobar las versiones no instala ni inicia nada.",
-  "6f99299bcc321604": "El servidor T3 de este entorno elige las versiones de las herramientas del dispositivo para sí mismo y sus hosts SSH. Actualiza ese servidor para recibir versiones más recientes; actualizar solo el navegador o la app móvil no actualiza un servidor remoto.",
   "eb6ece736b73c30b": "No hay ningún firmante DPoP disponible para autorizar la solicitud al entorno.",
   "1cc3606699b32265": "No se pudo crear la prueba de autorización de la solicitud al entorno.",
   "b99d23b1147d1483": "No hay ningún servicio de autorización del relay disponible para la solicitud al entorno.",
@@ -7998,12 +7959,9 @@
   "94e485621988ab44": ["Ruta: ", ["path"]],
   "ff56417bdb195448": ["Entorno: ", ["environment"]],
   "d4c2ae84e841347e": ["Esto quita ", ["count"], " entradas de proyecto agrupadas."],
-  "883dcb0264d65bf1": "Esos hilos y los hilos archivados se eliminan de T3 Code. Las sesiones del proveedor se conservan.",
-  "f8991a490732b907": "Los hilos archivados se eliminan de T3 Code. Las sesiones del proveedor se conservan.",
   "bebcd316dae945d9": "Esto solo quita las entradas del proyecto, no los archivos del disco.",
   "35dbd4fa0d95b57e": "Las demás entradas de este proyecto agrupado no se ven afectadas.",
   "0e54bead1984a4c7": "Esta acción no se puede deshacer.",
-  "fc2ffe5f298d89fa": "Esta sesión del entorno ya no es válida (invalid_credential). Actualiza la página o cierra y vuelve a abrir T3 Code.",
   "f35ed412353e4761": "El entorno no respondió a la solicitud de la PR.",
   "fbd8f6c6e68baa18": "Se eliminó el entorno.",
   "d08ccb18ce9f350f": "La conexión HTTP del entorno no está lista.",
@@ -8247,7 +8205,6 @@
   "86fd5e56fce46f08": "Hook configurado",
   "983f531acc51c3c2": "¿Por qué se me pregunta esto?",
   "2f74dfe54d8347e3": "El acceso completo omite las aprobaciones, pero una regla de preguntar en los ajustes del propio agente coincide con esta acción, así que sigue preguntando. Quita o restringe esa regla para dejar de ver estas solicitudes.",
-  "ec72bcb7a2beb08b": "El acceso completo omite las aprobaciones, pero el agente sigue deteniéndose en algunas comprobaciones de seguridad propias que ningún ajuste puede omitir, como una eliminación cuya ruta no puede verificar. T3 Code no puede desactivarlas, así que revisa la solicitud y apruébala si es lo que esperas.",
   "1c7d050a23500052": [
     [
       "count",
@@ -10334,20 +10291,7 @@
   "b6696b946a92478c": [["name"], " (configuración, al resolver)"],
   "28876a1af0f91aaf": [["name"], " (configuración)"],
   "88cabe9d3d76aa3c": [["name"], " (al resolver)"],
-  "1d532ae8b2574e59": [
-    "Este prompt tiene más de ",
-    ["maxLength"],
-    " caracteres, así que T3 Code no lo abrió."
-  ],
-  "6c259b0d84925fb1": "Este prompt solo tenía caracteres ocultos, así que puede ser malicioso. T3 Code no lo abrió.",
-  "5ce2e1997e265e92": "Este enlace apunta a una pull request que T3 Code no puede leer.",
   "7e2a2a42f64ae9aa": "Este enlace no tiene prompt.",
-  "a1c2c8fb58478ef7": "Este enlace apunta a un repositorio que T3 Code no puede leer.",
-  "f6dd82054d2c8b75": [
-    "Cuando te detengas, ",
-    ["environment"],
-    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. T3 solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
-  ],
   "3dddfb8a85fbfab9": [
     "Cuando te detengas, ",
     ["environment"],
@@ -10636,7 +10580,6 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Vista previa",
   "72204cfcf2944f48": "Superficie de control móvil para tus entornos de código en vivo",
-  "4dff75c6cde64b6e": "T3 Code, Hilos",
   "fef8fba3d31d6e90": ["Reintentar la subida de ", ["name"]],
   "c487d01b5d9e8bf4": ["Subiendo ", ["name"], ", ", ["percent"], "%"],
   "b7fc3c8b11777d62": ["Abrir ", ["name"]],
@@ -13019,7 +12962,6 @@
   "5d10a3131a8d5949": "Automatización",
   "4fb2612d7b539d95": "No se pudo reanudar la cola",
   "88fd7892a67d9bac": "Abre este mensaje en el cuadro de mensaje para editarlo",
-  "b5e9dcc6e500bf20": ["Enviar ahora, mensaje en cola ", ["number"]],
   "2ef0a0cae25e2ffd": "Cola en pausa",
   "62180f6d3648fd2f": "No hay mensajes esperando en esta cola.",
   "d506b798402041ab": "Enviar ahora",
@@ -13128,7 +13070,6 @@
       }
     ]
   ],
-  "ae8b77333f48483d": "Abre los mensajes en cola para enviarlos ahora, editarlos o quitarlos",
   "17b875b68b15c9d7": "Desplazarse al final",
   "0670e7f30dbecd48": "Esperando la aprobación del dispositivo",
   "54749e4dbf685fcb": "Reconectando…",
@@ -13594,7 +13535,6 @@
     ]
   ],
   "02696cd6db3aca1f": "Todos los entornos conectados",
-  "a5e29a3587e3625c": [["project"], " · Archivado"],
   "5b447cf6a1f6c98e": "Cerrar documento legal",
   "911df238f32f635f": "Abrir los documentos legales en el navegador externo",
   "e41992e7a0c790d7": ["No se pudo cargar ", ["document"]],
@@ -14788,7 +14728,6 @@
     ["label"],
     " is required to change the project."
   ],
-  "b587ba15d20394a8": [["count"], " ejecuciones en curso"],
   "22bd8eeebcf58bf2": [
     "This client requires a newer server. Update HomuCode on ",
     ["host"],
@@ -14814,10 +14753,8 @@
   "304c521c46402780": ["Make sure HomuCode is running on ", ["host"], "."],
   "4175619a8c4e4ed9": ["HomuCode on ", ["host"]],
   "020e15df4cf8f965": ["HomuCode on ", ["host"], " was too busy to answer."],
-  "91944040850cf263": "La etiqueta del entorno no puede estar vacía.",
   "6b3fa33bbc77edc2": ["Update HomuCode on ", ["host"], " manually; it cannot update itself."],
   "70c484b07554cc35": [["host"], " did not come back on a compatible HomuCode version."],
-  "29c315e16c5b92cc": "No se puede cambiar el nombre de los entornos de T3 Connect aquí.",
   "03569c3c7fb521de": "Offline for a while, so its T3 Connect tunnel was removed. Start HomuCode on that computer and update it to the latest version to reconnect.",
   "9a1845fc1b0c9afc": "This environment's Homu server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "d53ae76a7ed65c14": "Those threads and any archived threads are deleted from HomuCode. Provider sessions are kept.",
@@ -14825,9 +14762,6 @@
   "f7bd76dc9c7d6914": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen HomuCode.",
   "62634509b2cc02f2": "Waiting for memory",
   "e251ccba38d8bfc6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. HomuCode can't turn these off, so check the request and approve it if it's what you expect.",
-  "a3bf51268bc1a6eb": "Historial de conversaciones",
-  "83d4b58f3b272668": "Las grabaciones de voz están limitadas a cinco minutos.",
-  "b3b574a4fc90cc14": [["items"], " y ", ["last"]],
   "edde2774b776c634": [
     "This prompt is longer than ",
     ["maxLength"],
@@ -14846,12 +14780,7 @@
   "ae718f151c87307e": "Interfaz",
   "3ee965cd49957a87": "Varios + Comportamiento de los agentes",
   "f24643f9fae42705": "Building Homu",
-  "11d80d67a8861a8c": "Beta",
   "a9591c4481a1d7ba": "HomuCode, Threads",
-  "7c3356f5c9b20257": "<1 min",
-  "be0b1613de92e6ea": [["count"], " min"],
-  "2623428ac6566efa": [["count"], " h"],
-  "0494da6b334ce1dc": [["count"], " d"],
   "141076390f7aca5a": "Could not update folder",
   "0419036b6f89d63d": "The folder could not be updated.",
   "b746ff89419e03ef": "New folder",
@@ -14869,43 +14798,6 @@
     " runs a version of ",
     ["product"],
     " that can't open its localhost pages on this device. Update it there, then try again."
-  ],
-  "4511b9ef8154582f": "Etiqueta",
-  "85ef3a0deeaf2ece": "Mi MacBook",
-  "fe7ed9a799b19956": [
-    "Escanea el código de ",
-    ["command"],
-    " o de los ajustes de Conexiones del escritorio"
-  ],
-  "215302adde97fdc9": "Accede a tus máquinas desde cualquier lugar, sin configurar la red.",
-  "b39cfcc77695cca9": "O introdúcelo",
-  "c1d2d725cc63205d": [
-    "Se puede explorar hasta ",
-    ["size"],
-    ". Guarda el ZIP para abrirlo en otra app."
-  ],
-  "3525064e6cf55976": ["La memoria está ralentizando los agentes en ", ["count"], " máquinas"],
-  "847ec2ad5b53f900": "La memoria está ralentizando los agentes",
-  "4da3405f90f44f9a": ["La memoria está ralentizando los agentes en ", ["name"]],
-  "79c1175191d93fb9": "El trabajo espera una CPU libre la mayor parte del tiempo, así que los agentes y las compilaciones van lentos.",
-  "a6932d527b6e3772": "El trabajo espera la mayor parte del tiempo a lecturas y escrituras del disco, así que los agentes van lentos.",
-  "c690eb4cecfe1ee0": "Mostrar hilos de todos los entornos",
-  "95777969dc4e701b": "Mostrar hilos de todos los proyectos",
-  "dd9fcfe87ea82d44": [
-    "Cerrada hace",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "a2660cb34c30e67d": [
-    "Abierta hace",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
   ],
   "0cc22d676fa1fdc9": ["Update the environment's ", ["product"], " server to browse issues."],
   "923f23c203c37117": "Tasks",
@@ -15020,14 +14912,6 @@
   "aaaacd56f1ccdf9b": "Extra features",
   "5d9050c5b7ed6308": "This phone",
   "e2f13ac062a4dc83": "Server choices apply to every selected environment. Phone choices apply to this phone.",
-  "eee7d2e73ea2c1eb": [
-    "Actualizado hace",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "bf1726f1692ef411": "Per-agent throttle (bytes)",
   "e2363ce18ecdb19f": "Per-agent cap (bytes)",
   "e235a9af5cf61997": "Group throttle (bytes)",
@@ -15099,7 +14983,6 @@
   "0e664591e303e30b": "Working threads",
   "ebead49b7b1f3819": "Daily time (HH:MM)",
   "a4a9a7d28bc608b3": "Enter a time such as 09:00.",
-  "da0dc475b7661db3": "La personalización de pestañas está disponible cuando hay seis secciones, incluida Ajustes.",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",
@@ -15120,11 +15003,6 @@
   "3b27a6a490c52fa4": "Apply",
   "983cb1fed85ac8ed": "Decide later",
   "8b3d3732c59f64c8": "Turn off sync on this phone",
-  "0a1c9427cbd01f9d": "Pregunta rápida sobre la barra lateral",
-  "c614c08c639817dd": "Hilos de ejemplo",
-  "909dbf92f5234c01": "Mantén pulsado un elemento para arrastrarlo a otra línea, o a Oculto para ocultarlo. Toca el título, Rama o Entorno para cambiar cómo se muestra.",
-  "4c038f36c3acf7ca": ["Método en ", ["environment"]],
-  "8826d571202a4a94": "Orden preferido",
   "6f4187907c093c8f": "HomuCode checkout",
   "8d3cf277f4e18918": "Boat CLI",
   "02a4014a5b1be73e": "Cloud machine type",
@@ -15192,13 +15070,9 @@
   "6bca48a0a043576e": "Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.",
   "b069a767ce3382a0": "Device names",
   "7c0ea8ffddb8eb7d": "This connection cannot run build tools.",
-  "1c1929d5704758d3": "Entornos vinculados",
-  "c7bf5f50c9f01bd4": "Permite que los agentes de una máquina trabajen en tus otras máquinas, y los de ellas en esta. Actívalo en cada máquina. Mientras esté desactivado, no se inicia nada nuevo a través de un vínculo; las tareas en curso terminan.",
   "3d9d8c6250b89612": "On a Mac, or on Linux with Btrfs or XFS, clone new worktrees from a checkout cached in the Homu home folder instead of writing every file, so they share disk space until files change. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "feeb0e98e2b2eea6": "Keep watched pull requests in Working",
   "c28c917078593085": "Keep threads in Working after their pull request checks finish.",
-  "115808deb6cce3ae": "Beta: Comentarios de agentes",
-  "0679c5c182b11ff5": ["Beta: Comentarios de agentes · ", ["label"]],
   "267d3b7b6b0d049e": "settings sync",
   "c56e09aac08ebf7a": "sync devices",
   "86b104c2feb33b12": "faster phone launch",
@@ -15258,47 +15132,7 @@
   "fa42f6e3fc9514dc": "Reconnect to its machine or restore the project to continue.",
   "f3bcfdb45a006756": "What should we build?",
   "cdbb4006ff40316e": "This draft belongs to its original MadoHomu project.",
-  "4a498d0b15b91d52": "Se necesita una respuesta del usuario",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "one": {
-          "t": "C2",
-          "i": 2,
-          "c": [
-            {
-              "i": 3,
-              "v": "v"
-            },
-            " pregunta"
-          ]
-        },
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " preguntas"
-        ]
-      },
-      "t": "p"
-    }
-  },
-  "a5ab121035166e53": "Completa las respuestas pendientes",
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · Funciona por su cuenta"
-  ],
   "f10d3b69032abd76": "Chosen",
-  "4c0433f2ec281a32": "No hay agentes en este turno.",
-  "56a4f42d7088ad75": "Monitor",
-  "51501c6c2d5a471e": "Tarea en segundo plano",
-  "f23bdd9e60895d3b": ["Abrir el subagente ", ["label"]],
   "e429aed8d5735c23": "Interrumpe el trabajo actual para entregar este mensaje",
   "e70ce9efab950129": "No se pudo enviar el mensaje de redirección",
   "56c299dfc7925874": "Automatic · Scheduled task",
@@ -15307,29 +15141,11 @@
   "de15a761c845d969": "Previous match",
   "0a64b8e3c2f85eed": "Next match",
   "a5c773ea160bd33a": "Close find",
-  "d2332b6459392f0d": [
-    "Usa ",
-    ["usage"],
-    " mientras la memoria ralentiza los agentes. Detenerlo ayuda al resto."
-  ],
   "dad80e13aba5dbc6": ["Automatic · ", ["task"]],
   "5b829bb5831fcb62": ["Redirigir ahora, mensaje en cola ", ["number"]],
   "1a3a884eff776d18": "Redirigir ahora",
   "929fa6f166a04e99": "Este hilo no está disponible en la instantánea móvil actual.",
   "f07f7b8c68b73545": "Back to MadoHomu",
-  "ec8d146a2c411dc1": ["Mostrar modelo: ", ["provider"], ", ", ["model"]],
-  "b574088365d63a31": ["Ocultar modelo: ", ["provider"], ", ", ["model"]],
-  "eb063890f20c2cbb": "Catálogo",
-  "a146ee1d9ef69ff7": "Gestionar modelos ocultos",
-  "fd0e3dabf28f6c06": "Ajustes del hilo",
-  "92482884b20a2264": "Cancelar ajustes del hilo",
-  "686ff5c5493e3e5b": "Filtros de modelos",
-  "056a7d2d40da10d3": "Solo favoritos",
-  "c1899370994a56c8": "Proveedor",
-  "3810eda57e4cf9bb": "Mostrar modelos antiguos",
-  "6981a79a41fb2188": "Guardar",
-  "58ca2fa0558f5710": "Hecho",
-  "44e006e05711cd76": "Opción",
   "63182d7d549d3704": ["Status line failed: ", ["error"]],
   "6e29e5c4f5cc2da1": "Ajustes de HomuCode",
   "00f51a6430e3c5cd": "periodo finalizado",
@@ -15375,11 +15191,7 @@
   "cffcfa7f2f6db5ea": "Enable MadoHomu and select the original project in MadoHomu settings, then try again.",
   "0faafa25c57bee17": "Collapses the folder.",
   "80611706bf178fec": "Expands the folder.",
-  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "098d74dec417a467": "Show more settled threads",
-  "9391c14f43d2300f": "Esperando sincronización",
-  "e42976095384db57": [["label"], ", ", ["summary"]],
-  "d45dc451f6f567a2": "Organizar",
   "b84493eb86ee0b33": "Hace falta instalar la app de nuevo",
   "c673cc3e76d19be1": [
     "HomuCode ",
@@ -15387,117 +15199,6 @@
     " necesita una compilación más reciente de la app. Las actualizaciones no llegarán a esta instalación hasta que instales el nuevo APK."
   ],
   "274e2ec91115bac6": "Descargar APK",
-  "15e5138588b1ae1d": [
-    "Queda un",
-    " ",
-    {
-      "t": "Text",
-      "i": 1,
-      "c": [
-        {
-          "i": 2,
-          "v": "v"
-        },
-        " %"
-      ]
-    }
-  ],
-  "7b93ae1a94cbf801": "Coste bruto de tokens",
-  "5adf08393a398d50": "* si se facturara a la tarifa completa de la API",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["En ", ["sessions"], " sesión"],
-        "other": ["En ", ["sessions"], " sesiones"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": [
-    ["share"],
-    " del coste · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "537e46319d96bb6d": [["share"], " de los tokens · ", ["cost"]],
-  "fa9f7f538b97854d": [["share"], " de los tokens · sin tarifas conocidas"],
-  "cf2ff8847f78cd79": [
-    "sin tarifas conocidas · ",
-    ["tokens"],
-    " ",
-    [
-      "n",
-      "plural",
-      {
-        "one": "token",
-        "other": "tokens"
-      }
-    ]
-  ],
-  "f03e8cc5b9869a42": "Terminar dictado",
-  "28e0e9951a3121ab": [["status"], ", dictando en ", ["destination"]],
-  "26fd3bee79115f93": "Muestra los controles de dictado",
-  "c43ff42b3f7fabea": "Oculta los controles de dictado",
-  "7c2c2c4718b7abf6": "Update HomuCode to transcribe on an environment.",
-  "357e12a1c75e47a0": ["Grabando ", ["time"]],
-  "5609160185fd6322": [
-    "preguntó",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "de0fac3298075778": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · iniciada",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "4706e84535c91ec9": [
-    "por ti,",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "182751b6ee839a4a": [
-    "respondida",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "9697d26849df3c8d": [
-    "por ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ",",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "717fd012104018c8": "Archivado",
   "6a1eed35c5d4c0ea": "Suavizado del ritmo de consumo de 5 horas",
   "eee81b5b3293a530": "Suavizado del ritmo de consumo semanal",
