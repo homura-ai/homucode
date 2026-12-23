@@ -449,7 +449,7 @@ export const layerCore = Layer.mergeAll(
   layerThreadTitleRegenerationProvided,
 );
 
-const layerLeaves = Layer.mergeAll(
+export const layerLeaves = Layer.mergeAll(
   ProviderAdapterRegistry.layerFromProviderInstanceRegistry,
   // The adapters' drivers take this same layer, so memoization shares one queue.
   ProviderContinuationRequests.layer,

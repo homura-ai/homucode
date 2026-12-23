@@ -64,7 +64,6 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { PROVIDER_STOP_REASON_SIGNAL } from "@t3tools/provider-core/server/subagentProjection";
-import * as ProviderContinuationService from "./ProviderContinuationService.ts";
 
 const layerPlatformTest = Layer.merge(
   Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
@@ -126,55 +125,68 @@ const layerTestProviderInstanceRegistry = Layer.merge(
   }),
 );
 
-const layerTest = Layer.mergeAll(
-  RuntimeLayer.layer,
-  RuntimeLayer.layerEventSink,
-  ThreadCommandExecutor.layer,
-  EffectOutbox.layer,
-).pipe(
-  Layer.provideMerge(Layer.merge(RuntimeLayer.layerProjectService, WorktreeSetupTracker.layer)),
-  Layer.provide(
-    Layer.mock(WorkspacePaths.WorkspacePaths)({
-      normalizeWorkspaceRoot: (workspaceRoot) => Effect.succeed(workspaceRoot),
-    }),
+// The runtime's own worker would take each wake before a test could read it.
+const layerUndrainedRequests = Layer.effect(
+  ProviderContinuationRequests.ProviderContinuationRequests,
+  Effect.map(ProviderContinuationRequests.ProviderContinuationRequests, (requests) => ({
+    ...requests,
+    takeTracked: Effect.never,
+  })),
+).pipe(Layer.provide(ProviderContinuationRequests.layer));
+
+const makeLayerTest = (layerRuntime: typeof RuntimeLayer.layer) =>
+  Layer.mergeAll(
+    layerRuntime,
+    RuntimeLayer.layerEventSink,
+    ThreadCommandExecutor.layer,
+    EffectOutbox.layer,
+  ).pipe(
+    Layer.provideMerge(Layer.merge(RuntimeLayer.layerProjectService, WorktreeSetupTracker.layer)),
+    Layer.provide(
+      Layer.mock(WorkspacePaths.WorkspacePaths)({
+        normalizeWorkspaceRoot: (workspaceRoot) => Effect.succeed(workspaceRoot),
+      }),
+    ),
+    Layer.provide(ProviderTurnStartServiceTestkit.layer),
+    Layer.provide(
+      Layer.succeed(ProjectEnrichmentService.ProjectEnrichmentService, {
+        peek: () =>
+          Effect.succeed({
+            repositoryIdentity: null,
+            faviconPath: null,
+            repositoryIdentityResolved: false,
+          }),
+        request: () => Effect.void,
+        readRepositoryIdentity: () => Effect.succeed(null),
+        getAvailable: () =>
+          Effect.succeed({
+            repositoryIdentity: null,
+            faviconPath: null,
+            repositoryIdentityResolved: false,
+          }),
+        invalidate: () => Effect.void,
+        refreshRepositoryIdentity: () => Effect.void,
+        subscribeChanges: Effect.never,
+      }),
+    ),
+    Layer.provide(McpSessionRegistryTestkit.layer),
+    Layer.provide(McpProviderSessions.layer),
+    Layer.provide(SqlitePersistence.layerMemory),
+    Layer.provide(layerCheckpointStoreTest),
+    Layer.provide(layerServerConfig),
+    Layer.provide(ServerSettings.layerTest()),
+    Layer.provide(layerTestProviderInstanceRegistry),
+    Layer.provide(layerPlatformTest),
+  );
+
+const layerTest = makeLayerTest(
+  RuntimeLayer.layerCore.pipe(
+    Layer.provideMerge(Layer.merge(RuntimeLayer.layerLeaves, layerUndrainedRequests)),
   ),
-  Layer.provide(ProviderTurnStartServiceTestkit.layer),
-  Layer.provide(
-    Layer.succeed(ProjectEnrichmentService.ProjectEnrichmentService, {
-      peek: () =>
-        Effect.succeed({
-          repositoryIdentity: null,
-          faviconPath: null,
-          repositoryIdentityResolved: false,
-        }),
-      request: () => Effect.void,
-      readRepositoryIdentity: () => Effect.succeed(null),
-      getAvailable: () =>
-        Effect.succeed({
-          repositoryIdentity: null,
-          faviconPath: null,
-          repositoryIdentityResolved: false,
-        }),
-      invalidate: () => Effect.void,
-      refreshRepositoryIdentity: () => Effect.void,
-      subscribeChanges: Effect.never,
-    }),
-  ),
-  Layer.provide(McpSessionRegistryTestkit.layer),
-  Layer.provide(McpProviderSessions.layer),
-  Layer.provide(SqlitePersistence.layerMemory),
-  Layer.provide(layerCheckpointStoreTest),
-  Layer.provide(layerServerConfig),
-  Layer.provide(ServerSettings.layerTest()),
-  Layer.provide(layerTestProviderInstanceRegistry),
-  Layer.provide(layerPlatformTest),
 );
 
 // ProviderContinuationService consumes the orchestrator's continuation queue, as in production.
-const layerContinuationWorkerTest = ProviderContinuationService.layer.pipe(
-  Layer.provide(Layer.merge(ProviderContinuationRequests.layer, IdAllocator.layer)),
-  Layer.provideMerge(layerTest),
-);
+const layerContinuationWorkerTest = makeLayerTest(RuntimeLayer.layer);
 
 const seedParentWithTerminalTask = (input: {
   readonly threadId: ThreadId;
@@ -938,6 +950,7 @@ it.layer(layerTest.pipe(Layer.provide(FetchHttpClient.layer)))(
     ] as const)("compacts before the cache expires only when $name", ({ delivery, compacts }) =>
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const sink = yield* EventSink.EventSinkV2;
         const now = yield* DateTime.now;
         const threadId = ThreadId.make(`thread:idle-compaction-delivery-${delivery}`);
         const runId = RunId.make(`run:idle-compaction-delivery-${delivery}`);
@@ -954,6 +967,77 @@ it.layer(layerTest.pipe(Layer.provide(FetchHttpClient.layer)))(
           parentRunStatus: "completed",
           ...(delivery === "none" ? {} : { deliveryTaskIds: [taskId] }),
           now,
+        });
+        // Without a result in the way, this idle Claude thread qualifies for compaction.
+        const seeded = yield* orchestrator.getThreadProjection(threadId);
+        const run = seeded.runs[0]!;
+        const providerThread = seeded.providerThreads[0]!;
+        const providerTurnId = ProviderTurnId.make(`turn:idle-compaction-delivery-${delivery}`);
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make(`event:idle-compaction-delivery-${delivery}:thread`),
+              type: "thread.metadata-updated",
+              threadId,
+              occurredAt: now,
+              payload: { ...seeded.thread, activeProviderThreadId: providerThread.id },
+            },
+            {
+              id: EventId.make(`event:idle-compaction-delivery-${delivery}:provider-thread`),
+              type: "provider-thread.updated",
+              threadId,
+              occurredAt: now,
+              payload: {
+                ...providerThread,
+                driver: ProviderDriverKind.make("claudeAgent"),
+                status: "idle",
+              },
+            },
+            {
+              id: EventId.make(`event:idle-compaction-delivery-${delivery}:message`),
+              type: "message.updated",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: {
+                id: run.userMessageId,
+                threadId,
+                runId,
+                nodeId: null,
+                role: "user",
+                text: "Split the work.",
+                attachments: [],
+                streaming: false,
+                createdBy: "user",
+                creationSource: "web",
+                createdAt: now,
+                updatedAt: now,
+              },
+            },
+            {
+              id: EventId.make(`event:idle-compaction-delivery-${delivery}:turn`),
+              type: "provider-turn.updated",
+              threadId,
+              runId,
+              occurredAt: now,
+              payload: {
+                id: providerTurnId,
+                providerThreadId: providerThread.id,
+                nodeId: run.rootNodeId!,
+                runAttemptId: null,
+                nativeTurnRef: null,
+                ordinal: 1,
+                status: "completed",
+                startedAt: now,
+                completedAt: now,
+                tokenUsage: {
+                  usedTokens: 250_000,
+                  promptCacheExpiresAt: DateTime.formatIso(DateTime.add(now, { minutes: 1 })),
+                  updatedAt: DateTime.formatIso(now),
+                },
+              },
+            },
+          ],
         });
         if (delivery === "sent") {
           yield* orchestrator.dispatch({
@@ -2385,11 +2469,7 @@ it.layer(
   );
 });
 
-it.layer(
-  Layer.merge(layerTest, ProviderContinuationRequests.layer).pipe(
-    Layer.provide(FetchHttpClient.layer),
-  ),
-)("subagent follow-ups", (it) => {
+it.layer(layerTest.pipe(Layer.provide(FetchHttpClient.layer)))("subagent follow-ups", (it) => {
   it.effect("keeps an idle parent waiting until each finished task's wake is dispatched", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -3019,7 +3099,11 @@ it.layer(
       )!.delegatedCompletion!.delivery!;
       assert.deepEqual(reserved.taskIds, [siblingId]);
       yield* worker.drain();
-      assert.lengthOf(offer.mock.calls, 2);
+      // The drain also runs work other cases left in this suite's shared outbox.
+      assert.lengthOf(
+        offer.mock.calls.filter(([request]) => request.threadId === threadId),
+        2,
+      );
       const completed = yield* orchestrator.getThreadProjection(threadId);
       assert.equal(
         completed.subagents.find((task) => task.id === firstId)?.completionDelivery?.state,
@@ -7015,11 +7099,7 @@ const seedChildThread = (input: {
     });
   });
 
-it.layer(
-  Layer.merge(layerTest, ProviderContinuationRequests.layer).pipe(
-    Layer.provide(FetchHttpClient.layer),
-  ),
-)("thread moves", (it) => {
+it.layer(layerTest.pipe(Layer.provide(FetchHttpClient.layer)))("thread moves", (it) => {
   const move = (name: string, threadId: ThreadId, parentThreadId: ThreadId | null) =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
