@@ -1,3 +1,4 @@
+import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -245,7 +246,12 @@ const makeImporter = Effect.fn(function* (
     ServerSettings.ServerSettingsService,
     ServerSettingsError
   > = ServerSettings.layerTest(),
+  realScan?: {
+    readonly workspaceRoot: string;
+    readonly scanner: AgentSessionScanner.AgentSessionScanner["Service"];
+  },
 ) {
+  const projectRoot = realScan?.workspaceRoot ?? "/workspace/project";
   const sql = yield* SqlClient.SqlClient;
   const events = yield* EventStore.EventStoreV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
@@ -253,7 +259,7 @@ const makeImporter = Effect.fn(function* (
   const layerDatabase = Layer.succeed(SqlClient.SqlClient, sql);
   const layerNode = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
   const layerWorkspacePaths = WorkspacePaths.layer.pipe(Layer.provide(NodeServices.layer));
-  const layerConfig = ServerConfig.layerTest("/workspace/project", {
+  const layerConfig = ServerConfig.layerTest(projectRoot, {
     prefix: "t3-agent-importer-",
   }).pipe(Layer.provide(layerNode));
   const layerProjectStore = ProjectStore.layer.pipe(Layer.provide(layerDatabase));
@@ -274,7 +280,7 @@ const makeImporter = Effect.fn(function* (
         payload: {
           projectId,
           title: "Project",
-          workspaceRoot: "/workspace/project",
+          workspaceRoot: projectRoot,
           defaultModelSelection: null,
           scripts: [],
           createdAt: timestamp,
@@ -353,16 +359,25 @@ const makeImporter = Effect.fn(function* (
       ),
     ),
   );
-  const layerAdapterRegistry =
-    getAdapter === undefined
-      ? ProviderAdapterRegistry.layerFromAdapters([])
-      : Layer.succeed(
-          ProviderAdapterRegistry.ProviderAdapterRegistryV2,
-          ProviderAdapterRegistry.ProviderAdapterRegistryV2.of({
-            get: getAdapter,
-            list: () => Effect.succeed([]),
-          }),
-        );
+  const layerAdapterRegistry = Layer.succeed(
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2,
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2.of({
+      get:
+        getAdapter ??
+        ((instanceId) =>
+          Effect.fail(
+            new ProviderAdapterRegistry.ProviderAdapterRegistryLookupError({ instanceId }),
+          )),
+      list: () => Effect.succeed([CODEX_MODEL_SELECTION.instanceId]),
+      getMetadata: () =>
+        Effect.succeed({
+          driver: ProviderDriverKind.make("codex"),
+          continuationKey: "codex",
+          enabled: true,
+          capabilities: CodexProviderCapabilities,
+        }),
+    }),
+  );
   const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
     { name: "agent-session-importer" },
     layerAdapterRegistry,
@@ -388,10 +403,11 @@ const makeImporter = Effect.fn(function* (
           ),
           Layer.succeed(
             AgentSessionScanner.AgentSessionScanner,
-            AgentSessionScanner.AgentSessionScanner.of({
-              scan: Effect.die("unused in AgentSessionImporter tests"),
-              recentThreads: () => Stream.fromIterable(candidates),
-            }),
+            realScan?.scanner ??
+              AgentSessionScanner.AgentSessionScanner.of({
+                scan: Effect.die("unused in AgentSessionImporter tests"),
+                recentThreads: () => Stream.fromIterable(candidates),
+              }),
           ),
           Layer.succeed(
             ThreadCommandExecutor.ThreadCommandExecutor,

@@ -2880,10 +2880,8 @@ it.effect(
           String(failed.runtime.providerSessionId),
         );
         assert.isDefined(queue);
-        const publish = Effect.fnUntraced(function* (
-          event: ProviderAdapter.ProviderAdapterV2Event,
-        ) {
-          const subscription = yield* failed.runtime.subscribeEvents!;
+        const publish = Effect.fnUntraced(function* (event: ProviderAdapter.ProviderAdapterEvent) {
+          const subscription = yield* failed.runtime.subscribeEvents!();
           yield* Queue.offer(queue!, event);
           // Observing the exact event ensures the manager has handled it before resuming.
           assert.deepEqual(yield* subscription.events.pipe(Stream.runHead), Option.some(event));
@@ -3087,7 +3085,7 @@ it.effect.each([
             runtimePolicy,
           });
           // The pump marks the thread idle before subscribers see its terminal.
-          const subscription = yield* runtime.subscribeEvents!;
+          const subscription = yield* runtime.subscribeEvents!();
           yield* Queue.offer((yield* Ref.get(state)).eventQueues.get(String(providerSessionId))!, {
             type: "turn.terminal",
             driver: CODEX_DRIVER,

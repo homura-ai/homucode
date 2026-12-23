@@ -266,6 +266,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
         interactionMode: "default",
         branch: thread.branch ?? null,
         worktreePath: thread.worktreePath ?? null,
+        ...(thread.workspaceRoot === undefined ? {} : { workspaceRoot: thread.workspaceRoot }),
         ...(thread.linkOrigin === undefined ? {} : { linkOrigin: thread.linkOrigin }),
         createdBy: "user",
         creationSource: "web",

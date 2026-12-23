@@ -1063,13 +1063,16 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
             Effect.succeed({
               tasks: [
                 scheduledTask("task-full-access", "full-access"),
-                scheduledTask("task-auto", "auto"),
+                { ...scheduledTask("task-auto", "auto"), threadMode: "fresh_session" },
               ],
             }),
           upsert: (input) =>
             Effect.sync(() => {
               upserts.push(input);
-              const base = scheduledTask(input.id ?? "task-auto", "auto");
+              const base = {
+                ...scheduledTask(input.id ?? "task-auto", "auto"),
+                threadMode: "fresh_session" as const,
+              };
               return {
                 task: {
                   ...base,
