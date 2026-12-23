@@ -77,13 +77,6 @@ export function getQuestionAnswerPreview(
     .trim();
 }
 
-function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
-  return (
-    Object.values(answer.answers).some((value) => getQuestionAnswerText(value)) ||
-    Object.values(answer.attachmentsByQuestionId).some((attachments) => attachments.length > 0)
-  );
-}
-
 function answerStrings(value: unknown): ReadonlyArray<string> {
   if (typeof value === "string") return value.trim() ? [value] : [];
   if (Array.isArray(value)) return value.flatMap(answerStrings);

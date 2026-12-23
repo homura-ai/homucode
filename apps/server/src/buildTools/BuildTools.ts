@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- owns the optional LAN APK server.
+// oxlint-disable effecttsgo/node-builtin-import -- owns the optional LAN APK server.
 import { makeStagedBuilds } from "@t3tools/shared/stagedBuilds";
 import * as NodeHttp from "node:http";
 import * as NodeFS from "node:fs";

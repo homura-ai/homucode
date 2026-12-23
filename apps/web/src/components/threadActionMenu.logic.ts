@@ -225,7 +225,7 @@ type MovableThread = {
 
 const isNativeSubagent = (thread: MovableThread) =>
   isProviderNativeSubagentThread({
-    lineage: { ...thread.lineage, rootThreadId: thread.id },
+    lineage: thread.lineage,
     creationSource: thread.source.creationSource,
   });
 

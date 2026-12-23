@@ -357,6 +357,7 @@ type WorkEntryRowProps = {
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const item = props.workEntry.projectedItem?.item;
+  const ctx = use(TimelineRowCtx);
   if ((item?.type === "system_notice" || item?.type === "notification") && item.modelSwitch) {
     return (
       <>
@@ -373,7 +374,6 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   if (item?.type !== "notification" || childThreadId === undefined) {
     return <WorkEntryLogRow {...props} />;
   }
-  const ctx = use(TimelineRowCtx);
   return (
     <SubagentNotificationLink
       parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}

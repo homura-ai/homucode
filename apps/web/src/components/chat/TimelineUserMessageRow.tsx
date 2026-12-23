@@ -14,7 +14,6 @@ import {
   type MessageId,
   type ScheduledTaskId,
   type ScopedThreadRef,
-  type ServerProviderSkill,
   ThreadId,
 } from "@t3tools/contracts";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -31,8 +30,6 @@ import { Link } from "@tanstack/react-router";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadEnvironment } from "../../state/threads";
 import { canSendSteerNow } from "@t3tools/client-runtime/state/thread-workflows";
-import { useQuietThreadShell } from "../../state/entities";
-import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
 import { useQuietThreadShellSelector } from "../../state/entities";
 import { useEnvironmentLabel, useEnvironmentMachine } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";

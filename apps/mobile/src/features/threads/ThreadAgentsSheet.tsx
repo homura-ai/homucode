@@ -214,7 +214,11 @@ function flattenOverviewToListItems(
   return items;
 }
 
-type AgentsTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
+type AgentsTarget = {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly projectId?: ProjectId;
+};
 
 type ThreadAgentsSheetProps = StaticScreenProps<AgentsTarget> & {
   readonly presentation?: "sheet" | "inspector";

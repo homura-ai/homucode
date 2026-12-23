@@ -1,5 +1,4 @@
 import { AutoreviewerControls } from "./chat/AutoreviewerControls";
-import { m } from "../i18n/messages";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -1214,18 +1213,13 @@ export default function ChatView(props: ChatViewProps) {
           const route = resolveThreadOpenRoute(
             parentSubagentThreadRef,
             readThreadShell(parentSubagentThreadRef),
+            view !== window,
           );
           // A subagent's parent shares its project, so MadoHomu keeps it in view.
           if (openThreadInMadoHomu(router, route, activeThread?.projectId ?? null)) return;
           void navigate({
             to: "/$environmentId/$threadId",
-            params: buildThreadRouteParams(
-              resolveThreadOpenRoute(
-                parentSubagentThreadRef,
-                readThreadShell(parentSubagentThreadRef),
-                view !== window,
-              ),
-            ),
+            params: buildThreadRouteParams(route),
           });
         },
       };

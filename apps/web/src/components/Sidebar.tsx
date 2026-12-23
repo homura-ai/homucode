@@ -23,7 +23,6 @@ import {
 } from "../state/threadFolders";
 import {
   buildMoveToFolderMenuItem,
-  buildMultiSelectFolderMenuItems,
   isThreadFolderMenuId,
   runThreadFolderMenuAction,
 } from "../hooks/threadFolderMenu";
@@ -79,7 +78,6 @@ import {
   partitionThreadList,
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
-  searchThreadList,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
@@ -99,7 +97,6 @@ import {
 import { foldSearchQuery, rankMessageMatches } from "@t3tools/shared/paletteSearch";
 import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindStore";
 import {
-  threadCanChangeProjectDirectory,
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
@@ -119,15 +116,7 @@ import {
 } from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import {
-  ArrowUpLeftIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  PlusIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { ArrowUpLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -154,14 +143,7 @@ import {
 import { isElectron } from "../env";
 import { useThreadNavigationShortcuts } from "../hooks/useThreadNavigationShortcuts";
 import { groupIconColor } from "../projectIconColors";
-import {
-  resolveShortcutCommand,
-  shortcutLabelForCommand,
-  threadJumpCommandForIndex,
-  threadJumpIndexFromCommand,
-  threadTraversalDirectionFromCommand,
-} from "../keybindings";
-import { isModelPickerOpen } from "../modelPickerVisibility";
+import { shortcutLabelForCommand } from "../keybindings";
 import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -194,7 +176,7 @@ import {
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
-import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
+import { openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
@@ -210,9 +192,7 @@ import {
 import {
   readProject,
   readProjects,
-  readQuietThreadShells,
   readThreadShell,
-  readThreadShells,
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useProjects,
@@ -225,7 +205,6 @@ import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
 import {
-  SETTLED_TAIL_INITIAL_COUNT,
   SETTLED_TAIL_PAGE_COUNT,
   useOlderSettledShelf,
   useOlderSettledShelfGrowth,
@@ -255,12 +234,8 @@ import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
-  buildMoveEnvironmentOptions,
-  buildThreadActionMenuItems,
-  hasRunningSubagents,
   moveParentFromMenuId,
   parseEnvironmentProjectMenuId,
-  resolveThreadMoveOptions,
   buildGroupMenuItems,
   buildSidebarThreadMenuItems,
   canMarkLatestRunUnread,
@@ -284,8 +259,6 @@ import {
   planSidebarGroupMove,
   threadGroupDestinations,
   planSidebarThreadDrop,
-  reduceSidebarProjectScopeMenuState,
-  resolveAdjacentThreadId,
   resolveSidebarSweepKeys,
   resolveSidebarDropTarget,
   resolveSidebarDropVerb,
@@ -330,11 +303,9 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
 import { Button } from "./ui/button";
 import { SidebarContent, SidebarGroup, SidebarMenuButton, useSidebarMobile } from "./ui/sidebar";
 import { textDirection } from "../textDirection";
-import { isProjectPinShortcut, ProjectPinButton } from "./ProjectPinButton";
 import {
   joinableGroups,
   openThreadGroupDialog,
@@ -348,13 +319,8 @@ import {
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
-import {
-  SIDEBAR_SEARCH_PROPS,
-  SidebarHeaderIconButton,
-  SidebarThreadHeader,
-} from "./sidebar/SidebarThreadHeader";
+import { SIDEBAR_SEARCH_PROPS, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarSearchFilterMenu, SidebarSearchSortMenu } from "./sidebar/SidebarSearchControls";
-import { TooltipScrollDismissArea } from "./ui/tooltip";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
@@ -496,7 +462,6 @@ const NO_MESSAGE_MATCH_KEYS: ReadonlySet<string> = new Set();
 const SEARCH_RESULTS_PAGE_COUNT = 50;
 const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 
-const FOLDER_PREVIEW_COUNT = 6;
 const REVEAL_ROW_CLASS_NAME =
   "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
@@ -1917,7 +1882,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     setSearchResultsShown({ key: searchResultsKey, count: shownSearchResultCount });
   }
   const threadSearchResults = orderedSearchResults.slice(0, shownSearchResultCount);
-  const threadSearchResultKeys = orderedSearchResultKeys.slice(0, shownSearchResultCount);
   const hiddenSearchResultCount = orderedSearchResults.length - threadSearchResults.length;
   // Only rows listed for their messages show one, and open find on it.
   const threadSearchMatchByKey = new Map(
@@ -4193,7 +4157,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     AuthOrchestrationOperateScope,
                   ),
                 }),
-                autoSettleEnabled: thread.autoSettleDisabledAt == null,
                 canOperate: readEnvironmentScope(
                   threadRef.environmentId,
                   AuthOrchestrationOperateScope,

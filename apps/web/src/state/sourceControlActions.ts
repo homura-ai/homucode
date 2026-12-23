@@ -80,6 +80,7 @@ function useAction<
   readonly label: string;
   readonly scope: SourceControlActionScope;
   readonly action: (...args: TArgs) => Promise<R>;
+  readonly onSuccess?: () => void;
   readonly managedExternally?: boolean;
 }): SourceControlActionState<TArgs, R> {
   const m = useMessages();
@@ -108,11 +109,14 @@ function useAction<
     }
     const execute = async (): Promise<
       AtomCommandResult<AtomCommandSuccess<R>, AtomCommandFailure<R>>
-    > =>
-      (await input.action(...args)) as AtomCommandResult<
+    > => {
+      const result = (await input.action(...args)) as AtomCommandResult<
         AtomCommandSuccess<R>,
         AtomCommandFailure<R>
       >;
+      if (result._tag === "Success") input.onSuccess?.();
+      return result;
+    };
     return input.managedExternally === true
       ? execute()
       : vcsActionManager.track(

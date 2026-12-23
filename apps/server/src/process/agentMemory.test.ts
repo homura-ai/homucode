@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- fake cgroups and systemctl live in a temp directory.
+// oxlint-disable effecttsgo/node-builtin-import -- fake cgroups and systemctl live in a temp directory.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

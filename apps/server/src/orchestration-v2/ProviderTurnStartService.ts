@@ -1907,7 +1907,7 @@ export const layer: Layer.Layer<
         session.driver === "claudeAgent" ||
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
       const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
-      const followUp = resumeSource ?? run;
+      const followUp = resumeSource?.run ?? run;
       const opensThread =
         followUp.ordinal === 1 &&
         !projection.attempts.some(
@@ -3007,15 +3007,8 @@ export const layer: Layer.Layer<
       }
       const now = yield* DateTime.now;
       const handoffContext = resumedHandoffContext ?? handoffContextForThread(loadedProviderThread);
-      const {
-        sameNativeThread,
-        handoffUsage,
-        deliveredItemIds,
-        acceptedAttempts,
-        nativeInputRunIds,
-        legacyInputRunIds,
-        budget,
-      } = handoffContext;
+      const { sameNativeThread, handoffUsage, deliveredItemIds, acceptedAttempts, budget } =
+        handoffContext;
       // Native resume has no prompt. A different or replaced conversation needs the user's instruction after its history.
       const resumeFromHistory =
         manualResumePrompt !== undefined &&

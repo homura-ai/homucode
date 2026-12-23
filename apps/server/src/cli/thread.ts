@@ -2,7 +2,6 @@ import { ThreadActivityResult, ThreadAssistResult } from "@t3tools/contracts";
 import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
 
 import {
-  ModelSelection,
   NonNegativeInt,
   OrchestratorMcpFailure,
   OrchestratorMcpCapabilitiesResult,
@@ -1161,7 +1160,7 @@ export const parseLaunchOptions = Effect.fn("cli.thread.parseLaunchOptions")(fun
     options.push({ id, value: value === "true" ? true : value === "false" ? false : value });
   }
   yield* decodeProviderOptions(options).pipe(
-    Effect.mapError(() => new ThreadUsageError({ detail: "Invalid model options." })),
+    Effect.mapError((cause) => new ThreadUsageError({ detail: "Invalid model options.", cause })),
   );
   return options;
 });
@@ -1262,7 +1261,9 @@ const threadStartCommand = Command.make("start", {
       const clientRequestId = Option.isNone(flags.clientRequestId)
         ? undefined
         : yield* decodeClientRequestId(flags.clientRequestId.value).pipe(
-            Effect.mapError(() => new ThreadUsageError({ detail: "Invalid --client-request-id." })),
+            Effect.mapError(
+              (cause) => new ThreadUsageError({ detail: "Invalid --client-request-id.", cause }),
+            ),
           );
       const launch = launchTitle(flags.title, message);
       const title = yield* decodeTitle(launch.title).pipe(
@@ -1755,7 +1756,9 @@ const pendingRespondCommand = Command.make("respond", {
             ? yield* readMessageArgument("-")
             : yield* fs.readFileString(flags.answersFile);
         const answers = yield* decodeUserInputAnswers(raw).pipe(
-          Effect.mapError(() => new ThreadUsageError({ detail: "Answers must be a JSON object." })),
+          Effect.mapError(
+            (cause) => new ThreadUsageError({ detail: "Answers must be a JSON object.", cause }),
+          ),
         );
         const result = yield* tools.call(
           "t3_pending_request",
@@ -1930,7 +1933,9 @@ const threadAssistCommand = Command.make("assist", {
             projectId: project.id,
             threadId,
             runId: yield* decodeRunId(flags.run).pipe(
-              Effect.mapError(() => new ThreadUsageError({ detail: "Invalid --run id." })),
+              Effect.mapError(
+                (cause) => new ThreadUsageError({ detail: "Invalid --run id.", cause }),
+              ),
             ),
             origin: flags.origin,
             providerInstanceId: flags.provider,

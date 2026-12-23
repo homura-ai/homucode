@@ -1,4 +1,3 @@
-import { searchIconNames } from "@t3tools/client-runtime/icon-search";
 import {
   ProjectMonogramText,
   type ProjectIconColor,
@@ -6,7 +5,7 @@ import {
 } from "@t3tools/contracts";
 import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 import { lucideIconNames } from "./lib/lucideIconByName";
 import { deriveProjectIdentity } from "./projectIdentity";
 export { PROJECT_ICON_COLORS, projectIconColorClassName } from "./projectIconColors";
@@ -169,8 +168,6 @@ const ICON_KEYWORDS: Readonly<Record<string, ReadonlyArray<string>>> = {
 
 export const MAX_ICON_RESULTS = 120;
 
-const CATEGORY_ICONS = PROJECT_ICON_CATEGORIES.flatMap((category) => category.icons);
-
 export const PROJECT_EMOJI_CATEGORIES: ReadonlyArray<{
   readonly label: string | Msg;
   readonly emojis: ReadonlyArray<{ readonly emoji: string; readonly label: string | Msg }>;
@@ -221,8 +218,6 @@ export const PROJECT_EMOJI_CATEGORIES: ReadonlyArray<{
     ],
   },
 ];
-
-const PROJECT_EMOJIS = PROJECT_EMOJI_CATEGORIES.flatMap((category) => category.emojis);
 
 export function filterProjectIconNames(query: string): ReadonlyArray<string> {
   const tokens = query

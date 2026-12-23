@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- automatic limits follow the host's RAM.
+// oxlint-disable effecttsgo/node-builtin-import -- automatic limits follow the host's RAM.
 import * as NodeOS from "node:os";
 
 import { type AgentMemorySettings } from "@t3tools/contracts";
@@ -245,7 +245,7 @@ export const make = Effect.gen(function* () {
               if (!ticket.granted) yield* input.onWaiting;
               yield* Deferred.await(ticket.ready);
             }),
-          ).pipe(Effect.onExit((exit) => (exit._tag === "Failure" ? release : Effect.void)));
+          ).pipe(Effect.onError(() => release));
           return release;
         }),
       );

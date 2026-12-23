@@ -278,11 +278,8 @@ const make = Effect.gen(function* () {
   const moveThread = Effect.fn("ThreadEnvironmentMover.moveThread")(function* (
     input: ThreadMoveInput,
   ) {
-    if (!(yield* links.enabled)) {
-      return yield* failure(
-        "capability_denied",
-        "Linked environments is off on this machine. The user can turn it on in Settings → Labs.",
-      );
+    if (links.disabled !== undefined) {
+      return yield* failure("capability_denied", links.disabled);
     }
     const link = yield* links
       .get(input.toEnvironmentId)

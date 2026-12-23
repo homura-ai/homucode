@@ -19,7 +19,9 @@ export default function ThreadGroupIconEditor(props: {
   onIconChange: (icon: ProjectIconOverride | null | undefined) => void;
   count: number;
 }) {
-  const [draft, setDraft] = useState(() => initialProjectIconDraft(props.icon, props.fallbackName));
+  const [draft, setDraft] = useState(() =>
+    initialProjectIconDraft(props.icon ?? null, props.fallbackName),
+  );
   const previewName = props.name.trim() || props.fallbackName;
   return (
     <div className="space-y-4">
@@ -40,7 +42,6 @@ export default function ThreadGroupIconEditor(props: {
       </div>
       <ProjectIconPicker
         draft={draft}
-        savedIcon={props.icon?.kind === "lucide" ? props.icon.name : null}
         onDraftChange={(next) => {
           setDraft(next);
           props.onIconChange(projectIconFromDraft(next));

@@ -17,6 +17,7 @@ export class ConfigError extends Schema.TaggedError<ConfigError>()(
   "ProjectRouterNoticeConfigError",
   {
     reason: Schema.Literals(["read_failed", "invalid_configuration", "duplicate_project"]),
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {}
 
@@ -28,7 +29,7 @@ export const decodeConfig = (text: string) =>
   text.trim() === "" || text.trim() === "{}"
     ? Effect.succeed(disabled)
     : decode(text).pipe(
-        Effect.mapError(() => new ConfigError({ reason: "invalid_configuration" })),
+        Effect.mapError((cause) => new ConfigError({ reason: "invalid_configuration", cause })),
         Effect.filterOrElse(
           (config) =>
             new Set(config.bindings.map((binding) => binding.projectId)).size ===

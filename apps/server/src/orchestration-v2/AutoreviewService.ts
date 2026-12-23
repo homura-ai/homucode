@@ -61,6 +61,7 @@ import * as ThreadManagementService from "./ThreadManagementService.ts";
 export class AutoreviewError extends Schema.TaggedError<AutoreviewError>()("AutoreviewError", {
   reason: Schema.Literals(["not_found", "not_active", "invalid", "off", "failed"]),
   detail: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
 }) {
   override get message(): string {
     return this.detail;
@@ -666,10 +667,11 @@ export const make = (port: AutoreviewPort) => {
         }
         const reviewed = yield* readReviewable(input.threadId).pipe(
           Effect.mapError(
-            () =>
+            (cause) =>
               new AutoreviewError({
                 reason: "not_found",
                 detail: `Thread ${input.threadId} was not found.`,
+                cause,
               }),
           ),
         );
@@ -818,10 +820,11 @@ export const make = (port: AutoreviewPort) => {
       Effect.gen(function* () {
         const thread = yield* projections.getThread(input.threadId).pipe(
           Effect.mapError(
-            () =>
+            (cause) =>
               new AutoreviewError({
                 reason: "not_found",
                 detail: `Thread ${input.threadId} was not found.`,
+                cause,
               }),
           ),
         );
@@ -908,10 +911,11 @@ export const make = (port: AutoreviewPort) => {
       Effect.gen(function* () {
         const thread = yield* projections.getThread(input.threadId).pipe(
           Effect.mapError(
-            () =>
+            (cause) =>
               new AutoreviewError({
                 reason: "not_found",
                 detail: `Thread ${input.threadId} was not found.`,
+                cause,
               }),
           ),
         );
@@ -982,10 +986,11 @@ export const make = (port: AutoreviewPort) => {
     function* (threadId) {
       const reviewed = yield* readReviewable(threadId).pipe(
         Effect.mapError(
-          () =>
+          (cause) =>
             new AutoreviewError({
               reason: "not_found",
               detail: `Thread ${threadId} was not found.`,
+              cause,
             }),
         ),
       );

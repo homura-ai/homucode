@@ -1428,7 +1428,7 @@ export function useThreadActions() {
         input: { threadId: target.threadId, parentThreadId },
       }),
     moveThreadToNewProject: async (target: ScopedThreadRef) => {
-      if (threadOperationFailure(target)) return;
+      if (threadOperationFailure(target, m)) return;
       const name = await requestNewProjectMove();
       if (name === null) return;
       const thread = readThreadShell(target);
@@ -1483,7 +1483,7 @@ export function useThreadActions() {
       environmentId: EnvironmentId,
       projectId: ProjectId,
     ) => {
-      const permissionFailure = threadOperationFailure(target);
+      const permissionFailure = threadOperationFailure(target, m);
       if (permissionFailure) return permissionFailure;
       const copied = await copyThreadToProject(target, environmentId, projectId);
       return copied._tag === "Failure" || copied.value === null ? copied : archiveThread(target);

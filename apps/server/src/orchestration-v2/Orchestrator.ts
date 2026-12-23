@@ -3584,12 +3584,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 toProviderThreadId: queuedProviderThread.id,
                 fromProviderInstanceId,
                 toProviderInstanceId: queuedRun.providerInstanceId,
-                modelTransition: {
-                  source:
-                    providerTurnForRun(projection, latestHandoffRun)?.model ??
-                    latestHandoffRun.modelSelection.model,
-                  destination: queuedRun.modelSelection.model,
-                },
+                ...(latestHandoffRun === undefined
+                  ? {}
+                  : {
+                      modelTransition: {
+                        source:
+                          providerTurnForRun(projection, latestHandoffRun)?.model ??
+                          latestHandoffRun.modelSelection.model,
+                        destination: queuedRun.modelSelection.model,
+                      },
+                    }),
                 coveredRunOrdinals:
                   coveredRuns.length > 0
                     ? {
@@ -11887,12 +11891,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               toProviderThreadId: ensuredProviderThread.id,
               fromProviderInstanceId: providerSwitchFromProviderInstanceId,
               toProviderInstanceId: modelSelection.instanceId,
-              modelTransition: {
-                source:
-                  providerTurnForRun(projection, latestHandoffRun)?.model ??
-                  latestHandoffRun.modelSelection.model,
-                destination: modelSelection.model,
-              },
+              ...(latestHandoffRun === undefined
+                ? {}
+                : {
+                    modelTransition: {
+                      source:
+                        providerTurnForRun(projection, latestHandoffRun)?.model ??
+                        latestHandoffRun.modelSelection.model,
+                      destination: modelSelection.model,
+                    },
+                  }),
               coveredRunOrdinals:
                 providerSwitchCoveredRuns.length > 0
                   ? {

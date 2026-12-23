@@ -411,6 +411,7 @@ type ProviderSessionEventSignal =
 export interface ProviderSessionManagerV2LayerOptions {
   readonly idleTimeoutMs?: number;
   readonly maxIdlePinMs?: number;
+  readonly configureMcp?: boolean;
 }
 
 function releaseStatusFor(
@@ -4233,7 +4234,14 @@ export const layerWithOptions = (
                 !entry.attachedThreadIds.has(input.threadId) &&
                 input.awaitUnload === true
               ) {
-                return [Option.some({ entry, idleUnloadFibers: [] }), current] as const;
+                return [
+                  Option.some({
+                    entry,
+                    idleUnloadFibers: [] as Array<Fiber.Fiber<void, never>>,
+                    mcpCredentialId: undefined as string | undefined,
+                  }),
+                  current,
+                ] as const;
               }
               if (entry === undefined || !entry.attachedThreadIds.has(input.threadId)) {
                 return [

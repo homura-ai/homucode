@@ -21,7 +21,7 @@ import {
   useRightPanelStore,
   type RightPanelSurface,
 } from "../rightPanelStore";
-import { useProject, useQuietThreadShell, useThreadWorkspace } from "../state/entities";
+import { useProject, useThreadWorkspace } from "../state/entities";
 import { useEnvironmentScope } from "../state/session";
 import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/terminalSessions";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -83,7 +83,6 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
   const canOperateTerminal = useEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
   const terminalActions = useThreadTerminalActions(threadRef);
   const serverWorkspace = useThreadWorkspace(threadRef);
-  const serverWorkspaceRoot = useQuietThreadShell(threadRef, (thread) => thread?.workspaceRoot);
   const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
   const projectRef = serverWorkspace
     ? scopeProjectRef(threadRef.environmentId, serverWorkspace.projectId)
@@ -92,7 +91,7 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
       : null;
   const project = useProject(projectRef);
   const threadWorkspaceRoot =
-    serverWorkspaceRoot ?? draftThread?.workspaceRoot ?? project?.workspaceRoot;
+    serverWorkspace?.workspaceRoot ?? draftThread?.workspaceRoot ?? project?.workspaceRoot;
   const terminalUiState = useTerminalUiStateStore((state) =>
     selectThreadTerminalUiState(state.terminalUiStateByThreadKey, threadRef),
   );
@@ -302,7 +301,6 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
 }: PersistentThreadTerminalPanelProps) {
   const messages = useMessages();
   const serverWorkspace = useThreadWorkspace(threadRef);
-  const serverWorkspaceRoot = useQuietThreadShell(threadRef, (thread) => thread?.workspaceRoot);
   const draftThread = useComposerDraftStore((store) => store.getDraftThreadByRef(threadRef));
   const projectRef = serverWorkspace
     ? scopeProjectRef(threadRef.environmentId, serverWorkspace.projectId)
@@ -316,7 +314,7 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
   });
   const threadWorktreePath = serverWorkspace?.worktreePath ?? draftThread?.worktreePath ?? null;
   const threadWorkspaceRoot =
-    serverWorkspaceRoot ?? draftThread?.workspaceRoot ?? project?.workspaceRoot;
+    serverWorkspace?.workspaceRoot ?? draftThread?.workspaceRoot ?? project?.workspaceRoot;
   const activeSummary =
     knownTerminalSessions?.find((session) => session.target.terminalId === surface.activeTerminalId)
       ?.state.summary ?? null;

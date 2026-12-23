@@ -821,9 +821,8 @@ export function HomeScreen(props: HomeScreenProps) {
         fullSwipeWidth={fullSwipeWidth}
         onNewThreadOnBranch={props.onNewThreadOnBranch}
         thread={thread}
-        inFolder={item.folderKey !== undefined}
         extraMenuActions={actions}
-        inSyncedFolder={filed}
+        inSyncedFolder={filed || item.folderKey !== undefined}
         onExtraMenuAction={folderMenu.onAction}
         variant={item.item.variant}
         outline={item.item.outline}

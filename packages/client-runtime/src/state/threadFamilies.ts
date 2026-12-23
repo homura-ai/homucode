@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - The group wait timer runs in web and native clients, outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- The group wait timer runs in web and native clients, outside an Effect runtime.
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import {
@@ -230,7 +230,7 @@ export function createThreadFamilyAtoms<R, ER, E>(
         shown = { generation, families: new Map() };
         shownGroupFamilies.set(environmentId, shown);
       }
-      // @effect-diagnostics-next-line globalDate:off - The group wait is wall-clock time.
+      // oxlint-disable-next-line effecttsgo/global-date -- The group wait is wall-clock time.
       const now = Date.now();
       if (!reads.some((read) => threadFamilyRead(read) === "pending")) waiting = null;
       else if (waiting?.generation !== generation) waiting = { generation, since: now };

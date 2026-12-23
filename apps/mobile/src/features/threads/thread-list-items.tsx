@@ -2264,6 +2264,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     [
       gt,
       m,
+      onExtraMenuAction,
       onNewThreadOnBranch,
       onStartMultiSelect,
       thread,

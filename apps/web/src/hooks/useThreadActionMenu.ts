@@ -77,16 +77,9 @@ import {
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
-import {
-  threadCanChangeProjectDirectory,
-  threadRuntimeCanArchive,
-} from "@t3tools/client-runtime/state/models";
+import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
-import {
-  buildMoveToFolderMenuItem,
-  isThreadFolderMenuId,
-  runThreadFolderMenuAction,
-} from "./threadFolderMenu";
+import { isThreadFolderMenuId, runThreadFolderMenuAction } from "./threadFolderMenu";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
@@ -213,7 +206,6 @@ export function useThreadActionMenu(input: {
         canRename: onStartRename !== undefined,
         ...(groups ? { grouped: !!thread.group, groups } : {}),
         branch: thread.branch ?? null,
-        projectFilter: null,
         isPinned: thread.pinnedAt != null,
         isSettled:
           supports.settlement && (target?.isSettled ?? thread.settledOverride === "settled"),
@@ -411,7 +403,7 @@ export function useThreadActionMenu(input: {
             branch: thread.branch,
             worktreePath: thread.worktreePath,
           });
-          if (inMadoHomu === false) failureToast("Could not create thread", null);
+          if (inMadoHomu === false) failureToast(m(msg("Could not create thread")), null, m);
           if (inMadoHomu !== null) return;
           const result = await settlePromise(() =>
             handleNewThread(scopeProjectRef(threadRef.environmentId, thread.projectId), {
