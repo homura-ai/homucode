@@ -104,7 +104,7 @@ describe("KeybindingsSettings.logic", () => {
       { command: "bash:npm run build.prod", key: "mod+shift+b" },
       { command: "script.test.run", key: "mod+shift+t" },
     ]);
-    const rows = buildKeybindingRows(bindings);
+    const rows = buildKeybindingRows(bindings).filter((row) => row.binding !== null);
     const custom = rows.find((row) => row.command === "bash:npm run build.prod");
     expect(custom).toMatchObject({ source: "Custom", defaultKey: null });
     expect(groupKeybindingRows(rows).map((group) => mSource(group.title))).toEqual([
@@ -128,7 +128,7 @@ describe("KeybindingsSettings.logic", () => {
       { command: "chat.new", key: "mod+l", when: "terminalFocus" },
       { command: "terminal.toggle", key: "mod+l" },
     ]);
-    const rows = buildKeybindingRows(bindings, "MacIntel");
+    const rows = buildKeybindingRows(bindings, "MacIntel").filter((row) => row.binding !== null);
     expect(rows.filter((row) => row.previewLabels.length === 0).map((row) => row.binding)).toEqual([
       bindings[8],
       bindings[2],
@@ -149,7 +149,8 @@ describe("KeybindingsSettings.logic", () => {
     for (const command of ["composer.sendAlternate", "composer.sendBackground"] as const) {
       const binding = compileResolvedKeybindingsConfig([{ command, key: "mod+enter" }]);
       const labels = (mode: "enter" | "mod-enter" | "mod-enter-multiline") =>
-        buildKeybindingRows(binding, "Win32", mode)[0]?.previewLabels;
+        buildKeybindingRows(binding, "Win32", mode).find((row) => row.binding !== null)
+          ?.previewLabels;
       expect(labels("enter")).toEqual(["Ctrl+Enter"]);
       expect(labels("mod-enter")).toEqual(["Ctrl+Shift+Enter"]);
       expect(labels("mod-enter-multiline")).toEqual(["Ctrl+Enter", "Ctrl+Shift+Enter"]);

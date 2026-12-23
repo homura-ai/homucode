@@ -466,6 +466,22 @@ const handlers: Record<string, (input: never) => unknown> = {
     Effect.suspend(() => {
       dispatched.push(command);
       if (acceptCommands && !holdCommand(command)) {
+        if (command.type === "thread.model-selection.set" && command.deferProviderSwitch) {
+          const { threadId, modelSelection } = command;
+          threads = threads.map((thread) =>
+            thread.id === threadId ? { ...thread, modelSelection } : thread,
+          );
+          publishSnapshots();
+          const queue = threadSubscribers.get(threadId);
+          const moved = threads.find((thread) => thread.id === threadId);
+          if (queue && moved) {
+            return Queue.offer(queue, {
+              kind: "snapshot",
+              snapshotSequence: sequence,
+              projection: projectionOf(moved),
+            }).pipe(Effect.as({ sequence }));
+          }
+        }
         if (command.type !== "thread.fork" || shellSubscriber === null)
           return Effect.succeed({ sequence: sequence + 1 });
         const fork: FakeThread = {

@@ -841,7 +841,14 @@ const layerBase: Layer.Layer<
               insert: insert.statement,
               payloadLength: insert.payloadJson.length,
               projections,
-            }),
+            }).pipe(
+              Effect.tap(() =>
+                WorkAssistance.observeProgress(event).pipe(
+                  withAssistanceSettings,
+                  Effect.provideService(SqlClient.SqlClient, sql),
+                ),
+              ),
+            ),
             [event.threadId],
           );
         }

@@ -299,6 +299,13 @@ export const observeBatch = Effect.fn("WorkAssistance.observeBatch")(function* (
   for (const threadId of threadIds) yield* refreshActivity(threadId);
 });
 
+/** For events saved outside the batch transaction, which is most of a turn's traffic. */
+// Untraced: progress events are too frequent for a span each.
+export const observeProgress = Effect.fnUntraced(function* (event: OrchestrationV2DomainEvent) {
+  if ((yield* configuredProject) === null) return;
+  yield* observeBatch([event]);
+});
+
 export const HELPER_BRIEF = `Help the exact parent task make progress faster and unblock it. Read only the parent task context you need. Give a concrete diagnosis or a small, explicitly handed-off improvement. The target retains ownership of mutable files unless it explicitly gives you a narrow handoff. Do not create helpers, delegates or other agents. Honor the host's next/children wait and completion protocol; do not poll task_status. No authority to uncap, stop, restart, load, spend, access credentials, or change any target's provider/model/options. Remain inside MAIN and this task; do not access entrant/cloud projects. Return your result through normal native child completion to this exact parent task.`;
 
 export const resetContinuity = Effect.fn("WorkAssistance.resetContinuity")(function* () {

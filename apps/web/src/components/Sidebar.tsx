@@ -1859,7 +1859,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     orderedSearchResultKeys.includes(searchHighlightKey)
       ? searchHighlightKey
       : (orderedSearchResultKeys[0] ?? null);
-  if (pinnedHighlightKey !== searchHighlightKey) setSearchHighlightKey(pinnedHighlightKey);
+  // Recent searches keep their own highlight; there are no results to pin it to.
+  if (!showRecentSearches && pinnedHighlightKey !== searchHighlightKey) {
+    setSearchHighlightKey(pinnedHighlightKey);
+  }
   const highlightedResultIndex =
     pinnedHighlightKey === null ? -1 : orderedSearchResultKeys.indexOf(pinnedHighlightKey);
   // A new search starts from the first page. The highlighted row stays mounted when late
@@ -4682,7 +4685,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onSearchKeyDown={handleThreadSearchKeyDown}
               isSearching={isSearchingThreads}
               canClearSearch={canClearThreadSearch}
-              searchResultCount={threadSearchResults.length}
+              searchResultCount={searchResultKeys.length}
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />

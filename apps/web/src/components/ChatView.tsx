@@ -3497,6 +3497,16 @@ export default function ChatView(props: ChatViewProps) {
         ) {
           return false;
         }
+        // Plain Mod+Enter steers the whole queue; the Shift chord steers only its first message.
+        if (
+          event.key === "Enter" &&
+          (event.ctrlKey || event.metaKey) &&
+          !event.shiftKey &&
+          !event.altKey &&
+          steerAllQueuedStable()
+        ) {
+          return true;
+        }
         return steerNextQueuedMessage(event.repeat);
       },
       "thread.editQueuedMessage": ({ event }) =>
