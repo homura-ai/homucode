@@ -105,10 +105,12 @@ const normalizeCallArgs = (op: ProviderOp, args: unknown): unknown => {
     "text" in args &&
     typeof args.text === "string"
   ) {
+    // The device line follows an empty message directly, with no blank line before it.
+    const beforeDevice = args.text === "" ? "" : "\\n\\n";
     return {
       ...args,
       text: new RegExp(
-        `^(?:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}: )?${escapeRegExp(args.text)}(?:\\n\\n\\[T3\\] Sent from: [^\\n]+)?$`,
+        `^(?:\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}: )?${escapeRegExp(args.text)}(?:${beforeDevice}\\[T3\\] Sent from: [^\\n]+)?$`,
       ),
     };
   }
