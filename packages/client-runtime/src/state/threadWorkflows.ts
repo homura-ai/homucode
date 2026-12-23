@@ -1,5 +1,6 @@
 import {
   type ChatAttachment,
+  type ExecutionEnvironmentCapabilities,
   isCompactionCommandMessage,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ProviderCapabilities,
@@ -268,6 +269,22 @@ export function canSendSteerNow(
     item.status === "pending" &&
     item.canSendNow === true &&
     item.providerTurnId !== null &&
+    (item.inputIntent === "steer" || item.inputIntent === "promoted_queued_to_steer")
+  );
+}
+
+/** A steer that ended unread. The server sends it again under the same message id. */
+export function canResendSteer(
+  projectedItem: OrchestrationV2ProjectedTurnItem | null | undefined,
+  threadId: ThreadId,
+  capabilities: ExecutionEnvironmentCapabilities | undefined,
+): boolean {
+  const item = projectedItem?.item;
+  return (
+    capabilities?.steerResend === true &&
+    projectedItem?.sourceThreadId === threadId &&
+    item?.type === "user_message" &&
+    item.status === "cancelled" &&
     (item.inputIntent === "steer" || item.inputIntent === "promoted_queued_to_steer")
   );
 }

@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { messageSource, messageSourceLabel } from "@t3tools/shared/messageSource";
 import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
@@ -23,13 +24,14 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  resolveUserMessageDelivery,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
 } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadEnvironment } from "../../state/threads";
-import { canSendSteerNow } from "@t3tools/client-runtime/state/thread-workflows";
+import { canResendSteer, canSendSteerNow } from "@t3tools/client-runtime/state/thread-workflows";
 import { useQuietThreadShellSelector } from "../../state/entities";
 import { useEnvironmentLabel, useEnvironmentMachine } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -62,6 +64,7 @@ import {
   MessagesSquareIcon,
   MonitorUpIcon,
   Redo2Icon,
+  RotateCcwIcon,
   PencilIcon,
   LinkIcon,
 } from "lucide-react";
@@ -511,13 +514,7 @@ function AutomationMessageRow({
           <T>Automatic · Scheduled task</T>
         </p>
       ) : null}
-      {row.message.inputIntent === "steer" ||
-      row.message.inputIntent === "promoted_queued_to_steer" ? (
-        <UserMessageIntentMarker
-          intent={row.message.inputIntent}
-          unread={row.projectedItem?.item.status === "pending"}
-        />
-      ) : null}
+      <UserMessageDeliveryMarker row={row} />
       <div
         className={cn(
           "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
@@ -552,7 +549,12 @@ function AutomationMessageRow({
       {ctx.threadRef && canSendSteerNow(row.projectedItem, ctx.threadRef.threadId) ? (
         <SendSteerNowButton threadRef={ctx.threadRef} messageId={row.message.id} />
       ) : null}
-      <UserMessageProjectedStatus row={row} />
+      {ctx.threadRef ? (
+        <ResendSteerButton threadRef={ctx.threadRef} projectedItem={row.projectedItem} />
+      ) : null}
+      {row.message.waitingForPreviousSend ? (
+        <WaitingForPreviousSendNote reconnect={row.message.waitingForReconnect === true} />
+      ) : null}
       {note ? <div className="flex max-w-full justify-end pe-1">{note}</div> : null}
       {expanded ? (
         <div className="flex w-full max-w-[80%] items-center justify-end pe-1 text-xs tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover:opacity-100">
@@ -653,27 +655,6 @@ function WaitingForPreviousSendNote({ reconnect }: { reconnect: boolean }) {
         <T>Sends once your previous message goes through</T>
       )}
     </p>
-  );
-}
-
-function UserMessageProjectedStatus({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
-  if (row.message.waitingForPreviousSend) {
-    return <WaitingForPreviousSendNote reconnect={row.message.waitingForReconnect === true} />;
-  }
-  const status = row.projectedItem?.item.status;
-  if (
-    status === undefined ||
-    status === "completed" ||
-    status === "pending" ||
-    status === "waiting"
-  )
-    return null;
-  return (
-    <div className="me-1 flex items-center gap-1.5">
-      <span className="rounded-full border border-destructive/25 bg-destructive/8 px-1.5 py-0.5 text-3xs font-medium text-destructive">
-        {status}
-      </span>
-    </div>
   );
 }
 
@@ -1197,14 +1178,7 @@ function UserTimelineRow({
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
-      {(row.message.inputIntent === "steer" ||
-        row.message.inputIntent === "promoted_queued_to_steer") &&
-      !row.continuesSteer ? (
-        <UserMessageIntentMarker
-          intent={row.message.inputIntent}
-          unread={row.projectedItem?.item.status === "pending"}
-        />
-      ) : null}
+      <UserMessageDeliveryMarker row={row} />
       {mediaAboveText ? (
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
@@ -1421,7 +1395,12 @@ function UserTimelineRow({
       {ctx.threadRef && canSendSteerNow(row.projectedItem, ctx.threadRef.threadId) ? (
         <SendSteerNowButton threadRef={ctx.threadRef} messageId={row.message.id} />
       ) : null}
-      <UserMessageProjectedStatus row={row} />
+      {ctx.threadRef ? (
+        <ResendSteerButton threadRef={ctx.threadRef} projectedItem={row.projectedItem} />
+      ) : null}
+      {row.message.waitingForPreviousSend ? (
+        <WaitingForPreviousSendNote reconnect={row.message.waitingForReconnect === true} />
+      ) : null}
       {note ? (
         <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
           {footerActions}
@@ -1473,37 +1452,95 @@ function SendSteerNowButton({
   );
 }
 
+function ResendSteerButton({
+  threadRef,
+  projectedItem,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly projectedItem: Extract<TimelineRow, { kind: "message" }>["projectedItem"];
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const canResend = useAtomValue(
+    serverEnvironment.configValueAtom(threadRef.environmentId),
+    (config) => canResendSteer(projectedItem, threadRef.threadId, config?.environment.capabilities),
+  );
+  const resend = useAtomCommand(threadEnvironment.resendSteer, { reportFailure: false });
+  const [sending, setSending] = useState(false);
+  const item = projectedItem?.item;
+  if (!canResend || item?.type !== "user_message") return null;
+  return (
+    <Button
+      size="xs"
+      variant="ghost-muted"
+      disabled={sending}
+      aria-busy={sending}
+      title={gt`Send this message to the agent again`}
+      onClick={async () => {
+        setSending(true);
+        const result = await resend({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId, messageId: item.messageId },
+        }).finally(() => setSending(false));
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          toastManager.add({
+            type: "error",
+            title: gt`Could not resend message`,
+            description: errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`Try again.`,
+          });
+        }
+      }}
+    >
+      <RotateCcwIcon />
+      {sending ? gt`Sending…` : <T>Resend</T>}
+    </Button>
+  );
+}
+
 const ACTIONS_REVEAL_CLASS_NAME =
   "items-center text-xs tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover:opacity-100";
 
-function UserMessageIntentMarker({
-  intent,
-  unread,
-}: {
-  readonly intent: "steer" | "promoted_queued_to_steer";
-  readonly unread: boolean;
-}) {
+function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const gt = useGT();
+  const intent = row.message.inputIntent;
+  const delivery = resolveUserMessageDelivery({
+    intent,
+    status: row.projectedItem?.item.status,
+    continuesSteer: row.continuesSteer === true,
+  });
+  if (delivery === null) return null;
+  const failed = delivery.state === "failed";
+  const cancelled = delivery.state === "cancelled";
+  const unread = delivery.state === "unread";
+  const className =
+    "me-1 flex items-center justify-end gap-1 text-xs leading-none text-muted-foreground";
+  const problem = failed ? (
+    <span className="text-destructive">{gt`Not sent`}</span>
+  ) : cancelled ? (
+    <span className="text-destructive">{gt({ context: "steer status" })`Cancelled`}</span>
+  ) : null;
+  if (!delivery.isSteer) return <div className={className}>{problem}</div>;
   return (
     <SharedTooltipTrigger
-      render={
-        <div
-          className="me-1 flex items-center justify-end gap-1 text-xs leading-none text-muted-foreground"
-          data-user-message-intent={intent}
-        />
-      }
+      render={<div className={className} data-user-message-intent={intent} />}
       label={
         unread
           ? gt`Waiting for the agent to read this. It reads steers between steps, after a running command finishes.`
-          : intent === "promoted_queued_to_steer"
-            ? gt`Originally queued, then promoted to steer the active turn`
-            : gt`Steered the active turn`
+          : cancelled
+            ? gt`Stopped before the agent confirmed reading this. It may not have been delivered.`
+            : failed
+              ? gt`Not sent`
+              : intent === "promoted_queued_to_steer"
+                ? gt`Originally queued, then promoted to steer the active turn`
+                : gt`Steered the active turn`
       }
     >
       <Redo2Icon aria-hidden="true" className="size-3" />
       {unread
         ? gt`Steer · waiting to be read`
         : gt({ context: "noun, a message that steers the running turn" })`Steer`}
+      {problem ? <span aria-hidden="true">·</span> : null}
+      {problem}
     </SharedTooltipTrigger>
   );
 }

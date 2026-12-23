@@ -4133,6 +4133,13 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     messageId: MessageId,
   }),
+  /** Sends a steer that Stop cancelled again, moving it into the turn that takes it. */
+  Schema.Struct({
+    type: Schema.Literal("steer.resend"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    messageId: MessageId,
+  }),
   Schema.Struct({
     type: Schema.Literal("queued-message.promote-to-steer"),
     commandId: CommandId,

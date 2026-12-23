@@ -81,6 +81,7 @@ import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import {
   IDLE_COMPACTING_LABELS,
   fileQuotePreview,
+  resolveUserMessageDelivery,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
@@ -400,7 +401,7 @@ import {
   resolveWorkspaceFilePath,
   resolveWorkspaceRelativeFilePath,
 } from "../files/filePath";
-import { canSendSteerNow } from "@t3tools/client-runtime/state/thread-workflows";
+import { canResendSteer, canSendSteerNow } from "@t3tools/client-runtime/state/thread-workflows";
 import { useForkFromRun } from "./useForkFromRun";
 import { resolveUserMessageIntentBadge } from "./userMessageIntentBadge";
 import {
@@ -574,6 +575,53 @@ function SendSteerNowButton(props: {
       <SymbolView name="arrow.up" size={13} tintColorClassName="accent-foreground-secondary" />
       <Text className="font-t3-medium text-xs text-foreground-secondary">
         {sending ? gt`Stopping…` : <T>Send now</T>}
+      </Text>
+    </Pressable>
+  );
+}
+
+function ResendSteerButton(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly projectedItem: Parameters<typeof canResendSteer>[0];
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const canResend = useAtomValue(serverEnvironment.configValueAtom(props.environmentId), (config) =>
+    canResendSteer(props.projectedItem, props.threadId, config?.environment.capabilities),
+  );
+  const resend = useAtomCommand(threadEnvironment.resendSteer, { reportFailure: false });
+  const [sending, setSending] = useState(false);
+  const item = props.projectedItem?.item;
+  if (!canResend || item?.type !== "user_message") return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={gt`Sends this message to the agent again`}
+      disabled={sending}
+      accessibilityState={{ busy: sending, disabled: sending }}
+      className="min-h-9 flex-row items-center gap-1.5 self-end rounded-full px-3 active:bg-subtle"
+      onPress={async () => {
+        setSending(true);
+        const result = await resend({
+          environmentId: props.environmentId,
+          input: { threadId: props.threadId, messageId: item.messageId },
+        }).finally(() => setSending(false));
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          Dialog.alert(
+            gt`Could not resend message`,
+            errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt`Try again.`,
+          );
+        }
+      }}
+    >
+      <SymbolView
+        name="arrow.clockwise"
+        size={13}
+        tintColorClassName="accent-foreground-secondary"
+      />
+      <Text className="font-t3-medium text-xs text-foreground-secondary">
+        {sending ? gt`Sending…` : <T>Resend</T>}
       </Text>
     </Pressable>
   );
@@ -2800,6 +2848,40 @@ function renderFeedEntry(
         />
       );
     }
+    const intentBadge = resolveUserMessageIntentBadge(
+      message.inputIntent,
+      resolveUserMessageDelivery({
+        intent: message.inputIntent,
+        status: message.projectedItem?.item.status,
+        continuesSteer: entry.userMessageGrouping.continuesSteer,
+      }),
+      props.m,
+    );
+    const deliveryBadge = intentBadge ? (
+      <View
+        accessible
+        accessibilityLabel={intentBadge.accessibilityLabel}
+        className="flex-row items-center gap-1"
+      >
+        {intentBadge.label ? (
+          <SymbolView name="arrow.uturn.forward" size={12} tintColor={iconSubtleColor} />
+        ) : null}
+        <Text className="font-t3-medium text-xs text-foreground-secondary">
+          {intentBadge.label}
+          {intentBadge.problemLabel ? (
+            <>
+              {intentBadge.label ? " · " : null}
+              <Text className="font-t3-medium text-xs text-danger-foreground">
+                {intentBadge.problemLabel}
+              </Text>
+            </>
+          ) : null}
+        </Text>
+      </View>
+    ) : null;
+    const collapsedProblem = intentBadge?.problemLabel ? (
+      <View className="mt-1 flex-row justify-end pr-0.5">{deliveryBadge}</View>
+    ) : null;
     if (isUser && presentation.attribution === "automation") {
       const rowId = `automation:${message.id}`;
       return (
@@ -2823,7 +2905,12 @@ function renderFeedEntry(
             linkHandlers={props.markdownLinkHandlers}
             renderImage={props.renderMarkdownImage}
             onCancelPendingWorkRowCopy={props.onCancelPendingWorkRowCopy}
-            note={modelSwitchNote}
+            note={
+              <>
+                {collapsedProblem}
+                {modelSwitchNote}
+              </>
+            }
           />
           {canSendSteerNow(message.projectedItem, props.threadId) ? (
             <SendSteerNowButton
@@ -2832,6 +2919,11 @@ function renderFeedEntry(
               messageId={message.id}
             />
           ) : null}
+          <ResendSteerButton
+            environmentId={props.environmentId}
+            threadId={props.threadId}
+            projectedItem={message.projectedItem}
+          />
         </>
       );
     }
@@ -2847,13 +2939,6 @@ function renderFeedEntry(
           : null);
       const foldExpanded = foldRowId !== null && (props.expandedWorkRows[foldRowId] ?? false);
       const bubbleBodyVisible = foldRowId === null || foldExpanded;
-      const intentBadge = entry.userMessageGrouping.continuesSteer
-        ? null
-        : resolveUserMessageIntentBadge(
-            message.inputIntent,
-            message.projectedItem?.item.status === "pending",
-            props.m,
-          );
       const referenceIds = new Set(
         collectComposerContextReferences(renderedText).map((reference) => reference.contextId),
       );
@@ -3112,6 +3197,12 @@ function renderFeedEntry(
               messageId={message.id}
             />
           ) : null}
+          <ResendSteerButton
+            environmentId={props.environmentId}
+            threadId={props.threadId}
+            projectedItem={message.projectedItem}
+          />
+          {bubbleBodyVisible ? null : collapsedProblem}
           {modelSwitchNote}
           {bubbleBodyVisible ? (
             <View className="mt-1 flex-row items-center justify-end gap-1 pr-0.5">
@@ -3122,18 +3213,7 @@ function renderFeedEntry(
                   linked={message.linkedSender !== undefined}
                 />
               ) : null}
-              {intentBadge ? (
-                <View
-                  accessible
-                  accessibilityLabel={intentBadge.accessibilityLabel}
-                  className="flex-row items-center gap-1"
-                >
-                  <SymbolView name="arrow.uturn.forward" size={12} tintColor={iconSubtleColor} />
-                  <Text className="font-t3-medium text-xs text-foreground-secondary">
-                    {intentBadge.label}
-                  </Text>
-                </View>
-              ) : null}
+              {deliveryBadge}
               {intentBadge ? (
                 <Text
                   accessible={false}

@@ -36,6 +36,7 @@ import * as ThreadTitleRegenerationService from "./ThreadTitleRegenerationServic
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { continueRestartedRun } from "./RestartContinuation.ts";
+import { steerResendCommand } from "./SteerResend.ts";
 import { applyModelSelectionNow } from "./ApplyModelChangeNow.ts";
 
 const isProviderTurnControlError = Schema.is(ProviderTurnControlService.ProviderTurnControlError);
@@ -505,44 +506,12 @@ export const layerExecutor: Layer.Layer<
           case "steer.redeliver": {
             const messageId = effect.request.messageId;
             return Effect.gen(function* () {
-              const { messages } = yield* threads.getThreadRecords(effect.threadId, ["messages"], {
-                messageIds: [messageId],
-              });
-              const message = messages.find((row) => row.id === messageId);
-              if (message === undefined) return;
-              const { turnItems } = yield* threads.getThreadRecords(
-                effect.threadId,
-                ["turnItems"],
-                { turnItemRunIds: [message.runId] },
-              );
-              const item = turnItems.find(
-                (row) => row.type === "user_message" && row.messageId === messageId,
-              );
-              // Anything else already sent it again or cleared it.
-              if (item?.status !== "cancelled") return;
-              // The same message id moves the dropped steer into the turn that delivers it.
-              yield* threads.dispatch({
-                type: "message.dispatch",
+              const command = yield* steerResendCommand(threads, {
                 commandId: CommandId.make(`command:steer-redeliver:${effect.id}`),
                 threadId: effect.threadId,
                 messageId,
-                text: message.text,
-                ...(message.context ? { context: message.context } : {}),
-                attachments: message.attachments,
-                deliveryIntent: "auto",
-                dispatchMode: { type: "start_immediately" },
-                createdBy: message.createdBy,
-                creationSource: message.creationSource,
-                ...(message.scheduledTaskId === undefined
-                  ? {}
-                  : { scheduledTaskId: message.scheduledTaskId }),
-                ...(message.senderThreadId === undefined
-                  ? {}
-                  : { senderThreadId: message.senderThreadId }),
-                ...(message.linkedSender === undefined
-                  ? {}
-                  : { linkedSender: message.linkedSender }),
               });
+              if (command !== undefined) yield* threads.dispatch(command);
             }).pipe(
               Effect.mapError(
                 (cause) =>
