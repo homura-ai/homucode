@@ -6,6 +6,7 @@ import {
   EnvironmentId,
   EventId,
   type ModelSelection,
+  type OrchestrationV2DomainEvent,
   type OrchestrationV2AppThread,
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderSession,

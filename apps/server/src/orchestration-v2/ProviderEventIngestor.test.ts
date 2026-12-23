@@ -100,7 +100,6 @@ const makeLayerTest = <E>(
     layerTestDatabase,
     layerTestStores,
     layerTestEventSink,
-    IdAllocator.layer,
     ThreadCommandExecutor.layer,
     layerGit,
     ProviderEventIngestor.layer.pipe(
@@ -110,13 +109,15 @@ const makeLayerTest = <E>(
           layerTestStores,
           ingestorEventSink,
           layerServerSettings,
-          IdAllocator.layer,
           ThreadCommandExecutor.layer,
           layerGit,
         ),
       ),
     ),
-  ).pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
+  ).pipe(
+    Layer.provideMerge(IdAllocator.layer),
+    Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
 const layerTest = makeLayerTest(layerTestEventSink);
 
 // EventSink reports a lock that outlasted busy_timeout at BEGIN IMMEDIATE this way.
@@ -1401,6 +1402,7 @@ layer("ProviderEventIngestorV2", (it) => {
           (yield* projectionStore.getPendingNativeRequests(
             threadId,
             providerTurnId,
+            [],
           )).runtimeRequests.map((request) => request.id),
           retainedRuntimeRequestIds,
         );

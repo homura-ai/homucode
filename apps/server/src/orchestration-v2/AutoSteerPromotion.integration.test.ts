@@ -39,7 +39,7 @@ import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 const instanceId = ProviderInstanceId.make("codex"),
   driver = ProviderDriverKind.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.1-codex" };
-const adapter: Adapter.ProviderAdapterV2["Service"] = {
+const adapter: Adapter.ProviderAdapter["Service"] = {
   instanceId,
   driver,
   getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
@@ -75,7 +75,7 @@ const adapter: Adapter.ProviderAdapterV2["Service"] = {
         readThreadSnapshot: () => Effect.die("unused snapshot"),
         rollbackThread: () => Effect.die("unused rollback"),
         forkThread: () => Effect.die("unused fork"),
-      } satisfies Adapter.ProviderAdapterV2SessionRuntime;
+      } satisfies Adapter.ProviderAdapterSessionRuntime;
     }),
 };
 const database = Sqlite.layerMemory;

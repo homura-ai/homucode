@@ -371,11 +371,12 @@ export const refusedAtCompileTime = () => {
   );
 };
 
-const probeServer = () =>
+const probeServerWith = <A, E>(threads: Layer.Layer<A, E>) =>
   McpHttpServer.toolkitRegistration(ProbeToolkit, layerProbeHandlers).pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-    Layer.provideMerge(makeSeededThreadsLayer()),
+    Layer.provideMerge(threads),
   );
+const probeServer = () => probeServerWith(makeSeededThreadsLayer());
 
 const decodeOutcome = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
@@ -639,7 +640,7 @@ it.effect.each([
   call(tool, scope, {}, askingClient(answer)).pipe(
     Effect.map((outcome) => expect(outcome).toBe(expected)),
     Effect.provide(
-      probeServer(
+      probeServerWith(
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadShell: (threadId) => Effect.succeed(shells.get(threadId) ?? null),
         }),
@@ -695,7 +696,7 @@ const makeLinkedProbeServer = () => {
       writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
       writes_threads: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
       starts_threads: McpToolAccess.startsThreads((input) => input, ranHere, "stamped"),
-      writes_environment: McpToolAccess.writesEnvironment(ranHere),
+      writes_environment: McpToolAccess.writesEnvironment(ranHere, { approval: () => "probe" }),
     }),
   ).pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),

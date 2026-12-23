@@ -1,3 +1,4 @@
+import * as ThreadFolderService from "../threadFolders/ThreadFolderService.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import { NodeHttpServer } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -688,7 +689,13 @@ it.effect("an agent here works on a linked environment's threads within its own 
         `delegated-tasks.stop ${boxThread}`,
       ]);
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );
 
 it.effect(
@@ -808,7 +815,13 @@ it.effect("keeps a forwarded wait short and its retries scoped to the caller", (
       expect(other).not.toBe(first);
       expect(first).not.toContain("same-key");
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );
 
 it.effect("launches in a linked environment with the caller's modes, retry-safe", () =>
@@ -856,7 +869,13 @@ it.effect("launches in a linked environment with the caller's modes, retry-safe"
       expect(yield* Ref.get(b.bearers)).toEqual([]);
       expect((yield* Ref.get(seen)).launches).toHaveLength(2);
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );
 
 it.effect("brings a repository to a linked environment, only through full access", () =>
@@ -907,7 +926,13 @@ it.effect("brings a repository to a linked environment, only through full access
       expect((yield* Ref.get(seen)).clones).toHaveLength(1);
       expect((yield* Ref.get(seen)).projects).toHaveLength(1);
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );
 
 it.effect("runs any tool that takes a linked environment there", () =>
@@ -952,7 +977,13 @@ it.effect("runs any tool that takes a linked environment there", () =>
         runtimeMode: "full-access",
       });
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );
 
 it.effect("refuses what a linked environment cannot take before anything leaves", () =>
@@ -1019,5 +1050,11 @@ it.effect("refuses what a linked environment cannot take before anything leaves"
       }
       expect(yield* Ref.get(b.bearers)).toEqual([]);
     }),
-  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+  ).pipe(
+    Effect.provide(
+      NodeHttpServer.layerTest.pipe(
+        Layer.provideMerge(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+      ),
+    ),
+  ),
 );

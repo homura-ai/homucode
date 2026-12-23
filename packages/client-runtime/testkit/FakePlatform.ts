@@ -688,6 +688,7 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
           identity: Effect.sync(() =>
             cloudState.kind === "signed-in" ? Option.some(cloudState.identity) : Option.none(),
           ),
+          signedOut: Effect.sync(() => cloudState.kind === "signed-out"),
           clerkToken: Effect.suspend(() =>
             cloudState.kind === "signed-in"
               ? Effect.succeed(cloudState.clerkToken)

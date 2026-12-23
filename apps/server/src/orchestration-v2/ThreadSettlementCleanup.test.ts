@@ -1,3 +1,4 @@
+import * as Option from "effect/Option";
 import * as FileSystem from "effect/FileSystem";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
@@ -32,6 +33,14 @@ import {
   NodeId,
   ThreadId,
   type OrchestrationV2ThreadShell,
+  type OrchestrationProjectShell,
+  type OrchestrationV2AppThread,
+  type OrchestrationV2Command,
+  type OrchestrationV2DomainEvent,
+  type OrchestrationV2ShellSnapshot,
+  type PullRequestSummary,
+  type ServerSettings as ContractServerSettings,
+  type ServerSettingsPatch,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
@@ -278,6 +287,7 @@ const makeHarness = Effect.fn("makeThreadSettlementHarness")(function* (options:
     ),
     updateSettings,
     subagentsInheritParentPin: Effect.succeed(false),
+    updateProjectSettingsOverrides: () => Effect.die("Unexpected project settings update"),
     updateProviderInstance: () => Effect.die("Unexpected provider mutation"),
     updateProjectMcpServer: () => Effect.die("Unexpected MCP server update"),
     withSettingsSnapshot: (use) => Ref.get(settings).pipe(Effect.flatMap(use)),
@@ -290,6 +300,7 @@ const makeHarness = Effect.fn("makeThreadSettlementHarness")(function* (options:
   const layerDependencies = Layer.mergeAll(
     Layer.mock(PendingSettleScripts.PendingSettleScripts)({
       unstarted: [],
+      has: () => false,
       enqueue: () => Effect.succeed(true),
       isQueued: () => true,
       isPersisted: () => Effect.succeed(true),
@@ -333,7 +344,7 @@ const makeHarness = Effect.fn("makeThreadSettlementHarness")(function* (options:
           ),
         ),
       getShellSnapshot: () =>
-        Effect.succeed({ snapshotSequence: 0, projects: [], threads: [], archivedThreads: [] }),
+        Effect.succeed({ schemaVersion: 1, snapshotSequence: 0, threads: [], archivedThreads: [] }),
       getThreadShell: () =>
         Effect.succeed(
           shell({
@@ -384,6 +395,7 @@ const makeHarness = Effect.fn("makeThreadSettlementHarness")(function* (options:
     }),
     Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)({}),
     Layer.mock(PullRequestService.PullRequestService)({
+      pollsChecks: () => false,
       summary: pullRequestSummary,
       subscribeMerges: PubSub.subscribe(mergedPullRequests).pipe(
         Effect.map((subscription) => Stream.fromSubscription(subscription)),

@@ -246,12 +246,14 @@ const layerThreadServer = (options: CoreSupportOptions = {}) =>
   McpHttpServer.layerThreadToolkit.pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerCoreSupport(options)),
+    Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
   );
 
 const layerOrchestratorServer = (options: CoreSupportOptions = {}) =>
   McpHttpServer.layerOrchestratorToolkit.pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerCoreSupport(options)),
+    Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
   );
 
 it.effect("checks capability through the production registration", () =>

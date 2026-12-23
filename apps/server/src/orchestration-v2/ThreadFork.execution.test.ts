@@ -47,7 +47,7 @@ const forkCases = (
   const driver = ProviderDriverKind.make(driverName);
   const instanceId = ProviderInstanceId.make(driver);
   const modelSelection = { instanceId, model: "test-model" };
-  const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+  const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
     instanceId,
     driver,
     getCapabilities: () =>
@@ -465,7 +465,7 @@ it.effect.each([
               }),
             ),
           ),
-      } satisfies ProviderAdapter.ProviderAdapterV2["Service"];
+      } satisfies ProviderAdapter.ProviderAdapter["Service"];
     };
     const claude = adapter("claudeAgent");
     const target = execution === "portable_context" ? adapter("codex") : claude;
@@ -1964,9 +1964,9 @@ const runForkWithFailingNativeSource = (forkFailures: number) => {
   const driver = ProviderDriverKind.make("claudeAgent");
   const instanceId = ProviderInstanceId.make("claudeAgent");
   const modelSelection = { instanceId, model: "test-model" };
-  const started = Deferred.makeUnsafe<ProviderAdapter.ProviderAdapterV2TurnInput>();
+  const started = Deferred.makeUnsafe<ProviderAdapter.ProviderAdapterTurnInput>();
   let forkCalls = 0;
-  const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+  const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
     instanceId,
     driver,
     getCapabilities: () => Effect.succeed(ClaudeProviderCapabilities),
@@ -2022,7 +2022,7 @@ const runForkWithFailingNativeSource = (forkFailures: number) => {
                   nativeThreadRef: { driver, nativeId: "native-forked", strength: "strong" },
                   updatedAt: now,
                 }),
-        } satisfies ProviderAdapter.ProviderAdapterV2SessionRuntime;
+        } satisfies ProviderAdapter.ProviderAdapterSessionRuntime;
       }),
   };
   return Effect.gen(function* () {

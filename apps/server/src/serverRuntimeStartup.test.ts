@@ -839,10 +839,15 @@ it.effect("background Git disabled skips startup auto-pull", () =>
     { ...DEFAULT_SERVER_SETTINGS, defaultAutoPull: true },
   ).pipe(
     Effect.provide(
-      Layer.mock(GitVcsDriver.GitVcsDriver)({
-        statusDetails: () => Effect.die("unexpected Git status"),
-        pullCurrentBranch: () => Effect.die("unexpected Git pull"),
-      }),
+      Layer.merge(
+        Layer.mock(GitVcsDriver.GitVcsDriver)({
+          statusDetails: () => Effect.die("unexpected Git status"),
+        }),
+        Layer.mock(GitWorkflowService.GitWorkflowService)({
+          pullCurrentBranch: () => Effect.die("unexpected Git pull"),
+          autoPullDefaultBranch: () => Effect.die("unexpected Git pull"),
+        }),
+      ),
     ),
     Effect.provideService(BackgroundGitEnabled, false),
   ),

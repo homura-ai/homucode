@@ -373,7 +373,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
     );
     // Each pull is announced, so a second pull proves Stop evaluated the first event and kept waiting.
     const pulls = yield* Queue.unbounded<void>();
-    const committed = yield* Queue.unbounded<OrchestrationV2StoredEvent>();
+    const committed = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
     const layerEvents = Layer.succeed(
       EventSink.EventSinkV2,
       EventSink.EventSinkV2.of({
@@ -453,10 +453,8 @@ it.effect("controls and replies read only their exact durable targets", () =>
 
       const confirmed = yield* Effect.forkChild(sendSteerNow);
       yield* Queue.take(pulls);
-      const ingest = (sequence: number, event: OrchestrationV2DomainEvent) =>
-        store
-          .apply(event)
-          .pipe(Effect.andThen(Queue.offer(committed, { sequence, commandId: null, event })));
+      const ingest = (_sequence: number, event: OrchestrationV2DomainEvent) =>
+        store.apply(event).pipe(Effect.andThen(Queue.offer(committed, event)));
       yield* ingest(1, {
         id: EventId.make("control:turn-completed"),
         type: "provider-turn.updated",

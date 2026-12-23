@@ -502,6 +502,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
               }),
           }),
           Layer.mock(PullRequestService.PullRequestService)({
+            pollsChecks: () => false,
             notifyLinkedThreadsChanged: Effect.void,
           }),
           Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)({
@@ -831,7 +832,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
                 ...savedReference,
                 provider: SourceControlProviderKind.make("github"),
                 title: "Previous branch work",
-                state: "merged",
+                state,
                 headBranch: sameBranch ? "main" : "feature/previous-work",
                 baseBranch: "release",
                 updatedAt: "2026-09-19T00:00:00.000Z",

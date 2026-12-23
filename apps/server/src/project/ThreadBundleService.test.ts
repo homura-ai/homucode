@@ -28,10 +28,7 @@ import * as EventStore from "../orchestration-v2/EventStore.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import {
-  CLAUDE_MODEL_SELECTION,
-  CODEX_MODEL_SELECTION,
-} from "../orchestration-v2/testkit/fixtures/shared.ts";
+import { CLAUDE_MODEL_SELECTION, CODEX_MODEL_SELECTION } from "../../testkit/fixtures/shared.ts";
 import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -315,7 +312,14 @@ it.effect("moves every history item and the Claude session, which the copy resum
       threadId: first.threadId,
       resume: newId,
     });
-  }).pipe(Effect.scoped, Effect.provide(Layer.merge(persistence, NodeServices.layer))),
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      Layer.merge(persistence, NodeServices.layer).pipe(
+        Layer.provideMerge(NodeCrypto.layerSecureRandom),
+      ),
+    ),
+  ),
 );
 
 it.effect("carries every rollout of a rewound Codex thread, and no session mid-turn", () =>
@@ -379,7 +383,14 @@ it.effect("carries every rollout of a rewound Codex thread, and no session mid-t
     const midTurn = yield* running.service.exportThread({ threadId: sourceThreadId });
     expect(midTurn.nativeSession).toBeNull();
     expect(midTurn.items).toHaveLength(sourceItems.length);
-  }).pipe(Effect.scoped, Effect.provide(Layer.merge(persistence, NodeServices.layer))),
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(
+      Layer.merge(persistence, NodeServices.layer).pipe(
+        Layer.provideMerge(NodeCrypto.layerSecureRandom),
+      ),
+    ),
+  ),
 );
 
 it("keeps bundled files inside their session", () => {

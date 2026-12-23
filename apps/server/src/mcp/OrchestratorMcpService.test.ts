@@ -98,7 +98,7 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import { T3_THREAD_CLI_LABEL, type McpInvocationScope } from "./McpInvocationContext.ts";
+import { type McpInvocationScope } from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { resolveRuntimeMode } from "./delegatedTaskModes.ts";
@@ -673,10 +673,13 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService", (it) => {
         ],
         messages: [
           {
-            id: MessageId.make("message:mcp-ack-human"),
-            runId: childRunId,
-            role: "user",
-            text: "wrap up now",
+            ...makeMessage({
+              id: MessageId.make("message:mcp-ack-human"),
+              threadId: childThreadId,
+              runId: childRunId,
+              role: "user",
+              text: "wrap up now",
+            }),
             createdBy: "user",
             context: { version: 1, records: [], sentFrom: { surface: "mobile" } },
             createdAt: DateTime.makeUnsafe("2026-10-03T10:09:00Z"),

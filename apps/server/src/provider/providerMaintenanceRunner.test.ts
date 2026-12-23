@@ -1,3 +1,4 @@
+import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as TextGenerators from "../textGeneration/TextGenerators.ts";

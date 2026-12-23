@@ -103,7 +103,7 @@ vi.mock(import("../../assets/assetUrls"), async (importOriginal) => ({
 import "~/index.css";
 import { EMPTY_ENVIRONMENT_THREAD_STATE } from "@t3tools/client-runtime/state/threads";
 
-import { act, fakeTimers, render as renderUi } from "../../../test/render";
+import { act, render as renderUi } from "../../../test/render";
 import {
   __setClientSettingsForTests,
   getClientSettings,
@@ -185,7 +185,9 @@ it.each([false, true])(
           ],
     };
     function QueueWithGallery() {
-      const [preview, setPreview] = useState<ExpandedImagePreview | null>(null);
+      const [preview, setPreview] = useState<
+        import("./ExpandedImagePreview").ExpandedImagePreview | null
+      >(null);
       return (
         <>
           <QueuedRunsControl

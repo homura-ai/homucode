@@ -471,6 +471,7 @@ describe("thread outbox recovery rollback", () => {
           operableEnvironmentIds: new Set(),
           shellStatuses: new Map(),
           retryingMessageIds: {},
+          heldMessageIds: {},
         },
       });
       if (unsent?.kind !== "draft") throw new Error("Expected the recovered draft in Unsent");

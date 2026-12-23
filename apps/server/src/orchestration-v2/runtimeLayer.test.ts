@@ -5208,6 +5208,73 @@ it.layer(layerSharedApplicationDataPlaneTest)("workflow agent replies", (it) => 
       assert.equal(cancelAgainError._tag, "OrchestratorDispatchError");
     }),
   );
+
+  it.effect("starts a step's turn without waiting on its issue tracker, and gives up on it", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectService.ProjectService;
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projectId = ProjectId.make("workflow-issue");
+      const threadId = ThreadId.make("workflow-issue");
+      yield* projects.create({
+        commandId: CommandId.make(`${threadId}:project`),
+        projectId,
+        title: "Workflow issue",
+        workspaceRoot: "/tmp/workflow-issue",
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${threadId}:thread`),
+        threadId,
+        projectId,
+        title: "Workflow issue",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+      });
+      const reading = yield* Deferred.make<void>();
+      const gaveUp = yield* Deferred.make<void>();
+      const hungTracker = Layer.succeed(WorkflowForge, {
+        ...unavailableForge,
+        issues: {
+          ...unavailableForge.issues,
+          read: () =>
+            Deferred.succeed(reading, undefined).pipe(
+              Effect.andThen(Effect.never),
+              Effect.onInterrupt(() => Deferred.succeed(gaveUp, undefined)),
+            ),
+        },
+      });
+      yield* Effect.gen(function* () {
+        const agents = yield* WorkflowAgents;
+        const turn = yield* agents.start({
+          key: "run/fix/0",
+          origin: { runId: "run", workflow: "triage", step: "fix" },
+          title: "triage: fix",
+          prompt: "Fix it.",
+          outputSchema: undefined,
+          model: undefined,
+          project: undefined,
+          environment: undefined,
+          thread: threadId,
+          issue: { project: projectId, url: "https://github.com/acme/app/issues/7" },
+        });
+        assert.equal(turn.threadId, threadId);
+        yield* Deferred.await(reading);
+        yield* TestClock.adjust("30 seconds");
+        yield* Deferred.await(gaveUp);
+      }).pipe(
+        Effect.provide(
+          WorkflowAgentThreads.layer.pipe(
+            Layer.provide(Layer.mergeAll(layerWorkflowAgentThreadsDependencies, hungTracker)),
+          ),
+        ),
+      );
+    }),
+  );
 });
 
 it.layer(
@@ -5335,7 +5402,8 @@ it.layer(
         });
         const outcome =
           restart === "failed before retry" || restart === "retry settled"
-            ? yield* Effect.gen(function* () {
+            ? // oxlint-disable-next-line effecttsgo/nested-effect-gen-yield -- only this restart shape seeds a queued run
+              yield* Effect.gen(function* () {
                 yield* publish;
                 const continuation = (yield* orchestrator.getThreadProjection(threadId)).runs[1]!;
                 const nodeId = continuation.rootNodeId;
@@ -5468,73 +5536,6 @@ it.layer(
       }),
   );
 });
-
-it.effect("starts a step's turn without waiting on its issue tracker, and gives up on it", () =>
-  Effect.gen(function* () {
-    const projects = yield* ProjectService.ProjectService;
-    const orchestrator = yield* Orchestrator.OrchestratorV2;
-    const projectId = ProjectId.make("workflow-issue");
-    const threadId = ThreadId.make("workflow-issue");
-    yield* projects.create({
-      commandId: CommandId.make(`${threadId}:project`),
-      projectId,
-      title: "Workflow issue",
-      workspaceRoot: "/tmp/workflow-issue",
-    });
-    yield* orchestrator.dispatch({
-      type: "thread.create",
-      createdBy: "user",
-      creationSource: "web",
-      commandId: CommandId.make(`${threadId}:thread`),
-      threadId,
-      projectId,
-      title: "Workflow issue",
-      modelSelection,
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-    });
-    const reading = yield* Deferred.make<void>();
-    const gaveUp = yield* Deferred.make<void>();
-    const hungTracker = Layer.succeed(WorkflowForge, {
-      ...unavailableForge,
-      issues: {
-        ...unavailableForge.issues,
-        read: () =>
-          Deferred.succeed(reading, undefined).pipe(
-            Effect.andThen(Effect.never),
-            Effect.onInterrupt(() => Deferred.succeed(gaveUp, undefined)),
-          ),
-      },
-    });
-    yield* Effect.gen(function* () {
-      const agents = yield* WorkflowAgents;
-      const turn = yield* agents.start({
-        key: "run/fix/0",
-        origin: { runId: "run", workflow: "triage", step: "fix" },
-        title: "triage: fix",
-        prompt: "Fix it.",
-        outputSchema: undefined,
-        model: undefined,
-        project: undefined,
-        environment: undefined,
-        thread: threadId,
-        issue: { project: projectId, url: "https://github.com/acme/app/issues/7" },
-      });
-      assert.equal(turn.threadId, threadId);
-      yield* Deferred.await(reading);
-      yield* TestClock.adjust("30 seconds");
-      yield* Deferred.await(gaveUp);
-    }).pipe(
-      Effect.provide(
-        WorkflowAgentThreads.layer.pipe(
-          Layer.provide(Layer.mergeAll(layerWorkflowAgentThreadsDependencies, hungTracker)),
-        ),
-      ),
-    );
-  }),
-);
 
 it.layer(layerSharedApplicationDataPlaneTest)("pending provider interruption", (it) => {
   it.effect("a first prompt stopped before provider start keeps a thread-start checkpoint", () =>
