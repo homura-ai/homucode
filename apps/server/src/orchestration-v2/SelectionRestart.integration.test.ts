@@ -842,7 +842,13 @@ it.live.each([
         ProviderReplayHarness.layerWithRegistry(
           { name },
           ProviderAdapterRegistry.layerSingle(adapter),
-          { serverSettings: { applyModelChangeNow }, runEffectWorker: mode !== "changed and back" },
+          {
+            serverSettings: {
+              applyModelChangeNow,
+              providerInstances: { [providerInstanceId]: { driver } },
+            },
+            runEffectWorker: mode !== "changed and back",
+          },
         ),
       ),
     );
