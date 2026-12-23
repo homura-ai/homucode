@@ -100,6 +100,7 @@ const setup = Effect.fn(function* (options: {
     sendToThread: (send) => Deferred.succeed(notified, send.text).pipe(Effect.as({} as never)),
   });
   const links = Layer.mock(PeerLinks.PeerLinks)({
+    disabled: undefined,
     get: () => Effect.succeedSome({ environmentId: box } as never),
   });
   const peers = Layer.mock(PeerMcpClient.PeerMcpClient)({
