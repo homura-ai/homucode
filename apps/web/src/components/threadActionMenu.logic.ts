@@ -1051,10 +1051,3 @@ export function arrangeThreadActionMenu(
     ...rest.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)),
   ];
 }
-
-/** MadoHomu has its own pinning and sections, so T3's own items say whose they are. */
-export const MADOHOMU_THREAD_MENU_LABELS = {
-  pin: "Pin in HomuCode",
-  unpin: "Unpin in HomuCode",
-  folder: "Move to HomuCode folder",
-} as const;

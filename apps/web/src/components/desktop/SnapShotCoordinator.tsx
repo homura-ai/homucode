@@ -7,7 +7,6 @@ import {
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { useLocation } from "@tanstack/react-router";
 import { getMessages, useMessages, msg } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -559,8 +558,7 @@ function Active({
 }
 
 function useRememberLastUsedProject(route: ThreadRouteTarget | null) {
-  const inMadoHomu = useLocation({ select: (location) => location.pathname === "/madohomu" });
-  const routeThreadRef = !inMadoHomu && route?.kind === "server" ? route.threadRef : null;
+  const routeThreadRef = route?.kind === "server" ? route.threadRef : null;
   const workspace = useThreadWorkspace(routeThreadRef);
   const draftProjectKey = useComposerDraftStore((store) => {
     const draft = route
@@ -568,9 +566,8 @@ function useRememberLastUsedProject(route: ThreadRouteTarget | null) {
       : null;
     return draft ? scopedProjectKey(draft) : null;
   });
-  const projectKey = inMadoHomu
-    ? null
-    : routeThreadRef && workspace
+  const projectKey =
+    routeThreadRef && workspace
       ? scopedProjectKey({
           environmentId: routeThreadRef.environmentId,
           projectId: workspace.projectId,

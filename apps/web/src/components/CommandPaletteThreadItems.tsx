@@ -13,7 +13,7 @@ import {
 } from "@t3tools/shared/paletteSearch";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Atom } from "effect/reactivity";
 import { MessageSquareIcon } from "lucide-react";
 import { createContext, use, useState } from "react";
@@ -24,7 +24,6 @@ import {
   deriveProviderInstanceEntries,
   type ProviderInstanceEntry,
 } from "../providerInstances";
-import { openThreadInMadoHomu } from "../madohomu";
 import { readThreadShell, usePaletteThreadShells } from "../state/entities";
 import { useEnvironments } from "../state/environments";
 import { environmentPresentations } from "../state/presentation";
@@ -227,7 +226,6 @@ export function useCommandPaletteThreadItems(input: {
   const { activeThread, threadSearchQuery, hasInteractedWithResults = false } = input;
   const messages = useMessages();
   const navigate = useNavigate();
-  const router = useRouter();
   const messageSearch = useConnectedThreadSearch(threadSearchQuery);
   const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
@@ -263,11 +261,10 @@ export function useCommandPaletteThreadItems(input: {
       });
     }
     const threadRef = scopeThreadRef(thread.environmentId, thread.id);
-    await (openThreadInMadoHomu(router, threadRef) ??
-      navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(threadRef),
-      }));
+    await navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(threadRef),
+    });
   });
   const threadItems = useThreadActionItems({ activeThread, runThread });
 

@@ -22,7 +22,6 @@ import type {
 } from "@react-navigation/native-stack";
 import type { ReactNode } from "react";
 
-import type { MadoHomuThreadRouteParams } from "./thread-route-state";
 import { useMobileNavigationTheme } from "../../lib/useMobileNavigationTheme";
 
 function ThreadPreviewNavigator({
@@ -73,7 +72,7 @@ function createThreadPreviewNavigator<
 type ThreadPreviewParams = {
   readonly environmentId: string;
   readonly threadId: string;
-} & MadoHomuThreadRouteParams;
+};
 
 const Preview = createThreadPreviewNavigator<{ Thread: ThreadPreviewParams }>();
 
@@ -93,9 +92,7 @@ export function ThreadPreviewRoute(
   return (
     <NavigationIndependentTree>
       <NavigationContainer theme={theme} onUnhandledAction={host.dispatch}>
-        <Preview.Navigator
-          key={`${params.environmentId}:${params.threadId}:${params.madohomu ?? ""}:${params.madohomuLinkProjectId ?? ""}`}
-        >
+        <Preview.Navigator key={`${params.environmentId}:${params.threadId}`}>
           <Preview.Screen name="Thread" initialParams={params}>
             {(screen) => children(screen.route)}
           </Preview.Screen>

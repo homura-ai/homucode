@@ -82,11 +82,6 @@ export function browseInputEndPaddingClass(input: {
   return "*:data-[slot=autocomplete-input]:pe-24!";
 }
 
-export type CommandPaletteProjectAdded = (project: {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: ProjectId;
-}) => void | Promise<void>;
-
 export type SearchOverlayMode = "command" | "files" | "content";
 
 export interface WorkspaceFolderPickerTarget {
@@ -101,10 +96,6 @@ export type CommandPaletteOpenIntent =
       readonly kind: "add-project";
       /** The draft a project is being picked for; one with user content moves to it. */
       readonly draftId?: DraftId;
-      /** Limits the flow to these environments (MadoHomu's picker). */
-      readonly environmentIds?: ReadonlyArray<EnvironmentId>;
-      /** Replaces opening a new thread in the project once it exists (MadoHomu's picker). */
-      readonly onProjectAdded?: CommandPaletteProjectAdded;
     }
   | {
       readonly kind: "search";
@@ -134,8 +125,6 @@ export type CommandPaletteUiAction =
   | {
       readonly _tag: "OpenAddProject";
       readonly draftId?: DraftId;
-      readonly environmentIds?: ReadonlyArray<EnvironmentId>;
-      readonly onProjectAdded?: CommandPaletteProjectAdded;
     }
   | { readonly _tag: "OpenNewThreadIn" }
   | { readonly _tag: "OpenWorkspaceFolder"; readonly target: WorkspaceFolderPickerTarget }
@@ -200,8 +189,6 @@ export function reduceCommandPaletteUiState(
       return openWithIntent({
         kind: "add-project",
         ...(action.draftId ? { draftId: action.draftId } : {}),
-        ...(action.environmentIds ? { environmentIds: action.environmentIds } : {}),
-        ...(action.onProjectAdded ? { onProjectAdded: action.onProjectAdded } : {}),
       });
     case "OpenWorkspaceFolder":
       return openWithIntent({ kind: "change-workspace-folder", target: action.target });

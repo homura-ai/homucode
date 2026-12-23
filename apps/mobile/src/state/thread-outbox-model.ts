@@ -47,7 +47,6 @@ const THREAD_OUTBOX_SCHEMA_VERSION = 4;
 
 const QueuedThreadCreationSchema = Schema.Struct({
   projectId: ProjectId,
-  madohomu: Schema.optional(Schema.Literal(true)),
   projectTitle: Schema.optional(Schema.String),
   projectCwd: Schema.optional(Schema.String),
   workspaceMode: Schema.Literals(["local", "worktree"]),
@@ -85,7 +84,6 @@ const encodeStoredQueuedThreadMessage = Schema.encodeUnknownSync(QueuedThreadMes
 export interface QueuedThreadCreation {
   readonly projectId: ProjectIdType;
   /** Locks this creation to its queued environmentId and projectId. */
-  readonly madohomu?: true;
   readonly projectTitle?: string;
   readonly projectCwd?: string;
   readonly workspaceMode: "local" | "worktree";

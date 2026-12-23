@@ -19,27 +19,10 @@ export const rootNavigationRef = createNavigationContainerRef<ReactNavigation.Ro
 export function attachRootNavigation(
   navigation: NavigationContainerRef<ReactNavigation.RootParamList> | null,
 ): () => void {
-  if (navigation) attachedContainers.push(navigation);
   rootNavigationRef.current = navigation;
   return () => {
-    const index = attachedContainers.lastIndexOf(navigation!);
-    if (index !== -1) attachedContainers.splice(index, 1);
-    if (rootNavigationRef.current === navigation) {
-      rootNavigationRef.current = attachedContainers.at(-1) ?? null;
-    }
+    if (rootNavigationRef.current === navigation) rootNavigationRef.current = null;
   };
-}
-
-// Android's MadoHomu launcher task mounts a second root; the ref follows the foreground one.
-const attachedContainers: Array<NavigationContainerRef<ReactNavigation.RootParamList>> = [];
-
-export function focusRootNavigation(
-  navigation: NavigationContainerRef<ReactNavigation.RootParamList> | null,
-): void {
-  if (navigation === null || attachedContainers.includes(navigation)) {
-    rootNavigationRef.current = navigation;
-    flushRootNavigationQueue();
-  }
 }
 
 const pendingUntilReady: Array<() => void> = [];
@@ -55,7 +38,6 @@ export function whenRootNavigationReady(navigate: () => void): void {
 
 /** Wired to the container's `onReady`. */
 export function flushRootNavigationQueue(): void {
-  if (!rootNavigationRef.isReady()) return;
   for (const navigate of pendingUntilReady.splice(0)) {
     try {
       navigate();

@@ -603,22 +603,6 @@ const PersistedServerSettings = Schema.Struct({
 const decodeSettingsFileJsonExit = Schema.decodeUnknownExit(fromLenientJson(Schema.Unknown));
 const decodePersistedServerSettingsExit = Schema.decodeUnknownExit(PersistedServerSettings);
 
-// Duet was renamed MadoHomu; files written before then keep the old keys.
-function renameDuetSettings(value: unknown): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
-  const renamed: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    const next = key.startsWith("duet") ? `madohomu${key.slice(4)}` : key;
-    if (next === key || !(next in value)) renamed[next] = entry;
-  }
-  if (Array.isArray(renamed.featureOffersSeen)) {
-    renamed.featureOffersSeen = renamed.featureOffersSeen.map((id) =>
-      id === "duet" ? "madohomu" : id,
-    );
-  }
-  return renamed;
-}
-
 /**
  * The settings on disk with the managed policy laid over them, read without the service: no
  * database, no write, no legacy migration. A missing or unreadable file reads as the defaults.
@@ -762,9 +746,7 @@ function decodeSettingsFile(
   const decoded = Exit.isFailure(parsed)
     ? parsed
     : decodePersistedServerSettingsExit(
-        managed.withDefaults(
-          readInstanceBinaryPaths(readMcpServerSnippets(renameDuetSettings(parsed.value))),
-        ),
+        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(parsed.value))),
       );
   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
   const failure = Exit.isFailure(decoded)
@@ -1126,7 +1108,7 @@ const make = Effect.gen(function* () {
   const readStoredSettings = Effect.gen(function* () {
     if (!(yield* readConfigExists)) return undefined;
     const parsed = decodeSettingsFileJsonExit(yield* readRawConfig);
-    return Exit.isSuccess(parsed) ? renameDuetSettings(parsed.value) : undefined;
+    return Exit.isSuccess(parsed) ? parsed.value : undefined;
   });
 
   const writeSettingsAtomically = Effect.fnUntraced(

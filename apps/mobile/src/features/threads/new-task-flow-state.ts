@@ -90,7 +90,6 @@ export function resolveRouteDraft(input: {
     | {
         readonly environmentId: EnvironmentId;
         readonly projectId: ProjectId;
-        readonly madohomu?: true;
       }
     | undefined;
   readonly projects: ReadonlyArray<{
@@ -118,7 +117,7 @@ export function resolveRouteDraft(input: {
   const loaded = input.projects.some(
     (project) => project.environmentId === stamp.environmentId && project.id === stamp.projectId,
   );
-  if (!loaded && stamp.madohomu !== true)
+  if (!loaded)
     return input.stampedEnvironmentLoading ? { kind: "pending" } : { kind: "pickProject" };
   if (bound) return { kind: "none" };
   return {

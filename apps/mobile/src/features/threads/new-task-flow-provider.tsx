@@ -51,7 +51,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import {
   appendComposerDraftAttachments,
   type ComposerDraftInsertion,
-  type ComposerDraftProject,
   type ComposerDraftWorkspaceSelection,
   composerDraftsLoadedAtom,
   createNewTaskDraft,
@@ -149,8 +148,6 @@ export function branchBadgeLabel(
   return null;
 }
 
-type MadoHomuDraftOrigin = Pick<ComposerDraftProject, "environmentId" | "projectId">;
-
 type NewTaskFlowContextValue = {
   readonly activeNewTask: { readonly pendingKey: string | null } | null;
   readonly projectScopes: ReadonlyArray<HomeProjectScope>;
@@ -192,7 +189,6 @@ type NewTaskFlowContextValue = {
     readonly isPinned: boolean;
   }>;
   readonly selectedProject: EnvironmentProject | null;
-  readonly madohomuOrigin: MadoHomuDraftOrigin | undefined;
   /** The machines the selected project's environment links to, whose threads it can read. */
   readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly isScratchDraft: boolean;
@@ -256,7 +252,6 @@ export function NewTaskFlowProvider(
     /** Identifies the draft route this flow serves; a new key starts a fresh flow. */
     flowKey?: string;
     routeDraftId?: string;
-    routeMadoHomuOrigin?: MadoHomuDraftOrigin;
   }>,
 ) {
   const projects = useProjects();
@@ -288,28 +283,6 @@ export function NewTaskFlowProvider(
   const boundDraftKey = draftId ?? null;
   const routeDraft = useComposerDraft(boundDraftKey);
   const boundProject = routeDraft.project;
-  const madohomuOrigin = boundProject?.madohomu === true ? boundProject : props.routeMadoHomuOrigin;
-  const readMadoHomuOrigin = (): MadoHomuDraftOrigin | undefined => {
-    const draftKey = readNewTaskFlowState(flowKey).draftKey ?? props.routeDraftId;
-    const stamp = draftKey === undefined ? undefined : getComposerDraftSnapshot(draftKey).project;
-    return stamp?.madohomu === true ? stamp : props.routeMadoHomuOrigin;
-  };
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves the original project for drafts recovered by older app versions with only a route flag
-  useEffect(() => {
-    const origin = props.routeMadoHomuOrigin;
-    if (
-      !draftsLoaded ||
-      boundDraftKey === null ||
-      !origin ||
-      !boundProject ||
-      boundProject.madohomu === true ||
-      boundProject.environmentId !== origin.environmentId ||
-      boundProject.projectId !== origin.projectId
-    ) {
-      return;
-    }
-    updateComposerDraftSettings(boundDraftKey, { project: { ...boundProject, madohomu: true } });
-  }, [boundDraftKey, boundProject, draftsLoaded, props.routeMadoHomuOrigin]);
   // Readiness of the environment the route's draft is stamped to; another
   // environment's projects loading first says nothing about it.
   const stampedEnvironmentId = boundProject?.environmentId ?? null;
@@ -376,15 +349,12 @@ export function NewTaskFlowProvider(
             project.id === draftStamp.projectId,
         );
   const selectedEnvironmentId =
-    madohomuOrigin?.environmentId ??
     stampedProject?.environmentId ??
     (selectedEnvironmentIdOverride !== null &&
     projects.some((project) => project.environmentId === selectedEnvironmentIdOverride)
       ? selectedEnvironmentIdOverride
       : (projects[0]?.environmentId ?? null));
-  const selectedProjectKey = madohomuOrigin
-    ? scopedProjectKey(madohomuOrigin.environmentId, madohomuOrigin.projectId)
-    : flowProjectKey;
+  const selectedProjectKey = flowProjectKey;
   const projectsForEnvironment = pipe(
     projects,
     Arr.filter((project) => project.environmentId === selectedEnvironmentId),
@@ -392,21 +362,16 @@ export function NewTaskFlowProvider(
 
   // A route draft still waiting for its environment has no project yet: the
   // fallback would show, and could send to, another environment's project.
-  const originProject = madohomuOrigin
-    ? projectsForEnvironment.find((project) => project.id === madohomuOrigin.projectId)
-    : undefined;
   const routeDraftAwaitsProject =
     routeDraftResolution.kind === "pending" || routeDraftResolution.kind === "pickProject";
   const selectedProject = routeDraftAwaitsProject
     ? null
-    : madohomuOrigin
-      ? (originProject ?? null)
-      : (stampedProject ??
-        projectsForEnvironment.find(
-          (project) => scopedProjectKey(project.environmentId, project.id) === selectedProjectKey,
-        ) ??
-        projectsForEnvironment[0] ??
-        null);
+    : (stampedProject ??
+      projectsForEnvironment.find(
+        (project) => scopedProjectKey(project.environmentId, project.id) === selectedProjectKey,
+      ) ??
+      projectsForEnvironment[0] ??
+      null);
 
   const linkedEnvironments = useLinkedEnvironments(selectedProject?.environmentId ?? null);
   const storedStickyModelSelection = useStickyComposerModelSelection();
@@ -651,16 +616,10 @@ export function NewTaskFlowProvider(
       retargetNewTaskDraft(current, target, options);
       return current;
     }
-    return createNewTaskDraft({ ...target, ...(readMadoHomuOrigin() ? { madohomu: true } : {}) });
+    return createNewTaskDraft(target);
   };
 
   const setProject = (project: EnvironmentProject) => {
-    const origin = readMadoHomuOrigin();
-    if (
-      origin &&
-      (origin.environmentId !== project.environmentId || origin.projectId !== project.id)
-    )
-      return;
     updateFlow({
       draftKey: carryDraftContentTo(project),
       environmentId: project.environmentId,
@@ -669,7 +628,6 @@ export function NewTaskFlowProvider(
   };
 
   const selectEnvironment = (environmentId: EnvironmentId) => {
-    if (readMadoHomuOrigin()) return;
     const match = resolveEnvironmentProjectMatch(
       projects.filter((project) => project.environmentId === environmentId),
       selectedProject,
@@ -719,7 +677,6 @@ export function NewTaskFlowProvider(
   );
   const latestSwitchRef = useRef<object | null>(null);
   const switchEnvironment = async (environmentId: EnvironmentId): Promise<boolean> => {
-    if (readMadoHomuOrigin()) return false;
     if (routeDraftAwaitsProject || environmentId === selectedEnvironmentId) {
       latestSwitchRef.current = null;
       setSwitchingToEnvironmentId(null);
@@ -882,13 +839,6 @@ export function NewTaskFlowProvider(
       return null;
     }
     const draft = getComposerDraftSnapshot(selectedProjectDraftKey);
-    const origin = readMadoHomuOrigin();
-    if (
-      origin &&
-      (origin.environmentId !== selectedProject.environmentId ||
-        origin.projectId !== selectedProject.id)
-    )
-      return null;
     const text = trimMessageText(draft.text);
     const draftModelSelection =
       resolveSelectableModelSelection(
@@ -928,7 +878,6 @@ export function NewTaskFlowProvider(
       interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
       creation: {
         projectId: selectedProject.id,
-        ...(origin ? { madohomu: true } : {}),
         projectTitle: selectedProject.title,
         projectCwd: selectedProject.workspaceRoot,
         workspaceMode: mode,
@@ -1070,7 +1019,6 @@ export function NewTaskFlowProvider(
     expandedProvider,
     environments,
     selectedProject,
-    madohomuOrigin,
     linkedEnvironments,
     isScratchDraft,
     modelOptions,

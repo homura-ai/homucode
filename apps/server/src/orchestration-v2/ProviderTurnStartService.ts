@@ -1,5 +1,4 @@
 import { forkThreadContext } from "./ForkThreadContext.ts";
-import { madohomuThreadContext } from "./MadoHomuThreadContext.ts";
 import { withSentFromLine } from "./MessageSentFrom.ts";
 import { withMessageTimestamp } from "./MessageTimestamp.ts";
 import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
@@ -1527,18 +1526,8 @@ export const layer: Layer.Layer<
       });
       const { isCurrentAttemptInStatus } = runControls;
 
-      const madohomuSettings = yield* serverSettings.getSettings;
-      const isMorningBrief =
-        message.scheduledTaskId !== undefined &&
-        message.scheduledTaskId === madohomuSettings.madohomuMorningBriefTaskId;
-      const resolvedPolicy = isMorningBrief
-        ? yield* runtimePolicy
-            .resolve({
-              thread: { ...projection.thread, interactionMode: "plan" },
-              modelSelection: run.modelSelection,
-            })
-            .pipe(Effect.result)
-        : (sharedPolicy ?? (yield* resolvePolicy));
+      const messageSettings = yield* serverSettings.getSettings;
+      const resolvedPolicy = sharedPolicy ?? (yield* resolvePolicy);
       if (resolvedPolicy._tag === "Failure") {
         const error = resolvedPolicy.failure;
         if (error._tag !== "RuntimePolicyAboveCeilingError") return yield* error;
@@ -1898,7 +1887,7 @@ export const layer: Layer.Layer<
         records: providerMessage.context?.records ?? [],
       });
       // With sent-from lines on, the line after the text already names an agent or task sender.
-      const messageText = madohomuSettings.messageSentFromEnabled
+      const messageText = messageSettings.messageSentFromEnabled
         ? withSentFromLine(composedText, providerMessage)
         : withMessageSenderNote(providerMessage, composedText);
       const slashCommand = isSlashCommandMessage(providerMessage);
@@ -3329,7 +3318,6 @@ export const layer: Layer.Layer<
           ],
         });
       });
-      const madohomuContext = madohomuThreadContext(madohomuSettings, projection.thread);
       const forkContext = forkThreadContext(
         projection.thread,
         projection.providerTurns.filter(isDeliveredProviderTurn).length,
@@ -3397,13 +3385,7 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [
-            forkContext,
-            delivery.context,
-            sideChatContext,
-            turnContext,
-            madohomuContext,
-          ]
+          const context = [forkContext, delivery.context, sideChatContext, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

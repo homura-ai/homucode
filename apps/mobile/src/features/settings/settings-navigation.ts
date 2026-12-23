@@ -67,8 +67,7 @@ type RouteLike = { readonly name: string; readonly key?: string; readonly params
 
 /**
  * Settings pages sit on the root stack above Home, under a `Settings` route that keeps the
- * Settings list as the workspace's primary content. In the dedicated MadoHomu task, Settings
- * returns to MadoHomu. Routes already on screen keep their keys, so reopening the open page
+ * Settings list as the workspace's primary content. Routes already on screen keep their keys, so reopening the open page
  * doesn't rebuild it.
  */
 export function settingsNavigationState<State extends { readonly routes: readonly RouteLike[] }>(

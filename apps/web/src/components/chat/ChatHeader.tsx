@@ -28,15 +28,13 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
-import { useThreadActionMenu, type ThreadActionMenuExtras } from "~/hooks/useThreadActionMenu";
-import { MADOHOMU_THREAD_MENU_LABELS } from "../threadActionMenu.logic";
+import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
 import { useProjectIconFallbacks } from "../../state/projects";
@@ -81,11 +79,6 @@ interface ChatHeaderProps {
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
-  /** Focused views (MadoHomu) show only the thread title. */
-  hideProjectBreadcrumb?: boolean | undefined;
-  trailingControls?: ReactNode | undefined;
-  /** A focused view's own items (MadoHomu's Edit thread config and Move to) for the thread menu. */
-  menuExtras?: ThreadActionMenuExtras | undefined;
 }
 
 function resolveRenameCommit(input: {
@@ -116,9 +109,6 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
-  hideProjectBreadcrumb = false,
-  trailingControls,
-  menuExtras,
 }: ChatHeaderProps) {
   const gt = useGT();
   const m = useMessages();
@@ -256,22 +246,8 @@ export const ChatHeader = memo(function ChatHeader({
     canShareWithGuest,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
   });
-  // A focused view (MadoHomu) relabels T3's own pin and folder items.
   const openThreadMenu = (position: { x: number; y: number }, source: ContextMenuSource) =>
-    hideProjectBreadcrumb && isServerThread
-      ? openMenu(
-          position,
-          {
-            threadRef: activeThreadRef,
-            extras: menuExtras ?? {
-              items: [],
-              labels: MADOHOMU_THREAD_MENU_LABELS,
-              onSelect: () => {},
-            },
-          },
-          source,
-        )
-      : openMenu(position, null, source);
+    openMenu(position, null, source);
   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (isTrailingDoubleClick(event.detail)) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -341,7 +317,7 @@ export const ChatHeader = memo(function ChatHeader({
           className={cn(
             "group/chat-header flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
             // Clears the floating panel toggles, which are 32px wide below sm.
-            rightPanelOpen ? "pr-10" : trailingControls ? "pr-28 sm:pr-24" : "pr-24",
+            rightPanelOpen ? "pr-10" : "pr-24",
           )}
           onContextMenu={handleHeaderContextMenu}
         >
@@ -350,7 +326,7 @@ export const ChatHeader = memo(function ChatHeader({
             // While a status line shows beside it, the breadcrumb keeps only its own width so the line starts after the title.
             className="flex-1 overflow-clip [overflow-clip-margin:2px] group-data-status-line/chat-header:max-w-1/2 group-data-status-line/chat-header:flex-none"
           >
-            {activeProject && !hideProjectBreadcrumb ? (
+            {activeProject ? (
               <>
                 <WorkspaceBreadcrumbItem className="shrink">
                   {onNewThreadInProject === undefined ? (
@@ -519,7 +495,6 @@ export const ChatHeader = memo(function ChatHeader({
             }
           />
           {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
-          {trailingControls}
         </div>
       )}
     </headerStatusLine.Host>

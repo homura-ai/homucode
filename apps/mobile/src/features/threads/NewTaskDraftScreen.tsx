@@ -68,7 +68,6 @@ import {
 import { useEnvironmentServerConfig, useProjects } from "../../state/entities";
 import { useProjectClone } from "../../state/projectClones";
 import { projectEnvironment } from "../../state/projects";
-import { serverEnvironment } from "../../state/server";
 import { sourceControlEnvironment } from "../../state/sourceControl";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ProjectCloneBanner } from "./ProjectCloneBanner";
@@ -88,10 +87,7 @@ import {
   useHardwareKeyboardCommand,
 } from "../keyboard/hardwareKeyboardCommands";
 import { resolveProjectThreadCreationBranch } from "./projectThreadCreationValidation";
-import {
-  madohomuDraftSendBlockReason,
-  resolveDraftProjectSelection,
-} from "./new-task-project-selection";
+import { resolveDraftProjectSelection } from "./new-task-project-selection";
 import {
   resolveNewTaskBranchLabel,
   resolveNewTaskWorkspaceLabel,
@@ -171,15 +167,12 @@ export function NewTaskDraftScreen(props: {
   };
   readonly draftId?: string;
   readonly incomingShareId?: string;
-  /** Started from a MadoHomu row: the draft must still target that MadoHomu project. */
-  readonly madohomu?: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
   const [creationMetadata] = useState(makeTurnCommandMetadata);
   const projects = useProjects();
   const flow = useNewTaskFlow();
-  const lockedToMadoHomu = flow.madohomuOrigin !== undefined || props.madohomu === true;
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const goBack = useWorkspaceBackNavigation();
@@ -191,7 +184,7 @@ export function NewTaskDraftScreen(props: {
   const hasExplicitProject =
     selectedProject !== null &&
     selectedProjectKey === scopedProjectKey(selectedProject.environmentId, selectedProject.id);
-  useRememberThreadProject(!lockedToMadoHomu && hasExplicitProject ? selectedProject : null);
+  useRememberThreadProject(hasExplicitProject ? selectedProject : null);
   const selectedProjectLabel = (() => {
     if (!selectedProject) return null;
     const scope = projectScopes.find((candidate) =>
@@ -245,7 +238,6 @@ export function NewTaskDraftScreen(props: {
     }
   };
   const deleteProject = useAtomCommand(projectEnvironment.delete, { reportFailure: false });
-  const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
   const removeClonedProject = async () => {
     if (!selectedProject) return;
     const removed = selectedProject;
@@ -309,7 +301,7 @@ export function NewTaskDraftScreen(props: {
     flow.unopenableRouteDraft?.flowKey === flowKey ? flow.unopenableRouteDraft : null;
   const pickerDraftId = unopenable?.kind === "pickProject" ? unopenable.draftId : undefined;
   const isProjectPickerReturnActive =
-    !lockedToMadoHomu && ((isReturningToProjectPicker && !hasProject) || unopenable !== null);
+    (isReturningToProjectPicker && !hasProject) || unopenable !== null;
   const isIncomingShareAwaitingServerConfig = Boolean(
     incomingShare?.attachments.some((attachment) => attachment.type === "file") &&
     selectedEnvironmentServerConfig === null,
@@ -403,13 +395,13 @@ export function NewTaskDraftScreen(props: {
     isIncomingShareTransferPending || flow.submitting || isImportingContext;
   const { environments, selectedEnvironmentId, switchEnvironment, switchingToEnvironmentId } = flow;
   const cycleEnvironment = () => {
-    if (isComposerInteractionLocked || lockedToMadoHomu) return true;
+    if (isComposerInteractionLocked) return true;
     const next = nextEnvironmentId(environments, switchingToEnvironmentId ?? selectedEnvironmentId);
     if (next !== null) void switchEnvironment(next);
     return true;
   };
   const cycleEnvironmentCommands =
-    isFocused && !lockedToMadoHomu && environments.length > 1 ? (["cycleHost"] as const) : [];
+    isFocused && environments.length > 1 ? (["cycleHost"] as const) : [];
   useHardwareKeyboardCommand(cycleEnvironmentCommands, cycleEnvironment);
   const preventRemove =
     (isIncomingShareHoldingRoute && !isProjectPickerReturnActive) || flow.submitting;
@@ -503,14 +495,13 @@ export function NewTaskDraftScreen(props: {
         return;
       }
 
-      if (!lockedToMadoHomu && projects.length > 0 && !hasExplicitProject) {
+      if (projects.length > 0 && !hasExplicitProject) {
         // oxlint-disable-next-line react/set-state-in-effect -- A missing initial project needs a picker only until the draft has its own selection.
         setIsReturningToProjectPicker(true);
       }
       return;
     }
 
-    if (lockedToMadoHomu) return;
     const preferences = appAtomRegistry.get(mobilePreferencesAtom);
     const saved = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
     const selection = resolveDraftProjectSelection(
@@ -547,7 +538,6 @@ export function NewTaskDraftScreen(props: {
     goBack,
     hasExplicitProject,
     isFocused,
-    lockedToMadoHomu,
     projectScopes,
     projects,
     flow.draftKey,
@@ -711,21 +701,6 @@ export function NewTaskDraftScreen(props: {
       return null;
     }
 
-    if (lockedToMadoHomu) {
-      const settings = appAtomRegistry.get(
-        serverEnvironment.configValueAtom(selectedProject.environmentId),
-      )?.settings;
-      const blockReason = madohomuDraftSendBlockReason(
-        flow.madohomuOrigin,
-        selectedProject,
-        settings,
-      );
-      if (blockReason !== null) {
-        Dialog.alert(gt`MadoHomu draft kept`, blockReason);
-        return null;
-      }
-    }
-
     const message = flow.buildPendingTaskMessage(creationMetadata, {
       currentCheckoutBranch: queuesInsteadOfStarting ? null : flow.currentCheckoutBranchName,
     });
@@ -745,20 +720,9 @@ export function NewTaskDraftScreen(props: {
       return null;
     }
     promptInputRef.current?.blur();
-    if (message.creation?.madohomu) {
-      void updateSettings({
-        environmentId: selectedProject.environmentId,
-        input: {
-          patch: {
-            madohomuThreads: { [message.threadId]: { icon: null, prompt: "", pinned: false } },
-          },
-        },
-      });
-    }
     navigation.dispatch(
       CommonActions.setParams({
         ...submittedThreadParams(String(message.environmentId), String(message.threadId)),
-        ...(message.creation?.madohomu ? { madohomu: true } : {}),
       }),
     );
     // The composer has moved to the submitted thread; a pick still converting
@@ -776,20 +740,6 @@ export function NewTaskDraftScreen(props: {
     return message.messageId;
   }
 
-  if (!selectedProject && lockedToMadoHomu) {
-    return (
-      <ThreadScreenFallback header={<AppBar title={gt`New thread`} onBack={goBack} />}>
-        <View className="flex-1 items-center justify-center gap-3 p-4">
-          <Text className="text-center text-foreground">
-            <T>The original MadoHomu project is unavailable.</T>
-          </Text>
-          <Text className="text-center text-foreground-muted">
-            <T>Reconnect to its machine or restore the project to continue.</T>
-          </Text>
-        </View>
-      </ThreadScreenFallback>
-    );
-  }
   // Keep the current surface until the local draft selection is ready. Publishing
   // an empty loading surface here flashes between two already-cached threads.
   if (!selectedProject) return null;
@@ -806,7 +756,7 @@ export function NewTaskDraftScreen(props: {
             : null
       : gt`Wait for shared content to finish importing.`;
   const chooseProject = () => {
-    if (isComposerInteractionLocked || lockedToMadoHomu) {
+    if (isComposerInteractionLocked) {
       return;
     }
     promptInputRef.current?.blur();
@@ -816,7 +766,7 @@ export function NewTaskDraftScreen(props: {
   const openContextPicker = (
     routeName: "NewTaskBranch" | "NewTaskEnvironment" | "NewTaskRepositories",
   ) => {
-    if (isComposerInteractionLocked || (lockedToMadoHomu && routeName === "NewTaskEnvironment")) {
+    if (isComposerInteractionLocked) {
       return;
     }
     promptInputRef.current?.blur();
@@ -846,14 +796,7 @@ export function NewTaskDraftScreen(props: {
   const headingBreak = headingBefore.trimEnd().lastIndexOf(" ");
   const headingFirstLine = headingBreak < 0 ? headingBefore : headingBefore.slice(0, headingBreak);
   const headingLead = headingBreak < 0 ? "" : headingBefore.slice(headingBreak + 1);
-  const hero = lockedToMadoHomu ? (
-    <View className="items-center gap-2 px-6" testID="new-task-hero">
-      <Text className="text-center text-2xl font-t3-medium tracking-tight text-foreground">
-        <T>What should we build?</T>
-      </Text>
-      {shareUnavailableNotice}
-    </View>
-  ) : flow.isScratchDraft ? (
+  const hero = flow.isScratchDraft ? (
     <View className="items-center gap-2 px-6" testID="new-task-hero">
       <Text className="text-center text-2xl font-t3-medium tracking-tight text-foreground">
         <T>What should we work on?</T>
@@ -1086,7 +1029,7 @@ export function NewTaskDraftScreen(props: {
           />
         </View>
       ) : null}
-      {viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT && !lockedToMadoHomu ? contextControls : null}
+      {viewportHeight < SHORT_DRAFT_VIEWPORT_HEIGHT ? contextControls : null}
       {flow.canChooseWorkspace ? workspaceControls : null}
     </View>
   );
@@ -1096,7 +1039,7 @@ export function NewTaskDraftScreen(props: {
       <ThreadScreenFallback header={<AppBar title={gt`New thread`} onBack={goBack} />}>
         <KeyboardStickyView pointerEvents="box-none" style={{ flex: 1 }}>
           <View pointerEvents="box-none" className="flex-1 justify-end gap-3 p-4">
-            {lockedToMadoHomu ? null : environmentControl}
+            {environmentControl}
             <Text className="text-foreground-muted">
               {environmentConnected && selectedEnvironmentServerConfig ? (
                 <T>
@@ -1142,12 +1085,7 @@ export function NewTaskDraftScreen(props: {
       <ThreadScreenBinding
         environmentId={selectedProject.environmentId}
         header={
-          <DraftThreadHeader
-            thread={thread}
-            project={selectedProject}
-            cwd={flow.workspaceCwd}
-            madohomu={lockedToMadoHomu}
-          />
+          <DraftThreadHeader thread={thread} project={selectedProject} cwd={flow.workspaceCwd} />
         }
         draftMode={{
           content: heroViewport,

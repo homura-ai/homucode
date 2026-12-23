@@ -20,7 +20,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { openThreadInMadoHomu } from "../../madohomu";
 import { readLocalApi } from "../../localApi";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { type ChatMessage } from "../../types";
@@ -227,11 +226,10 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     }
     // The source is the chat on screen; latestLocation also holds a pending navigation away from it.
     if (router.latestLocation.pathname !== sourcePathname) return;
-    await (openThreadInMadoHomu(router, targetThreadRef) ??
-      navigate({
-        to: "/$environmentId/$threadId",
-        params: buildThreadRouteParams(targetThreadRef),
-      }));
+    await navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(targetThreadRef),
+    });
   };
   const onForkFromRunStable = useStableCallback(onForkFromRun);
   const onRevertTimelineTurn = (targetTurnCount: number, messageId: MessageId) => {

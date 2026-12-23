@@ -68,7 +68,6 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 import { scopedThreadKey } from "../../lib/scopedEntities";
-import { openThreadFind } from "./threadFindState";
 import { useDelayedStatus } from "../../lib/useDelayedStatus";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
@@ -106,11 +105,7 @@ import {
 } from "../terminal/terminalLaunchContext";
 import type { ThreadDetailScreenProps } from "./ThreadDetailScreen";
 import { ThreadScreenBinding, ThreadScreenFallback, ThreadScreenHost } from "./ThreadScreenHost";
-import {
-  draftRouteIdentity,
-  isMadoHomuThreadRoute,
-  type MadoHomuThreadRouteParams,
-} from "./thread-route-state";
+import { draftRouteIdentity } from "./thread-route-state";
 import { NewTaskDraftRouteScreen, type NewTaskDraftRouteParams } from "./NewTaskDraftRouteScreen";
 import { GitOverviewSheet } from "./git/GitOverviewSheet";
 import { ThreadAgentsSheet, useThreadHasSubagents } from "./ThreadAgentsSheet";
@@ -158,9 +153,6 @@ import {
   type ThreadUnavailableReason,
 } from "./thread-route-hydration";
 import { ThreadHeader } from "./ThreadHeader";
-import { rootStackState } from "../../lib/root-stack-reset";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
-import { MadoHomuThreadHeader } from "../madohomu/MadoHomuThreadHeader";
 import { resumeThread } from "@t3tools/client-runtime/state/resume-thread";
 import {
   useAndroidWorkspaceBack,
@@ -239,15 +231,13 @@ function OpeningThreadLoadingScreen() {
   );
 }
 
-type ThreadRouteScreenRouteProps = StaticScreenProps<
-  {
-    readonly environmentId?: string;
-    readonly threadId?: string;
-    readonly draft?: NewTaskDraftRouteParams;
-    readonly inspector?: ThreadInspectorTarget;
-    readonly prompt?: string | string[];
-  } & MadoHomuThreadRouteParams
->;
+type ThreadRouteScreenRouteProps = StaticScreenProps<{
+  readonly environmentId?: string;
+  readonly threadId?: string;
+  readonly draft?: NewTaskDraftRouteParams;
+  readonly inspector?: ThreadInspectorTarget;
+  readonly prompt?: string | string[];
+}>;
 
 interface ThreadRouteScreenProps extends ThreadRouteScreenRouteProps {
   readonly inspectorPresentation?: ThreadInspectorPresentation;
@@ -677,22 +667,6 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
     threadWasShown: shownThreadKey === routeThreadKey,
   });
 
-  // MadoHomu is locked to one project, so a draft for the environment's first project is wrong.
-  if (opensDraft && (params.madohomu === true || params.madohomuLinkProjectId !== undefined)) {
-    return withInspectorHeader(
-      <ThreadRouteMessage
-        title={gt`Thread unavailable`}
-        detail={gt`This thread is not available in the current mobile snapshot.`}
-      >
-        <ThreadRouteButton
-          tone="primary"
-          label={gt`Back to MadoHomu`}
-          onPress={() => navigation.dispatch(StackActions.popTo("MadoHomu", { environmentId }))}
-        />
-      </ThreadRouteMessage>,
-    );
-  }
-
   if (routeName === "Thread" && !props.inspectorPresentation && opensDraft) {
     return <UnavailableThreadDraftRedirect environmentId={environmentId} />;
   }
@@ -764,8 +738,7 @@ function ThreadRouteContent(
     selectedEnvironmentConnection,
   } = useThreadSelection();
   const params = props.route.params ?? {};
-  const fromMadoHomu = isMadoHomuThreadRoute(params, selectedThread?.projectId);
-  useRememberThreadProject(fromMadoHomu ? null : selectedThreadProject);
+  useRememberThreadProject(selectedThreadProject);
   const canOperateThread = useEnvironmentScope(
     selectedThread?.environmentId ?? null,
     AuthOrchestrationOperateScope,
@@ -895,7 +868,6 @@ function ThreadRouteContent(
       environmentId: selectedThread.environmentId,
       threadId: mergeBackTargetThreadId,
     };
-    const routeFlag = madohomuLinkFlag(rootStackState(navigation), target);
     const result = await mergeBack({
       environmentId: selectedThread.environmentId,
       input: {
@@ -907,10 +879,6 @@ function ThreadRouteContent(
     });
     mergeBackBusyRef.current = false;
     if (result._tag !== "Success") return;
-    if (routeFlag.madohomu || routeFlag.madohomuLinkProjectId) {
-      navigation.dispatch(StackActions.replace("Thread", { ...target, ...routeFlag }));
-      return;
-    }
     selectDetail({ name: "Thread", params: target });
   };
   const environmentIdRaw = firstRouteParam(params.environmentId);
@@ -963,7 +931,6 @@ function ThreadRouteContent(
       ? null
       : scopeThreadRef(delegatedFrom.environmentId, delegatedFrom.threadId);
   // The title it had at delegation, until this client sees the parent itself.
-  const inMadoHomu = fromMadoHomu || selectedThreadCreation?.message.creation?.madohomu === true;
   const delegatedFromThread = useQuietThreadShell(delegatedFromRef);
   // A linked environment's delegated task names its parent; other linked work its origin.
   const headerOriginLabel =
@@ -1048,7 +1015,6 @@ function ThreadRouteContent(
       path: projectPanelPath(path)
         .split("/")
         .filter((segment) => segment.length > 0),
-      ...(inMadoHomu ? { madohomu: true } : {}),
     };
     navigation.navigate("ThreadFile", params);
   };
@@ -1074,7 +1040,7 @@ function ThreadRouteContent(
           <ThreadFileNavigatorPane
             cwd={selectedThreadCwd}
             environmentId={selectedThread.environmentId}
-            projectName={(inMadoHomu ? null : selectedThreadProject?.title) ?? gt`Files`}
+            projectName={selectedThreadProject?.title ?? gt`Files`}
             selectedPath={null}
             onSelectFile={(path) =>
               closeInspectorSheet
@@ -1319,7 +1285,7 @@ function ThreadRouteContent(
     }
     // Open recovery by draft id or the sheet creates an empty draft and strands restored content.
     try {
-      await recoverFailedThreadDraft(creation, inMadoHomu);
+      await recoverFailedThreadDraft(creation);
     } catch (error) {
       Dialog.alert(gt`Could not restore draft`, errorDisplayMessage(error, m) ?? String(error));
       return;
@@ -1329,7 +1295,6 @@ function ThreadRouteContent(
       StackActions.replace("Thread", {
         draft: {
           draftId: restoredNewTaskDraftKey(creation.messageId),
-          ...(inMadoHomu ? { madohomu: true } : {}),
           environmentId: String(creation.environmentId),
           projectId: String(creation.creation.projectId),
           ...(selectedThreadProject ? { title: selectedThreadProject.title } : {}),
@@ -1475,7 +1440,6 @@ function ThreadRouteContent(
       StackActions.replace("Thread", {
         environmentId: String(selectedThread.environmentId),
         threadId: metadata.threadId,
-        ...(fromMadoHomu ? { madohomu: true } : {}),
       }),
     );
   };
@@ -1655,30 +1619,6 @@ function ThreadRouteContent(
     selectedThreadCreation?.message.creation?.workspaceMode === "worktree" ||
     selectedThreadDetail.runs.findLast((run) => run.workspacePreparation !== undefined)
       ?.workspacePreparation?.type === "worktree";
-  const threadHeaderProps = {
-    title: selectedThread.title,
-    subtitle:
-      threadStatusLabel ??
-      [
-        inMadoHomu ? null : (selectedThreadProject?.title ?? null),
-        selectedEnvironmentConnection?.environmentLabel ?? null,
-        headerOriginLabel,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    gitControls: threadGitControlProps,
-    hasThreadCwd: selectedThreadCwd !== null,
-    cwd: requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd,
-    inspectorMode,
-    onOpenFilesInspector: handleOpenFilesInspector,
-    ...(props.onReturnToThread ? { onReturnToThread: props.onReturnToThread } : {}),
-    statusLine,
-    activityMenu,
-    onFindInThread:
-      serverConfig?.threadFind === true
-        ? () => openThreadFind(scopedThreadKey(selectedThread.environmentId, selectedThread.id))
-        : undefined,
-  } satisfies ComponentProps<typeof ThreadHeader>;
   return (
     <>
       {inspectorHeader}
@@ -1700,21 +1640,7 @@ function ThreadRouteContent(
       />
       <ThreadScreenBinding
         header={
-          props.inspectorPresentation ? null : inMadoHomu ? (
-            <MadoHomuThreadHeader
-              environmentId={selectedThread.environmentId}
-              thread={selectedThread}
-              {...threadHeaderProps}
-              subtitle={
-                threadStatusLabel ??
-                [selectedEnvironmentConnection?.environmentLabel ?? null, headerOriginLabel]
-                  .filter(Boolean)
-                  .join(" · ")
-              }
-              subtitleAccent={threadStatusLabel !== null && syncingMessages}
-              activityMenu={activityMenu}
-            />
-          ) : (
+          props.inspectorPresentation ? null : (
             <ThreadRouteHeader
               {...(selectedThreadListed ? { thread: selectedThread } : {})}
               title={selectedThread.title}
@@ -1836,9 +1762,7 @@ function ThreadRouteContent(
 }
 
 export function FullscreenThreadRouteScreen(
-  props: StaticScreenProps<
-    { readonly environmentId: string; readonly threadId: string } & MadoHomuThreadRouteParams
-  >,
+  props: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }>,
 ) {
   const navigation = useNavigation();
   return (

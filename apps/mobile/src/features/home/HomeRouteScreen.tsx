@@ -5,7 +5,6 @@ import { use } from "react";
 import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
 import { useNavigation } from "@react-navigation/native";
 import { startTransition, useMemo, useState } from "react";
-import { useMadoHomuCodeThreads } from "../madohomu/useMadoHomuCodeThreads";
 import { Platform } from "react-native";
 import { useGT, useMessages } from "gt-react-native";
 
@@ -95,11 +94,6 @@ function ReadyHomeRouteScreen() {
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
   const workspace = useWorkspaceTabControls();
-  const codeThreads = useMadoHomuCodeThreads(
-    threads,
-    searchQuery,
-    nativePrimaryColumn?.selectedThreadKey ?? null,
-  );
   const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
   const [hasSelectableThreads, setHasSelectableThreads] = useState(false);
   const setSearchQuery = (query: string) => {
@@ -296,7 +290,7 @@ function ReadyHomeRouteScreen() {
           selectedEnvironmentId={selectedEnvironmentId}
           selectedProjectKey={selectedProjectKey}
           selection={effectiveSelection}
-          threads={codeThreads}
+          threads={threads}
           visible={visible}
         />
       </>

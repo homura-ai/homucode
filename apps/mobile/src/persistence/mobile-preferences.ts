@@ -192,7 +192,6 @@ export interface Preferences {
   readonly themeMode?: MobileThemeMode;
   readonly appliedDefaultThemes?: Readonly<Record<string, string>>;
   readonly androidNavigationStyle?: AndroidNavigationStyle;
-  readonly showAndroidMadoHomuHomeRow?: boolean;
   readonly baseFontSize?: number;
   readonly fontId?: MobileFontId;
   readonly monoFontId?: MobileMonoFontId;
@@ -347,7 +346,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     themeMode?: MobileThemeMode;
     appliedDefaultThemes?: Readonly<Record<string, string>>;
     androidNavigationStyle?: AndroidNavigationStyle;
-    showAndroidMadoHomuHomeRow?: boolean;
     baseFontSize?: number;
     fontId?: MobileFontId;
     monoFontId?: MobileMonoFontId;
@@ -473,9 +471,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     parsed.themeMode === "dark"
   ) {
     preferences.themeMode = parsed.themeMode;
-  }
-  if (typeof parsed.showAndroidMadoHomuHomeRow === "boolean") {
-    preferences.showAndroidMadoHomuHomeRow = parsed.showAndroidMadoHomuHomeRow;
   }
   if (parsed.androidNavigationStyle === "one-ui" || parsed.androidNavigationStyle === "material") {
     preferences.androidNavigationStyle = parsed.androidNavigationStyle;

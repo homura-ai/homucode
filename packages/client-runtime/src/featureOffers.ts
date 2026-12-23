@@ -38,14 +38,6 @@ export interface FeatureOffer {
 
 export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
   {
-    id: "madohomu",
-    page: 1,
-    title: "MadoHomu",
-    description: msg(
-      "A focused view for one project with your threads in sections, its own desktop app and an optional morning brief.",
-    ),
-  },
-  {
     id: "quick-model",
     page: 1,
     title: msg("Quick model"),
@@ -209,7 +201,6 @@ export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
 // The tagged 0.1.10 HomuCode builds introduced these patch fields separately.
 const LEGACY_SETUP_INTRODUCED: Partial<Record<keyof ServerSettings, number>> = {
   applyModelChangeNow: 36,
-  madohomuEnabled: 37,
   autoUpdateWhenIdle: 52,
   reaskPendingRequestsAfterRestart: 53,
 };
@@ -323,8 +314,7 @@ export function getHomuSetupSupport(
       supportedFeatureIds.add(offer.id);
       continue;
     }
-    const setting =
-      offer.setting ?? (offer.id === "madohomu" ? "madohomuEnabled" : "quickModelSelection");
+    const setting = offer.setting ?? "quickModelSelection";
     const reason = getHomuSettingUnavailableReason(environment, setting, permissions, resolve);
     if (reason) unavailableFeatureReasons.set(offer.id, reason);
     else supportedFeatureIds.add(offer.id);
@@ -373,12 +363,9 @@ export function featureOfferPages(
 }
 
 function enabledFeatureOffers(
-  settings: Pick<ServerSettings, "madohomuEnabled" | "quickModelSelection">,
+  settings: Pick<ServerSettings, "quickModelSelection">,
 ): ReadonlySet<string> {
-  return new Set([
-    ...(settings.madohomuEnabled ? ["madohomu"] : []),
-    ...(settings.quickModelSelection ? ["quick-model"] : []),
-  ]);
+  return new Set([...(settings.quickModelSelection ? ["quick-model"] : [])]);
 }
 
 export function selectedFeatureOffers(
@@ -398,7 +385,7 @@ export function selectedFeatureOffers(
 export function featureOfferSettingsPatch(
   settings: Pick<
     ServerSettings,
-    "featureOffersSeen" | "defaultModelSelection" | "madohomuEnabled" | "quickModelSelection"
+    "featureOffersSeen" | "defaultModelSelection" | "quickModelSelection"
   >,
   offered: ReadonlyArray<FeatureOffer>,
   selected: ReadonlySet<string>,
@@ -411,7 +398,6 @@ export function featureOfferSettingsPatch(
         : !(offer.enabledValue ?? true);
   }
   const offers = (id: string) => offered.some((offer) => offer.id === id);
-  const madohomu = offers("madohomu") ? selected.has("madohomu") : settings.madohomuEnabled;
   const quick = offers("quick-model") ? selected.has("quick-model") : null;
   return {
     ...booleanPatch,
@@ -421,7 +407,6 @@ export function featureOfferSettingsPatch(
         ...offered.filter((offer) => !offer.platform).map((offer) => offer.id),
       ]),
     ],
-    ...(madohomu !== settings.madohomuEnabled ? { madohomuEnabled: madohomu } : {}),
     ...(quick === true && !settings.quickModelSelection && settings.defaultModelSelection
       ? { quickModelSelection: settings.defaultModelSelection }
       : {}),

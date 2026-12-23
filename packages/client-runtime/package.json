@@ -924,10 +924,6 @@
       "types": "./src/featureOffers.ts",
       "default": "./src/featureOffers.ts"
     },
-    "./madohomu": {
-      "types": "./src/madohomu.ts",
-      "default": "./src/madohomu.ts"
-    },
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"

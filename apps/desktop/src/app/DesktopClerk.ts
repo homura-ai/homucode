@@ -1,4 +1,3 @@
-import * as DesktopMadoHomu from "../window/DesktopMadoHomu.ts";
 import { createClerkBridge } from "@clerk/electron";
 import * as NodeURL from "node:url";
 import { storage } from "@clerk/electron/storage";
@@ -75,7 +74,6 @@ export class DesktopClerk extends Context.Service<
       | ElectronApp.ElectronApp
       | ElectronDialog.ElectronDialog
       | ElectronWindow.ElectronWindow
-      | DesktopMadoHomu.DesktopMadoHomu
       | DesktopState.DesktopState
       | DesktopWebLinks.DesktopWebLinks
       | Scope.Scope
@@ -203,7 +201,6 @@ export const make = Effect.gen(function* () {
       const electronDialog = yield* ElectronDialog.ElectronDialog;
       const electronWindow = yield* ElectronWindow.ElectronWindow;
       const webLinks = yield* DesktopWebLinks.DesktopWebLinks;
-      const madohomu = yield* DesktopMadoHomu.DesktopMadoHomu;
       const { quitClosedWindows } = yield* DesktopState.DesktopState;
       const context = yield* Effect.context<ElectronWindow.ElectronWindow>();
       const runPromise = Effect.runPromiseWith(context);
@@ -364,14 +361,6 @@ export const make = Effect.gen(function* () {
                   : execPath,
               args: argv?.slice(1) ?? [],
             }),
-          );
-          return;
-        }
-        if (argv && DesktopMadoHomu.isMadoHomuLaunch(argv)) {
-          void runPromise(
-            madohomu.open.pipe(
-              Effect.catch((error) => Effect.logWarning("Could not open MadoHomu", error)),
-            ),
           );
           return;
         }

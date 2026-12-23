@@ -25,7 +25,6 @@ import {
   androidWorkspaceTabNavigationState,
   type AndroidWorkspaceNavigationTab,
 } from "./android-workspace-tabs";
-import { openMadoHomu, useMadoHomuEnvironments } from "../../madohomu/MadoHomuEntries";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useSoftKeyboardShowing } from "../../keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
@@ -62,7 +61,7 @@ interface NativeNavigationProps extends ViewProps {
   readonly actionColor: number;
   readonly actionContentColor: number;
   readonly onTabSelected: (
-    event: NativeSyntheticEvent<{ readonly tab: AndroidWorkspaceNavigationTab | "madohomu" }>,
+    event: NativeSyntheticEvent<{ readonly tab: AndroidWorkspaceNavigationTab }>,
   ) => void;
   readonly onNewThread: () => void;
   readonly onOverlayChange: (event: NativeSyntheticEvent<{ readonly overlay: boolean }>) => void;
@@ -108,14 +107,7 @@ export function AndroidWorkspaceNavigation(props: {
   const window = useWindowDimensions();
   const rail = Boolean(props.rail);
   const floating = !rail && Boolean(props.floating);
-  // The rail has room for a way into MadoHomu; the bottom bars keep to the workspace tabs.
-  const madohomuEnvironment = useMadoHomuEnvironments()[0];
-  const madohomu = rail ? madohomuEnvironment : undefined;
-  const tabs = [
-    ...visibleNavigationTabs(order, hidden, rail ? 5 : 4),
-    ...(madohomu ? ["madohomu" as const] : []),
-    "settings" as const,
-  ];
+  const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
   const { containerColor, indicatorColor, selectedColor, unselectedColor } =
     androidWorkspaceNavigationColors(colors, rail, floating);
   const selectedTab = selectedNavigationTab(
@@ -146,10 +138,7 @@ export function AndroidWorkspaceNavigation(props: {
         rail={rail}
         floating={floating}
         tabs={tabs}
-        tabTitles={Object.fromEntries(
-          // The native view names MadoHomu itself.
-          tabs.flatMap((tab) => (tab === "madohomu" ? [] : [[tab, m(TAB_TITLES[tab])]])),
-        )}
+        tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
         expandedTabTitles={{ pullRequests: gt`Pull requests` }}
         newThreadTitle={gt`New thread`}
         selectedTab={selectedTab}
@@ -168,10 +157,6 @@ export function AndroidWorkspaceNavigation(props: {
         onTabSelected={(event) => {
           Keyboard.dismiss();
           const tab = event.nativeEvent.tab;
-          if (tab === "madohomu") {
-            if (madohomu) openMadoHomu(madohomu.environmentId);
-            return;
-          }
           if (tab !== "settings") workspace.dispatch({ type: "select", tab });
           // Reset the root stack even when a nested settings navigator has focus.
           // The provider renders inside the root stack's layout, so the container's root state is

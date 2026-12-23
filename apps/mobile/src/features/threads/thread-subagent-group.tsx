@@ -8,7 +8,6 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isActiveSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import type { EnvironmentId, OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { AppText as Text } from "../../components/ui/AppText";
-import { rootStackState } from "../../lib/root-stack-reset";
 import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
 import { environmentThreadDetails } from "../../state/threads";
 import { subagentCardElapsed } from "./subagent-card-presentation";
@@ -18,7 +17,6 @@ import { resolveSubagentRowPresentation } from "./threadAgentsPresentation";
 import { useVisibleElapsedClock } from "./use-visible-second-clock";
 import { subagentThreadTarget } from "@t3tools/client-runtime/state/thread-subagents";
 import { useLinkedThreadReach } from "../../state/linkedThread";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
 import { WorkLogBlock, WorkLogIconSlot, WorkLogPressable } from "./work-log-layout";
 
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
@@ -59,7 +57,6 @@ export function ThreadSubagentGroup(props: {
     scopeThreadRef(props.environmentId, members[0]!.threadId),
   );
   const liveAgents = useAtomValue(parentAtom, (thread) => thread?.projection.subagents);
-  const parentProjectId = useAtomValue(parentAtom, (thread) => thread?.projection.thread.projectId);
   const agents = members.map((item) => {
     const live = liveAgents?.find((agent) => agent.id === item.subagentId);
     return {
@@ -107,7 +104,6 @@ export function ThreadSubagentGroup(props: {
                 });
                 return;
               }
-              const flag = madohomuLinkFlag(rootStackState(navigation), target, parentProjectId);
               if (
                 openInspector(
                   { environmentId: props.environmentId, threadId: members[0]!.threadId },
@@ -115,7 +111,6 @@ export function ThreadSubagentGroup(props: {
                     type: "thread",
                     environmentId: target.environmentId,
                     threadId: target.threadId,
-                    ...flag,
                   },
                 )
               )
@@ -124,7 +119,6 @@ export function ThreadSubagentGroup(props: {
                 StackActions.push("Thread", {
                   environmentId: String(target.environmentId),
                   threadId: String(target.threadId),
-                  ...flag,
                 }),
               );
             }}

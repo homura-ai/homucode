@@ -1,4 +1,3 @@
-import { readMadoHomuContext, startMadoHomuThread } from "../madohomu";
 import { AuthPreviewOperateScope, type EnvironmentId } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg, mSource, type M } from "gt-react";
@@ -63,12 +62,7 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
     handleNewThread,
   });
 
-  const readRouteTarget = () => {
-    const madohomu = readMadoHomuContext(router);
-    return madohomu?.threadRef
-      ? { kind: "server" as const, threadRef: madohomu.threadRef }
-      : resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
-  };
+  const readRouteTarget = () => resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
   const readRouteThreadRef = () => {
     const target = readRouteTarget();
     return target?.kind === "server" ? target.threadRef : null;
@@ -134,10 +128,6 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
 
   const startNewLocal: CommandHandler = (event) => {
     claim(event);
-    if (readMadoHomuContext(router)) {
-      void startMadoHomuThread(router);
-      return;
-    }
     // With no current or open project, such as when every project is archived, pick one.
     void startNewThreadFromContext(readThreadContext()).then((started) => {
       if (!started) openCommandPalette({ open: "new-thread-in" });
@@ -166,10 +156,6 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
-        if (readMadoHomuContext(router)) {
-          startNewLocal(event);
-          return;
-        }
         const { sidebarExcludedEnvironmentIds, sidebarProjectScopeKeys } =
           useUiStateStore.getState();
         const excludedEnvironmentIds = new Set(sidebarExcludedEnvironmentIds);

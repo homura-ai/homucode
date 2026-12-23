@@ -217,8 +217,6 @@ import {
   useEnvironmentsWithScope,
 } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { madohomuCodeVisibilitySettingsAtom } from "../madohomuCodeVisibility";
-import { filterMadoHomuCodeThreads } from "@t3tools/client-runtime/madohomu";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
@@ -1427,19 +1425,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
-  // MadoHomu keeps its threads out of this list; search and the open thread still reach them.
-  const madohomuSettings = useAtomValue(madohomuCodeVisibilitySettingsAtom);
-  const codeThreads = isSearchingThreads
-    ? threads
-    : filterMadoHomuCodeThreads(
-        threads,
-        madohomuSettings,
-        (thread) => threadShellKey(thread) === routeRowThreadKey,
-      );
   const listedThreads =
     promotingDraftThreadKeys.length === 0
-      ? codeThreads
-      : codeThreads.map((thread) =>
+      ? threads
+      : threads.map((thread) =>
           promotingDraftThreadKeys.includes(threadShellKey(thread))
             ? asLaunchingThread(thread)
             : thread,

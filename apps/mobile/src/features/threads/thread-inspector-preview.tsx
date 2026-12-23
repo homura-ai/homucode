@@ -13,7 +13,6 @@ import {
   ThreadInspectorNavigationContext,
   type ThreadInspectorTarget,
 } from "./thread-inspector-navigation";
-import type { MadoHomuThreadRouteParams } from "./thread-route-state";
 import { linkedThreadRouteParams } from "./linkedThreadRoute";
 import { LinkedThreadView } from "./LinkedThreadSheet";
 import type { ThreadInspectorPresentation } from "./thread-inspector-header";
@@ -36,9 +35,7 @@ export function ThreadInspectorPreview(props: {
   readonly onClose: () => void;
   readonly onOpen: (target: ThreadInspectorTarget) => void;
   readonly renderThread: (
-    props: StaticScreenProps<
-      { readonly environmentId: string; readonly threadId: string } & MadoHomuThreadRouteParams
-    > & {
+    props: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }> & {
       readonly inspectorPresentation: ThreadInspectorPresentation;
     },
   ) => ReactNode;
@@ -90,14 +87,7 @@ export function ThreadInspectorPreview(props: {
           />
         ) : (
           <View className="flex-1 bg-screen">
-            <ThreadPreviewRoute
-              environmentId={target.environmentId}
-              threadId={target.threadId}
-              {...(target.madohomu ? { madohomu: true } : {})}
-              {...(target.madohomuLinkProjectId
-                ? { madohomuLinkProjectId: target.madohomuLinkProjectId }
-                : {})}
-            >
+            <ThreadPreviewRoute environmentId={target.environmentId} threadId={target.threadId}>
               {(route) =>
                 props.renderThread({
                   route,

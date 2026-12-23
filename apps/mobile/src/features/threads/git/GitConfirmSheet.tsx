@@ -22,8 +22,6 @@ import {
 } from "../../../state/thread-git-target";
 import { vcsEnvironment } from "../../../state/vcs";
 import { useReturnToThread } from "../thread-inspector-navigation";
-import { rootStackState } from "../../../lib/root-stack-reset";
-import { madohomuRouteFlag } from "../../madohomu/madohomuLinkFlag";
 import { SheetActionButton } from "./gitSheetComponents";
 
 type GitConfirmSheetProps = StaticScreenProps<
@@ -94,8 +92,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
 
   const continuePendingAction = async () => {
     if (!canWriteSourceControl || !confirmAction || !copy || !branchName) return;
-    // Keeps a MadoHomu thread in MadoHomu when the sheet replaces itself with the thread.
-    returnToThread({ environmentId, threadId, ...madohomuRouteFlag(rootStackState(navigation)) });
+    returnToThread({ environmentId, threadId });
     await gitActions.onRunSelectedThreadGitAction({
       action: confirmAction,
       expectedBranch: branchName,
@@ -104,7 +101,7 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
 
   const movePendingActionToFeatureBranch = useCallback(async () => {
     if (!canCreateFeatureBranch || !confirmAction || !copy) return;
-    returnToThread({ environmentId, threadId, ...madohomuRouteFlag(rootStackState(navigation)) });
+    returnToThread({ environmentId, threadId });
 
     if (includesCommit) {
       await gitActions.onRunSelectedThreadGitAction({ action: confirmAction, featureBranch: true });

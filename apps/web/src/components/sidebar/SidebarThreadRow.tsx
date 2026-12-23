@@ -335,7 +335,6 @@ function SidebarThreadTooltip({
   branchMismatch,
   terminalStatus,
   terminalProcessCount,
-  statusNote,
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -354,8 +353,6 @@ function SidebarThreadTooltip({
   } | null;
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
-  /** A status the row shows as an icon alone (MadoHomu's Done), named here. */
-  statusNote: string | null;
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const worktreePath = thread.worktreePath?.trim();
@@ -381,7 +378,6 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
-        {statusNote ? <div className="text-success-foreground">{statusNote}</div> : null}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? (
@@ -905,10 +901,6 @@ type SidebarThreadRowProps = {
   multiplePullRequestsSupported: boolean;
   isPinned: boolean;
   sortable?: SortableThreadRowBag | undefined;
-  /** Replaces the project favicon on one-line rows; a folder row with one keeps the normal inset. */
-  leadingIcon?: ReactNode | undefined;
-  /** MadoHomu's Pinned and custom sections: read rows keep full-strength titles. */
-  neverRecede?: boolean | undefined;
   insertionBefore?: boolean | undefined;
   // Thread folder members carry the folder's tint; the last one closes the card.
   folderTintClassName?: string | undefined;
@@ -1145,15 +1137,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
-  const shouldRecede =
-    props.neverRecede !== true &&
-    shouldRecedeThreadListRow({
-      status,
-      isUnread,
-      isWoke,
-      isActive: props.isActive,
-      isSelected,
-    });
+  const shouldRecede = shouldRecedeThreadListRow({
+    status,
+    isUnread,
+    isWoke,
+    isActive: props.isActive,
+    isSelected,
+  });
   const runStatus =
     status === "preparing" || status === "working"
       ? {
@@ -1276,13 +1266,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       branchMismatch={branchMismatch}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
-      statusNote={
-        variant.startsWith("folder") &&
-        topStatus?.icon === "done" &&
-        props.leadingIcon !== undefined
-          ? topStatus.label
-          : null
-      }
     />
   );
 
@@ -1435,10 +1418,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     variantAction === "unsettle" &&
       !props.isActive &&
-      // Themes may tint secondary-label with the accent; MadoHomu's own-icon rows stay neutral.
-      (props.leadingIcon === undefined
-        ? "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label"
-        : "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-foreground/55"),
+      "[&:not(:hover):not(:focus-within)_*:not(.live-activity-focus_*)]:text-secondary-label",
     props.isActive
       ? "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
       : isSelected || props.sweepAction !== null
@@ -2121,7 +2101,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && props.leadingIcon === undefined && "ps-9",
+                outline ? "ps-3" : inFolder && "ps-9",
                 props.insertionBefore &&
                   "before:pointer-events-none before:absolute before:inset-x-1 before:top-0 before:h-0.5 before:rounded-full before:bg-primary",
               )}
@@ -2137,9 +2117,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         >
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
-            {props.leadingIcon !== undefined ? (
-              <span className="flex shrink-0 items-center">{props.leadingIcon}</span>
-            ) : inFolder || !shows("projectIcon") ? null : (
+            {inFolder || !shows("projectIcon") ? null : (
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
@@ -2156,14 +2134,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ) : null}
               </span>
             )}
-            {isSelected && props.leadingIcon !== undefined ? (
-              <span className="inline-flex shrink-0 text-primary">
-                <CheckIcon aria-hidden className="size-3.5" />
-                <span className="sr-only">
-                  <T context="selected thread status">Selected</T>
-                </span>
-              </span>
-            ) : null}
             {outline ? projectFavicon : null}
             {draftIndicator}
             {title}
@@ -2192,12 +2162,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 className={cn(
                   "relative ml-auto flex h-6 shrink-0 items-center justify-end",
                   !outline && "min-w-8",
-                  // MadoHomu rows hide the time on hover, so the slot shrinks to the settle tick
-                  // and the "…" sits right beside it.
-                  !isWoke &&
-                    props.leadingIcon !== undefined &&
-                    props.showActionsButton &&
-                    "group-any-hover/sidebar-row:min-w-3",
                   props.sweepAction !== null && "hidden",
                   jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                 )}
@@ -2206,11 +2170,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   className={cn(
                     "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                     hoverControlRenders && !isWoke && "group-any-hover/sidebar-row:opacity-0",
-                    // MadoHomu rows: the "…" then sits right beside the settle tick.
-                    !isWoke &&
-                      props.leadingIcon !== undefined &&
-                      props.showActionsButton &&
-                      "group-any-hover/sidebar-row:hidden",
                     // Snooze and Settle are wider than the time, so they take its place instead of
                     // covering the title. Hidden, it must not take their clicks.
                     hoverControlRenders &&
@@ -2256,12 +2215,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         </>
                       }
                     />
-                  ) : inFolder && topStatus?.icon === "done" && props.leadingIcon !== undefined ? (
-                    // MadoHomu rows leave the title its room: Done is the icon alone.
-                    <span className={cn("inline-flex", topStatus.className)}>
-                      <TopStatusIcon icon="done" className="size-3" />
-                      <span className="sr-only">{topStatus.label}</span>
-                    </span>
                   ) : (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
                     // Outline rows keep the room for the title and show the icon alone.
@@ -2702,7 +2655,6 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             branchMismatch={branchMismatch}
             terminalStatus={terminalStatus}
             terminalProcessCount={runningTerminalIds.length}
-            statusNote={null}
           />
         }
         render={

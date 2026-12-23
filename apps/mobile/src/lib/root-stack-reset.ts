@@ -15,7 +15,6 @@ export interface RootStackNavigation {
 export function workspaceStackRoot<Route extends { readonly name: string }>(
   routes: readonly Route[],
 ) {
-  if (routes[0]?.name === "MadoHomu") return routes[0];
   return routes.find((route) => route.name === "Home") ?? { name: "Home" };
 }
 
