@@ -2,6 +2,13 @@ import {
   layoutThreadFolders,
   type EnvironmentThreadFolder,
 } from "@t3tools/client-runtime/state/thread-folders";
+import { threadKey as threadEntityKey } from "@t3tools/client-runtime/state/entities";
+import {
+  threadSearchMatchKey,
+  threadSearchSubject,
+  type ThreadSearchShell,
+} from "@t3tools/client-runtime/state/thread-search";
+import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 import { sortActiveThreadsByOrderKey } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
@@ -15,6 +22,7 @@ import { isListedThreadLineage } from "@t3tools/contracts";
 import { type ThreadListSection } from "@t3tools/client-runtime/state/thread-list";
 import {
   hasUnseenCompletion,
+  resolveThreadListRowStatus,
   resolveThreadListStatus,
   type ThreadListStatusInput,
   waitsOnlyOnUserAction,
@@ -34,6 +42,7 @@ import {
 import { defaultAnimateLayoutChanges, type AnimateLayoutChanges } from "@dnd-kit/sortable";
 import {
   type ContextMenuItem,
+  type ThreadId,
   type EnvironmentId,
   type ProjectId,
   type ResolvedKeybindingsConfig,
@@ -1343,9 +1352,9 @@ export function resolveThreadFolderNewThreadProjectId(
 }
 
 export function resolveSidebarFolderDot(
-  threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
+  threads: ReadonlyArray<ThreadStatusInput & ThreadListStatusInput>,
 ): "attention" | "failed" | "unread" | "working" | null {
-  const statuses = new Set(threads.map(resolveSidebarRowStatus));
+  const statuses = new Set(threads.map(resolveThreadListRowStatus));
   if (
     statuses.has("input") ||
     statuses.has("approval") ||
@@ -1357,7 +1366,7 @@ export function resolveSidebarFolderDot(
   if (statuses.has("failed")) return "failed";
   // Rows show Done only for ready threads, so the dot follows the same rule.
   const hasUnread = threads.some(
-    (thread) => resolveSidebarRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
+    (thread) => resolveThreadListRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
   );
   if (hasUnread) return "unread";
   if (statuses.has("working") || statuses.has("preparing")) return "working";
@@ -1559,7 +1568,7 @@ function matchesSidebarSearchStatus(
   status: SidebarSearchStatus,
 ): boolean {
   if (status === "unread") return hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const rowStatus = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  const rowStatus = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
   switch (status) {
     case "working":
       return rowStatus === "working" || rowStatus === "preparing" || rowStatus === "waiting";
@@ -1714,6 +1723,21 @@ export function pullRequestMatchesSearchQuery(
 }
 
 export const ADD_PROJECT_SCOPE_ITEM_VALUE = "add-project";
+
+export function filterSidebarProjectScopeItems<
+  T extends string | { readonly value: string },
+>(input: {
+  items: readonly T[];
+  query: string;
+  matches: (item: T, query: string) => boolean;
+}): readonly T[] {
+  const query = input.query.trim();
+  if (!query) return input.items;
+  return input.items.filter((item) => {
+    const value = typeof item === "string" ? item : item.value;
+    return value !== "all" && value !== ADD_PROJECT_SCOPE_ITEM_VALUE && input.matches(item, query);
+  });
+}
 
 interface SidebarProjectScopeMenuState {
   readonly open: boolean;

@@ -77,6 +77,7 @@ const storage = vi.hoisted(() => {
 });
 
 const environmentId = EnvironmentId.make("snap-shot-environment");
+const projectRef = scopeProjectRef(environmentId, ProjectId.make("snap-shot-project"));
 
 // Tests stub globals and spy on module exports freely; disposing restores all of them.
 function setup(): Disposable {

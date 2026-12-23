@@ -26,7 +26,11 @@ import { ProjectRowActions } from "../ProjectComboboxRow";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
-import { ADD_PROJECT_SCOPE_ITEM_VALUE, reduceSidebarProjectScopeMenuState } from "../Sidebar.logic";
+import {
+  filterSidebarProjectScopeItems,
+  ADD_PROJECT_SCOPE_ITEM_VALUE,
+  reduceSidebarProjectScopeMenuState,
+} from "../Sidebar.logic";
 import { useVirtualizedCombobox, VirtualizedComboboxList } from "../VirtualizedComboboxList";
 import { Button } from "../ui/button";
 import {
@@ -166,19 +170,16 @@ export function SidebarProjectScopeMenu({
     hasPopupContent && projectScopeKeys.length > 0 ? orderedKeys.indexOf(projectScopeKeys[0]!) : -1;
 
   const normalizedQuery = hasPopupContent ? menuState.query.trim().normalize("NFC") : "";
-  const filteredKeys: readonly string[] =
-    !hasPopupContent || normalizedQuery.length === 0
-      ? orderedKeys
-      : orderedKeys.filter((key) => {
-          if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
-            return false;
-          }
-          const project = projectGroupByScopeKey.get(key);
-          return (
-            project !== undefined &&
-            baseFilter.contains(project.displayName.normalize("NFC"), normalizedQuery)
-          );
-        });
+  const filteredKeys = filterSidebarProjectScopeItems({
+    items: orderedKeys,
+    query: normalizedQuery,
+    matches: (key, query) => {
+      const project = projectGroupByScopeKey.get(key);
+      return (
+        project !== undefined && baseFilter.contains(project.displayName.normalize("NFC"), query)
+      );
+    },
+  });
 
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;

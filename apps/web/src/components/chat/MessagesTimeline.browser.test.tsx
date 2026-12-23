@@ -1,3 +1,4 @@
+import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { RegistryContext } from "@effect/atom-react";
@@ -3243,6 +3244,59 @@ it("keeps the selected minimap turn on assistive activation without pointer coor
     rowIndex: index,
     userText: `Prompt ${index + 1}`,
     assistantText: null,
+  }));
+  const ref = createRef<{
+    setCurrentIndex(index: number | null): void;
+    setAtEnd(atEnd: boolean): void;
+    step(direction: "previous" | "next"): boolean;
+  }>();
+  await using _screen = await render(
+    <div style={{ position: "relative", height: "240px", width: "200px" }}>
+      <TimelineMinimap
+        ref={ref}
+        hasPersistentGutter
+        hitStrip={{ left: 0, width: 24 }}
+        items={items}
+        stripMap={new Map()}
+        scrollNode={document.body}
+        onSelect={onSelect}
+      />
+    </div>,
+    { router: false },
+  );
+  const button = document.querySelector<HTMLButtonElement>(
+    'button[aria-label^="Jump to message"]',
+  )!;
+  await act(() => ref.current?.setCurrentIndex(2));
+  await act(() => button.focus());
+  // The accessibility API dispatches activation with no pointer coordinates.
+  await act(() => button.click());
+  expect(onSelect).toHaveBeenLastCalledWith(items[2]);
+  expect(document.activeElement).toBe(button);
+  // Escape clears the preview but leaves focus here, so Enter and Space still pick a turn.
+  for (const key of ["{Enter}", " "]) {
+    onSelect.mockClear();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard(key);
+    expect(onSelect).toHaveBeenLastCalledWith(items[2]);
+  }
+});
+
+it("opens adjacent subagent previews without repeating the hover delay", async () => {
+  const entries = ["Review implementation", "Check edge cases"].map((title, index) => ({
+    kind: "event" as const,
+    id: `hover-agent-${index}`,
+    createdAt: CREATED_AT,
+    projectedItem: v2Item("subagent", {
+      id: `hover-item-${index}`,
+      subagentId: `hover-agent-${index}`,
+      title,
+      providerInstanceId: "codex",
+      driver: "codex",
+      origin: "app_owned",
+      childThreadId: `child-${index}`,
+      result: `Result for ${title}`,
+    }),
   }));
   await using screen = await renderTimeline(entries);
   // HomuCode shows a finished turn's work expanded, so the fold is already open.

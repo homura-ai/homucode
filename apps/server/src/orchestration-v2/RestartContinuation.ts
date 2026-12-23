@@ -3,6 +3,7 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
+  latestProviderTurnForAttempt,
   MessageId,
   type OrchestrationV2Run,
   type RunId,
@@ -298,7 +299,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
       yield* DateTime.now,
       isRestartNoteSource(source, projection.providerTurns),
     );
-    if (reason && !(reaskRequests && (reason === "runtime-request" || reason === "secret-request"))) return yield* skip(reason);
+    if (reason && !(reaskRequests && (reason === "runtime-request" || reason === "secret-request")))
+      return yield* skip(reason);
     if (
       projection.runs.some(
         (run) =>

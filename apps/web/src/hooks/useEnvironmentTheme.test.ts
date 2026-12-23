@@ -1,3 +1,4 @@
+import { publishedThemeDefinitions } from "@t3tools/shared/themeColors";
 import type { EnvironmentTheme } from "@t3tools/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -13,7 +14,7 @@ const refreshTheme = vi.hoisted(() => vi.fn());
 vi.mock(import("./useTheme"), () => ({ refreshTheme }) as never);
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { getThemeDefinition, publishedThemeDefinitions, installCustomTheme, invalidateCustomThemes } from "../themePalette";
+import { getThemeDefinition, installCustomTheme, invalidateCustomThemes } from "../themePalette";
 import { startEnvironmentThemeRepaint } from "./useEnvironmentTheme";
 
 const NIGHTFALL_THEME = {

@@ -571,7 +571,7 @@ const compactSearchText = (text: string) => text.toLowerCase().replace(/[^a-z0-9
 export function filterKeybindingCommandOptions(
   options: ReadonlyArray<KeybindingCommandOption>,
   query: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<KeybindingCommandOption> {
   const normalizedQuery = query.trim().toLowerCase();
   if (normalizedQuery.length === 0) return options;

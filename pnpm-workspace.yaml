@@ -259,7 +259,7 @@ packageExtensions:
   "@effect/vitest@*":
     dependencies:
       vite-plus: "catalog:"
-  "@alchemy.run/test@2.0.0-beta.85":
+  "@alchemy.run/test@2.0.0-beta.88":
     dependencies:
       vite-plus: "catalog:"
   expo-quick-actions@*:

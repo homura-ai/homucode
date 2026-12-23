@@ -92,7 +92,7 @@ const makeLayerTest = <E>(
         ),
       ),
     ),
-  );
+  ).pipe(Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 const layer = makeLayerTest(layerTestEventSink);
 
@@ -262,46 +262,46 @@ it.effect("records accepted billed turn usage once without billing the context w
     return event.payload.reportedByRunId;
   });
 
-const createThread = Effect.gen(function* () {
-  const now = yield* DateTime.now;
-  const idAllocator = yield* IdAllocator.IdAllocatorV2;
-  const eventSink = yield* EventSink.EventSinkV2;
-  yield* eventSink.write({
-    events: [
-      {
-        id: yield* idAllocator.allocate.event({ threadId }),
-        type: "thread.created",
-        threadId,
-        occurredAt: now,
-        payload: {
-          createdBy: "user",
-          creationSource: "web",
-          id: threadId,
-          projectId: ProjectId.make("project:ingest-plan"),
-          title: "Plan",
-          providerInstanceId: instanceId,
-          modelSelection: { instanceId, model: "test" },
-          runtimeMode: "full-access",
-          interactionMode: "default",
-          branch: null,
-          worktreePath: null,
-          branchPullRequest: null,
-          activeOrderKey: null,
-          activeProviderThreadId: null,
-          lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
-          createdAt: now,
-          updatedAt: now,
-          archivedAt: null,
-          settledOverride: null,
-          settledAt: null,
-          lastVisitedAt: null,
-          deletedAt: null,
+  const createThread = Effect.gen(function* () {
+    const now = yield* DateTime.now;
+    const idAllocator = yield* IdAllocator.IdAllocatorV2;
+    const eventSink = yield* EventSink.EventSinkV2;
+    yield* eventSink.write({
+      events: [
+        {
+          id: yield* idAllocator.allocate.event({ threadId }),
+          type: "thread.created",
+          threadId,
+          occurredAt: now,
+          payload: {
+            createdBy: "user",
+            creationSource: "web",
+            id: threadId,
+            projectId: ProjectId.make("project:ingest-plan"),
+            title: "Plan",
+            providerInstanceId: instanceId,
+            modelSelection: { instanceId, model: "test" },
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            branch: null,
+            worktreePath: null,
+            branchPullRequest: null,
+            activeOrderKey: null,
+            activeProviderThreadId: null,
+            lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
+            forkedFrom: null,
+            createdAt: now,
+            updatedAt: now,
+            archivedAt: null,
+            settledOverride: null,
+            settledAt: null,
+            lastVisitedAt: null,
+            deletedAt: null,
+          },
         },
-      },
-    ],
+      ],
+    });
   });
-});
 });
 
 describe("ProviderEventIngestor plan updates", () => {

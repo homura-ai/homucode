@@ -996,7 +996,8 @@ export function buildMoveEnvironmentOptions<E extends string>(input: {
     .map(([environmentId, projects]) => ({
       environmentId,
       label:
-        input.environmentLabel(environmentId) ?? m(msg({ context: "remote environment" })`Remote`),
+        input.environmentLabel(environmentId) ??
+        mSource(msg({ context: "remote environment" })`Remote`),
       projects,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));

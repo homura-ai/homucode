@@ -11,6 +11,7 @@ import type { MessageResolver } from "../../i18n/messages";
 import {
   buildKeybindingCommandOptions,
   buildKeybindingRows,
+  groupKeybindingRows,
   buildWhenVariableOptions,
   commandLabel,
   filterKeybindingCommandOptions,
@@ -139,7 +140,6 @@ describe("KeybindingsSettings.logic", () => {
       { command: "chat.new", key: "mod+enter" },
     ]);
     for (const sendShortcut of ["enter", "mod-enter", "mod-enter-multiline"] as const) {
-
       expect(
         buildKeybindingRows(sendBindings, "MacIntel", sendShortcut).find(
           (row) => row.command === "composer.sendAlternate",

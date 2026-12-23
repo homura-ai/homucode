@@ -1211,7 +1211,10 @@ export default function ChatView(props: ChatViewProps) {
       return {
         title,
         open: (): void => {
-          const route = resolveThreadOpenRoute(parentSubagentThreadRef, parentSubagentThread);
+          const route = resolveThreadOpenRoute(
+            parentSubagentThreadRef,
+            readThreadShell(parentSubagentThreadRef),
+          );
           // A subagent's parent shares its project, so MadoHomu keeps it in view.
           if (openThreadInMadoHomu(router, route, activeThread?.projectId ?? null)) return;
           void navigate({
@@ -1487,7 +1490,10 @@ export default function ChatView(props: ChatViewProps) {
       ? {
           path: workspacePath,
           canLeaveProject: activeThreadShell?.lineage.sideChat !== true,
-          changeProject: !activeThread?.worktreePath && activeThreadShell?.workspaceRoot === undefined && activeProject?.isScratch !== true,
+          changeProject:
+            !activeThread?.worktreePath &&
+            activeThreadShell?.workspaceRoot === undefined &&
+            activeProject?.isScratch !== true,
           canMove:
             canMoveWorkspace &&
             canOperateThread &&

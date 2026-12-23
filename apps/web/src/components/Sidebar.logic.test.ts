@@ -1,3 +1,4 @@
+import { deriveActiveWorkStartedAt } from "../session-logic";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
@@ -8,14 +9,15 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
 import {
-  ADD_PROJECT_SCOPE_ITEM_VALUE,
-  filterSidebarProjectScopeItems,
-  foldSidebarThreadFolders,
   hasUnseenCompletion,
+  resolveThreadListRowStatus,
   resolveThreadListStatus,
   shouldRecedeThreadListRow,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
+  ADD_PROJECT_SCOPE_ITEM_VALUE,
+  filterSidebarProjectScopeItems,
+  foldSidebarThreadFolders,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
@@ -35,7 +37,6 @@ import {
   type SidebarSearchFilters,
   type SidebarSearchShelf,
   type SidebarSearchSort,
-  shouldRecedeSidebarThread,
   resolveSidebarDropTarget,
   sidebarMarkerId,
   planSidebarGroupMove,
@@ -264,7 +265,7 @@ describe("orderItemsByPreferredIds", () => {
   });
 });
 
-describe("resolveSidebarThreadStatus", () => {
+describe("resolveThreadListStatus", () => {
   const runtime = {
     status: "running" as const,
     activeRunId: null,
@@ -278,7 +279,7 @@ describe("resolveSidebarThreadStatus", () => {
 
   it("prioritizes awaiting input over a running runtime, below approval", () => {
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         runtime,
@@ -286,7 +287,7 @@ describe("resolveSidebarThreadStatus", () => {
       }),
     ).toBe("input");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingApprovals: true,
         hasPendingUserInput: true,
@@ -297,11 +298,11 @@ describe("resolveSidebarThreadStatus", () => {
   });
 
   it("shows a waiting guest message as a Request, below the agent's own requests", () => {
-    expect(resolveSidebarThreadStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe(
+    expect(resolveThreadListStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe(
       "request",
     );
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         pendingGuestMessageCount: 1,
@@ -316,15 +317,15 @@ describe("resolveSidebarThreadStatus", () => {
       lastError: "Plan limit reached",
       lastErrorClass: "usage_limit" as const,
     };
-    expect(resolveSidebarThreadStatus({ ...idle, runtime: limited })).toBe("limited");
+    expect(resolveThreadListStatus({ ...idle, runtime: limited })).toBe("limited");
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "running" } })).toBe(
+      "working",
+    );
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "completed" } })).toBe(
+      "ready",
+    );
     expect(
-      resolveSidebarThreadStatus({ ...idle, runtime: { ...limited, status: "running" } }),
-    ).toBe("working");
-    expect(
-      resolveSidebarThreadStatus({ ...idle, runtime: { ...limited, status: "completed" } }),
-    ).toBe("ready");
-    expect(
-      shouldRecedeSidebarThread({
+      shouldRecedeThreadListRow({
         status: "limited",
         isUnread: false,
         isWoke: false,
@@ -336,25 +337,25 @@ describe("resolveSidebarThreadStatus", () => {
 
   it("reports worktree setup as preparing, and failed only while the latest run failed", () => {
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "preparing" as const },
       }),
     ).toBe("preparing");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "failed" as const, lastError: "boom" },
       }),
     ).toBe("failed");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "completed" as const, lastError: "persisted" },
       }),
     ).toBe("ready");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "idle" as const, lastError: "persisted" },
       }),
@@ -380,7 +381,7 @@ describe("resolveSidebarThreadStatus", () => {
   });
 });
 
-describe("resolveSidebarRowStatus", () => {
+describe("resolveThreadListRowStatus", () => {
   const failedRuntime = {
     status: "failed" as const,
     activeRunId: null,
@@ -399,13 +400,13 @@ describe("resolveSidebarRowStatus", () => {
   };
 
   it("settles a failure the user opened to ready, without showing Done", () => {
-    expect(resolveSidebarRowStatus({ ...failed, lastVisitedAt: undefined })).toBe("failed");
+    expect(resolveThreadListRowStatus({ ...failed, lastVisitedAt: undefined })).toBe("failed");
 
     const opened = { ...failed, lastVisitedAt: "2026-03-09T10:06:00.000Z" };
-    expect(resolveSidebarRowStatus(opened)).toBe("ready");
+    expect(resolveThreadListRowStatus(opened)).toBe("ready");
     expect(hasUnseenCompletion(opened)).toBe(false);
     // A runtime failure without a failed run has no date, so a visit cannot settle it.
-    expect(resolveSidebarRowStatus({ ...opened, latestRun: null })).toBe("failed");
+    expect(resolveThreadListRowStatus({ ...opened, latestRun: null })).toBe("failed");
   });
 
   it("does not show a stopped run as an unseen completion", () => {

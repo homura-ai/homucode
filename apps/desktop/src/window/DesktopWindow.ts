@@ -817,10 +817,6 @@ export const make = Effect.gen(function* () {
       });
     };
     installContextMenu(window, window.webContents);
-    window.webContents.on("did-attach-webview", (_event, contents) => {
-      installContextMenu(window, contents, true);
-      void runPromise(previewManager.prepareWebview(contents));
-    });
 
     // Popups from every frame in this window arrive here without a caller, so only web links
     // pass. The app opens editors and other applications over IPC.
@@ -978,6 +974,8 @@ export const make = Effect.gen(function* () {
     }
     // A focused Browser page receives the keys instead of the app page.
     window.webContents.on("did-attach-webview", (_event, contents) => {
+      installContextMenu(window, contents, true);
+      void runPromise(previewManager.prepareWebview(contents));
       contents.on("before-input-event", (inputEvent, input) => {
         // Agent input reaches unfocused pages too; only a page holding keyboard focus counts.
         if (window.isDestroyed() || !contents.isFocused() || contents.focusedFrame === null) {

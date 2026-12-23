@@ -94,7 +94,7 @@ export function resolveSnapShotAttachmentTarget(
 
 const NEXT_PAINT_FALLBACK_MS = 100;
 
-async function beginSnapShotAnimationWhenReady(
+export async function beginSnapShotAnimationWhenReady(
   id: string,
   target: Promise<CaptureTarget | null>,
   pendingStarts: Set<string>,

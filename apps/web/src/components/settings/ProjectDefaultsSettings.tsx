@@ -686,7 +686,7 @@ export function QuickModelRow() {
   const { scope, target, connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const providersByEnvironment = useEnvironmentProviders();
+  const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   const representative = connectedEnvironments.find(
     (environment) => environment.environmentId === target?.environmentId,
   );

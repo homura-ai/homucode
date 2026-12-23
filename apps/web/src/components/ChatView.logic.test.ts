@@ -1,3 +1,4 @@
+import { prepareRevertedMessageAttachments } from "./ChatView.logic";
 import { deriveRevertTurnCountByUserMessageId } from "../session-logic";
 import { deriveThreadPendingBackgroundTasks } from "@t3tools/client-runtime/state/thread-execution";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";

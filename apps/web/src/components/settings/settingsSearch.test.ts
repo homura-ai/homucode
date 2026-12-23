@@ -20,6 +20,11 @@ import {
   searchSettings,
   settingsNavGroups,
   SETTINGS_NAV_LABELS,
+  SETTINGS_SEARCH_ITEMS,
+  sourceControlHostSearchItems,
+  sourceControlHostSettingsSearchId,
+  getThreadAutoSettlementSearchAvailability,
+  movedSettingsPath,
   SETTINGS_SECTION_LABELS,
   type SettingsSearchItem,
 } from "./settingsSearch";

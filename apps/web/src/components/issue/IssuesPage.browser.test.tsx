@@ -1,3 +1,4 @@
+import { IssueFiltersMenu } from "./IssueListFilterPickers";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   EnvironmentId,
@@ -254,7 +255,6 @@ describe("IssuesPage selection", () => {
     });
 
     expect(writeText).toHaveBeenCalledWith("https://github.com/owner/repo/issues/7");
-
   });
 });
 
