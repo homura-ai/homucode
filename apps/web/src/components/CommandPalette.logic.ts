@@ -14,9 +14,7 @@ import {
   type SearchRange,
   type ThreadSearchSubject,
 } from "@t3tools/shared/paletteSearch";
-import {
-  threadSearchSubject,
-} from "@t3tools/client-runtime/state/thread-search";
+import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
 import type { DraftId } from "../composerDraftStore";
 import type { ShortcutMatchContext } from "../keybindings";
@@ -515,9 +513,12 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
   resolve: MessageResolver = mSource,
 ): CommandPaletteActionItem[] {
   // Callers order these: recents by last use, search results by rank.
-  const visibleThreads = input.threads.filter((thread) =>
-    thread.archivedAt === null && thread.handoff?.state !== "departed" &&
-    thread.delegatedFrom == null && !isSidebarHiddenThread(thread),
+  const visibleThreads = input.threads.filter(
+    (thread) =>
+      thread.archivedAt === null &&
+      thread.handoff?.state !== "departed" &&
+      thread.delegatedFrom == null &&
+      !isSidebarHiddenThread(thread),
   );
 
   return visibleThreads.map((thread) => {

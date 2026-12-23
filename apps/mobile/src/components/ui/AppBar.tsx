@@ -208,7 +208,13 @@ export function AppBar(props: AppBarProps) {
             ? titleMenu(props.titleMenu.items, headerId)
             : undefined,
           unstable_headerSubtitle: props.titleAccessory ? undefined : subtitle || undefined,
-          ...(props.titleAccessory === undefined ? {} : { headerTitle: props.titleAccessory ? renderAppBarTitle({ title, subtitle, accessory: props.titleAccessory }) : undefined }),
+          ...(props.titleAccessory === undefined
+            ? {}
+            : {
+                headerTitle: props.titleAccessory
+                  ? renderAppBarTitle({ title, subtitle, accessory: props.titleAccessory })
+                  : undefined,
+              }),
           // Always set, so a header that drops the accent goes back to the system style.
           headerSubtitleStyle: props.subtitleAccent
             ? { color: colors["--color-primary-text"], fontSize: 13 }

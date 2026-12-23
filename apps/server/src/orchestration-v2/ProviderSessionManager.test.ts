@@ -3039,7 +3039,6 @@ it.effect.each([
     }),
 );
 
-
 it.effect(
   "ProviderSessionManagerV2 rejects a second thread when the provider runtime is exclusive",
   () =>

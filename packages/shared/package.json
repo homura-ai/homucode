@@ -758,10 +758,6 @@
       "types": "./src/pinOrderKey.ts",
       "import": "./src/pinOrderKey.ts"
     },
-    "./themeColors": {
-      "types": "./src/themeColors.ts",
-      "import": "./src/themeColors.ts"
-    },
     "./contextChipAccents": {
       "types": "./src/contextChipAccents.ts",
       "import": "./src/contextChipAccents.ts"

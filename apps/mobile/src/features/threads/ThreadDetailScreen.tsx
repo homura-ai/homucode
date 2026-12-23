@@ -917,14 +917,15 @@ function ThreadDetailBody(
           threadId: props.selectedThread.id,
         });
       },
-      action: showStop && !props.selectedThread.pendingBackgroundTasks.every(isExternalJobWaitTask)
-        ? {
-            label: statusPending ? gt`Stopping...` : gt({ context: "verb, button" })`Stop`,
-            accessibilityLabel: gt`Stop background work`,
-            disabled: !props.canOperateThread || statusPending,
-            onPress: () => void runStatusAction("stop"),
-          }
-        : undefined,
+      action:
+        showStop && !props.selectedThread.pendingBackgroundTasks.every(isExternalJobWaitTask)
+          ? {
+              label: statusPending ? gt`Stopping...` : gt({ context: "verb, button" })`Stop`,
+              accessibilityLabel: gt`Stop background work`,
+              disabled: !props.canOperateThread || statusPending,
+              onPress: () => void runStatusAction("stop"),
+            }
+          : undefined,
     };
   };
   // The background line shows only while its toggle is on; the user's line always shows.
@@ -1734,13 +1735,14 @@ function ThreadDetailBody(
   };
 
   const showScrollToEndButton = !props.draftMode && contentPresentationKind === "ready" && !isAtEnd;
-  const unseenRows = !showScrollToEndButton || selectedThreadFeed === undefined
-    ? []
-    : selectedThreadFeed.map((entry) => ({
-        id: entry.id,
-        order: Date.parse(entry.createdAt),
-        isMessage: entry.type === "message" && entry.message.role === "assistant",
-      }));
+  const unseenRows =
+    !showScrollToEndButton || selectedThreadFeed === undefined
+      ? []
+      : selectedThreadFeed.map((entry) => ({
+          id: entry.id,
+          order: Date.parse(entry.createdAt),
+          isMessage: entry.type === "message" && entry.message.role === "assistant",
+        }));
   const [unseenMark, setUnseenMark] = useState<UnseenMessagesMark | null>(null);
   const nextUnseenMark = nextUnseenMessagesMark(unseenMark, {
     scope: selectedThreadKey,

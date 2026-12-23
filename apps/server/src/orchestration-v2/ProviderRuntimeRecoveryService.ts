@@ -448,28 +448,28 @@ export const make = Effect.gen(function* () {
           .map((message) => message.id),
       );
       const resendCandidates = unstartedRuns.filter((run) => {
-            if (run.memoryWaiting === true) return true;
-            if (!continueAfterRestart) return false;
-            if (retryableMessageIds.has(run.userMessageId)) {
-              // Only the first send, before even a speculative start that recovery rewound.
-              return (
-                run.ordinal === 1 &&
-                stored.runs.length === 1 &&
-                stored.runs[0]?.status === "starting" &&
-                stored.runs[0].startedAt === null &&
-                run.queueHeld !== true &&
-                pendingRequests.length === 0
-              );
-            }
-            // Nobody reviews a delegated, agent-sent or scheduled prompt.
-            return queuedMessages.some(
-              (message) =>
-                message.id === run.userMessageId &&
-                message.notification === undefined &&
-                message.delegatedCompletion === undefined &&
-                (message.scheduledTaskId !== undefined || message.creationSource === "mcp"),
-            );
-          });
+        if (run.memoryWaiting === true) return true;
+        if (!continueAfterRestart) return false;
+        if (retryableMessageIds.has(run.userMessageId)) {
+          // Only the first send, before even a speculative start that recovery rewound.
+          return (
+            run.ordinal === 1 &&
+            stored.runs.length === 1 &&
+            stored.runs[0]?.status === "starting" &&
+            stored.runs[0].startedAt === null &&
+            run.queueHeld !== true &&
+            pendingRequests.length === 0
+          );
+        }
+        // Nobody reviews a delegated, agent-sent or scheduled prompt.
+        return queuedMessages.some(
+          (message) =>
+            message.id === run.userMessageId &&
+            message.notification === undefined &&
+            message.delegatedCompletion === undefined &&
+            (message.scheduledTaskId !== undefined || message.creationSource === "mcp"),
+        );
+      });
       const resentRuns: Array<OrchestrationV2ThreadProjection["runs"][number]> = [];
       const resends: Array<EffectOutbox.PendingOrchestrationEffectV2> = [];
       for (const run of resendCandidates) {

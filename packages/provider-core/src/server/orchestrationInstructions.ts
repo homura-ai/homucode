@@ -68,7 +68,6 @@ ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
 export const t3CodeOrchestrationInstructions = (preferNativeSubagents = false) =>
   `\n\n${t3CodeOrchestrationSections(preferNativeSubagents).join("\n\n")}\n`;
 
-
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
 
 export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
@@ -222,7 +221,11 @@ export function stripT3PromptInstructions(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
-const orchestrationInstructions = (hasDeviceTools: boolean, hasBrowserTools: boolean, preferNativeSubagents = false) =>
+const orchestrationInstructions = (
+  hasDeviceTools: boolean,
+  hasBrowserTools: boolean,
+  preferNativeSubagents = false,
+) =>
   t3CodeOrchestrationInstructions(preferNativeSubagents) +
   (hasBrowserTools ? `\n${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : "") +
   (hasDeviceTools ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS}\n` : "");
@@ -260,7 +263,13 @@ export function t3OrchestrationPrompt(input: {
             ? T3_CODE_DEVICE_TOOL_INSTRUCTIONS
             : undefined,
         ]
-      : [orchestrationInstructions(input.hasDeviceTools, input.hasBrowserTools, input.preferNativeSubagents)]),
+      : [
+          orchestrationInstructions(
+            input.hasDeviceTools,
+            input.hasBrowserTools,
+            input.preferNativeSubagents,
+          ),
+        ]),
     input.providerInstructionsDelivered === true ? undefined : input.providerInstructions,
   ].flatMap((part) => (part === undefined ? [] : [part.trim()]));
   return instructions.length === 0
@@ -274,5 +283,7 @@ export function t3OrchestrationSystemPrompt(
   hasBrowserTools: boolean,
   preferNativeSubagents = false,
 ): string | undefined {
-  return hasT3Mcp ? orchestrationInstructions(hasDeviceTools, hasBrowserTools, preferNativeSubagents) : undefined;
+  return hasT3Mcp
+    ? orchestrationInstructions(hasDeviceTools, hasBrowserTools, preferNativeSubagents)
+    : undefined;
 }

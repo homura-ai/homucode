@@ -225,15 +225,26 @@ function PoolWindowRow({
       environmentIds,
     });
   const single = pool.columns.length === 1 ? pool.members[0] : undefined;
-  const refill = nextRefill?.restoresPercent != null
-    ? refillLabel(nextRefill.member.window, now, nextRefill.restoresPercent, m)
+  const refill =
+    nextRefill?.restoresPercent != null
+      ? refillLabel(nextRefill.member.window, now, nextRefill.restoresPercent, m)
+      : null;
+  const singleForecast = single
+    ? usageWindowForForecast(
+        single.window,
+        single.account.driver,
+        single.account.limits.checkedAt,
+        now,
+      )
     : null;
-  const singleForecast = single ? usageWindowForForecast(single.window, single.account.driver, single.account.limits.checkedAt, now) : null;
   const reset = refill ?? (singleForecast && resetLabels(singleForecast, now, m)?.full);
   const timeLeft = singleForecast ? paceRemainingPercent(singleForecast, now) : null;
-  const quotaLabel = pool.remainingPercent === null ? null : showUsed
-    ? gt`${{ used: usageLimitDisplayPercent(pool.remainingPercent, true) }}% used`
-    : gt`${{ remaining: pool.remainingPercent }}% left`;
+  const quotaLabel =
+    pool.remainingPercent === null
+      ? null
+      : showUsed
+        ? gt`${{ used: usageLimitDisplayPercent(pool.remainingPercent, true) }}% used`
+        : gt`${{ remaining: pool.remainingPercent }}% left`;
   const summary = (
     <View className="gap-1.5">
       <View className="flex-row items-center gap-2">
@@ -243,7 +254,11 @@ function PoolWindowRow({
               {label ?? pool.label}
             </Text>
           ) : null)}
-        {quotaLabel !== null ? <Text className="text-base font-t3-medium tabular-nums text-foreground">{quotaLabel}</Text> : null}
+        {quotaLabel !== null ? (
+          <Text className="text-base font-t3-medium tabular-nums text-foreground">
+            {quotaLabel}
+          </Text>
+        ) : null}
         {single ? (
           <SymbolView
             name="chevron.right"

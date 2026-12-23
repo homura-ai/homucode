@@ -67,7 +67,8 @@ export function SettingsScopeNotice({
       : [null];
   // Projects lists archived projects in their own section; other pages leave them out.
   const archivedSection = target === "project" && pathname === "/settings/projects";
-  const projectGroups = target === "project" ? projectScopeMenuGroups(groups, search, archivedSection) : [];
+  const projectGroups =
+    target === "project" ? projectScopeMenuGroups(groups, search, archivedSection) : [];
   const projectNameCounts = countProjectDisplayNames(projectGroups);
   const archivedLabel = gt({ context: "project state" })`Archived`;
   const renderChoices = (group: SidebarProjectSnapshot | null, archived = false) => {

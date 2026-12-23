@@ -43,14 +43,25 @@ describe("ru catalog", () => {
   afterAll(() => initializeGT());
 
   it.each([
-    [1, "Промпт восстановлен или удалён до сохранения 1 изображения. Прикрепите его снова, если оно ещё нужно."],
-    [21, "Промпт восстановлен или удалён до сохранения 21 изображения. Прикрепите их снова, если они ещё нужны."],
+    [
+      1,
+      "Промпт восстановлен или удалён до сохранения 1 изображения. Прикрепите его снова, если оно ещё нужно.",
+    ],
+    [
+      21,
+      "Промпт восстановлен или удалён до сохранения 21 изображения. Прикрепите их снова, если они ещё нужны.",
+    ],
   ])("asks to reattach the stash images that did not save (%i)", async (count, expected) => {
-    expect((await getMessages())(
-      msg`${plural({ count }, {
-        one: part`That prompt was restored or deleted before ${{ count }} image finished saving. Re-attach it if you still need it.`,
-        other: part`That prompt was restored or deleted before ${{ count }} images finished saving. Re-attach them if you still need them.`,
-      })}`,
-    )).toBe(expected);
+    expect(
+      (await getMessages())(
+        msg`${plural(
+          { count },
+          {
+            one: part`That prompt was restored or deleted before ${{ count }} image finished saving. Re-attach it if you still need it.`,
+            other: part`That prompt was restored or deleted before ${{ count }} images finished saving. Re-attach them if you still need them.`,
+          },
+        )}`,
+      ),
+    ).toBe(expected);
   });
 });

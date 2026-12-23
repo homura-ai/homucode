@@ -352,21 +352,21 @@ describe("AgentScope service", () => {
         yield* launch;
         expect(memoryLimits()).toEqual([[`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`]]);
 
-          // A VM balloon or `pct set --memory` grows RAM while the server keeps running.
-          memory.total = 22 * GiB;
-          failingVerbs.add("set-property");
-          yield* launch;
-          yield* launch;
-          failingVerbs.delete("set-property");
-          yield* launch;
-          yield* launch;
-          const grown = [`MemoryHigh=${16 * GiB}`, `MemoryMax=${18 * GiB}`];
-          expect(memoryLimits()).toEqual([
-            [`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`],
-            grown,
-            grown,
-            grown,
-          ]);
+        // A VM balloon or `pct set --memory` grows RAM while the server keeps running.
+        memory.total = 22 * GiB;
+        failingVerbs.add("set-property");
+        yield* launch;
+        yield* launch;
+        failingVerbs.delete("set-property");
+        yield* launch;
+        yield* launch;
+        const grown = [`MemoryHigh=${16 * GiB}`, `MemoryMax=${18 * GiB}`];
+        expect(memoryLimits()).toEqual([
+          [`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`],
+          grown,
+          grown,
+          grown,
+        ]);
 
         // Without swap, MemoryHigh only throttles; MemoryMax must OOM-kill the runaway.
         memory.swapKb = 0;

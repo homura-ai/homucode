@@ -1681,7 +1681,9 @@ const make = Effect.gen(function* () {
       }
 
       const workspaceStrategy: ThreadLaunchWorkspaceStrategy =
-        input.workspaceStrategy.type === "root" && input.workspaceRoot === undefined && Option.isNone(launchReceipt)
+        input.workspaceStrategy.type === "root" &&
+        input.workspaceRoot === undefined &&
+        Option.isNone(launchReceipt)
           ? Option.match(
               yield* managedFolders
                 .folderForThread({
@@ -1696,18 +1698,18 @@ const make = Effect.gen(function* () {
               },
             )
           : input.workspaceStrategy;
-        if (
-          workspaceStrategy.type === "root" &&
-          workspaceStrategy.branch === undefined &&
-          input.workspaceRoot === undefined &&
-          Option.isNone(launchReceipt)
-        ) {
-          yield* switchProjectFolderToDefaultBranch({
-            projectId: input.projectId,
-            threadId: candidateThreadId,
-            workspaceRoot: project.workspaceRoot,
-          });
-        }
+      if (
+        workspaceStrategy.type === "root" &&
+        workspaceStrategy.branch === undefined &&
+        input.workspaceRoot === undefined &&
+        Option.isNone(launchReceipt)
+      ) {
+        yield* switchProjectFolderToDefaultBranch({
+          projectId: input.projectId,
+          threadId: candidateThreadId,
+          workspaceRoot: project.workspaceRoot,
+        });
+      }
       const initialBranch = yield* Effect.interruptible(
         launchBranch(workspaceStrategy, project.workspaceRoot),
       );

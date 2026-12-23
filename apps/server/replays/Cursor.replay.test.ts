@@ -5,8 +5,15 @@ import * as DateTime from "effect/DateTime";
 
 import { CursorOrchestratorReplayHarness } from "../src/orchestration-v2/Adapters/CursorAdapter.testkit.ts";
 import { messageRestartInput } from "../testkit/fixtures/message_steering/input.ts";
-import { timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "../testkit/ReplayMessageTimestamps.ts";
-import { MESSAGE_STEERING_INITIAL_PROMPT, MESSAGE_STEERING_STEER_PROMPT, SKILL_INVOCATION_CURSOR_MESSAGE } from "../testkit/fixtures/shared.ts";
+import {
+  timestampedPrompt,
+  UNKNOWN_DEVICE_HUMAN_LINE,
+} from "../testkit/ReplayMessageTimestamps.ts";
+import {
+  MESSAGE_STEERING_INITIAL_PROMPT,
+  MESSAGE_STEERING_STEER_PROMPT,
+  SKILL_INVOCATION_CURSOR_MESSAGE,
+} from "../testkit/fixtures/shared.ts";
 import {
   findReplayFixture,
   itRunsReplayFixtures,
@@ -23,19 +30,21 @@ describe("Cursor replay fixtures", () => {
         input.fixtureName === "skill_invocation"
           ? {
               ...transcript,
-              entries: transcript.entries.map((entry) => {
-                if (entry.type !== "expect_outbound") return entry;
-                const frame = entry.frame as { readonly message?: unknown };
-                return frame.message === SKILL_INVOCATION_CURSOR_MESSAGE
-                  ? {
-                      ...entry,
-                      frame: {
-                        ...frame,
-                        message: `${SKILL_INVOCATION_CURSOR_MESSAGE}\n\n${UNKNOWN_DEVICE_HUMAN_LINE}`,
-                      },
-                    }
-                  : entry;
-              }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
+              entries: transcript.entries
+                .map((entry) => {
+                  if (entry.type !== "expect_outbound") return entry;
+                  const frame = entry.frame as { readonly message?: unknown };
+                  return frame.message === SKILL_INVOCATION_CURSOR_MESSAGE
+                    ? {
+                        ...entry,
+                        frame: {
+                          ...frame,
+                          message: `${SKILL_INVOCATION_CURSOR_MESSAGE}\n\n${UNKNOWN_DEVICE_HUMAN_LINE}`,
+                        },
+                      }
+                    : entry;
+                })
+                .pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
             }
           : (input.transformTranscript?.(transcript) ?? transcript),
     }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
@@ -57,21 +66,27 @@ describe("Cursor replay fixtures", () => {
           ),
         },
         harness: CursorOrchestratorReplayHarness,
-        transformTranscript: (transcript) => ({
-          ...transcript,
-          entries: transcript.entries.map((entry) => {
-            if (entry.type !== "expect_outbound" || entry.label !== "run.start:2") return entry;
-            const frame = entry.frame as { readonly message: string };
-            let message = frame.message;
-            for (const prompt of [MESSAGE_STEERING_INITIAL_PROMPT, MESSAGE_STEERING_STEER_PROMPT]) {
-              message = message.replace(
-                prompt,
-                timestampedPrompt(prompt, DateTime.makeUnsafe(0), UNKNOWN_DEVICE_HUMAN_LINE),
-              );
-            }
-            return { ...entry, frame: { ...frame, message } };
+        transformTranscript: (transcript) =>
+          ({
+            ...transcript,
+            entries: transcript.entries
+              .map((entry) => {
+                if (entry.type !== "expect_outbound" || entry.label !== "run.start:2") return entry;
+                const frame = entry.frame as { readonly message: string };
+                let message = frame.message;
+                for (const prompt of [
+                  MESSAGE_STEERING_INITIAL_PROMPT,
+                  MESSAGE_STEERING_STEER_PROMPT,
+                ]) {
+                  message = message.replace(
+                    prompt,
+                    timestampedPrompt(prompt, DateTime.makeUnsafe(0), UNKNOWN_DEVICE_HUMAN_LINE),
+                  );
+                }
+                return { ...entry, frame: { ...frame, message } };
+              })
+              .pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
           }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
-        }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
       }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
     );
   }

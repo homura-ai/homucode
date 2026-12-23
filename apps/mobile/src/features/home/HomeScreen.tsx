@@ -934,7 +934,10 @@ export function HomeScreen(props: HomeScreenProps) {
   };
 
   // A hidden list gets no layout, so it never reports its rows as laid out.
-  const hasRowsToLayOut = props.visible && (hasAnyThreads || threadListLayout.folders.length > 0) && threadListItems.length > 0;
+  const hasRowsToLayOut =
+    props.visible &&
+    (hasAnyThreads || threadListLayout.folders.length > 0) &&
+    threadListItems.length > 0;
   // Until the sidebar column measures itself, Home lays out with the screen's insets (the unfolded
   // Duo's bar edge), then jumps. The column reports presented only after that, so check the tab.
   const awaitsColumnInsets =

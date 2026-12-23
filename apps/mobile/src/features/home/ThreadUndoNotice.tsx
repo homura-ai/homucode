@@ -103,7 +103,13 @@ export function ThreadUndoNotice(props: {
     : { bottom: bottom ?? Math.max(insets.bottom, fabTop ?? 0) + 12 };
   const reportClearance = (measuredHeight?: number) => {
     const height = measuredHeight ?? pillHeight.current;
-    props.onClearanceChange(height === null ? 0 : (undoAtTop ? 0 : (bottom ?? Math.max(insets.bottom, fabTop ?? 0) + 12) + height + 8));
+    props.onClearanceChange(
+      height === null
+        ? 0
+        : undoAtTop
+          ? 0
+          : (bottom ?? Math.max(insets.bottom, fabTop ?? 0) + 12) + height + 8,
+    );
   };
   const noticeCount = notice?.count ?? 1;
   const undoMessage =

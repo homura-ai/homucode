@@ -397,17 +397,16 @@ export function NewTaskFlowProvider(
     : undefined;
   const routeDraftAwaitsProject =
     routeDraftResolution.kind === "pending" || routeDraftResolution.kind === "pickProject";
-  const selectedProject =
-    routeDraftAwaitsProject
-      ? null
-      : madohomuOrigin
-        ? (originProject ?? null)
-        : (stampedProject ??
-          projectsForEnvironment.find(
-            (project) => scopedProjectKey(project.environmentId, project.id) === selectedProjectKey,
-          ) ??
-          projectsForEnvironment[0] ??
-          null);
+  const selectedProject = routeDraftAwaitsProject
+    ? null
+    : madohomuOrigin
+      ? (originProject ?? null)
+      : (stampedProject ??
+        projectsForEnvironment.find(
+          (project) => scopedProjectKey(project.environmentId, project.id) === selectedProjectKey,
+        ) ??
+        projectsForEnvironment[0] ??
+        null);
 
   const linkedEnvironments = useLinkedEnvironments(selectedProject?.environmentId ?? null);
   const storedStickyModelSelection = useStickyComposerModelSelection();

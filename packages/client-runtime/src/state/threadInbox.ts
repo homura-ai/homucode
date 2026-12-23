@@ -47,7 +47,10 @@ export function isThreadWorking(
 }
 
 /** Like `isThreadWorking`, but a pending guest request does not pause the run itself. */
-export function isThreadRunWorking(thread: WorkingThreadInput, keepWatchingPullRequests = false): boolean {
+export function isThreadRunWorking(
+  thread: WorkingThreadInput,
+  keepWatchingPullRequests = false,
+): boolean {
   if (thread.hasPendingApprovals || thread.hasPendingUserInput) return false;
   if (thread.pendingSubagentRequest != null) return false;
   if (thread.remoteWorking) return true;
@@ -422,7 +425,14 @@ export function createInboxReturnTracker() {
           // A run end already seen while the thread kept working (background subagents) is not stale.
           const endedLongAgo =
             endedAt !== null && endedAt <= at - STALE_EXIT_MS && previous.endedAt !== endedAt;
-          if (!actionable && !moved && !excluded && !endedLongAgo && !onlyWaitingOnExternalJobs(thread) && (keepWatches || !previous.watchOnly)) {
+          if (
+            !actionable &&
+            !moved &&
+            !excluded &&
+            !endedLongAgo &&
+            !onlyWaitingOnExternalJobs(thread) &&
+            (keepWatches || !previous.watchOnly)
+          ) {
             pending = {
               deadline: previous.pending?.deadline ?? at + WORKING_EXIT_GRACE_MS,
               completedAt,
@@ -449,7 +459,8 @@ export function createInboxReturnTracker() {
         if (previous === undefined) {
           workingChanged = true;
           states.set(key, {
-            watchOnly, working,
+            watchOnly,
+            working,
             pending: nextPending,
             hasPlacement,
             archivedAt,
@@ -515,7 +526,8 @@ export function createInboxReturnTracker() {
       lastObservedWorking = observedWorking;
       lastObservedReturns = observedReturns;
       lastObserved = {
-        isWorking: (thread) => observedWorking.get(keyOf(thread)) ?? isThreadWorking(thread, keepWatches),
+        isWorking: (thread) =>
+          observedWorking.get(keyOf(thread)) ?? isThreadWorking(thread, keepWatches),
         returnedAt: (thread) => observedReturns.get(keyOf(thread)),
       };
       return lastObserved;

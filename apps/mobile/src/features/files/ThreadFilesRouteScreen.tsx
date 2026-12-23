@@ -1208,7 +1208,10 @@ export function ThreadFileScreen(props: ThreadFileRouteScreenProps) {
     );
   }
 
-  const headerSubtitle = fileHeaderSubtitle(madohomu ? "" : projectName, projectEntryPath(relativePath));
+  const headerSubtitle = fileHeaderSubtitle(
+    madohomu ? "" : projectName,
+    projectEntryPath(relativePath),
+  );
 
   return withInspector(
     <View className="flex-1 bg-sheet">

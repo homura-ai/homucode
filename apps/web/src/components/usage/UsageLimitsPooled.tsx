@@ -391,7 +391,9 @@ function SegmentTriggers({
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const forecast = usageWindowForForecast(window, account.driver, account.limits.checkedAt, now);
   const timeLeft = paceRemainingPercent(forecast, now);
-  const [segmentRef, paceMark] = usePaceMark(timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed));
+  const [segmentRef, paceMark] = usePaceMark(
+    timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
+  );
   const m = useMessages();
   const resetsIn = formatResetsIn(forecast, now, m);
   const refillIn = formatResetsIn(forecast, now, m, "refill");

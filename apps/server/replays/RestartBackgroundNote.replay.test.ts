@@ -20,7 +20,10 @@ import * as Orchestrator from "../src/orchestration-v2/Orchestrator.ts";
 import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
 import { CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT } from "../testkit/fixtures/claude_background_subagent_after_root/input.ts";
-import { materializeReplayPromptTimestamps, UNKNOWN_DEVICE_HUMAN_LINE } from "../testkit/ReplayMessageTimestamps.ts";
+import {
+  materializeReplayPromptTimestamps,
+  UNKNOWN_DEVICE_HUMAN_LINE,
+} from "../testkit/ReplayMessageTimestamps.ts";
 import {
   CLAUDE_MODEL_SELECTION,
   materializeFixtureInput,

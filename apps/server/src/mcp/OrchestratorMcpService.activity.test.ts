@@ -1559,57 +1559,59 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
     }),
   );
 
-  it.effect("requestSecret closes its card when the call is aborted while the card is being recorded", () =>
-    Effect.gen(function* () {
-      const statuses: Array<string> = [];
-      const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
-      const projection = () =>
-        makeProjection(shell, {
-          runs: [
-            makeRun({
-              id: activeRunId,
-              ordinal: 1,
-              status: "running",
-              rootNodeId: taskId,
+  it.effect(
+    "requestSecret closes its card when the call is aborted while the card is being recorded",
+    () =>
+      Effect.gen(function* () {
+        const statuses: Array<string> = [];
+        const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
+        const projection = () =>
+          makeProjection(shell, {
+            runs: [
+              makeRun({
+                id: activeRunId,
+                ordinal: 1,
+                status: "running",
+                rootNodeId: taskId,
+              }),
+            ],
+          });
+        const recorded = yield* Deferred.make<void>();
+        const release = yield* Deferred.make<void>();
+        const layer = layerService({
+          getThreadRecords: () => Effect.sync(projection),
+          getThreadShell: () => Effect.succeed(shell),
+          // The pending card is stored before the dispatch returns to the caller.
+          dispatch: (command) =>
+            Effect.gen(function* () {
+              if (command.type !== "secret_request.record") return emptyDispatchResult;
+              statuses.push(command.secretStatus);
+              if (command.secretStatus === "pending") {
+                yield* Deferred.succeed(recorded, undefined);
+                yield* Deferred.await(release);
+              }
+              return emptyDispatchResult;
             }),
-          ],
         });
-      const recorded = yield* Deferred.make<void>();
-      const release = yield* Deferred.make<void>();
-      const layer = layerService({
-        getThreadRecords: () => Effect.sync(projection),
-        getThreadShell: () => Effect.succeed(shell),
-        // The pending card is stored before the dispatch returns to the caller.
-        dispatch: (command) =>
-          Effect.gen(function* () {
-            if (command.type !== "secret_request.record") return emptyDispatchResult;
-            statuses.push(command.secretStatus);
-            if (command.secretStatus === "pending") {
-              yield* Deferred.succeed(recorded, undefined);
-              yield* Deferred.await(release);
-            }
-            return emptyDispatchResult;
-          }),
-      });
 
-      yield* Effect.gen(function* () {
-        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-        const request = yield* service
-          .requestSecret(makeScope(), {
-            label: "Staging password",
-            reason: "Signs in the QA account.",
-          })
-          .pipe(Effect.forkChild({ startImmediately: true }));
-        yield* Deferred.await(recorded);
-        const abort = yield* Fiber.interrupt(request).pipe(
-          Effect.forkChild({ startImmediately: true }),
-        );
-        yield* Deferred.succeed(release, undefined);
-        yield* Fiber.join(abort);
-      }).pipe(Effect.provide(layer));
+        yield* Effect.gen(function* () {
+          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          const request = yield* service
+            .requestSecret(makeScope(), {
+              label: "Staging password",
+              reason: "Signs in the QA account.",
+            })
+            .pipe(Effect.forkChild({ startImmediately: true }));
+          yield* Deferred.await(recorded);
+          const abort = yield* Fiber.interrupt(request).pipe(
+            Effect.forkChild({ startImmediately: true }),
+          );
+          yield* Deferred.succeed(release, undefined);
+          yield* Fiber.join(abort);
+        }).pipe(Effect.provide(layer));
 
-      expect(statuses).toEqual(["pending", "cancelled"]);
-    }),
+        expect(statuses).toEqual(["pending", "cancelled"]);
+      }),
   );
 });
 
@@ -1632,10 +1634,7 @@ it("activity reads any project for local clients; agent, OAuth and linked client
   const registration = McpHttpServer.toolkitRegistration(
     AssistanceToolkit,
     ThreadHandlers.layerAssistance,
-  ).pipe(
-    Layer.provideMerge(layer),
-    Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-  );
+  ).pipe(Layer.provideMerge(layer), Layer.provideMerge(McpHttpServer.layerInProcessMcpServer));
   await Effect.gen(function* () {
     const service = yield* OrchestratorMcpService.OrchestratorMcpService;
     const server = yield* McpServer.McpServer;

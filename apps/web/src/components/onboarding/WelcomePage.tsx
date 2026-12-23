@@ -448,24 +448,26 @@ export function WelcomePage({
                   />
                   {projectsOpen ? (
                     <div id={`projects:${environmentId}`}>
-                    {scanRequested ? (
-                      <ProjectsSection
-                        environmentId={environmentId}
-                        scan={scans[0]}
-                        projectImport={projectImport}
-                        isImporting={isImporting}
-                        initiallyReviewing={reviewProjects}
-                      />
-                    ) : (
-                      <FindProjectsSection
-                        environmentId={environmentId}
-                        disabled={isImporting}
-                        onFind={() => setScanRequested(true)}
-                      />
-                    )}
+                      {scanRequested ? (
+                        <ProjectsSection
+                          environmentId={environmentId}
+                          scan={scans[0]}
+                          projectImport={projectImport}
+                          isImporting={isImporting}
+                          initiallyReviewing={reviewProjects}
+                        />
+                      ) : (
+                        <FindProjectsSection
+                          environmentId={environmentId}
+                          disabled={isImporting}
+                          onFind={() => setScanRequested(true)}
+                        />
+                      )}
                     </div>
                   ) : null}
-                  {projectsOpen && showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+                  {projectsOpen && showPhone ? (
+                    <PhoneSection environmentId={environmentId} />
+                  ) : null}
                   <WelcomeSection title={gt`HomuCode features`}>
                     <FeatureOfferChoices
                       selected={selectedOffers}

@@ -1511,4 +1511,3 @@ export function useAcknowledgeThreadWoke() {
     markThreadVisited(scopedThreadKey(target), wokeAt);
   };
 }
-

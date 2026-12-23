@@ -1144,9 +1144,17 @@ export const make = Effect.gen(function* () {
         );
       case "thread.archived":
       case "thread.deleted":
-        return retryHeldSettleScripts.pipe(Effect.andThen(backgroundGitEnabled ? enqueueFullSweep() : Effect.void));
+        return retryHeldSettleScripts.pipe(
+          Effect.andThen(backgroundGitEnabled ? enqueueFullSweep() : Effect.void),
+        );
       case "thread.metadata-updated":
-        return retryHeldSettleScripts.pipe(Effect.andThen(event.payload.externalJobWaits?.length === 0 && deferredCleanup.has(event.threadId) ? workEnded(event.threadId) : Effect.void));
+        return retryHeldSettleScripts.pipe(
+          Effect.andThen(
+            event.payload.externalJobWaits?.length === 0 && deferredCleanup.has(event.threadId)
+              ? workEnded(event.threadId)
+              : Effect.void,
+          ),
+        );
       case "runtime-request.updated":
         return event.payload.status !== "pending" ? workEnded(event.threadId) : Effect.void;
       case "thread.pull-request-link-updated":

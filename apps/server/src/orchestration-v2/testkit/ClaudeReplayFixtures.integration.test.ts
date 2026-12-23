@@ -49,7 +49,9 @@ const readTranscript = Effect.fn("readClaudeReplayFixture")(function* (file: URL
 }, Effect.provide(NodeServices.layer));
 
 function readClaudeTranscriptFixture(path: string) {
-  return readTranscript(new URL(`../../../testkit/fixtures/${path}/claude_transcript.ndjson`, import.meta.url));
+  return readTranscript(
+    new URL(`../../../testkit/fixtures/${path}/claude_transcript.ndjson`, import.meta.url),
+  );
 }
 
 function runClaudeReplayFixture(input: ReplayFixtureCase) {

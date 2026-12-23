@@ -1768,10 +1768,7 @@ export function deriveAvailableRevertTurnCounts(projection: ThreadStructure | nu
   const providerThread = projection?.providerThreads.find(
     (candidate) => candidate.id === projection.thread.activeProviderThreadId,
   );
-  if (
-    !projection || !providerThread?.providerSessionId
-  )
-    return available;
+  if (!projection || !providerThread?.providerSessionId) return available;
   available.set(null, 0);
   const captured = new Set(
     projection.checkpoints.flatMap((checkpoint) =>

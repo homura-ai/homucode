@@ -489,7 +489,10 @@ describe("CursorAdapter", () => {
       let outage = false;
 
       const setDeviceAccess = (device: boolean, preferNativeSubagents = false) =>
-        seedMcpSession(threadId, { preferNativeSubagents, capabilities: device ? ["device", "preview"] : [] });
+        seedMcpSession(threadId, {
+          preferNativeSubagents,
+          capabilities: device ? ["device", "preview"] : [],
+        });
 
       const { harness, thread } = yield* openCursorHarness({
         threadId,

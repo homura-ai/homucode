@@ -233,7 +233,10 @@ function makeSubcommandEntries(
     },
     { name: "provider", load: () => import("./cli/provider.ts").then((m) => m.providerCommand) },
     { name: "rpc", load: () => import("./cli/rpc.ts").then((m) => m.rpcCommand) },
-    { name: "pending-request", load: () => import("./cli/thread.ts").then((m) => m.pendingRequestCommand) },
+    {
+      name: "pending-request",
+      load: () => import("./cli/thread.ts").then((m) => m.pendingRequestCommand),
+    },
     {
       name: "thread",
       description: "Start, message, and read threads on the running server.",

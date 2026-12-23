@@ -122,8 +122,17 @@ export function ThreadModelSwitchNote(props: {
   const describe = (selection: ModelSelection, effort: string | undefined) => {
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
     const model = provider?.models.find((candidate) => candidate.slug === selection.model);
-    const modelName = (model ? resolveModelShortName(model, provider?.driver) : undefined) ?? model?.name ?? selection.model;
-    return [showProvider ? (provider?.displayName ?? selection.instanceId) : null, change.modelChanged ? modelName : null, effort].filter(Boolean).join(" ");
+    const modelName =
+      (model ? resolveModelShortName(model, provider?.driver) : undefined) ??
+      model?.name ??
+      selection.model;
+    return [
+      showProvider ? (provider?.displayName ?? selection.instanceId) : null,
+      change.modelChanged ? modelName : null,
+      effort,
+    ]
+      .filter(Boolean)
+      .join(" ");
   };
   const label = `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
   return <Text className="mt-1 pr-0.5 text-right text-xs text-foreground-muted">{label}</Text>;

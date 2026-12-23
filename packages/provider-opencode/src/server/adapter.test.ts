@@ -748,10 +748,12 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
         suffix: "subagent-setting",
         exitCode: Effect.never,
         sdk: { mcp: { add: async () => ok({ "t3-code": { status: "connected" } }) } },
-        session: { promptAsync: async (input: { system?: string }) => {
-          systems.push(input.system);
-          return ok(true);
-        } },
+        session: {
+          promptAsync: async (input: { system?: string }) => {
+            systems.push(input.system);
+            return ok(true);
+          },
+        },
       });
       yield* sessions.set({ ...session, preferNativeSubagents: false });
       yield* h.thread.startTurn("hello");

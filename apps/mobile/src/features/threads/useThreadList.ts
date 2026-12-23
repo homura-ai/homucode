@@ -198,7 +198,12 @@ export function useThreadList(input: {
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
   const messages = useMessages();
-  const { threads, workingShelfEnabled, keepWatchingPullRequests = false, projectFolders = null } = input;
+  const {
+    threads,
+    workingShelfEnabled,
+    keepWatchingPullRequests = false,
+    projectFolders = null,
+  } = input;
   const activeReorderDisabled = workingShelfEnabled || projectFolders !== null;
   const layoutTime = useMemo(
     () => threadListLayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
@@ -240,7 +245,14 @@ export function useThreadList(input: {
             queuedThreadKeys: input.queuedThreadKeys,
           }),
     }),
-    [threads, input.folders, input.pendingOrder, layoutTime, input.queuedThreadKeys, activeReorderDisabled],
+    [
+      threads,
+      input.folders,
+      input.pendingOrder,
+      layoutTime,
+      input.queuedThreadKeys,
+      activeReorderDisabled,
+    ],
   );
   const pinnedReorderMask =
     input.pendingOrder != null

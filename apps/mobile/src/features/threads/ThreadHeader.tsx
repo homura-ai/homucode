@@ -178,7 +178,9 @@ export function ThreadHeader(props: {
     gitMenu && props.activityMenu
       ? { ...gitMenu, items: [...props.activityMenu.items, ...gitMenu.items] }
       : (gitMenu ?? props.activityMenu);
-  const menus = [...(props.extraMenus ?? []), threadMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu != null);
+  const menus = [...(props.extraMenus ?? []), threadMenu, terminalMenu].filter(
+    (menu): menu is AppBarMenu => menu != null,
+  );
 
   const renderHeader = (titleAccessory?: ReactElement) => (
     <AppBar
@@ -202,9 +204,17 @@ export function ThreadHeader(props: {
       hideBottomBorder
     />
   );
-  const bar = props.statusLine === undefined ? renderHeader() : (
-    <ThreadStatusBar key={`${props.statusLine.environmentId}:${props.statusLine.source.threadId}`} {...props.statusLine} controlsWidth={48 * (2 + actions.length + menus.length)} renderHeader={renderHeader} />
-  );
+  const bar =
+    props.statusLine === undefined ? (
+      renderHeader()
+    ) : (
+      <ThreadStatusBar
+        key={`${props.statusLine.environmentId}:${props.statusLine.source.threadId}`}
+        {...props.statusLine}
+        controlsWidth={48 * (2 + actions.length + menus.length)}
+        renderHeader={renderHeader}
+      />
+    );
   if (!thread || !customFor || customFor !== snoozeKey) return bar;
   return (
     <>

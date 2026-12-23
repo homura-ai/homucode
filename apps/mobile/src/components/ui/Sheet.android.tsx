@@ -29,7 +29,9 @@ export function Sheet(props: SheetProps) {
               first nested-scrolling native view, and the AppBar's Compose buttons are one, so
               the content comes first in a reversed column. */}
           <View collapsable={false} className="absolute inset-0 flex-col-reverse bg-header">
-            <ScreenContent><SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext></ScreenContent>
+            <ScreenContent>
+              <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
+            </ScreenContent>
             <AppBar
               sheet
               title={props.title}

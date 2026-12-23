@@ -80,10 +80,7 @@ export function ConnectionEnvironmentRow(props: {
   );
   const retryDisabled =
     unsupported && (presentation === null || !hasSavedBearerRoute(presentation.entry));
-  const { diagnosis } = useConnectionDiagnosis(
-    props.environment.environmentId,
-    presentation,
-  );
+  const { diagnosis } = useConnectionDiagnosis(props.environment.environmentId, presentation);
   const enabled = props.environment.isEnabled && !unsupported;
   const statusLabel = connectionStatusLabel(props.environment, m);
   const statusTraceId = enabled ? props.environment.connectionErrorTraceId : null;

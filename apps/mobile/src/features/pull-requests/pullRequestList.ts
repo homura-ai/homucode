@@ -39,8 +39,20 @@ export {
   type PullRequestListControls,
 } from "@t3tools/client-runtime/pull-request-list";
 
-export function pullRequestProjectChoices<Project extends Parameters<typeof sharedPullRequestProjectChoices>[0][number] & { readonly archivedAt?: string | null }>(projects: readonly Project[], input: Parameters<typeof sharedPullRequestProjectChoices>[1]) {
-  return sharedPullRequestProjectChoices(projects.filter((project) => project.archivedAt == null || (project.id === input.controls.projectId && project.environmentId === input.controls.projectEnvironmentId)), input);
+export function pullRequestProjectChoices<
+  Project extends Parameters<typeof sharedPullRequestProjectChoices>[0][number] & {
+    readonly archivedAt?: string | null;
+  },
+>(projects: readonly Project[], input: Parameters<typeof sharedPullRequestProjectChoices>[1]) {
+  return sharedPullRequestProjectChoices(
+    projects.filter(
+      (project) =>
+        project.archivedAt == null ||
+        (project.id === input.controls.projectId &&
+          project.environmentId === input.controls.projectEnvironmentId),
+    ),
+    input,
+  );
 }
 
 export type EnvironmentPullRequestListEntry = PullRequestListEntry & {

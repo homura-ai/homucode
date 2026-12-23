@@ -227,8 +227,7 @@ export function useThreadActionMenu(input: {
         snoozePresets,
         canShareWithGuest,
         canMoveWorkspace:
-          thread.lineage.relationshipToParent !== "subagent" &&
-          canMoveThreadWorkspace(thread),
+          thread.lineage.relationshipToParent !== "subagent" && canMoveThreadWorkspace(thread),
         canContinueElsewhere:
           threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
         canTurnIntoProject: canTurnThreadIntoProject(threadRef),
@@ -253,8 +252,8 @@ export function useThreadActionMenu(input: {
           sourceEnvironmentId: threadRef.environmentId,
           projects,
           environmentLabel: (environmentId) =>
-            environments.find((environment) => environment.environmentId === environmentId)?.label ??
-            null,
+            environments.find((environment) => environment.environmentId === environmentId)
+              ?.label ?? null,
           canOperate: (environmentId) =>
             readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
         }),

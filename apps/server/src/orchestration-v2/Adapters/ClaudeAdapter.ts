@@ -2999,7 +2999,8 @@ export function makeClaudeQueryOptions(input: {
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
-    ...(deviceInstructions || browserInstructions ||
+    ...(deviceInstructions ||
+    browserInstructions ||
     input.onStop !== undefined ||
     input.onPermissionRequest !== undefined ||
     input.onMcpToolResult !== undefined

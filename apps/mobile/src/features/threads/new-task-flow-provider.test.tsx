@@ -273,7 +273,11 @@ function setup() {
     get current() {
       return current;
     },
-    async render(active: boolean, pickOrDraft?: EnvironmentProject | string, routeDraftId?: string) {
+    async render(
+      active: boolean,
+      pickOrDraft?: EnvironmentProject | string,
+      routeDraftId?: string,
+    ) {
       await act(async () =>
         root.render(
           <RegistryContext.Provider value={registry}>
@@ -288,7 +292,12 @@ function setup() {
         ),
       );
       // The draft screen applies a project whenever it shows without a draft.
-      if (active && routeDraftId === undefined && typeof pickOrDraft !== "string" && current.draftKey === null) {
+      if (
+        active &&
+        routeDraftId === undefined &&
+        typeof pickOrDraft !== "string" &&
+        current.draftKey === null
+      ) {
         await act(async () => current.setProject(projects[0]!));
       }
     },

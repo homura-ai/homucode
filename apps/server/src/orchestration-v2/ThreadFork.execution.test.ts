@@ -51,9 +51,7 @@ const forkCases = (
     instanceId,
     driver,
     getCapabilities: () =>
-      Effect.succeed(
-        driver === "codex" ? CodexProviderCapabilities : ClaudeProviderCapabilitiesV2,
-      ),
+      Effect.succeed(driver === "codex" ? CodexProviderCapabilities : ClaudeProviderCapabilitiesV2),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
     openSession: () => Effect.die("Execution is paused after dispatch for handoff inspection"),
   };

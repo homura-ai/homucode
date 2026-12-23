@@ -1657,7 +1657,15 @@ function ThreadRouteContent(
       ?.workspacePreparation?.type === "worktree";
   const threadHeaderProps = {
     title: selectedThread.title,
-    subtitle: threadStatusLabel ?? [inMadoHomu ? null : (selectedThreadProject?.title ?? null), selectedEnvironmentConnection?.environmentLabel ?? null, headerOriginLabel].filter(Boolean).join(" · "),
+    subtitle:
+      threadStatusLabel ??
+      [
+        inMadoHomu ? null : (selectedThreadProject?.title ?? null),
+        selectedEnvironmentConnection?.environmentLabel ?? null,
+        headerOriginLabel,
+      ]
+        .filter(Boolean)
+        .join(" · "),
     gitControls: threadGitControlProps,
     hasThreadCwd: selectedThreadCwd !== null,
     cwd: requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd,
@@ -1697,7 +1705,12 @@ function ThreadRouteContent(
               environmentId={selectedThread.environmentId}
               thread={selectedThread}
               {...threadHeaderProps}
-              subtitle={threadStatusLabel ?? [selectedEnvironmentConnection?.environmentLabel ?? null, headerOriginLabel].filter(Boolean).join(" · ")}
+              subtitle={
+                threadStatusLabel ??
+                [selectedEnvironmentConnection?.environmentLabel ?? null, headerOriginLabel]
+                  .filter(Boolean)
+                  .join(" · ")
+              }
               subtitleAccent={threadStatusLabel !== null && syncingMessages}
               activityMenu={activityMenu}
             />

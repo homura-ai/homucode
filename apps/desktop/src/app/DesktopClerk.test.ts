@@ -286,9 +286,13 @@ describe("DesktopClerk", () => {
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
       const state = yield* DesktopState.DesktopState;
-      yield* clerk.configure().pipe(Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-        open: Effect.void, configure: () => Effect.void, setWindowMode: () => Effect.void,
-      }));
+      yield* clerk.configure().pipe(
+        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
+          open: Effect.void,
+          configure: () => Effect.void,
+          setWindowMode: () => Effect.void,
+        }),
+      );
       // A restart or update install also sets quitting, but keeps the window and owns the exit.
       yield* Ref.set(state.quitting, true);
       listeners.get("second-instance")!({}, ["t3code"], "/tmp", launcher);
@@ -440,9 +444,13 @@ describe("DesktopClerk", () => {
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
         [{ stageLabel: "Beta", execPath: "/opt/T3-Beta.AppImage" }],
       ]);
-      yield* clerk.configure({ relaunch }).pipe(Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-        open: Effect.void, configure: () => Effect.void, setWindowMode: () => Effect.void,
-      }));
+      yield* clerk.configure({ relaunch }).pipe(
+        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
+          open: Effect.void,
+          configure: () => Effect.void,
+          setWindowMode: () => Effect.void,
+        }),
+      );
 
       // Clerk OAuth callbacks on the app scheme never trigger a channel-switch prompt.
       listeners.get("second-instance")!(

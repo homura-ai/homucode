@@ -1265,7 +1265,9 @@ const threadStartCommand = Command.make("start", {
             Effect.mapError(() => new ThreadUsageError({ detail: "Invalid --client-request-id." })),
           );
       const launch = launchTitle(flags.title, message);
-      const title = yield* decodeTitle(launch.title).pipe(Effect.mapError((cause) => new ThreadUsageError({ detail: "The title is empty.", cause })));
+      const title = yield* decodeTitle(launch.title).pipe(
+        Effect.mapError((cause) => new ThreadUsageError({ detail: "The title is empty.", cause })),
+      );
       yield* withThreadTools(
         flags,
         Effect.fn("cli.thread.start")(function* (tools) {

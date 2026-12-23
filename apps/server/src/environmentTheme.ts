@@ -166,9 +166,7 @@ export class EnvironmentThemeService extends Context.Service<
     readonly current: Effect.Effect<ReadonlyArray<EnvironmentTheme>>;
 
     /** The default theme id and the published themes, plus the one named `themeId`. */
-    readonly read: (
-      themeId?: string,
-    ) => Effect.Effect<
+    readonly read: (themeId?: string) => Effect.Effect<
       EnvironmentThemeRead & {
         readonly themesDir: string;
         readonly sidebarRowLayout: StoredSidebarRowLayout;
