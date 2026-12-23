@@ -2,7 +2,6 @@ import {
   layoutThreadFolders,
   type EnvironmentThreadFolder,
 } from "@t3tools/client-runtime/state/thread-folders";
-import { threadKey as threadEntityKey } from "@t3tools/client-runtime/state/entities";
 import {
   threadSearchMatchKey,
   threadSearchSubject,
@@ -16,7 +15,7 @@ import {
   resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
 } from "@t3tools/client-runtime/state/models";
-import { isShownUnderParent, movedThreadCopyKeys } from "@t3tools/client-runtime/state/threads";
+import { isPinnedSubagentRow, isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import { isListedThreadLineage } from "@t3tools/contracts";
 import { type ThreadListSection } from "@t3tools/client-runtime/state/thread-list";
 import {
@@ -930,17 +929,6 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
-/**
- * A pinned subagent or delegated task also gets a root row in the pinned group. It stays a
- * subagent: lineage, results and its place under the parent are unchanged. Side chats stay
- * inside their parent's view even when pinned.
- */
-function isPinnedSubagentRow(
-  thread: Pick<SidebarThreadSummary, "lineage"> & Partial<Pick<SidebarThreadSummary, "pinnedAt">>,
-): boolean {
-  return thread.pinnedAt != null && thread.lineage.sideChat !== true;
-}
-
 export function isSidebarHiddenThread(
   thread: Pick<SidebarThreadSummary, "lineage"> & Partial<Pick<SidebarThreadSummary, "pinnedAt">>,
 ): boolean {
@@ -965,45 +953,6 @@ export function resolveSidebarRowThreadId(
     thread = findThread(thread.lineage.parentThreadId);
   }
   return thread?.id ?? threadId;
-}
-
-/**
- * `delegatedUnderParent` holds the tasks linked environments run for a thread
- * the sidebar lists, by thread key; they show under that thread, as subagents do.
- */
-export function filterSidebarV2VisibleThreads<
-  T extends Pick<
-    SidebarThreadSummary,
-    "archivedAt" | "environmentId" | "id" | "lineage" | "pinnedAt"
-  > & {
-    projectId: string;
-    handoff?: SidebarThreadSummary["handoff"];
-  },
->(
-  threads: readonly T[],
-  scopedProjectKeys: ReadonlySet<string> | null,
-  delegatedUnderParent: ReadonlySet<string>,
-): T[] {
-  const listed = threads.filter(
-    (thread) =>
-      thread.archivedAt === null &&
-      (isPinnedSubagentRow(thread) ||
-        !isShownUnderParent(
-          { environmentId: thread.environmentId, threadId: thread.id },
-          thread.lineage,
-          delegatedUnderParent,
-        )) &&
-      (scopedProjectKeys === null ||
-        scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
-  );
-  // Only a continuation the sidebar lists hides its source; otherwise both would vanish.
-  const movedCopies = movedThreadCopyKeys(listed);
-  return listed.filter(
-    (thread) =>
-      !movedCopies.has(
-        threadEntityKey({ environmentId: thread.environmentId, threadId: thread.id }),
-      ),
-  );
 }
 
 export function buildBulkTitleRegenerationContextMenuItem(

@@ -17,7 +17,7 @@ import {
 } from "./threadSearch.ts";
 import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
 import { effectiveSnoozed, isShelvedSettled } from "./threadSettled.ts";
-import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
+import { isPinnedSubagentRow, isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
@@ -36,12 +36,15 @@ export type VisibleThreadListThread = Pick<
 > & {
   readonly projectId: string;
   readonly handoff?: EnvironmentThreadShell["handoff"];
+  readonly pinnedAt?: EnvironmentThreadShell["pinnedAt"];
 };
 
 export interface FilterVisibleThreadListOptions {
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
   readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
+  /** Lists pinned subagents too, for a list that shows them in its Pinned section. */
+  readonly pinnedSubagentRows?: boolean | undefined;
 }
 
 const EMPTY_KEYS: ReadonlySet<string> = new Set();
@@ -96,11 +99,12 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
   const listed = threads.filter(
     (thread) =>
       thread.archivedAt === null &&
-      !isShownUnderParent(
-        { environmentId: thread.environmentId, threadId: thread.id },
-        thread.lineage,
-        delegatedUnderParent,
-      ) &&
+      ((options.pinnedSubagentRows === true && isPinnedSubagentRow(thread)) ||
+        !isShownUnderParent(
+          { environmentId: thread.environmentId, threadId: thread.id },
+          thread.lineage,
+          delegatedUnderParent,
+        )) &&
       (environmentId === null || thread.environmentId === environmentId) &&
       (scopedProjectKeys === null ||
         scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
@@ -171,6 +175,7 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   readonly environmentId?: EnvironmentId | null | undefined;
   readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
   readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
+  readonly pinnedSubagentRows?: boolean | undefined;
   /** Settled threads with queued offline outbox messages stay out of Settled. */
   readonly queuedThreadKeys?: ReadonlySet<string> | undefined;
   readonly workingShelfEnabled?: boolean | undefined;
@@ -205,6 +210,7 @@ export function partitionThreadList<T extends PartitionableThread>(
     environmentId: input.environmentId,
     scopedProjectKeys: input.scopedProjectKeys,
     delegatedUnderParent: input.delegatedUnderParent,
+    pinnedSubagentRows: input.pinnedSubagentRows,
   });
   const workingShelfEnabled = input.workingShelfEnabled === true;
   const checkWorking = input.isWorking ?? isThreadWorking;

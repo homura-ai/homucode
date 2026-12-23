@@ -5999,6 +5999,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               })
               .pipe(mapDispatchError(command));
             if (plan.instanceChanged || plan.releaseProviderSessionIds.length > 0) {
+              yield* ensureProviderCanChange(command, thread);
               const runs =
                 selectionRuns ??
                 (yield* loadProjectionForCommand(command, ["runs"], {

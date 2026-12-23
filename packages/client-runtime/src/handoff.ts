@@ -150,14 +150,25 @@ export function resolveModelSwitchLabel(
 ): string | null {
   const change = resolveModelSwitchChange(modelSwitch, providers);
   if (change === null) return null;
+  const { from, to } = modelSwitch;
+  // The same model on another account reads as no change without the provider's name.
+  const showProvider = from.instanceId !== to.instanceId && from.model === to.model;
+  const providerNameOf = ({ instanceId }: ModelSelection) =>
+    providers.find((candidate) => candidate.instanceId === instanceId)?.displayName ?? instanceId;
   const nameOf = (selection: ModelSelection) => {
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
     const model = provider?.models.find((candidate) => candidate.slug === selection.model);
     return model ? displayModelName(model, provider) : selection.model;
   };
   const describe = (selection: ModelSelection, effort: string | undefined) =>
-    [change.modelChanged ? nameOf(selection) : null, effort].filter(Boolean).join(" ");
-  return `${describe(modelSwitch.from, change.effort?.from)} → ${describe(modelSwitch.to, change.effort?.to)}`;
+    [
+      showProvider ? providerNameOf(selection) : null,
+      change.modelChanged ? nameOf(selection) : null,
+      effort,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  return `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
 }
 
 /** The composer's reasoning control for the model; stated values only when the catalog lacks it. */

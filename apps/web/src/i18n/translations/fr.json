@@ -19792,7 +19792,6 @@
   "2cc1ee6977e4b43a": "Approuvez l’app sur GitHub pour terminer la connexion.",
   "7979a498bb621ce5": "Une limite de débit de l’API GitHub bien plus élevée qu’avec un jeton personnel ou gh login.",
   "f3884f4e29e50718": "Se connecter avec GitHub",
-  "edf393ff951b533a": "Bienvenue dans T3 Code",
   "f932a5c20cca3fa7": "Connectez-vous ci-dessous pour une expérience optimale",
   "4ce0ed431793c08c": "Se connecter avec Google",
   "ac1c9d60f51adb0b": "Se connecter par e-mail",
@@ -24683,7 +24682,6 @@
   "1c90c7c85ff55720": "Un-settle folder",
   "3a32cca1383ddc70": ["Nouveau fil dans ", ["folder"]],
   "b9a76837f247181c": "No active threads",
-  "4eee0e126aaba815": "Ignorer la notification Réveillé",
   "8ac7b428c4c2621d": "Settles when the turn ends. Un-settle to keep it.",
   "c83302e59dd9c71f": "Clore",
   "1702f847e387850e": "Personnalisé…",
@@ -24694,7 +24692,6 @@
       "v": "v"
     }
   ],
-  "6bf3499c98fc67f2": "Réveillé",
   "7e0139ee39d49515": [
     "HomuCode is still on ",
     ["current"],

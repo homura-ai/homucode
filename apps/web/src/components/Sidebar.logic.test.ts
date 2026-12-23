@@ -1,3 +1,5 @@
+import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
+import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
 import { deriveActiveWorkStartedAt } from "../session-logic";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
@@ -23,7 +25,6 @@ import {
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
   resolveSidebarRowThreadId,
-  filterSidebarV2VisibleThreads,
   orderItemsByPreferredIds,
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
@@ -192,8 +193,21 @@ describe("sidebar thread lineage helpers", () => {
     });
     const threads = [root, pinned, unpinned, pinnedGrandchild, pinnedSideChat];
 
+    const partition = partitionThreadList({
+      threads,
+      now: "2026-03-09T11:00:00.000Z",
+      pinnedSubagentRows: true,
+    });
+    expect(partition.visibleThreads.map((thread) => thread.id)).toEqual([
+      root.id,
+      pinned.id,
+      pinnedGrandchild.id,
+    ]);
+    expect(partition.pinnedThreads.map((thread) => thread.id).toSorted()).toEqual(
+      [pinned.id, pinnedGrandchild.id].toSorted(),
+    );
     expect(
-      filterSidebarV2VisibleThreads(threads, null, new Set()).map((thread) => thread.id),
+      filterSearchableThreads(threads, { pinnedSubagentRows: true }).map((thread) => thread.id),
     ).toEqual([root.id, pinned.id, pinnedGrandchild.id]);
     // A pinned subagent stays a subagent; only its row is new.
     expect(pinned.lineage.parentThreadId).toBe(root.id);
@@ -205,11 +219,12 @@ describe("sidebar thread lineage helpers", () => {
     expect(resolveSidebarRowThreadId(pinnedSideChat.id, environmentId, threads)).toBe(root.id);
     // A delegated task pinned here gets a row as well.
     expect(
-      filterSidebarV2VisibleThreads(
-        [{ ...root, pinnedAt }],
-        null,
-        new Set([scopedThreadKey(scopeThreadRef(environmentId, root.id))]),
-      ),
+      partitionThreadList({
+        threads: [{ ...root, pinnedAt }],
+        now: "2026-03-09T11:00:00.000Z",
+        delegatedUnderParent: new Set([scopedThreadKey(scopeThreadRef(environmentId, root.id))]),
+        pinnedSubagentRows: true,
+      }).pinnedThreads,
     ).toHaveLength(1);
   });
 });

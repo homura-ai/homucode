@@ -70,6 +70,19 @@ const isChildRunLive = (thread: Pick<OrchestrationV2ThreadShell, "activityRunSta
       thread.status === "waiting";
 
 /**
+ * A pinned subagent or delegated task can also get a root row in the pinned group. It stays a
+ * subagent: lineage, results and its place under the parent are unchanged. Side chats stay
+ * inside their parent's view even when pinned.
+ */
+export function isPinnedSubagentRow(
+  thread: Pick<EnvironmentThreadShell, "lineage"> & {
+    readonly pinnedAt?: EnvironmentThreadShell["pinnedAt"] | undefined;
+  },
+): boolean {
+  return thread.pinnedAt != null && thread.lineage.sideChat !== true;
+}
+
+/**
  * Whether a thread shows under its parent rather than in thread lists: a
  * subagent, a side chat, or a task a linked environment delegated here whose parent the
  * client lists (`delegatedUnderParent`, by thread key). A task whose parent

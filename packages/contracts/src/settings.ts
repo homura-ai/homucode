@@ -2440,6 +2440,7 @@ export const ServerSettingsOperation = Schema.Literals([
   "read-file",
   "read-provider-history",
   "read-project-settings",
+  "stop-morning-brief",
   "read-secret",
   "remove-secret",
   "remove-stale-secret",

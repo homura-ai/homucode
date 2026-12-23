@@ -21,6 +21,7 @@ import { createModelSelection } from "@t3tools/shared/model";
 import { assert, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -427,6 +428,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         config.settingsPath,
         `{ "madohomuMorningBriefTaskId": "brief", "duetMorningBriefTaskId": "older-brief" }`,
       );
+
+      // A failed update keeps the ids on disk, so the next load tries again.
+      yield* sql`ALTER TABLE scheduled_tasks RENAME TO scheduled_tasks_away`;
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(service.getSettings)));
+      assert.include(yield* fs.readFileString(config.settingsPath), "MorningBrief");
+      yield* sql`ALTER TABLE scheduled_tasks_away RENAME TO scheduled_tasks`;
 
       yield* service.getSettings;
       assert.deepEqual(yield* tasks, [

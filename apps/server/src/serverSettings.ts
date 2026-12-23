@@ -637,8 +637,6 @@ const LegacyProviderSettingsJson = fromLenientJson(
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     bitbucket: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     github: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
-    madohomuMorningBriefTaskId: Schema.optionalKey(Schema.Unknown),
-    duetMorningBriefTaskId: Schema.optionalKey(Schema.Unknown),
   }),
 );
 const decodeLegacyProviderSettingsJsonExit = Schema.decodeUnknownExit(LegacyProviderSettingsJson);
@@ -772,7 +770,19 @@ function decodeSettingsFile(
           sidebarAutoSettleOnMerge: false,
           promptSuggestionsEnabled: false,
         };
-  return { settings, legacy: Exit.isSuccess(legacy) ? legacy.value : undefined, failure };
+  // Read apart from the rest, so an unrelated bad field cannot hide them.
+  const morningBriefTaskIds =
+    Exit.isSuccess(parsed) && Predicate.isObject(parsed.value)
+      ? ["madohomuMorningBriefTaskId", "duetMorningBriefTaskId"]
+          .map((key) => Reflect.get(parsed.value as object, key))
+          .filter(Predicate.isString)
+      : [];
+  return {
+    settings,
+    legacy: Exit.isSuccess(legacy) ? legacy.value : undefined,
+    morningBriefTaskIds,
+    failure,
+  };
 }
 
 const LEGACY_BITBUCKET_SECRET_NAMES: Readonly<Record<string, string>> = {
@@ -1209,11 +1219,8 @@ const make = Effect.gen(function* () {
       if (file.legacy !== undefined) {
         legacyProviders = file.legacy.providers;
         legacySourceControl = { bitbucket: file.legacy.bitbucket, github: file.legacy.github };
-        morningBriefTaskIds = [
-          file.legacy.madohomuMorningBriefTaskId,
-          file.legacy.duetMorningBriefTaskId,
-        ].filter(Predicate.isString);
       }
+      morningBriefTaskIds = file.morningBriefTaskIds;
       settings = file.settings;
       if (file.failure !== undefined) {
         parseFailure = Option.some(Cause.squash(file.failure));
@@ -1260,17 +1267,18 @@ const make = Effect.gen(function* () {
 
     // These tasks ran in Plan mode because of who created them, which their own row does not say.
     // Unattended, they would now run with the thread's full permissions, so they stop here.
-    const morningBriefStopped =
-      morningBriefTaskIds.length > 0 &&
-      (yield* sql`
+    // A failure stops this load, which keeps the ids on disk for the next one to try again.
+    if (morningBriefTaskIds.length > 0) {
+      yield* sql`
         UPDATE scheduled_tasks SET enabled = 0, next_run_at = NULL
         WHERE ${sql.in("task_id", morningBriefTaskIds)}
       `.pipe(
-        Effect.as(true),
-        Effect.catch((cause) =>
-          Effect.logWarning("failed to turn off a morning brief", { cause }).pipe(Effect.as(false)),
+        Effect.mapError(
+          (cause) =>
+            new ServerSettingsError({ settingsPath, operation: "stop-morning-brief", cause }),
         ),
-      ));
+      );
+    }
 
     const legacyProjectRows =
       settings.projectSettingsFolded || !settingsFileTrusted
@@ -1336,7 +1344,10 @@ const make = Effect.gen(function* () {
       : folded;
     if (
       migrated !== loaded ||
-      (settingsFileTrusted && (legacyProviders !== undefined || morningBriefStopped)) ||
+      (settingsFileTrusted &&
+        (legacyProviders !== undefined ||
+          // Uncopied source control secrets still need the file as it is.
+          (morningBriefTaskIds.length > 0 && legacySecretsCopied))) ||
       hasLegacySourceControl
     ) {
       yield* writeSettingsAtomically(migrated);

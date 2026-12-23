@@ -19718,7 +19718,6 @@
   "2cc1ee6977e4b43a": "Aprove o app no GitHub para concluir o login.",
   "7979a498bb621ce5": "Um limite de requisições da API do GitHub bem maior que o de um token pessoal ou do gh login.",
   "f3884f4e29e50718": "Entrar com o GitHub",
-  "edf393ff951b533a": "Boas-vindas ao T3 Code",
   "f932a5c20cca3fa7": "Entre abaixo para ter a melhor experiência",
   "4ce0ed431793c08c": "Entrar com o Google",
   "ac1c9d60f51adb0b": "Entrar com e-mail",
@@ -24580,7 +24579,6 @@
   "1c90c7c85ff55720": "Un-settle folder",
   "3a32cca1383ddc70": ["Nova thread em ", ["folder"]],
   "b9a76837f247181c": "No active threads",
-  "4eee0e126aaba815": "Dispensar notificação de despertar",
   "8ac7b428c4c2621d": "Settles when the turn ends. Un-settle to keep it.",
   "c83302e59dd9c71f": "Concluir",
   "1702f847e387850e": "Personalizado…",
@@ -24591,7 +24589,6 @@
       "v": "v"
     }
   ],
-  "6bf3499c98fc67f2": "Despertou",
   "7e0139ee39d49515": [
     "HomuCode is still on ",
     ["current"],

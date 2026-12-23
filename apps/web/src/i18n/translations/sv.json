@@ -19595,7 +19595,6 @@
   "2cc1ee6977e4b43a": "Godkänn appen på GitHub för att slutföra inloggningen.",
   "7979a498bb621ce5": "En mycket högre gräns för GitHub API än en personlig token eller gh login.",
   "f3884f4e29e50718": "Logga in med GitHub",
-  "edf393ff951b533a": "Välkommen till T3 Code",
   "f932a5c20cca3fa7": "Logga in nedan för bästa upplevelse",
   "4ce0ed431793c08c": "Logga in med Google",
   "ac1c9d60f51adb0b": "Logga in med e-post",
@@ -24421,7 +24420,6 @@
   "1c90c7c85ff55720": "Un-settle folder",
   "3a32cca1383ddc70": ["Ny tråd i ", ["folder"]],
   "b9a76837f247181c": "No active threads",
-  "4eee0e126aaba815": "Stäng aviseringen Väckt",
   "8ac7b428c4c2621d": "Settles when the turn ends. Un-settle to keep it.",
   "c83302e59dd9c71f": "Markera som klar",
   "1702f847e387850e": "Anpassat…",
@@ -24432,7 +24430,6 @@
       "v": "v"
     }
   ],
-  "6bf3499c98fc67f2": "Väckt",
   "7e0139ee39d49515": [
     "HomuCode is still on ",
     ["current"],

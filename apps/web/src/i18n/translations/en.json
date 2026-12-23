@@ -19476,7 +19476,6 @@
   "2cc1ee6977e4b43a": "Approve the app on GitHub to finish signing in.",
   "7979a498bb621ce5": "A far higher GitHub API rate limit than a personal token or gh login.",
   "f3884f4e29e50718": "Sign in with GitHub",
-  "edf393ff951b533a": "Welcome to T3 Code",
   "f932a5c20cca3fa7": "Sign in below for the best experience",
   "4ce0ed431793c08c": "Sign in with Google",
   "ac1c9d60f51adb0b": "Sign in with email",
@@ -24277,7 +24276,6 @@
   "1c90c7c85ff55720": "Un-settle folder",
   "3a32cca1383ddc70": ["New thread in ", ["folder"]],
   "b9a76837f247181c": "No active threads",
-  "4eee0e126aaba815": "Dismiss Woke notification",
   "8ac7b428c4c2621d": "Settles when the turn ends. Un-settle to keep it.",
   "c83302e59dd9c71f": "Settle",
   "1702f847e387850e": "Custom…",
@@ -24288,7 +24286,6 @@
       "v": "v"
     }
   ],
-  "6bf3499c98fc67f2": "Woke",
   "7e0139ee39d49515": [
     "HomuCode is still on ",
     ["current"],

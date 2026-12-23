@@ -800,23 +800,31 @@ export function ModelSwitchRow(props: {
   readonly environmentId: EnvironmentId;
   readonly modelSwitch: OrchestrationV2ModelSwitch;
 }) {
-  return useModelSwitchNote(props.environmentId, props.modelSwitch);
+  const label = useModelSwitchLabel(props.environmentId, props.modelSwitch);
+  return label === null ? null : <TimelineSystemDivider label={label} />;
 }
 
 const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
+
+function useModelSwitchLabel(
+  environmentId: EnvironmentId,
+  modelSwitch: OrchestrationV2ModelSwitch | undefined,
+): string | null {
+  const providers = useAtomValue(
+    modelSwitch ? providersIgnoringCheckedAtAtom(environmentId) : noSwitchProviders,
+  );
+  if (!modelSwitch) return null;
+  return resolveModelSwitchLabel(modelSwitch, providers, (model, provider) =>
+    getTriggerDisplayModelName(model, provider?.driver),
+  );
+}
 
 /** A same-harness model or effort change. Shows only what changed. */
 export function useModelSwitchNote(
   environmentId: EnvironmentId,
   modelSwitch: OrchestrationV2ModelSwitch | undefined,
 ) {
-  const providers = useAtomValue(
-    modelSwitch ? providersIgnoringCheckedAtAtom(environmentId) : noSwitchProviders,
-  );
-  if (!modelSwitch) return null;
-  const label = resolveModelSwitchLabel(modelSwitch, providers, (model, provider) =>
-    getTriggerDisplayModelName(model, provider?.driver),
-  );
+  const label = useModelSwitchLabel(environmentId, modelSwitch);
   if (label === null) return null;
   return (
     <span className="min-w-0 text-end text-xs text-muted-foreground wrap-break-word">{label}</span>
