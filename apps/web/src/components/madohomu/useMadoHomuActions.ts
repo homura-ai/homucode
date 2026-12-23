@@ -19,7 +19,7 @@ import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { scheduledTaskDefaultModel } from "../settings/scheduledTasksSettings.logic";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 
 export function useMadoHomuActions(environmentId: EnvironmentId) {
   const settings = useEnvironmentSettings(environmentId);

@@ -1,9 +1,14 @@
 import { useGT, useLocale, useMessages } from "gt-react-native";
+import { iosThreadMenuTitle } from "@t3tools/client-runtime/mobile-thread-title";
 
 import { renderAppBarTitle } from "./AppBarTitle";
 import { Toolbar } from "./Toolbar";
 import { AppActivityIndicator } from "./AppActivityIndicator";
-import type { HeaderBarButtonMailSearchToolbarItem, SearchBarCommands } from "react-native-screens";
+import type {
+  HeaderBarButtonMailSearchToolbarItem,
+  SearchBarCommands,
+  StackHeaderMenuIOS,
+} from "react-native-screens";
 import { NavigationContext, NavigationRouteContext } from "@react-navigation/native";
 import { use, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { View } from "react-native";
@@ -26,8 +31,24 @@ import type { AppSymbolName } from "./AppSymbol";
 import { useNativeMailSearchToolbar } from "../../native/use-native-mail-search-toolbar";
 import { useControlTheme } from "./useControlTheme";
 
+export const listSearchMode = "inline";
+
 function iosIcon(icon: AppSymbolName) {
   return typeof icon === "string" ? icon : icon.ios;
+}
+
+function titleMenu(items: ReadonlyArray<AppBarMenuItem>, id: string): StackHeaderMenuIOS {
+  return {
+    id,
+    type: "menu",
+    children: items.map((item) => {
+      const childId = `${id}:${item.id}`;
+      const icon = item.icon ? { type: "sfSymbol" as const, name: item.icon } : undefined;
+      return "items" in item
+        ? { ...titleMenu(item.items, childId), title: item.title, icon }
+        : { ...item, id: childId, type: "menuItem", itemType: "action", icon };
+    }),
+  };
 }
 
 type MailMenu = NonNullable<HeaderBarButtonMailSearchToolbarItem["filterMenu"]>;
@@ -81,15 +102,13 @@ export function AppBar(props: AppBarProps) {
   );
   const listBeside = layout.usesSplitView && props.onBackToList !== undefined && !threadBelow;
   const rootBack =
-    !layout.usesSplitView && props.onBackToList && navigation?.canGoBack() === false
-      ? props.onBackToList
-      : props.guardBack && props.onBack
-        ? props.onBack
-        : null;
-  const compose =
-    layout.usesSplitView && !(usesNativeWorkspaceColumns && isDuoDevice(deviceType))
-      ? props.onCompose
-      : undefined;
+    ownsInspectorBar && props.onBack
+      ? props.onBack
+      : !layout.usesSplitView && props.onBackToList && navigation?.canGoBack() === false
+        ? props.onBackToList
+        : props.guardBack && props.onBack
+          ? props.onBack
+          : null;
   const { themeVariables } = useAppearancePreferences();
   const { colors } = useControlTheme();
   const usesNativeMailSearchToolbar = useNativeMailSearchToolbar();
@@ -155,6 +174,15 @@ export function AppBar(props: AppBarProps) {
     NATIVE_MAIL_SEARCH_TOOLBAR_SUPPORTED &&
     isDuoDevice(deviceType);
   if (props.embedded || props.sheet) return null;
+  const { title, subtitle } =
+    props.titleMenu?.items.length && !groupTrailing
+      ? iosThreadMenuTitle(
+          props.title,
+          props.subtitle ?? "",
+          props.titleMenu.paneWidth,
+          actions.length + visibleMenus.length,
+        )
+      : props;
   return (
     <>
       <NativeStackScreenOptions
@@ -166,26 +194,25 @@ export function AppBar(props: AppBarProps) {
           props.subtitle,
         ]}
         options={{
-          headerShown: true,
+          // The Duo needs its bar to dismiss the keyboard, and iPad may place search there.
+          headerShown: !(props.hideBarWithBottomSearch && compactSearch && deviceType === "phone"),
           headerBackVisible:
             props.onClose === undefined &&
             splitBack === null &&
             !listBeside &&
             !(props.guardBack && props.onBack),
-          ...(props.guardBack ? { gestureEnabled: false } : undefined),
-          title: props.title,
-          unstable_headerSubtitle: props.titleAccessory ? undefined : props.subtitle || undefined,
-          ...(props.titleAccessory === undefined
-            ? {}
-            : {
-                headerTitle: props.titleAccessory
-                  ? renderAppBarTitle({
-                      title: props.title,
-                      subtitle: props.subtitle,
-                      accessory: props.titleAccessory,
-                    })
-                  : undefined,
-              }),
+          // Header options merge, so a guard that ends must turn swipe-back on again.
+          ...(props.guardBack !== undefined ? { gestureEnabled: !props.guardBack } : undefined),
+          title,
+          headerTitleMenu: props.titleMenu?.items.length
+            ? titleMenu(props.titleMenu.items, headerId)
+            : undefined,
+          unstable_headerSubtitle: props.titleAccessory ? undefined : subtitle || undefined,
+          ...(props.titleAccessory === undefined ? {} : { headerTitle: props.titleAccessory ? renderAppBarTitle({ title, subtitle, accessory: props.titleAccessory }) : undefined }),
+          // Always set, so a header that drops the accent goes back to the system style.
+          headerSubtitleStyle: props.subtitleAccent
+            ? { color: colors["--color-primary-text"], fontSize: 13 }
+            : undefined,
           ...(props.matchSearchSurface
             ? { contentStyle: { backgroundColor: themeVariables["--color-sheet-solid"] } }
             : undefined),
@@ -229,6 +256,7 @@ export function AppBar(props: AppBarProps) {
                       ref: searchBarRef,
                       onChangeText: (event) => reportSearchText(event.nativeEvent.text),
                       onCancelButtonPress: () => reportSearchText(""),
+                      onSearchButtonPress: search.onSubmit,
                     },
               }
             : undefined),
@@ -242,7 +270,7 @@ export function AppBar(props: AppBarProps) {
             onPress={props.onClose}
           />
         </Toolbar>
-      ) : rootBack || splitBack || sidebarToggle || compose ? (
+      ) : rootBack || splitBack || sidebarToggle ? (
         <Toolbar placement="left">
           {rootBack ? (
             <ScreenHeaderButton
@@ -260,15 +288,6 @@ export function AppBar(props: AppBarProps) {
               icon={sidebarToggle.icon}
               onPress={sidebarToggle.onPress}
               separateBackground={splitBack ? splitBack.separateBackground : true}
-            />
-          ) : null}
-          {compose ? (
-            <ScreenHeaderButton
-              accessibilityLabel={gt`New task`}
-              label={gt`New task`}
-              icon="square.and.pencil"
-              onPress={compose}
-              separateBackground
             />
           ) : null}
         </Toolbar>

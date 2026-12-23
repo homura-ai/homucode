@@ -20,6 +20,8 @@ export class DesktopState extends Context.Service<
     readonly quitting: Ref.Ref<boolean>;
     /** The MadoHomu satellite uses the backend, so the app stays open while it runs. */
     readonly madohomuSatelliteRunning: Ref.Ref<boolean>;
+    // A plain quit destroyed every window and waits on shutdown; no restart or install owns the exit.
+    readonly quitClosedWindows: Ref.Ref<boolean>;
     // Set by DesktopUpdates.configure, which runs before the first backend start.
     readonly canInstallUpdates: Ref.Ref<boolean>;
     readonly primaryBackendStartup: SubscriptionRef.SubscriptionRef<PrimaryBackendStartup>;
@@ -31,6 +33,7 @@ const make = Effect.all({
   backendReady: Ref.make(false),
   quitting: Ref.make(false),
   madohomuSatelliteRunning: Ref.make(false),
+  quitClosedWindows: Ref.make(false),
   canInstallUpdates: Ref.make(false),
   primaryBackendStartup: SubscriptionRef.make<PrimaryBackendStartup>({ _tag: "Starting" }),
   databaseMigrationProgress: Ref.make<DatabaseMigrationProgress | null>(null),

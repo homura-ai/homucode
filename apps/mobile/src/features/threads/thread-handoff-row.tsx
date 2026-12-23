@@ -109,11 +109,10 @@ export function ThreadMovedDivider(props: {
   );
 }
 
-/** A same-harness model or effort change. Shows only what changed. */
-export function ThreadModelSwitchDivider(props: {
+/** A same-harness model or effort change, under the message that made it. Shows only what changed. */
+export function ThreadModelSwitchNote(props: {
   environmentId: EnvironmentId;
   modelSwitch: OrchestrationV2ModelSwitch;
-  iconColor: ColorValue;
 }) {
   const providers = useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ?? [];
   const change = resolveModelSwitchChange(props.modelSwitch, providers);
@@ -123,24 +122,11 @@ export function ThreadModelSwitchDivider(props: {
   const describe = (selection: ModelSelection, effort: string | undefined) => {
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
     const model = provider?.models.find((candidate) => candidate.slug === selection.model);
-    const modelName =
-      (model ? resolveModelShortName(model, provider?.driver) : undefined) ??
-      model?.name ??
-      selection.model;
-    return [
-      showProvider ? (provider?.displayName ?? selection.instanceId) : null,
-      change.modelChanged ? modelName : null,
-      effort,
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const modelName = (model ? resolveModelShortName(model, provider?.driver) : undefined) ?? model?.name ?? selection.model;
+    return [showProvider ? (provider?.displayName ?? selection.instanceId) : null, change.modelChanged ? modelName : null, effort].filter(Boolean).join(" ");
   };
-  return (
-    <ThreadContextDivider
-      label={`${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`}
-      iconColor={props.iconColor}
-    />
-  );
+  const label = `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
+  return <Text className="mt-1 pr-0.5 text-right text-xs text-foreground-muted">{label}</Text>;
 }
 
 export function ThreadHandoffRow(props: {

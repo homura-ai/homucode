@@ -6,6 +6,8 @@ import {
   getQuestionAnswerText,
 } from "./userInput.js";
 
+import { getQuestionAnswerHistory } from "./userInput.js";
+
 // Shape the web client submits for an answer holding a review-comment chip.
 const answerWithReviewComment = [
   "See my note: [Review comment: notes.md L2; ref=review-comment_c1]",
@@ -83,7 +85,7 @@ describe("answers to questions whose option values differ from their labels", ()
       "Add focused tests, Refactor the module",
     );
     expect(
-      getQuestionAnswerPreview(
+      getQuestionAnswerHistory(
         {
           requestId: "request-1",
           answers: { q1: "1" },
@@ -91,7 +93,46 @@ describe("answers to questions whose option values differ from their labels", ()
           questionTextById: { q1: "What should happen next?" },
         },
         [numberedQuestion],
-      ),
+      ).preview,
     ).toBe("Add focused tests");
+  });
+});
+
+describe("answers with attached files", () => {
+  const img = {
+    type: "image" as const,
+    id: "a",
+    name: "screen.png",
+    mimeType: "image/png",
+    sizeBytes: 1,
+  };
+  const doc = {
+    type: "file" as const,
+    id: "b",
+    name: 'spec "1".pdf',
+    mimeType: "application/pdf",
+    sizeBytes: 1,
+  };
+  const imgLine = 'Attached image "screen.png": "/srv/a.png"';
+  const docLine =
+    'Attached file "spec \\"1\\".pdf": "/srv/b.pdf" (text extracted to: "/srv/b.pdf.txt")';
+  const text = (answer: unknown, attachments: ReadonlyArray<typeof img | typeof doc>) =>
+    getQuestionAnswerHistory(
+      { requestId: "r", answers: { q1: answer }, attachmentsByQuestionId: { q1: attachments } },
+      [numberedQuestion],
+    ).entries[0]?.text;
+
+  it("hides the file paths the server appended for the provider", () => {
+    expect(text(`My note\n\n${imgLine}\n${docLine}`, [img, doc])).toBe("My note");
+    expect(text(["1", `${imgLine}\n${docLine}`], [img, doc])).toBe("Add focused tests");
+    expect(text(imgLine, [img])).toBe("");
+  });
+
+  it("keeps text the user typed that only looks like a path line", () => {
+    expect(text(imgLine, [])).toBe(imgLine);
+    // Answers by message carry no appended paths, so a typed line naming the attachment stays.
+    const typed = 'Attached image "screen.png": "/tmp/original.png"';
+    expect(text(typed, [img])).toBe(typed);
+    expect(text(`My note\n${imgLine}`, [img])).toBe(`My note\n${imgLine}`);
   });
 });

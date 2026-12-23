@@ -14,34 +14,34 @@ import * as Effect from "effect/Effect";
 import * as DateTime from "effect/DateTime";
 import * as Layer from "effect/Layer";
 
-import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Orchestrator from "../Orchestrator.ts";
 import { userFacingDispatchErrorMessage } from "../UserFacingErrors.ts";
 import * as UsageLimitSources from "../../usage/UsageLimitSources.ts";
-import { claudeUsageLimitFailure } from "./fixtures/usage_limit/claude_output.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
-import { assertClaudeBackgroundTaskWakeOutput } from "./fixtures/claude_background_task_wake/output.ts";
-import { subagentInput } from "./fixtures/subagent/input.ts";
-import { runOrchestratorV2Scenario } from "./OrchestratorScenario.ts";
-import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
+import { claudeUsageLimitFailure } from "../../../testkit/fixtures/usage_limit/claude_output.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
+import { assertClaudeBackgroundTaskWakeOutput } from "../../../testkit/fixtures/claude_background_task_wake/output.ts";
+import { subagentInput } from "../../../testkit/fixtures/subagent/input.ts";
+import { runOrchestratorV2Scenario } from "../../../testkit/OrchestratorScenario.ts";
+import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
-import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
+import { materializeReplayTranscriptRuntimeInstructions } from "../../../testkit/ReplayRuntimeInstructions.ts";
 import {
   CLAUDE_MODEL_SELECTION,
   SUBAGENT_PROMPT,
   materializeFixtureInput,
   projectionFor,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import {
   findReplayFixture,
   itRunsReplayFixtures,
   runReplayFixture,
   type ReplayFixtureCase,
-} from "./ProviderReplayFixtures.ts";
+} from "../../../testkit/ProviderReplayFixtures.ts";
 import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
 
 const readTranscript = Effect.fn("readClaudeReplayFixture")(function* (file: URL) {
@@ -49,7 +49,7 @@ const readTranscript = Effect.fn("readClaudeReplayFixture")(function* (file: URL
 }, Effect.provide(NodeServices.layer));
 
 function readClaudeTranscriptFixture(path: string) {
-  return readTranscript(new URL(`./fixtures/${path}/claude_transcript.ndjson`, import.meta.url));
+  return readTranscript(new URL(`../../../testkit/fixtures/${path}/claude_transcript.ndjson`, import.meta.url));
 }
 
 function runClaudeReplayFixture(input: ReplayFixtureCase) {

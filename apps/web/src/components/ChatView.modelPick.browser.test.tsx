@@ -31,11 +31,6 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 // Its own file: the app's shell subscription outlives a test, and it must list this thread.
 it("applies picks before sending and lets a cooling model receive queued messages", async () => {
   const stored = {

@@ -12,6 +12,7 @@ import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandE
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 
 const Appearance = Schema.Literals(["light", "dark", "system"]);
+const SidebarRowLayout = Schema.Record(Schema.String, Schema.Array(Schema.String));
 
 const shared = {
   failure: OrchestratorMcpFailure,
@@ -27,7 +28,7 @@ const shared = {
 const ThemeReadTool = Tool.make("t3_theme_read", {
   ...shared,
   description:
-    "Read T3 Code's own themes and the guide to restyle it: color roles and CSS selectors. `current` is the theme clients show. Call before `t3_theme_set`.",
+    "Read T3 Code's own themes and sidebar row layout, with a guide to restyle them: color roles and CSS selectors. `current` is the theme clients show. Call before `t3_theme_set`.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(
       EnvironmentThemeId.annotate({
@@ -38,6 +39,7 @@ const ThemeReadTool = Tool.make("t3_theme_read", {
   success: Schema.Struct({
     current: DefaultThemePreference,
     currentNote: Schema.optionalKey(Schema.String),
+    sidebarRowLayout: SidebarRowLayout,
     builtIn: Schema.Array(Schema.String),
     published: Schema.Array(
       Schema.Struct({
@@ -58,7 +60,7 @@ const ThemeReadTool = Tool.make("t3_theme_read", {
 const ThemeSetTool = Tool.make("t3_theme_set", {
   ...shared,
   description:
-    "Restyle T3 Code itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. With `base`, the published theme is `base` with only what `theme` sets changed. Without `theme`, switch to a built-in or published `themeId`, such as `lavender`, the default. `appearance` sets light, dark, or system mode. Asks the user first below full access.",
+    "Restyle T3 Code itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. With `base`, the published theme is `base` with only what `theme` sets changed. Without `theme`, switch to a built-in or published `themeId`, such as `lavender`, the default. `appearance` sets light, dark, or system mode. `sidebarRowLayout` arranges thread rows; see the guide. Asks the user first below full access.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),
@@ -69,6 +71,7 @@ const ThemeSetTool = Tool.make("t3_theme_set", {
       }),
     ),
     appearance: Schema.optionalKey(Appearance),
+    sidebarRowLayout: Schema.optionalKey(SidebarRowLayout),
   }),
   success: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),

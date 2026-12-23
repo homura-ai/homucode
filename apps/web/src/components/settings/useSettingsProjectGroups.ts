@@ -1,5 +1,6 @@
 import { sortGroupsByGroupOrder } from "@t3tools/client-runtime/state/project-grouping";
 
+import { useMessages } from "gt-react";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import { buildSidebarProjectSnapshots } from "../../sidebarProjectGrouping";
@@ -17,13 +18,17 @@ export function useSettingsProjectGroups() {
   );
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { environments } = useEnvironments();
+  const m = useMessages();
   const labels = new Map(environments.map((entry) => [entry.environmentId, entry.label]));
   const sidebarGroups = useSidebarProjectGroups();
-  const snapshots = buildSidebarProjectSnapshots({
-    projects,
-    settings: { sidebarProjectGroupingMode, sidebarProjectGroupingOverrides },
-    primaryEnvironmentId,
-    resolveEnvironmentLabel: (id) => labels.get(id) ?? null,
-  }).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const snapshots = buildSidebarProjectSnapshots(
+    {
+      projects,
+      settings: { sidebarProjectGroupingMode, sidebarProjectGroupingOverrides },
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: (id) => labels.get(id) ?? null,
+    },
+    m,
+  ).sort((a, b) => a.displayName.localeCompare(b.displayName));
   return sortGroupsByGroupOrder(snapshots, (group) => group.memberProjects, sidebarGroups);
 }

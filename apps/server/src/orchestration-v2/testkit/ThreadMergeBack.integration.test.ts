@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -21,12 +22,12 @@ import {
   materializeReplayPromptTimestamps,
   withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
 
-import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
-import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
+import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
 import {
   CODEX_MODEL_SELECTION,
   THREAD_MERGE_BACK_SIBLINGS_FIRST_FORK_PROMPT,
@@ -36,7 +37,7 @@ import {
   THREAD_MERGE_BACK_SIBLINGS_SECOND_FORK_PROMPT,
   THREAD_MERGE_BACK_SIBLINGS_SECOND_HANDOFF_PROMPT,
   THREAD_MERGE_BACK_SIBLINGS_SOURCE_PROMPT,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import { runOrchestratorV2ProviderReplayScenario } from "./ProviderReplayHarness.ts";
 import { makeCheckpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import {
@@ -123,7 +124,7 @@ const PROVIDERS: ReadonlyArray<ProviderVariant> = [
 
 function transcriptPath(scenario: string, driver: ProviderDriverKind): string {
   const fileName = driver === "codex" ? "codex_transcript.ndjson" : "claude_transcript.ndjson";
-  return `${import.meta.dirname}/fixtures/${scenario}/${fileName}`;
+  return `${import.meta.dirname}/../../../testkit/fixtures/${scenario}/${fileName}`;
 }
 
 function readTranscript(scenario: string, driver: ProviderDriverKind) {
@@ -397,7 +398,10 @@ describe("orchestration V2 merge-back provider replay", () => {
             firstForkRunId,
             secondForkRunId,
           };
-        }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+        }).pipe(
+          Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+          provideDeterministicTestRuntime,
+        );
         const firstSummary = forkDeltaSummary({
           sourceThreadId: materialized.firstForkThreadId,
           targetThreadId: materialized.sourceThreadId,

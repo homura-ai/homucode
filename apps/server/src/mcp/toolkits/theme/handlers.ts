@@ -1,4 +1,9 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import {
+  DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
+  SIDEBAR_ROW_LAYOUT_GUIDE,
+  sidebarRowLayoutProblem,
+} from "@t3tools/shared/sidebarRowLayout";
 import { THEME_GUIDE } from "@t3tools/shared/themeCss";
 import { BUILT_IN_THEME_IDS, DEFAULT_THEME_ID } from "@t3tools/shared/themePalettes";
 import * as Effect from "effect/Effect";
@@ -47,25 +52,43 @@ export const layer = McpToolAccess.toLayer(ThemeToolkit, {
           ServerSettingsError: () => Effect.fail(unavailable()),
         }),
       );
-      return { ...themeReadResult(read), themesDir: read.themesDir };
+      return {
+        ...themeReadResult(read),
+        themesDir: read.themesDir,
+        sidebarRowLayout:
+          Object.keys(read.sidebarRowLayout).length > 0
+            ? read.sidebarRowLayout
+            : DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
+        guide: `${THEME_GUIDE}\n\n${SIDEBAR_ROW_LAYOUT_GUIDE}`,
+      };
     }),
   ),
   t3_theme_set: McpToolAccess.writesEnvironment(
-    ({ themeId, theme, base, appearance }, check) =>
+    ({ themeId, theme, base, appearance, sidebarRowLayout }, check) =>
       Effect.gen(function* () {
-        const input =
-          themeId !== undefined && (base === undefined || theme !== undefined)
-            ? { themeId, theme, base, appearance }
-            : theme === undefined && base === undefined && appearance !== undefined
-              ? { appearance }
-              : undefined;
-        if (input === undefined) {
+        if (
+          (themeId === undefined && theme !== undefined) ||
+          (base !== undefined && theme === undefined) ||
+          (themeId === undefined && appearance === undefined && sidebarRowLayout === undefined)
+        ) {
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
             message:
-              "Give `themeId`, `appearance`, or both. `theme` needs a `themeId`, and `base` needs a `theme`.",
+              "Give `themeId`, `appearance`, `sidebarRowLayout`, or several. `theme` needs a `themeId`.",
           });
         }
+        const layoutProblem =
+          sidebarRowLayout === undefined ? null : sidebarRowLayoutProblem(sidebarRowLayout);
+        if (layoutProblem !== null) {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message: `\`sidebarRowLayout\` was not set: ${layoutProblem}`,
+          });
+        }
+        const input =
+          themeId === undefined
+            ? { appearance, sidebarRowLayout }
+            : { themeId, theme, base, appearance, sidebarRowLayout };
         const scope = yield* McpInvocationContext.McpInvocationContext;
         const executor = yield* ThreadCommandExecutor.ThreadCommandExecutor;
         const themes = yield* EnvironmentTheme.EnvironmentThemeService;

@@ -56,20 +56,20 @@ import { scopedThreadKey } from "../../lib/scopedEntities";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { openSettings } from "../settings/settings-navigation";
 import {
-  ThreadListV2Row,
-  ThreadListV2Section,
-  ThreadListV2ShowMoreRow,
-} from "../threads/thread-list-v2-items";
+  ThreadListRow,
+  ThreadListSection,
+  ThreadListShowMoreRow,
+} from "../threads/thread-list-items";
 import {
-  THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
-  THREAD_LIST_V2_SETTLED_PAGE_COUNT,
-} from "../threads/threadListV2";
+  THREAD_LIST_SETTLED_INITIAL_COUNT,
+  THREAD_LIST_SETTLED_PAGE_COUNT,
+} from "../threads/threadList";
 import { waitForThreadShell } from "../threads/threadForkNavigation";
 import { useThreadRowProviderInstanceResolver } from "../threads/thread-provider-instance";
 import { useOpenThreadPullRequests } from "../threads/use-open-thread-pull-requests";
 import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useThreadRowLayout } from "../threads/thread-row-layout";
-import { useThreadListV2SnoozePresets } from "../threads/useThreadListV2";
+import { useThreadListSnoozePresets } from "../threads/useThreadList";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import { exitAndroidTask } from "./madohomuLauncher";
@@ -138,10 +138,10 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
   const projectId = actions.project?.id;
   const [settledPage, setSettledPage] = useState({
     projectId,
-    limit: THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
+    limit: THREAD_LIST_SETTLED_INITIAL_COUNT,
   });
   const settledLimit =
-    settledPage.projectId === projectId ? settledPage.limit : THREAD_LIST_V2_SETTLED_INITIAL_COUNT;
+    settledPage.projectId === projectId ? settledPage.limit : THREAD_LIST_SETTLED_INITIAL_COUNT;
   const [choosingProject, setChoosingProject] = useState(false);
   const [savingProject, setSavingProject] = useState(false);
   const pendingProject = useRef(false);
@@ -218,7 +218,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
   const now = useThreadListNow(threads);
   const rowLayout = useThreadRowLayout();
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
-  const { presetsByEnvironment: resolvedSnoozePresets } = useThreadListV2SnoozePresets(
+  const { presetsByEnvironment: resolvedSnoozePresets } = useThreadListSnoozePresets(
     snoozePresetsByEnvironmentId,
     now,
   );
@@ -423,7 +423,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         </Pressable>
       ) : null;
       const heading = (accessory?: ReactNode) => (
-        <ThreadListV2Section
+        <ThreadListSection
           label={item.title}
           badge={badge}
           tone={item.kind === "snoozed" ? "snoozed" : "default"}
@@ -531,7 +531,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
     if (item.type === "more") {
       if (item.kind === "settled") {
         return (
-          <ThreadListV2ShowMoreRow
+          <ThreadListShowMoreRow
             hiddenCount={item.count}
             {...(settledShelf.loading
               ? { state: "loading" }
@@ -544,7 +544,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
               } else {
                 setSettledPage({
                   projectId,
-                  limit: settledLimit + THREAD_LIST_V2_SETTLED_PAGE_COUNT,
+                  limit: settledLimit + THREAD_LIST_SETTLED_PAGE_COUNT,
                 });
               }
             }}
@@ -575,7 +575,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
     const rowPermissions =
       rowPermissionsByEnvironmentId.get(thread.environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
     return (
-      <ThreadListV2Row
+      <ThreadListRow
         rowLayout={rowLayout}
         thread={thread}
         variant={row.item.variant}
@@ -593,6 +593,7 @@ function MadoHomuWorkspace({ environmentId }: { readonly environmentId: Environm
         timeLabel={row.timeLabel}
         showTrailingDivider={row.showTrailingDivider}
         project={null}
+        projectIconFallbacks={undefined}
         leading={leadingOf(thread)}
         providerInstance={resolveProviderInstance(thread)}
         providers={providersByEnvironmentId.get(thread.environmentId)}

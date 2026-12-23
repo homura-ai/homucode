@@ -56,7 +56,7 @@ import * as ProviderInstallationGate from "../../provider/ProviderInstallationGa
 import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
 import * as ProviderRuntimeRecoveryService from "../ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "../ProviderSessionManager.ts";
-import * as CommandOutputRecorder from "./CommandOutputRecorder.ts";
+import * as CommandOutputRecorder from "../../../testkit/CommandOutputRecorder.ts";
 import * as ProviderSwitchService from "../ProviderSwitchService.ts";
 import * as ProviderTurnControlService from "../ProviderTurnControlService.ts";
 import * as ProviderTurnStartService from "../ProviderTurnStartService.ts";
@@ -71,6 +71,7 @@ import * as WorkspaceFolders from "../../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../../workspace/TaskFolderStore.ts";
 import * as TurnItemPositionStore from "../TurnItemPositionStore.ts";
 import * as RuntimeRequestService from "../RuntimeRequestService.ts";
+import * as DelegateLaunches from "../DelegateLaunches.ts";
 import * as ThreadCommandExecutor from "../ThreadCommandExecutor.ts";
 import * as ThreadForkService from "../ThreadForkService.ts";
 import { ThreadWorktreeRestore } from "../../workspace/restoreMissingWorktree.ts";
@@ -79,7 +80,7 @@ import {
   type OrchestratorV2ScenarioStepError,
   type OrchestratorV2Scenario,
   type OrchestratorV2ScenarioResult,
-} from "./OrchestratorScenario.ts";
+} from "../../../testkit/OrchestratorScenario.ts";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,
@@ -390,14 +391,19 @@ export function layerWithRegistry<Error>(
     CommandReceiptStore.layer,
     layerEffectOutboxProvided,
     TurnItemPositionStore.layer,
-  ).pipe(Layer.provide(Layer.mergeAll(layerDatabase, NodeCrypto.layer, layerServerSettings)));
+  ).pipe(Layer.provideMerge(Layer.mergeAll(layerDatabase, NodeCrypto.layer, layerServerSettings)));
   const layerEventSinkProvided = EventSink.layerFromStores.pipe(
     Layer.provide(
       Layer.mergeAll(layerStores, layerDatabase, layerServerSettings, ThreadViewers.layer),
     ),
   );
+  const layerProviderInstanceRegistry = Layer.mock(
+    ProviderInstanceRegistry.ProviderInstanceRegistry,
+  )(options.providerInstances ?? { getInstance: () => Effect.undefined });
   const layerRuntime = RuntimePolicy.layerEnforcingCeiling.pipe(
-    Layer.provide(Layer.merge(layerRuntimeBase, layerServerSettings)),
+    Layer.provide(
+      Layer.mergeAll(layerRuntimeBase, layerServerSettings, layerProviderInstanceRegistry),
+    ),
   );
   const layerCommandReceiptStoreProvided = CommandReceiptStore.layer.pipe(
     Layer.provide(layerDatabase),
@@ -405,9 +411,7 @@ export function layerWithRegistry<Error>(
   const layerProviderEventIngestorProvided = ProviderEventIngestor.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)(
-          options.providerInstances ?? { getInstance: () => Effect.undefined },
-        ),
+        layerProviderInstanceRegistry,
         layerStores,
         layerEventSinkProvided,
         layerServerSettings,
@@ -468,12 +472,19 @@ export function layerWithRegistry<Error>(
         McpSessionRegistryTestkit.layer,
         layerProviderEventIngestorProvided,
         layerStores,
+        layerProvidedRegistry,
+        ThreadCommandExecutor.layer,
+        ThreadViewers.layer,
         ProviderInstallationGate.layer,
       ),
     ),
   );
   const layerProviderSwitchServiceProvided = ProviderSwitchService.layer.pipe(
     Layer.provide(layerProvidedRegistry),
+    Layer.provide(layerProviderInstanceRegistry),
+  );
+  const layerDelegateLaunches = DelegateLaunches.layer.pipe(
+    Layer.provide(layerProviderInstanceRegistry),
   );
   const layerRunExecutionServiceProvided = RunExecutionService.layer.pipe(
     Layer.provide(
@@ -481,6 +492,7 @@ export function layerWithRegistry<Error>(
         McpAppModelContext.layerEmpty,
         PreviewAgentActivity.layer,
         layerCheckpointServiceProvided,
+        layerDelegateLaunches,
         layerEventSinkProvided,
         IdAllocator.layer,
         layerProviderEventIngestorProvided,
@@ -494,6 +506,7 @@ export function layerWithRegistry<Error>(
     Layer.provide(
       Layer.mergeAll(
         layerContextHandoffServiceProvided,
+        layerDelegateLaunches,
         layerEventSinkProvided,
         IdAllocator.layer,
         layerStores,
@@ -579,6 +592,9 @@ export function layerWithRegistry<Error>(
         layerRunExecutionServiceProvided,
         layerServerSettings,
         TaskFolderStore.layer.pipe(Layer.provide(layerDatabase)),
+        ThreadCommandExecutor.layer,
+        ThreadViewers.layer,
+        layerDelegateLaunches,
         ThreadForkService.layer,
       ),
     ),
@@ -623,6 +639,9 @@ export function layerWithRegistry<Error>(
         layerServerSettings,
         layerThreadManagementProvided,
         layerStores,
+        layerProvidedRegistry,
+        ThreadCommandExecutor.layer,
+        ThreadViewers.layer,
         ProjectionMaintenance.layer.pipe(Layer.provide(layerDatabase)),
       ),
     ),
@@ -638,10 +657,13 @@ export function layerWithRegistry<Error>(
     layerEventSinkProvided,
     layerContinuationWorkerProvided,
     layerCommandOutputHubProvided,
+    layerDelegateLaunches,
     ThreadCommandExecutor.layer,
   ).pipe(
     Layer.provide(ProviderTurnStartServiceTestkit.layer),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+    Layer.provide(layerProvidedRegistry),
+    Layer.provide(layerProviderInstanceRegistry),
   );
 
   if (options.runEffectWorker === false) {
@@ -663,7 +685,8 @@ export function layerWithRegistry<Error>(
             Layer.mergeAll(
               layerStores,
               layerEventSinkProvided,
-              IdAllocator.layer,
+              IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+              ThreadCommandExecutor.layer,
               layerServerSettings,
             ),
           ),

@@ -25,7 +25,7 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { m } from "../i18n/messages";
+
 import { gitEnvironment } from "./git";
 import { useEnvironmentQuery } from "./query";
 import { readEnvironmentScope, useEnvironmentScope } from "./session";
@@ -80,9 +80,9 @@ function useAction<
   readonly label: string;
   readonly scope: SourceControlActionScope;
   readonly action: (...args: TArgs) => Promise<R>;
-  readonly onSuccess?: () => void;
   readonly managedExternally?: boolean;
 }): SourceControlActionState<TArgs, R> {
+  const m = useMessages();
   const isAllowed = useEnvironmentScope(input.scope.environmentId, AuthSourceControlWriteScope);
   const operation = ACTION_OPERATION[input.kind];
   const state = useAtomValue(vcsActionManager.stateAtom(input.scope));
@@ -108,13 +108,11 @@ function useAction<
     }
     const execute = async (): Promise<
       AtomCommandResult<AtomCommandSuccess<R>, AtomCommandFailure<R>>
-    > => {
-      const result = await input.action(...args);
-      if (AsyncResult.isSuccess(result)) {
-        input.onSuccess?.();
-      }
-      return result as AtomCommandResult<AtomCommandSuccess<R>, AtomCommandFailure<R>>;
-    };
+    > =>
+      (await input.action(...args)) as AtomCommandResult<
+        AtomCommandSuccess<R>,
+        AtomCommandFailure<R>
+      >;
     return input.managedExternally === true
       ? execute()
       : vcsActionManager.track(
@@ -269,6 +267,7 @@ export function useSourceControlPublishRepositoryAction(scope: SourceControlActi
     provider: SourceControlProviderKind;
     repository: string;
     visibility: SourceControlRepositoryVisibility;
+    expectedHost?: string;
     remoteName: string;
     protocol: SourceControlCloneProtocol;
   }) => {
@@ -306,6 +305,7 @@ export function useSourceControlPublishRepositoryAction(scope: SourceControlActi
 }
 
 export function usePreparePullRequestThreadAction(scope: SourceControlActionScope) {
+  const m = useMessages();
   const preparePullRequestThread = useAtomCommand(gitEnvironment.preparePullRequestThread, {
     reportFailure: false,
   });

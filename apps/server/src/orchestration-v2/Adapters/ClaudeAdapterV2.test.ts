@@ -87,7 +87,7 @@ import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import {
   timestampedPrompt,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "../testkit/ReplayMessageTimestamps.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
 
 import * as PortScanner from "../../preview/PortScanner.ts";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
@@ -130,10 +130,10 @@ import {
 import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
-import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapter.testkit.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
-import { provideDeterministicTestRuntime } from "../testkit/DeterministicRuntime.ts";
-import { runOrchestratorV2Scenario } from "../testkit/OrchestratorScenario.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
+import { runOrchestratorV2Scenario } from "../../../testkit/OrchestratorScenario.ts";
 import { layerProviderReplay } from "../testkit/ProviderReplayHarness.ts";
 import {
   assertBaseProjection,
@@ -141,7 +141,7 @@ import {
   CLAUDE_MODEL_SELECTION,
   materializeFixtureInput,
   projectionFor,
-} from "../testkit/fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", async (importOriginal) => ({
   ...(await importOriginal<typeof ClaudeSdk>()),

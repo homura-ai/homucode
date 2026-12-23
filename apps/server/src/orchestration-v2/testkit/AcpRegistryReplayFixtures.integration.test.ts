@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -14,22 +15,22 @@ import { TestClock } from "effect/testing";
 
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
-import { AcpRegistryOrchestratorReplayHarness } from "../Adapters/AcpRegistryAdapterV2.testkit.ts";
+import { AcpRegistryOrchestratorReplayHarness } from "../Adapters/AcpRegistryAdapter.testkit.ts";
 import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
-import { materializeFixtureInput, SIMPLE_PROMPT } from "./fixtures/shared.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
+import { materializeFixtureInput, SIMPLE_PROMPT } from "../../../testkit/fixtures/shared.ts";
 import {
   itRunsReplayFixtures,
   readReplayFixtureTranscript,
   runReplayFixture,
-} from "./ProviderReplayFixtures.ts";
+} from "../../../testkit/ProviderReplayFixtures.ts";
 import { layerProviderReplay } from "./ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
-import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
+import { materializeReplayTranscriptRuntimeInstructions } from "../../../testkit/ReplayRuntimeInstructions.ts";
 
 describe("ACP registry replay fixtures", () => {
   it.effect.each([
@@ -210,7 +211,12 @@ describe("ACP registry replay fixtures", () => {
     }).pipe(
       Effect.scoped,
       provideDeterministicTestRuntime,
-      Effect.provide(Layer.merge(IdAllocator.layer, NodeServices.layer)),
+      Effect.provide(
+        Layer.merge(
+          IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+          NodeServices.layer,
+        ),
+      ),
     ),
   );
 

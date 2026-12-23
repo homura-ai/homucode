@@ -5,6 +5,7 @@ import {
   UsageLimitSourceConfig,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { parseUrl } from "@t3tools/shared/url";
 import { T, useGT, Var } from "gt-react";
 import { useId, useState } from "react";
 
@@ -56,7 +57,7 @@ export function AddUsageLimitSourceDialog({
   const route = providerRoute.trim();
   const routeValid = route === "" || isProviderRoute(route);
   const http = kind === "http";
-  const endpoint = URL.parse(trimmedUrl);
+  const endpoint = parseUrl(trimmedUrl);
   const canSave =
     keyValid &&
     routeValid &&
@@ -180,6 +181,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
+                dir="auto"
                 placeholder={gt`Defaults to the hub's host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}

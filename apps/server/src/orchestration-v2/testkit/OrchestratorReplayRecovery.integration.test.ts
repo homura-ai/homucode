@@ -18,19 +18,19 @@ import {
 import {
   ClaudeOrchestratorReplayHarness,
   makeClaudeRestartReplayHarness,
-} from "../Adapters/ClaudeAdapterV2.testkit.ts";
-import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
-import * as CodexAdapterV2Testkit from "../Adapters/CodexAdapterV2.testkit.ts";
+} from "../Adapters/ClaudeAdapter.testkit.ts";
+import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
+import * as CodexAdapterV2Testkit from "../Adapters/CodexAdapter.testkit.ts";
 import {
   type CursorAgentSdkReplayTranscript,
   CursorOrchestratorReplayHarness,
   makeCursorAgentSdkReplayRunner,
-} from "../Adapters/CursorAdapterV2.testkit.ts";
-import * as CursorAdapterV2Testkit from "../Adapters/CursorAdapterV2.testkit.ts";
+} from "../Adapters/CursorAdapter.testkit.ts";
+import * as CursorAdapterV2Testkit from "../Adapters/CursorAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as EffectWorker from "../EffectWorker.ts";
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
 import {
   CLAUDE_MODEL_SELECTION,
   CODEX_MODEL_SELECTION,
@@ -39,7 +39,7 @@ import {
   type MaterializedOrchestratorFixtureInput,
   PROVIDER_THREAD_RESUME_FIRST_PROMPT,
   PROVIDER_THREAD_RESUME_SECOND_PROMPT,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import {
   assertAssistantTextIncludes,
   assertBaseProjection,
@@ -49,22 +49,22 @@ import {
   assertTurnItemTypes,
   assertUserMessagesInclude,
   projectionFor,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import {
   runOrchestratorV2Scenario,
   type OrchestratorV2ScenarioResult,
-} from "./OrchestratorScenario.ts";
+} from "../../../testkit/OrchestratorScenario.ts";
 import {
   layerProviderReplay,
   runOrchestratorV2ProviderReplayScenario,
-} from "./ProviderReplayHarness.ts";
+} from "../../../testkit/ProviderReplayHarness.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import {
   materializeReplayPromptTimestamps,
   timestampedPrompt,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
-import { materializeReplayTranscriptRuntimeInstructions } from "./ReplayRuntimeInstructions.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
+import { materializeReplayTranscriptRuntimeInstructions } from "../../../testkit/ReplayRuntimeInstructions.ts";
 import {
   materializeReplayTranscriptWorkspace,
   readProviderReplayTranscript,
@@ -90,7 +90,7 @@ const readRawTranscript = Effect.fn("readRecoveryTranscript")(function* (file: U
 });
 const readCodexTranscript = Effect.fn("readCodexRecoveryTranscript")(function* (workspace: string) {
   const transcript = yield* readRawTranscript(
-    new URL("./fixtures/provider_thread_resume/codex_transcript.ndjson", import.meta.url),
+    new URL("../../../testkit/fixtures/provider_thread_resume/codex_transcript.ndjson", import.meta.url),
   );
   return yield* decodeCodexTranscript(materializeReplayTranscriptWorkspace(transcript, workspace));
 });
@@ -100,7 +100,7 @@ const readClaudeSubagentResumeTranscript = Effect.fn("readClaudeSubagentResumeTr
     return yield* ClaudeOrchestratorReplayHarness.decodeTranscript(
       yield* readRawTranscript(
         new URL(
-          "./fixtures/claude_subagent_resume_after_restart/claude_transcript.ndjson",
+          "../../../testkit/fixtures/claude_subagent_resume_after_restart/claude_transcript.ndjson",
           import.meta.url,
         ),
       ),
@@ -113,7 +113,7 @@ const readClaudeCancelledSubagentResumeTranscript = Effect.fn(
 )(function* () {
   const recorded = yield* readProviderReplayTranscript(
     new URL(
-      "./fixtures/claude_subagent_resume_after_restart/claude_transcript.ndjson",
+      "../../../testkit/fixtures/claude_subagent_resume_after_restart/claude_transcript.ndjson",
       import.meta.url,
     ),
   );
@@ -180,7 +180,7 @@ const readClaudeCancelledSubagentResumeTranscript = Effect.fn(
 });
 const readCursorTranscript = Effect.fn("readCursorRecoveryTranscript")(function* () {
   const transcript = yield* readRawTranscript(
-    new URL("./fixtures/provider_thread_resume/cursor_transcript.ndjson", import.meta.url),
+    new URL("../../../testkit/fixtures/provider_thread_resume/cursor_transcript.ndjson", import.meta.url),
   );
   return yield* CursorOrchestratorReplayHarness.decodeTranscript(
     materializeReplayTranscriptRuntimeInstructions(transcript, {

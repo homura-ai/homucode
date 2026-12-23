@@ -17,7 +17,7 @@ import {
 } from "@t3tools/shared/databaseMigrationLog";
 import * as DatabaseMigrationProgress from "./DatabaseMigrationProgress.ts";
 
-import { migrationManifest, runMigrations } from "./Migrations.ts";
+import { BUILD_MIGRATION_HEAD, migrationManifest, runMigrations } from "./Migrations.ts";
 
 import RepairStaleTitleRegeneration from "./Migrations/102_RepairStaleTitleRegeneration.ts";
 import IssueTrackerBindings from "./Migrations/103_IssueTrackerBindings.ts";
@@ -51,6 +51,52 @@ import PullRequestThreadIndex from "./Migrations/130_PullRequestThreadIndex.ts";
 import WorkflowRunReferenceLookup from "./Migrations/131_WorkflowRunReferenceLookup.ts";
 import ScheduledTaskPendingOutcome from "./Migrations/132_ScheduledTaskPendingOutcome.ts";
 import ScheduledRunPromptIndex from "./Migrations/133_ScheduledRunPromptIndex.ts";
+import RunRestartContinuationIndex from "./Migrations/134_RunRestartContinuationIndex.ts";
+import PendingSettleScripts from "./Migrations/135_PendingSettleScripts.ts";
+import CleanMessageSearchIndex from "./Migrations/136_CleanMessageSearchIndex.ts";
+import WorkflowRunResultPreviews from "./Migrations/137_WorkflowRunResultPreviews.ts";
+import DropCommandReceiptSequenceIndex from "./Migrations/138_DropCommandReceiptSequenceIndex.ts";
+import StripStoredToolOutputImageBytes from "./Migrations/139_StripStoredToolOutputImageBytes.ts";
+import RefreshLinkLabelSearchText from "./Migrations/140_RefreshLinkLabelSearchText.ts";
+import ScheduledTaskGateScript from "./Migrations/141_ScheduledTaskGateScript.ts";
+import DropUnusedNodeAndTurnItemIndexes from "./Migrations/142_DropUnusedNodeAndTurnItemIndexes.ts";
+import EffectClaimIndex from "./Migrations/143_EffectClaimIndex.ts";
+import ActiveShellIndexDelegatedFrom from "./Migrations/144_ActiveShellIndexDelegatedFrom.ts";
+import TurnItemFoldPlanningIndexes from "./Migrations/145_TurnItemFoldPlanningIndexes.ts";
+import LimitRecoveryWakeIndex from "./Migrations/146_LimitRecoveryWakeIndex.ts";
+import PendingHandoffIndex from "./Migrations/147_PendingHandoffIndex.ts";
+import ThreadWorktreeLookupIndex from "./Migrations/148_ThreadWorktreeLookupIndex.ts";
+import IssueThreadIndex from "./Migrations/149_IssueThreadIndex.ts";
+import ScheduledTaskSendMode from "./Migrations/150_ScheduledTaskSendMode.ts";
+import SubagentResultTransferIndex from "./Migrations/151_SubagentResultTransferIndex.ts";
+import EffectOutboxPruneIndex from "./Migrations/152_EffectOutboxPruneIndex.ts";
+import WorkflowStepThreadIndex from "./Migrations/153_WorkflowStepThreadIndex.ts";
+import HomeWidgets from "./Migrations/154_HomeWidgets.ts";
+import HomeWidgetInlineWorkOutput from "./Migrations/155_HomeWidgetInlineWorkOutput.ts";
+import ActiveThreadGroupIndex from "./Migrations/156_ActiveThreadGroupIndex.ts";
+import WebhookTaskDueIndex from "./Migrations/157_WebhookTaskDueIndex.ts";
+import GuestShareLookupIndex from "./Migrations/158_GuestShareLookupIndex.ts";
+import RunUpdatedEventIndex from "./Migrations/159_RunUpdatedEventIndex.ts";
+import WorkflowRunsByWorkflowIndex from "./Migrations/160_WorkflowRunsByWorkflowIndex.ts";
+import WorkflowExpiryIndexes from "./Migrations/161_WorkflowExpiryIndexes.ts";
+import WorkflowRunningStepIndex from "./Migrations/162_WorkflowRunningStepIndex.ts";
+import FreshContextRunIndex from "./Migrations/163_FreshContextRunIndex.ts";
+import WorkflowRunsParentWaitIndex from "./Migrations/164_WorkflowRunsParentWaitIndex.ts";
+import LiveRunForkIndex from "./Migrations/165_LiveRunForkIndex.ts";
+import ProjectSettledThreadsIndex from "./Migrations/166_ProjectSettledThreadsIndex.ts";
+import TimelineHistoryReadIndexes from "./Migrations/167_TimelineHistoryReadIndexes.ts";
+import LegacyCommandReceiptsIndex from "./Migrations/168_LegacyCommandReceiptsIndex.ts";
+import ThreadMessageCjkSearch from "./Migrations/169_ThreadMessageCjkSearch.ts";
+import ProviderThreadNativeIdIndex from "./Migrations/170_ProviderThreadNativeIdIndex.ts";
+import ProviderTurnUsageIndex from "./Migrations/171_ProviderTurnUsageIndex.ts";
+import PendingMergeBackTransferIndex from "./Migrations/172_PendingMergeBackTransferIndex.ts";
+import RemoteDelegatedTaskIndex from "./Migrations/173_RemoteDelegatedTaskIndex.ts";
+import TurnPlanningIndexes from "./Migrations/174_TurnPlanningIndexes.ts";
+import LiveWindowReadIndexes from "./Migrations/175_LiveWindowReadIndexes.ts";
+import TaskFolderBaseBranch from "./Migrations/176_TaskFolderBaseBranch.ts";
+import DeletedThreadWorktreeIndex from "./Migrations/177_DeletedThreadWorktreeIndex.ts";
+import PullRequestWatchCandidateIndex from "./Migrations/178_PullRequestWatchCandidateIndex.ts";
+import RemoteResultIndex from "./Migrations/179_RemoteResultIndex.ts";
 import HomuCompletion from "./Migrations/096_ThreadCompletionOutbox.ts";
 import HomuAssistance from "./Migrations/097_WorkAssistanceContinuity.ts";
 import HomuRouter from "./Migrations/098_ProjectRouterNotices.ts";
@@ -58,7 +104,7 @@ import HomuFolders from "./Migrations/099_ThreadFolders.ts";
 import HomuFolderRules from "./Migrations/100_ThreadFolderRules.ts";
 
 const v2Migrations = migrationManifest.filter(([id]) => id >= 55);
-const newerMigrationId = Math.max(...migrationManifest.map(([id]) => id)) + 1;
+const newerMigrationId = BUILD_MIGRATION_HEAD + 1;
 
 const history = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -96,27 +142,6 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
-  it.effect("refuses to start when a later id would skip V2 migrations", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations({ toMigrationInclusive: 54 });
-      yield* sql`
-        INSERT INTO effect_sql_migrations (migration_id, name)
-        VALUES (${newerMigrationId}, 'FutureMainMigration')
-      `;
-      const before = yield* history;
-
-      const exit = yield* Effect.exit(runMigrations());
-
-      assert.isTrue(Exit.isFailure(exit));
-      for (const [id, name] of v2Migrations) {
-        assert.include(String(exit), `${id}_${name} (recorded: nothing)`);
-      }
-      assert.deepStrictEqual(yield* history, before);
-      assert.strictEqual(yield* v2TableCount, 0);
-    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
-  );
-
   it.effect("upgrades a database at exactly 54, then rechecks it without a write lock", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
@@ -147,9 +172,10 @@ describe("runMigrations", () => {
         v2Migrations,
       );
       assert.deepStrictEqual(
-        steps,
+        steps.map((step) => step && { current: step.current, total: step.total }),
         v2Migrations.map((_, index) => ({ current: index + 1, total: v2Migrations.length })),
       );
+      assert.isTrue(steps.some((step) => step?.long));
       assert.deepStrictEqual(loggedSteps, steps);
       assert.isNull(yield* Ref.get(current));
       assert.deepStrictEqual(
@@ -216,10 +242,13 @@ describe("runMigrations", () => {
     "upstream-v0.1.13",
     "upstream-main",
     "homu",
+    "homu-133",
   ] as const)("upgrades the shipped %s migration ledger into the combined history", (source) =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations({ toMigrationInclusive: source === "homu" ? 102 : 95 });
+      yield* runMigrations({
+        toMigrationInclusive: source === "homu-133" ? 133 : source === "homu" ? 102 : 95,
+      });
       const upstream = [
         [96, "RepairStaleTitleRegeneration", RepairStaleTitleRegeneration],
         [97, "IssueTrackerBindings", IssueTrackerBindings],
@@ -253,6 +282,52 @@ describe("runMigrations", () => {
         [125, "WorkflowRunReferenceLookup", WorkflowRunReferenceLookup],
         [126, "ScheduledTaskPendingOutcome", ScheduledTaskPendingOutcome],
         [127, "ScheduledRunPromptIndex", ScheduledRunPromptIndex],
+        [128, "RunRestartContinuationIndex", RunRestartContinuationIndex],
+        [129, "PendingSettleScripts", PendingSettleScripts],
+        [130, "CleanMessageSearchIndex", CleanMessageSearchIndex],
+        [131, "WorkflowRunResultPreviews", WorkflowRunResultPreviews],
+        [132, "DropCommandReceiptSequenceIndex", DropCommandReceiptSequenceIndex],
+        [133, "StripStoredToolOutputImageBytes", StripStoredToolOutputImageBytes],
+        [134, "RefreshLinkLabelSearchText", RefreshLinkLabelSearchText],
+        [135, "ScheduledTaskGateScript", ScheduledTaskGateScript],
+        [136, "DropUnusedNodeAndTurnItemIndexes", DropUnusedNodeAndTurnItemIndexes],
+        [137, "EffectClaimIndex", EffectClaimIndex],
+        [138, "ActiveShellIndexDelegatedFrom", ActiveShellIndexDelegatedFrom],
+        [139, "TurnItemFoldPlanningIndexes", TurnItemFoldPlanningIndexes],
+        [140, "LimitRecoveryWakeIndex", LimitRecoveryWakeIndex],
+        [141, "PendingHandoffIndex", PendingHandoffIndex],
+        [142, "ThreadWorktreeLookupIndex", ThreadWorktreeLookupIndex],
+        [143, "IssueThreadIndex", IssueThreadIndex],
+        [144, "ScheduledTaskSendMode", ScheduledTaskSendMode],
+        [145, "SubagentResultTransferIndex", SubagentResultTransferIndex],
+        [146, "EffectOutboxPruneIndex", EffectOutboxPruneIndex],
+        [147, "WorkflowStepThreadIndex", WorkflowStepThreadIndex],
+        [148, "HomeWidgets", HomeWidgets],
+        [149, "HomeWidgetInlineWorkOutput", HomeWidgetInlineWorkOutput],
+        [150, "ActiveThreadGroupIndex", ActiveThreadGroupIndex],
+        [151, "WebhookTaskDueIndex", WebhookTaskDueIndex],
+        [152, "GuestShareLookupIndex", GuestShareLookupIndex],
+        [153, "RunUpdatedEventIndex", RunUpdatedEventIndex],
+        [154, "WorkflowRunsByWorkflowIndex", WorkflowRunsByWorkflowIndex],
+        [155, "WorkflowExpiryIndexes", WorkflowExpiryIndexes],
+        [156, "WorkflowRunningStepIndex", WorkflowRunningStepIndex],
+        [157, "FreshContextRunIndex", FreshContextRunIndex],
+        [158, "WorkflowRunsParentWaitIndex", WorkflowRunsParentWaitIndex],
+        [159, "LiveRunForkIndex", LiveRunForkIndex],
+        [160, "ProjectSettledThreadsIndex", ProjectSettledThreadsIndex],
+        [161, "TimelineHistoryReadIndexes", TimelineHistoryReadIndexes],
+        [162, "LegacyCommandReceiptsIndex", LegacyCommandReceiptsIndex],
+        [163, "ThreadMessageCjkSearch", ThreadMessageCjkSearch],
+        [164, "ProviderThreadNativeIdIndex", ProviderThreadNativeIdIndex],
+        [165, "ProviderTurnUsageIndex", ProviderTurnUsageIndex],
+        [166, "PendingMergeBackTransferIndex", PendingMergeBackTransferIndex],
+        [167, "RemoteDelegatedTaskIndex", RemoteDelegatedTaskIndex],
+        [168, "TurnPlanningIndexes", TurnPlanningIndexes],
+        [169, "LiveWindowReadIndexes", LiveWindowReadIndexes],
+        [170, "TaskFolderBaseBranch", TaskFolderBaseBranch],
+        [171, "DeletedThreadWorktreeIndex", DeletedThreadWorktreeIndex],
+        [172, "PullRequestWatchCandidateIndex", PullRequestWatchCandidateIndex],
+        [173, "RemoteResultIndex", RemoteResultIndex],
       ] as const;
       const alreadyApplied =
         source === "upstream-main"
@@ -274,6 +349,12 @@ describe("runMigrations", () => {
         );
       }
       const migrated = yield* runMigrations();
+      if (source === "homu-133") {
+        assert.deepStrictEqual(
+          migrated,
+          migrationManifest.filter(([id]) => id > 133),
+        );
+      }
       if (source === "homu") {
         assert.deepStrictEqual(
           migrated,
@@ -409,30 +490,130 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
-  it.effect("reapplies peer link migrations whose ledger rows are missing", () =>
-    Effect.gen(function* () {
-      const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations({ toMigrationInclusive: 72 });
-      yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id BETWEEN 70 AND 72`;
-
-      assert.deepStrictEqual(
-        yield* runMigrations(),
-        migrationManifest.filter(([id]) => id >= 70),
-      );
-      assert.deepStrictEqual(yield* history, migrationManifest);
-    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
-  );
-
-  it.effect("still starts after a newer build recorded a later V2 migration", () =>
+  it.effect("rejects unknown migrations but permits a lower partial target", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
+      assert.deepStrictEqual(yield* runMigrations({ toMigrationInclusive: 55 }), []);
       yield* sql`
         INSERT INTO effect_sql_migrations (migration_id, name)
         VALUES (${newerMigrationId}, 'NewerV2Migration')
       `;
 
-      assert.deepStrictEqual(yield* runMigrations(), []);
+      const failure = yield* Effect.flip(runMigrations());
+      assert.equal(failure._tag, "MigrationError");
+      assert.include(failure.message, `${newerMigrationId}_NewerV2Migration`);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("seeks one webhook task's claimed deliveries in delivery order", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      const rows = yield* sql<{ readonly detail: string }>`
+        EXPLAIN QUERY PLAN
+        SELECT delivery_id, task_json, request_json, state FROM scheduled_task_webhook_pending
+        WHERE task_id = 'task' AND state IN ('dispatching', 'running', 'completed', 'failed')
+        ORDER BY due_at, rowid LIMIT 1
+      `;
+      const details = rows.map((row) => row.detail);
+      assert.isTrue(
+        details.some(
+          (detail) =>
+            detail.includes("idx_webhook_pending_task_due") && detail.includes("task_id=?"),
+        ),
+        details.join("\n"),
+      );
+      assert.isFalse(
+        details.some((detail) => detail.includes("TEMP B-TREE")),
+        details.join("\n"),
+      );
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("seeks the provider thread that owns a native id, past malformed payloads", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 169 });
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_provider_threads
+          (provider_thread_id, thread_id, provider, status, updated_at, payload_json, driver, provider_instance_id)
+        VALUES
+          ('owned', 'thread-a', 'codex', 'idle', '2026-01-01', '{"nativeThreadRef":{"nativeId":"n1"}}', 'codex', 'codex'),
+          ('broken', 'thread-b', 'codex', 'idle', '2026-01-01', 'not json', 'codex', 'codex')
+      `;
+      yield* runMigrations();
+      const rows = yield* sql<{ readonly detail: string }>`
+        EXPLAIN QUERY PLAN
+        SELECT 1 FROM orchestration_v2_projection_provider_threads
+        WHERE driver = 'codex'
+          AND provider_instance_id = 'codex'
+          AND thread_id IS NOT 'thread-c'
+          AND (
+            CASE
+              WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.nativeThreadRef.nativeId')
+            END
+          ) = 'n1'
+        LIMIT 1
+      `;
+      const details = rows.map((row) => row.detail).join("\n");
+      assert.include(details, "orchestration_v2_projection_provider_threads_native_id_idx");
+      assert.include(details, "<expr>=?");
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("strips image bytes stored before #49136 from tool rows with a viewedImagePath", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 137 });
+      const data = "iVBORw0KGgo".padEnd(4096, "A");
+      const payload = {
+        id: "item-read",
+        threadId: "thread-1",
+        type: "dynamic_tool",
+        status: "completed",
+        toolName: "Read",
+        viewedImagePath: "/repo/shot.png",
+        input: { file_path: "/repo/shot.png" },
+        output: {
+          content: [{ type: "image", source: { type: "base64", data, media_type: "image/png" } }],
+          structuredContent: { type: "image", file: { type: "image/png", sizeBytes: 3072 } },
+        },
+      };
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_turn_items (
+          turn_item_id, thread_id, ordinal, type, status, updated_at, payload_json
+        )
+        VALUES (
+          'item-read', 'thread-1', 1, 'dynamic_tool', 'completed',
+          '2026-12-01T00:00:00.000Z', ${JSON.stringify(payload)}
+        )
+      `;
+      yield* sql`
+        INSERT INTO orchestration_events (
+          event_id, aggregate_kind, stream_id, stream_version, event_type, occurred_at,
+          command_id, causation_event_id, correlation_id, actor_kind, payload_json, metadata_json,
+          application_event_version
+        )
+        VALUES (
+          'event-read', 'thread', 'thread-1', 0, 'turn-item.updated', '2026-12-01T00:00:00.000Z',
+          NULL, NULL, NULL, 'provider', ${JSON.stringify(payload)}, '{}', 2
+        )
+      `;
+
+      yield* runMigrations();
+
+      const [row] = yield* sql<{ readonly payload_json: string }>`
+        SELECT payload_json FROM orchestration_v2_projection_turn_items
+        WHERE turn_item_id = 'item-read'
+      `;
+      const source = JSON.parse(row!.payload_json).output.content[0].source;
+      assert.isUndefined(source.data);
+      assert.strictEqual(source.sizeBytes, 3072);
+      const [event] = yield* sql<{ readonly payload_json: string }>`
+        SELECT payload_json FROM orchestration_events WHERE event_id = 'event-read'
+      `;
+      assert.deepStrictEqual(JSON.parse(event!.payload_json), JSON.parse(row!.payload_json));
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 });

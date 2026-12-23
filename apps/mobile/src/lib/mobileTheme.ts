@@ -1,3 +1,5 @@
+export { PROJECT_ICON_COLORS } from "@t3tools/shared/mobileTheme";
+
 import {
   BUILT_IN_THEMES,
   HOMU_THEME,

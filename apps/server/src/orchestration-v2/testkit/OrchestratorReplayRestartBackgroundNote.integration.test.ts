@@ -12,7 +12,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 import {
   ClaudeOrchestratorReplayHarness,
   makeClaudeRestartReplayHarness,
-} from "../Adapters/ClaudeAdapterV2.testkit.ts";
+} from "../Adapters/ClaudeAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as EffectWorker from "../EffectWorker.ts";
 import * as EventSink from "../EventSink.ts";
@@ -21,17 +21,17 @@ import * as SqlitePersistence from "../../persistence/Sqlite.ts";
 import {
   materializeReplayPromptTimestamps,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
-import { CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT } from "./fixtures/claude_background_subagent_after_root/input.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
+import { CLAUDE_BACKGROUND_SUBAGENT_AFTER_ROOT_PROMPT } from "../../../testkit/fixtures/claude_background_subagent_after_root/input.ts";
 import {
   CLAUDE_MODEL_SELECTION,
   materializeFixtureInput,
   projectionFor,
-} from "./fixtures/shared.ts";
-import { runOrchestratorV2ProviderReplayScenario } from "./ProviderReplayHarness.ts";
-import * as ProviderReplayHarness from "./ProviderReplayHarness.ts";
-import { runOrchestratorV2Scenario } from "./OrchestratorScenario.ts";
+} from "../../../testkit/fixtures/shared.ts";
+import { runOrchestratorV2ProviderReplayScenario } from "../../../testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
+import { runOrchestratorV2Scenario } from "../../../testkit/OrchestratorScenario.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
 
@@ -48,7 +48,7 @@ const readRestartTranscript = Effect.fn("readRestartTranscript")(function* (
   resumedPrompts: ReadonlyArray<string>,
 ) {
   const recorded = yield* readProviderReplayTranscript(
-    new URL(`./fixtures/${SCENARIO}/claude_transcript.ndjson`, import.meta.url),
+    new URL(`../../../testkit/fixtures/${SCENARIO}/claude_transcript.ndjson`, import.meta.url),
   );
   const rootResult = recorded.entries.findIndex(
     (entry) => entry.type === "emit_inbound" && entry.label === "result",
@@ -305,7 +305,10 @@ describe("restart-cancelled background work", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(
+            IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+            Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
+          ),
         ),
       ),
   );
@@ -326,7 +329,10 @@ describe("restart-cancelled background work", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(
+            IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
+            Layer.mergeAll(NodeServices.layer, NodeCrypto.layer),
+          ),
         ),
       ),
     ),

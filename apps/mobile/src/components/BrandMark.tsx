@@ -10,14 +10,14 @@ const DEFAULT_STAGE_LABEL =
     ? msg({ context: "app release stage badge" })`Dev`
     : appVariant === "preview"
       ? msg({ context: "app release stage badge" })`Preview`
-      : msg({ context: "app release stage badge" })`Beta`;
+      : null;
 
 const HOMUCODE_WORDMARK = { prefix: "Homu", suffix: "Code" };
 
 export function BrandMark(props: { readonly compact?: boolean; readonly stageLabel?: string }) {
   const m = useMessages();
   const compact = props.compact ?? false;
-  const stageLabel = props.stageLabel ?? m(DEFAULT_STAGE_LABEL);
+  const stageLabel = props.stageLabel ?? (DEFAULT_STAGE_LABEL ? m(DEFAULT_STAGE_LABEL) : null);
 
   return (
     <View className="gap-1">
@@ -26,11 +26,13 @@ export function BrandMark(props: { readonly compact?: boolean; readonly stageLab
           <Text className="font-t3-bold text-foreground">{HOMUCODE_WORDMARK.prefix}</Text>
           {HOMUCODE_WORDMARK.suffix}
         </Text>
-        <View className="rounded-full bg-subtle px-2 py-1">
-          <Text className="text-3xs font-t3-bold tracking-[1.1px] uppercase text-foreground-muted">
-            {stageLabel}
-          </Text>
-        </View>
+        {stageLabel ? (
+          <View className="rounded-full bg-subtle px-2 py-1">
+            <Text className="text-3xs font-t3-bold tracking-[1.1px] uppercase text-foreground-muted">
+              {stageLabel}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {!compact ? (
         <Text className="text-xs font-medium text-foreground-muted">

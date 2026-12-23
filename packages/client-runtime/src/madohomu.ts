@@ -1,4 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 import type {
   MadoHomuThreadSettings,
@@ -73,7 +73,7 @@ export function groupMadoHomuThreads<
 ): MadoHomuGroup<T>[] {
   const working = (thread: T) =>
     settings.madohomuWorkingPlacement !== "none" && options.isWorking?.(thread) === true;
-  const resolve = options.resolve ?? mFallback;
+  const resolve = options.resolve ?? mSource;
   const groups: MadoHomuGroup<T>[] = [
     { kind: "pinned", id: "pinned", title: resolve(msg("Pinned")), threads: [] },
     ...settings.madohomuSections.map((section) => ({
@@ -312,7 +312,7 @@ export function pageMadoHomuRows<T>(
  */
 export function madohomuEmptyPinnedText(
   input: { readonly hasThreads: boolean; readonly canDrag: boolean },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   if (!input.hasThreads) return resolve(msg("No threads yet. Choose New thread to start one."));
   return input.canDrag
@@ -454,7 +454,7 @@ export function madoHomuProjectSelectionIssue(
   environmentId: EnvironmentId,
   readHost: ReadMadoHomuSettingsHost,
   clear = false,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   const issue = (id: EnvironmentId, isAnchor: boolean) => {
     const host = readHost(id);

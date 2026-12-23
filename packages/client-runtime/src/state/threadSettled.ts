@@ -1,13 +1,17 @@
-// @effect-diagnostics globalDate:off -- UI snooze presets use local calendar boundaries and Intl labels.
+// oxlint-disable effecttsgo/global-date -- UI snooze presets use local calendar boundaries and Intl labels.
 import * as DateTime from "effect/DateTime";
-import { DEFAULT_SNOOZE_PRESETS, type SnoozePresetSetting } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_SNOOZE_PRESETS,
+  INDEFINITE_SNOOZE_UNTIL,
+  type SnoozePresetSetting,
+} from "@t3tools/contracts/settings";
 
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
 } from "./models.ts";
-import { mFallback, msg, plural, part } from "gt-i18n";
+import { mSource, msg, plural, part } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 interface SettlementRunLike {
@@ -97,7 +101,7 @@ function pendingQuestionAt(shell: ThreadSnoozeShell): string | null {
  * a snoozed long-running thread keeps waking itself for background work and stays hidden
  * until its timer.
  */
-export function threadRaisedHandWhileSnoozed(shell: ThreadSnoozeShell): boolean {
+function threadRaisedHandWhileSnoozed(shell: ThreadSnoozeShell): boolean {
   const request = shell.source?.pendingRuntimeRequest;
   if (shell.hasPendingApprovals || (request != null && request.kind !== "user_input")) return true;
   const questionAt = pendingQuestionAt(shell);
@@ -220,9 +224,6 @@ const WEEKDAY_INDEX = {
   saturday: 6,
 } as const;
 
-/** A wake so far out it never comes; the thread stays snoozed until woken by hand. */
-export const INDEFINITE_SNOOZE_UNTIL = "9999-12-31T23:59:59.000Z";
-
 export function isIndefiniteSnooze(snoozedUntil: string): boolean {
   return Date.parse(snoozedUntil) >= Date.parse(INDEFINITE_SNOOZE_UNTIL);
 }
@@ -240,17 +241,17 @@ export interface SnoozePresetOptions {
   readonly locale?: string | undefined;
 }
 
+// toLocaleTimeString builds a new ICU formatter per call, which is slow on Hermes.
+let timeOfDayFormat: Intl.DateTimeFormat | undefined;
 function snoozeTimeOfDayLabel(date: Date): string {
-  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  timeOfDayFormat ??= new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  return timeOfDayFormat.format(date);
 }
 
-// Calendar-day advance instead of adding DAY_MS: fixed millisecond offsets
-// land on the wrong local day across DST transitions (a spring-forward day
-// is 23 hours, so 23:30 + 24h skips the whole next day).
-function addSnoozeDays(base: Date, days: number): Date {
-  const next = DateTime.toDate(DateTime.makeUnsafe(base));
-  next.setDate(next.getDate() + days);
-  return next;
+// Build the local date and time in one constructor call: advancing a Date that sits
+// in a DST gap (setDate, then setHours) can carry the skipped hour into the next day.
+function snoozeDateAt(base: Date, daysAhead: number, hour: number, minute: number): Date {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + daysAhead, hour, minute);
 }
 
 function snoozeDaysLabel(days: number, resolve: M): string {
@@ -345,11 +346,22 @@ export function snoozePresetId(setting: SnoozePresetSetting): string {
       : `at:${setting.day}:${setting.time}`;
 }
 
+// Date picks the first occurrence of a repeated local time. Once it passes, try the
+// offset after the transition and verify that it applies at the candidate instant.
+function nextSnoozeOccurrence(wake: Date, now: Date): Date {
+  if (wake > now) return wake;
+  const laterOffset = new Date(wake.getTime() + 24 * HOUR_MS).getTimezoneOffset();
+  const shift = laterOffset - wake.getTimezoneOffset();
+  if (shift <= 0) return wake;
+  const later = new Date(wake.getTime() + shift * 60_000);
+  return later.getTimezoneOffset() === laterOffset ? later : wake;
+}
+
 export function resolveSnoozePreset(
   setting: SnoozePresetSetting,
   now: Date,
   formatTime: (date: Date) => string = snoozeTimeOfDayLabel,
-  resolve: M = mFallback,
+  resolve: M = mSource,
   locale?: string,
 ): SnoozePreset | null {
   let wake: Date;
@@ -358,12 +370,16 @@ export function resolveSnoozePreset(
     wake = new Date(now.getTime() + setting.minutes * 60_000);
   } else {
     daysAhead = snoozePresetDaysAhead(setting, now);
-    const wholeDays = Math.trunc(daysAhead);
-    wake = addSnoozeDays(now, wholeDays);
-    wake.setHours(Number(setting.time.slice(0, 2)), Number(setting.time.slice(3)), 0, 0);
-    if (wholeDays !== daysAhead) {
-      wake.setTime(wake.getTime() + (daysAhead - wholeDays) * 24 * 60 * 60_000);
-    }
+    wake = snoozeDateAt(
+      now,
+      Math.trunc(daysAhead),
+      Number(setting.time.slice(0, 2)),
+      Number(setting.time.slice(3)),
+    );
+    wake = nextSnoozeOccurrence(wake, now);
+    wake.setTime(wake.getTime() + (daysAhead - Math.trunc(daysAhead)) * 24 * 60 * 60_000);
+    // A today option whose time has passed is left out until tomorrow.
+    if (wake.getTime() <= now.getTime()) return null;
   }
   if (!(wake.getTime() > now.getTime())) return null;
   const label = snoozePresetLabel(setting, daysAhead, resolve);
@@ -372,19 +388,23 @@ export function resolveSnoozePreset(
     setting.kind === "at" &&
     (daysAhead === 1 || (!("days" in setting) && setting.day !== "monday"));
   const time = formatTime(wake);
-  const weekOrMoreAhead = wake.getTime() >= addSnoozeDays(now, 7).setHours(0, 0, 0, 0);
+  // A weekday alone is ambiguous a week or more out ("Thu" on a Thursday), so name the date.
+  const weekOut = snoozeDateAt(now, 7, 0, 0);
+  const day: Intl.DateTimeFormatOptions =
+    wake < weekOut
+      ? { weekday: "short" }
+      : {
+          month: "short",
+          day: "numeric",
+          year: wake.getFullYear() === now.getFullYear() ? undefined : "numeric",
+        };
   return {
     id: snoozePresetId(setting),
     label,
     whenLabel:
       labelNamesDay || wake.toDateString() === now.toDateString()
         ? time
-        : `${wake.toLocaleDateString(
-            locale,
-            weekOrMoreAhead
-              ? { weekday: "short", month: "short", day: "numeric" }
-              : { weekday: "short" },
-          )} ${time}`,
+        : `${wake.toLocaleDateString(locale, day)} ${time}`,
     snoozedUntil: wake.toISOString(),
   };
 }
@@ -393,7 +413,7 @@ export function resolveSnoozePreset(
 export function resolveSnoozePresets(
   now: Date,
   options: SnoozePresetOptions = {},
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ReadonlyArray<SnoozePreset> {
   const seenWakes = new Set<number>();
   const seenMinutes = new Set<number>();
@@ -460,7 +480,7 @@ export function pickSnoozePreset(input: {
 export function snoozeWakeLabel(
   snoozedUntil: string,
   options: { readonly now: string },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   if (isIndefiniteSnooze(snoozedUntil)) return "∞";
   const wakeMs = Date.parse(snoozedUntil);
@@ -488,7 +508,8 @@ export type CustomSnoozeInput =
 export function resolveCustomSnooze(input: CustomSnoozeInput, now: Date): string | null {
   let wake: Date;
   if (input.mode === "duration") {
-    const amount = Number(input.amount);
+    // Accept a decimal comma ("1,5") from free-text input, like the other typed number fields.
+    const amount = Number(input.amount.trim().replace(",", "."));
     if (!Number.isFinite(amount) || amount <= 0) return null;
     const unitMs = { minutes: 60_000, hours: HOUR_MS, days: 24 * HOUR_MS }[input.unit];
     wake = new Date(now.getTime() + amount * unitMs);
@@ -497,6 +518,7 @@ export function resolveCustomSnooze(input: CustomSnoozeInput, now: Date): string
     wake = new Date(`${input.date}T${input.time}:00`);
     // Reject rolled-over dates and nonexistent local times during DST changes.
     if (localSnoozeDate(wake) !== input.date || localSnoozeTime(wake) !== input.time) return null;
+    wake = nextSnoozeOccurrence(wake, now);
   }
   return Number.isFinite(wake.getTime()) && wake.getTime() > now.getTime()
     ? wake.toISOString()

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -12,27 +13,28 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
-import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
+import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapter.testkit.ts";
+import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapter.testkit.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import {
   materializeReplayPromptTimestamps,
   withForkNote,
   UNKNOWN_DEVICE_HUMAN_LINE,
-} from "./ReplayMessageTimestamps.ts";
-import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
+} from "../../../testkit/ReplayMessageTimestamps.ts";
+import { provideDeterministicTestRuntime } from "../../../testkit/DeterministicRuntime.ts";
 import {
   THREAD_FORK_NATIVE_PRIOR_TURN_ALPHA_PROMPT,
   THREAD_FORK_NATIVE_PRIOR_TURN_BETA_PROMPT,
   THREAD_FORK_NATIVE_PRIOR_TURN_REPEAT_PROMPT,
   THREAD_FORK_NATIVE_SOURCE_PROMPT,
   THREAD_FORK_NATIVE_TARGET_PROMPT,
-} from "./fixtures/shared.ts";
+} from "../../../testkit/fixtures/shared.ts";
 import { runOrchestratorV2ProviderReplayScenario } from "./ProviderReplayHarness.ts";
 import {
   decodeProviderReplayNdjson,
@@ -47,10 +49,10 @@ const CLAUDE_MODEL_SELECTION = {
   instanceId: ProviderInstanceId.make("claudeAgent"),
   model: "claude-sonnet-4-6",
 } as const;
-const PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson`;
-const CLAUDE_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native/claude_transcript.ndjson`;
-const CLAUDE_PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_prior_turn/claude_transcript.ndjson`;
-const CLAUDE_FORK_LOCAL_ROLLBACK_TRANSCRIPT_PATH = `${import.meta.dirname}/fixtures/thread_fork_native_fork_local_rollback/claude_transcript.ndjson`;
+const PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_prior_turn/codex_transcript.ndjson`;
+const CLAUDE_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native/claude_transcript.ndjson`;
+const CLAUDE_PRIOR_TURN_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_prior_turn/claude_transcript.ndjson`;
+const CLAUDE_FORK_LOCAL_ROLLBACK_TRANSCRIPT_PATH = `${import.meta.dirname}/../../../testkit/fixtures/thread_fork_native_fork_local_rollback/claude_transcript.ndjson`;
 const CODEX_READ_ONLY_NEVER_POLICY = {
   approvalPolicy: "never",
   sandboxPolicy: {
@@ -244,7 +246,10 @@ describe("orchestration V2 thread fork", () => {
             targetThreadId,
             commands,
           };
-        }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+        }).pipe(
+          Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+          provideDeterministicTestRuntime,
+        );
 
         const result = yield* runOrchestratorV2ProviderReplayScenario(
           {
@@ -406,7 +411,10 @@ describe("orchestration V2 thread fork", () => {
           targetThreadId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
@@ -625,7 +633,10 @@ describe("orchestration V2 thread fork", () => {
           secondRunId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
@@ -848,7 +859,10 @@ describe("orchestration V2 thread fork", () => {
           targetSecondRunId,
           commands,
         };
-      }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+      }).pipe(
+        Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+        provideDeterministicTestRuntime,
+      );
 
       const result = yield* runOrchestratorV2ProviderReplayScenario(
         {
