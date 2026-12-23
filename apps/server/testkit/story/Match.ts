@@ -30,6 +30,7 @@ const show = (value: unknown): string =>
 const asTyped = (text: string): string =>
   text
     .replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}: /, "")
+    .replace(/^\[T3\] This thread is a fork of thread [^\n]+\n\n(?:User message:\n)?/, "")
     .replace(/\n\n\[T3\] (?:Sent from:|Automatic message) [^\n]+$/, "");
 
 /** Object fields match partially, arrays element-wise, regexes test strings, the rest by value. */

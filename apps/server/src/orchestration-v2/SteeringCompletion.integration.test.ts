@@ -574,6 +574,7 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
   bareStopWaitEnabled = false,
   driverKind = nativeGoals === undefined ? "codex" : "opencode",
   runEffectWorker = false,
+  continuationRequests?: Layer.Layer<never>,
 ) {
   const driver = ProviderDriverKind.make(driverKind);
   const cwd = yield* checkpointWorkspace(name);
@@ -714,7 +715,11 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
   const layer = ProviderReplayHarness.layerWithRegistry(
     { name },
     ProviderAdapterRegistry.layerFromAdapters([adapter, ...extraAdapters]),
-    { runEffectWorker, serverSettings: { bareStopWaitEnabled } },
+    {
+      runEffectWorker,
+      serverSettings: { bareStopWaitEnabled },
+      ...(continuationRequests === undefined ? {} : { continuationRequests }),
+    },
   );
   const startFirstTurn = Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;
@@ -2731,16 +2736,25 @@ it.effect(
   "offers the next completion wake when a steer restarts a wake a sibling finished behind",
   () =>
     Effect.gen(function* () {
-      const harness = yield* nextTurnSelectionHarness(
-        "steered-completion-wake-behind",
-        true,
-        false,
-      );
       const offers: ProviderContinuationRequests.ProviderContinuationRequest[] = [];
       const requests = Layer.succeed(ProviderContinuationRequests.ProviderContinuationRequests, {
         offer: (request) => Effect.sync(() => void offers.push(request)),
         take: Effect.never,
       });
+      const harness = yield* nextTurnSelectionHarness(
+        "steered-completion-wake-behind",
+        true,
+        false,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        requests,
+      );
       yield* Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const { threadId, origin, firstTaskId, siblingTaskId } = yield* restartCompletionWake(
@@ -2761,7 +2775,7 @@ it.effect(
           generation: 2,
           messageId: delivery!.messageId,
         });
-      }).pipe(Effect.provide(harness.layer.pipe(Layer.provide(requests))));
+      }).pipe(Effect.provide(harness.layer));
     }),
 );
 
