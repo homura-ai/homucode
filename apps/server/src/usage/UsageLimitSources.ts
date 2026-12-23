@@ -607,6 +607,8 @@ export const make = Effect.gen(function* () {
     ),
   ).pipe(Effect.forkScoped);
 
+  yield* refresh.pipe(Effect.forkScoped);
+
   const refreshLedger = Effect.fn("UsageLimitSources.refreshLedger")(function* () {
     const settings = yield* settingsService.getSettings;
     const snapshots = yield* Ref.get(stateRef);

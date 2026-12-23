@@ -538,6 +538,8 @@ it.layer(
       assert.isTrue(whileOff.some((tool) => tool.name === "t3_thread_organize"));
       assert.deepEqual(
         whileOff
+          // Sidebar folders are a separate feature that this setting does not control.
+          .filter((tool) => tool.name !== "t3_thread_folder")
           .filter((tool) =>
             /group/i.test(JSON.stringify([tool.name, tool.description, tool.inputSchema])),
           )

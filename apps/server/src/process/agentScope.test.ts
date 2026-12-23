@@ -339,40 +339,43 @@ describe("AgentScope service", () => {
   );
 
   it.effect("follows a live memory or swap change at the next launch", () =>
-    withFakeSystemd(({ scope, calls, failingVerbs, memory }) =>
-      Effect.gen(function* () {
-        const launch = scope.wrap({ command: "agent", args: [], name: "t", threadId: "a" });
-        const memoryLimits = () =>
-          calls
-            .filter(
-              ([, verb, , slice]) => verb === "set-property" && slice === "app-t3code-agents.slice",
-            )
-            .map((args) => args.slice(4));
-        yield* launch;
-        yield* launch;
-        expect(memoryLimits()).toEqual([[`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`]]);
+    withFakeSystemd(
+      ({ scope, calls, failingVerbs, memory }) =>
+        Effect.gen(function* () {
+          const launch = scope.wrap({ command: "agent", args: [], name: "t", threadId: "a" });
+          const memoryLimits = () =>
+            calls
+              .filter(
+                ([, verb, , slice]) =>
+                  verb === "set-property" && slice === "app-t3code-agents.slice",
+              )
+              .map((args) => args.slice(4));
+          yield* launch;
+          yield* launch;
+          expect(memoryLimits()).toEqual([[`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`]]);
 
-        // A VM balloon or `pct set --memory` grows RAM while the server keeps running.
-        memory.total = 22 * GiB;
-        failingVerbs.add("set-property");
-        yield* launch;
-        yield* launch;
-        failingVerbs.delete("set-property");
-        yield* launch;
-        yield* launch;
-        const grown = [`MemoryHigh=${16 * GiB}`, `MemoryMax=${18 * GiB}`];
-        expect(memoryLimits()).toEqual([
-          [`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`],
-          grown,
-          grown,
-          grown,
-        ]);
+          // A VM balloon or `pct set --memory` grows RAM while the server keeps running.
+          memory.total = 22 * GiB;
+          failingVerbs.add("set-property");
+          yield* launch;
+          yield* launch;
+          failingVerbs.delete("set-property");
+          yield* launch;
+          yield* launch;
+          const grown = [`MemoryHigh=${16 * GiB}`, `MemoryMax=${18 * GiB}`];
+          expect(memoryLimits()).toEqual([
+            [`MemoryHigh=${10 * GiB}`, `MemoryMax=${12 * GiB}`],
+            grown,
+            grown,
+            grown,
+          ]);
 
-        // Without swap, MemoryHigh only throttles; MemoryMax must OOM-kill the runaway.
-        memory.swapKb = 0;
-        yield* launch;
-        expect(memoryLimits().at(-1)).toEqual(["MemoryHigh=infinity", `MemoryMax=${18 * GiB}`]);
-      }),
+          // Without swap, MemoryHigh only throttles; MemoryMax must OOM-kill the runaway.
+          memory.swapKb = 0;
+          yield* launch;
+          expect(memoryLimits().at(-1)).toEqual(["MemoryHigh=infinity", `MemoryMax=${18 * GiB}`]);
+        }),
+      { memorySettings: { ...DEFAULT_AGENT_MEMORY_SETTINGS, enabled: true } },
     ),
   );
 
