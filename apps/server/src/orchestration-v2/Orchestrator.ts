@@ -9827,15 +9827,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       dispatchMode.type === "steer_active" &&
       (command.deliveryIntent === "auto" || command.deliveryIntent === "steer") &&
       command.notification === undefined &&
-      command.delegatedCompletion === undefined &&
-      (() => {
-        const head = queuedRunsInDeliveryOrder(projection).find(
-          (run) => !isAutomaticCompletionRun(projection, run),
-        );
-        return head?.autoSteer === true && head.queueHeld !== true;
-      })()
+      command.delegatedCompletion === undefined
     ) {
-      dispatchMode = { type: "queue_after_active" };
+      const head = queuedRunsInDeliveryOrder(projection).find(
+        (run) => !isAutomaticCompletionRun(projection, run),
+      );
+      if (head?.autoSteer === true && head.queueHeld !== true) {
+        const [headMessage] = (yield* projectionStore
+          .getMessagesById(command.threadId, [head.userMessageId])
+          .pipe(mapDispatchError(command))).values();
+        // Between agents only the same sender's order matters, which the rule below keeps.
+        if (
+          command.deliveryIntent !== "auto" ||
+          command.createdBy !== "agent" ||
+          headMessage?.createdBy !== "agent"
+        ) {
+          dispatchMode = { type: "queue_after_active" };
+        }
+      }
     }
     // Stop leaves the run reading as running until its provider stops. A plain
     // send in that window queues behind the stopped queue instead of steering
