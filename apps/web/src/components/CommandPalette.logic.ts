@@ -14,9 +14,7 @@ import {
   type SearchRange,
   type ThreadSearchSubject,
 } from "@t3tools/shared/paletteSearch";
-import {
-  threadSearchSubject,
-} from "@t3tools/client-runtime/state/thread-search";
+import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
 import type { DraftId } from "../composerDraftStore";
 import type { ShortcutMatchContext } from "../keybindings";
@@ -84,11 +82,6 @@ export function browseInputEndPaddingClass(input: {
   return "*:data-[slot=autocomplete-input]:pe-24!";
 }
 
-export type CommandPaletteProjectAdded = (project: {
-  readonly environmentId: EnvironmentId;
-  readonly projectId: ProjectId;
-}) => void | Promise<void>;
-
 export type SearchOverlayMode = "command" | "files" | "content";
 
 export interface WorkspaceFolderPickerTarget {
@@ -103,10 +96,6 @@ export type CommandPaletteOpenIntent =
       readonly kind: "add-project";
       /** The draft a project is being picked for; one with user content moves to it. */
       readonly draftId?: DraftId;
-      /** Limits the flow to these environments (MadoHomu's picker). */
-      readonly environmentIds?: ReadonlyArray<EnvironmentId>;
-      /** Replaces opening a new thread in the project once it exists (MadoHomu's picker). */
-      readonly onProjectAdded?: CommandPaletteProjectAdded;
     }
   | {
       readonly kind: "search";
@@ -136,8 +125,6 @@ export type CommandPaletteUiAction =
   | {
       readonly _tag: "OpenAddProject";
       readonly draftId?: DraftId;
-      readonly environmentIds?: ReadonlyArray<EnvironmentId>;
-      readonly onProjectAdded?: CommandPaletteProjectAdded;
     }
   | { readonly _tag: "OpenNewThreadIn" }
   | { readonly _tag: "OpenWorkspaceFolder"; readonly target: WorkspaceFolderPickerTarget }
@@ -202,8 +189,6 @@ export function reduceCommandPaletteUiState(
       return openWithIntent({
         kind: "add-project",
         ...(action.draftId ? { draftId: action.draftId } : {}),
-        ...(action.environmentIds ? { environmentIds: action.environmentIds } : {}),
-        ...(action.onProjectAdded ? { onProjectAdded: action.onProjectAdded } : {}),
       });
     case "OpenWorkspaceFolder":
       return openWithIntent({ kind: "change-workspace-folder", target: action.target });
@@ -515,9 +500,12 @@ export function buildThreadActionItems<TThread extends BuildThreadActionItemsThr
   resolve: MessageResolver = mSource,
 ): CommandPaletteActionItem[] {
   // Callers order these: recents by last use, search results by rank.
-  const visibleThreads = input.threads.filter((thread) =>
-    thread.archivedAt === null && thread.handoff?.state !== "departed" &&
-    thread.delegatedFrom == null && !isSidebarHiddenThread(thread),
+  const visibleThreads = input.threads.filter(
+    (thread) =>
+      thread.archivedAt === null &&
+      thread.handoff?.state !== "departed" &&
+      thread.delegatedFrom == null &&
+      !isSidebarHiddenThread(thread),
   );
 
   return visibleThreads.map((thread) => {

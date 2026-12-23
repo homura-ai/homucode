@@ -772,10 +772,6 @@ function makeManager(input?: {
           Effect.map((service) =>
             GitVcsDriver.GitVcsDriver.of({
               ...service,
-              readConfigValue: (cwd, key, options) =>
-                Effect.sync(() => input.gitConfigReads?.push(key)).pipe(
-                  Effect.andThen(service.readConfigValue(cwd, key, options)),
-                ),
               resolveDefaultBranchName: (cwd, remote) =>
                 service
                   .resolveDefaultBranchName(cwd, remote)

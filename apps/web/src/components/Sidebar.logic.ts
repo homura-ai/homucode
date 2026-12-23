@@ -2,19 +2,25 @@ import {
   layoutThreadFolders,
   type EnvironmentThreadFolder,
 } from "@t3tools/client-runtime/state/thread-folders";
+import {
+  threadSearchMatchKey,
+  threadSearchSubject,
+  type ThreadSearchShell,
+} from "@t3tools/client-runtime/state/thread-search";
+import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 import { sortActiveThreadsByOrderKey } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
 } from "@t3tools/client-runtime/state/models";
-import { isShownUnderParent, movedThreadCopyKeys } from "@t3tools/client-runtime/state/threads";
+import { isPinnedSubagentRow, isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import { isListedThreadLineage } from "@t3tools/contracts";
 import { type ThreadListSection } from "@t3tools/client-runtime/state/thread-list";
 import {
   hasUnseenCompletion,
+  resolveThreadListRowStatus,
   resolveThreadListStatus,
   type ThreadListStatusInput,
   waitsOnlyOnUserAction,
@@ -34,6 +40,7 @@ import {
 import { defaultAnimateLayoutChanges, type AnimateLayoutChanges } from "@dnd-kit/sortable";
 import {
   type ContextMenuItem,
+  type ThreadId,
   type EnvironmentId,
   type ProjectId,
   type ResolvedKeybindingsConfig,
@@ -54,7 +61,6 @@ import {
   pinOrderKeyBetween,
   planPinnedReorder,
   resolveThreadActivityTimestamp,
-  sortThreads,
   toSortableTimestamp,
   type ThreadSortInput,
 } from "@t3tools/client-runtime/state/thread-sort";
@@ -923,17 +929,6 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
-/**
- * A pinned subagent or delegated task also gets a root row in the pinned group. It stays a
- * subagent: lineage, results and its place under the parent are unchanged. Side chats stay
- * inside their parent's view even when pinned.
- */
-function isPinnedSubagentRow(
-  thread: Pick<SidebarThreadSummary, "lineage"> & Partial<Pick<SidebarThreadSummary, "pinnedAt">>,
-): boolean {
-  return thread.pinnedAt != null && thread.lineage.sideChat !== true;
-}
-
 export function isSidebarHiddenThread(
   thread: Pick<SidebarThreadSummary, "lineage"> & Partial<Pick<SidebarThreadSummary, "pinnedAt">>,
 ): boolean {
@@ -958,45 +953,6 @@ export function resolveSidebarRowThreadId(
     thread = findThread(thread.lineage.parentThreadId);
   }
   return thread?.id ?? threadId;
-}
-
-/**
- * `delegatedUnderParent` holds the tasks linked environments run for a thread
- * the sidebar lists, by thread key; they show under that thread, as subagents do.
- */
-export function filterSidebarV2VisibleThreads<
-  T extends Pick<
-    SidebarThreadSummary,
-    "archivedAt" | "environmentId" | "id" | "lineage" | "pinnedAt"
-  > & {
-    projectId: string;
-    handoff?: SidebarThreadSummary["handoff"];
-  },
->(
-  threads: readonly T[],
-  scopedProjectKeys: ReadonlySet<string> | null,
-  delegatedUnderParent: ReadonlySet<string>,
-): T[] {
-  const listed = threads.filter(
-    (thread) =>
-      thread.archivedAt === null &&
-      (isPinnedSubagentRow(thread) ||
-        !isShownUnderParent(
-          { environmentId: thread.environmentId, threadId: thread.id },
-          thread.lineage,
-          delegatedUnderParent,
-        )) &&
-      (scopedProjectKeys === null ||
-        scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
-  );
-  // Only a continuation the sidebar lists hides its source; otherwise both would vanish.
-  const movedCopies = movedThreadCopyKeys(listed);
-  return listed.filter(
-    (thread) =>
-      !movedCopies.has(
-        threadEntityKey({ environmentId: thread.environmentId, threadId: thread.id }),
-      ),
-  );
 }
 
 export function buildBulkTitleRegenerationContextMenuItem(
@@ -1343,11 +1299,12 @@ export function resolveThreadFolderNewThreadProjectId(
 }
 
 export function resolveSidebarFolderDot(
-  threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
+  threads: ReadonlyArray<ThreadStatusInput & ThreadListStatusInput>,
 ): "attention" | "failed" | "unread" | "working" | null {
-  const statuses = new Set(threads.map(resolveSidebarRowStatus));
+  const statuses = new Set(threads.map(resolveThreadListRowStatus));
   if (
     statuses.has("input") ||
+    statuses.has("action") ||
     statuses.has("approval") ||
     statuses.has("request") ||
     statuses.has("limited")
@@ -1357,7 +1314,7 @@ export function resolveSidebarFolderDot(
   if (statuses.has("failed")) return "failed";
   // Rows show Done only for ready threads, so the dot follows the same rule.
   const hasUnread = threads.some(
-    (thread) => resolveSidebarRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
+    (thread) => resolveThreadListRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
   );
   if (hasUnread) return "unread";
   if (statuses.has("working") || statuses.has("preparing")) return "working";
@@ -1559,12 +1516,17 @@ function matchesSidebarSearchStatus(
   status: SidebarSearchStatus,
 ): boolean {
   if (status === "unread") return hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const rowStatus = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  const rowStatus = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
   switch (status) {
     case "working":
       return rowStatus === "working" || rowStatus === "preparing" || rowStatus === "waiting";
     case "needs-you":
-      return rowStatus === "approval" || rowStatus === "input" || rowStatus === "request";
+      return (
+        rowStatus === "approval" ||
+        rowStatus === "input" ||
+        rowStatus === "action" ||
+        rowStatus === "request"
+      );
     case "failed":
       return rowStatus === "failed" || rowStatus === "limited";
   }
@@ -1714,6 +1676,21 @@ export function pullRequestMatchesSearchQuery(
 }
 
 export const ADD_PROJECT_SCOPE_ITEM_VALUE = "add-project";
+
+export function filterSidebarProjectScopeItems<
+  T extends string | { readonly value: string },
+>(input: {
+  items: readonly T[];
+  query: string;
+  matches: (item: T, query: string) => boolean;
+}): readonly T[] {
+  const query = input.query.trim();
+  if (!query) return input.items;
+  return input.items.filter((item) => {
+    const value = typeof item === "string" ? item : item.value;
+    return value !== "all" && value !== ADD_PROJECT_SCOPE_ITEM_VALUE && input.matches(item, query);
+  });
+}
 
 interface SidebarProjectScopeMenuState {
   readonly open: boolean;
@@ -1959,61 +1936,6 @@ function sortProjectsByActivity<TProject extends SidebarProject>(
       return byTimestamp || compareTies(left.project, right.project);
     })
     .map(({ project }) => project);
-}
-
-function sortLogicalProjectsForSidebar<
-  TProject extends LogicalSidebarProject,
-  TThread extends ScopedSidebarThread,
->(
-  projects: readonly TProject[],
-  threads: readonly TThread[],
-  sortOrder: SidebarProjectSortOrder,
-): TProject[] {
-  const groupKeyByProjectRef = new Map(
-    projects.flatMap((project) =>
-      project.memberProjectRefs.map(
-        (projectRef) =>
-          [`${projectRef.environmentId}\0${projectRef.projectId}`, project.projectKey] as const,
-      ),
-    ),
-  );
-  const threadsByProjectKey = new Map<string, TThread[]>();
-  for (const thread of threads) {
-    if (thread.archivedAt !== null) continue;
-    const projectKey = groupKeyByProjectRef.get(`${thread.environmentId}\0${thread.projectId}`);
-    if (!projectKey) continue;
-    const existing = threadsByProjectKey.get(projectKey);
-    if (existing) {
-      existing.push(thread);
-    } else {
-      threadsByProjectKey.set(projectKey, [thread]);
-    }
-  }
-
-  return sortProjectsByActivity(
-    projects,
-    sortOrder,
-    (project) => threadsByProjectKey.get(project.projectKey) ?? [],
-    (left, right) =>
-      left.title.localeCompare(right.title) || left.projectKey.localeCompare(right.projectKey),
-  );
-}
-
-function sortSidebarV2ProjectGroups<
-  TProject extends LogicalSidebarProject,
-  TThread extends ScopedSidebarThread &
-    Pick<SidebarThreadSummary, "environmentId" | "id" | "lineage" | "pinnedAt">,
->(
-  projects: readonly TProject[],
-  threads: readonly TThread[],
-  sortOrder: SidebarProjectSortOrder,
-  delegatedUnderParent: ReadonlySet<string>,
-): TProject[] {
-  return sortLogicalProjectsForSidebar(
-    projects,
-    filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent),
-    sortOrder,
-  );
 }
 
 export function sortScopedProjectsForSidebar<

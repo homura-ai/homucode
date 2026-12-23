@@ -186,10 +186,13 @@ function PoolWindowRow(props: {
   const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<UsageRoutes>>();
-  const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
-  const refill = nextRefill
-    ? refillLabel(nextRefill.member.window, now, nextRefill.restoresPercent, m)
-    : null;
+  const nextRefill = pool.resets.find(
+    (reset) => reset.at > now && (reset.restoresPercent ?? 0) > 0,
+  );
+  const refill =
+    nextRefill?.restoresPercent != null
+      ? refillLabel(nextRefill.member.window, now, nextRefill.restoresPercent, m)
+      : null;
   const openAccount = (account: LimitAccount) =>
     navigation.push("UsageAccount", {
       accountKey: account.key,
@@ -209,11 +212,13 @@ function PoolWindowRow(props: {
               {props.label ?? pool.label}
             </Text>
           ) : null)}
-        <Text fontSize={14} fontWeight="medium" color={theme.foreground}>
-          {showUsed
-            ? m(msg`${{ used: usageLimitDisplayPercent(pool.remainingPercent, true) }}% used`)
-            : m(msg`${{ remaining: pool.remainingPercent }}% left`)}
-        </Text>
+        {pool.remainingPercent === null ? null : (
+          <Text fontSize={14} fontWeight="medium" color={theme.foreground}>
+            {showUsed
+              ? m(msg`${{ used: usageLimitDisplayPercent(pool.remainingPercent, true) }}% used`)
+              : m(msg`${{ remaining: pool.remainingPercent }}% left`)}
+          </Text>
+        )}
         {single ? <Icon name="chevron.right" size={12} color={theme.tertiary} /> : null}
       </View>
       {props.description ? (

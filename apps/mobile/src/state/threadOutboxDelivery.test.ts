@@ -435,17 +435,16 @@ describe("thread outbox recovery rollback", () => {
     }),
   );
 
-  it.effect("reopens a rejected MadoHomu branch draft from Unsent after a restart", () =>
+  it.effect("reopens a rejected branch draft from Unsent after a restart", () =>
     Effect.gen(function* () {
       const queued: QueuedThreadMessage = {
-        ...queuedMessage({ messageId: "madohomu-branch-restore", text: "new task text" }),
+        ...queuedMessage({ messageId: "branch-restore", text: "new task text" }),
         modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.6-sol" },
         creation: {
-          projectId: ProjectId.make("madohomu-project"),
+          projectId: ProjectId.make("branch-project"),
           workspaceMode: "local",
           branch: "feature",
           worktreePath: "/worktrees/feature",
-          madohomu: true,
         },
       };
       const message = decodeQueuedThreadMessage(
@@ -472,6 +471,7 @@ describe("thread outbox recovery rollback", () => {
           operableEnvironmentIds: new Set(),
           shellStatuses: new Map(),
           retryingMessageIds: {},
+          heldMessageIds: {},
         },
       });
       if (unsent?.kind !== "draft") throw new Error("Expected the recovered draft in Unsent");
@@ -483,14 +483,8 @@ describe("thread outbox recovery rollback", () => {
       expect(unsent.draft.project).toMatchObject({
         environmentId: queued.environmentId,
         projectId: queued.creation!.projectId,
-        madohomu: true,
       });
       const other = { environmentId: EnvironmentId.make("other"), projectId: unsent.projectId };
-      expect(
-        yield* Effect.promise(() =>
-          composerDrafts.retargetSavedNewTaskDraft(unsent.draftKey, other),
-        ),
-      ).toBe("locked");
       expect(composerDrafts.getComposerDraftSnapshot(unsent.draftKey).project).toEqual(
         unsent.draft.project,
       );
@@ -503,10 +497,7 @@ describe("thread outbox recovery rollback", () => {
           projects: [{ environmentId: other.environmentId, id: other.projectId }],
           stampedEnvironmentLoading: false,
         }),
-      ).toMatchObject({
-        kind: "open",
-        flow: { environmentId: queued.environmentId, draftKey: unsent.draftKey },
-      });
+      ).toMatchObject({ kind: "pickProject" });
     }),
   );
 

@@ -4,7 +4,6 @@ import { expect } from "e2e";
 import { test, WEB } from "./t3.ts";
 
 const separateLabels: Readonly<Partial<Record<string, string>>> = {
-  MadoHomu: "Enable MadoHomu",
   Theme: "Themes",
   Subagents: "Prefer native subagents",
   "Project name in thread titles": "Project name in title prompt",

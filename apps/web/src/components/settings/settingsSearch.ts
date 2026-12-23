@@ -21,7 +21,6 @@ import type { ResolvedSettingsScope } from "./settingsScope";
 export type SettingsPath =
   | "/settings/projects"
   | "/settings/homucode"
-  | "/settings/madohomu"
   | "/settings/agent-behavior"
   | "/settings/building-homu"
   | "/settings/general"
@@ -112,7 +111,6 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/homucode": msg("Interface"),
-  "/settings/madohomu": "MadoHomu",
   "/settings/agent-behavior": msg("Misc.+Agent behavior"),
   "/settings/building-homu": msg("Building Homu"),
   "/settings/general": msg("General"),
@@ -169,12 +167,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     heading: msg("HomuCode"),
-    paths: [
-      "/settings/homucode",
-      "/settings/madohomu",
-      "/settings/agent-behavior",
-      "/settings/building-homu",
-    ],
+    paths: ["/settings/homucode", "/settings/agent-behavior", "/settings/building-homu"],
   },
   {
     heading: msg("Agents"),
@@ -248,6 +241,8 @@ const KEYBINDING_SEARCH_ITEMS = STATIC_KEYBINDING_COMMANDS.toSorted((left, right
     keybindingCommand: command,
     searchTerms: [command, ...defaultKeys],
     secondary: true,
+    // A command without a default key has no row of its own until the user binds it.
+    ...(defaultKeys.length === 0 ? { targetId: "keybindings" } : {}),
   };
 });
 
@@ -256,7 +251,7 @@ export function sourceControlHostSettingsSearchId(kind: string) {
 }
 
 /** Each host's own settings: its accounts and token, or the fields of its settings form. */
-function sourceControlHostSearchItems(
+export function sourceControlHostSearchItems(
   definitions: ReadonlyArray<SourceControlDefinition>,
 ): ReadonlyArray<
   SettingsSearchItem & { readonly id: ReturnType<typeof sourceControlHostSettingsSearchId> }
@@ -560,65 +555,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "composer-context",
     title: msg("Composer context"),
     to: "/settings/appearance",
-  },
-  {
-    id: "madohomu-enabled",
-    title: msg("Enable MadoHomu"),
-    to: "/settings/madohomu",
-    searchTerms: ["focused chat tasks opt in"],
-    environmentOnly: true,
-  },
-  {
-    id: "madohomu-project",
-    title: msg("MadoHomu project"),
-    to: "/settings/madohomu",
-    searchTerms: ["project picker"],
-    environmentOnly: true,
-  },
-  {
-    id: "madohomu-code-visibility",
-    title: msg("Show MadoHomu threads in HomuCode"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu hide threads sidebar scratch pinned visibility"],
-    environmentOnly: true,
-  },
-  {
-    id: "madohomu-working-placement",
-    title: msg("Working threads"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu working running section top scratch"],
-    environmentOnly: true,
-  },
-  {
-    id: "madohomu-morning-brief",
-    title: msg("Morning brief"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu daily time approval schedule"],
-    environmentOnly: true,
-  },
-  {
-    id: "madohomu-desktop-app",
-    title: msg("MadoHomu desktop app"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu launcher separate window"],
-    environmentOnly: true,
-    desktopOnly: true,
-  },
-  {
-    id: "madohomu-own-process",
-    title: msg("Own dock icon"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu separate process dock taskbar icon running dot Linux"],
-    environmentOnly: true,
-    desktopOnly: true,
-  },
-  {
-    id: "madohomu-launcher-new-window",
-    title: msg("New window per launch"),
-    to: "/settings/madohomu",
-    searchTerms: ["MadoHomu launcher open another window multiple"],
-    environmentOnly: true,
-    desktopOnly: true,
   },
   {
     id: "shared-panel-width",
@@ -2231,7 +2167,6 @@ export type SettingsSearchItemId = (typeof SETTINGS_SEARCH_ITEMS)[number]["id"];
  * offers can reuse their ids as search anchors.
  */
 export const FEATURE_OFFER_SETTINGS: Readonly<Partial<Record<string, SettingsSearchItemId>>> = {
-  madohomu: "madohomu-enabled",
   "quick-model": "quick-model",
   "settings-sync": "settings-sync",
   "status-line": "status-line",
@@ -2262,7 +2197,6 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/homucode": null,
-  "/settings/madohomu": null,
   "/settings/agent-behavior": null,
   "/settings/building-homu": null,
   "/settings/general": null,
@@ -2305,7 +2239,6 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
 ]);
 export const HOMUCODE_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/homucode",
-  "/settings/madohomu",
   "/settings/agent-behavior",
   "/settings/building-homu",
 ]);
@@ -2318,12 +2251,10 @@ const HOMUCODE_PREVIOUS_PATHS = new Set([
 ]);
 // Section anchors that moved but are not search results themselves.
 const MOVED_SECTION_ANCHORS: ReadonlyMap<string, SettingsPath> = new Map([
-  ["madohomu", "/settings/madohomu"],
   ["subagents", "/settings/agent-behavior"],
   ["autoreview", "/settings/agent-behavior"],
   ["claude-background-commands", "/settings/agent-behavior"],
   ["building-t3", "/settings/building-homu"],
-  ["madohomu-brief-time", "/settings/madohomu"],
   ["authorized-clients", "/settings/access"],
   ["text-generation", "/settings/threads"],
   ["about", "/settings/about"],

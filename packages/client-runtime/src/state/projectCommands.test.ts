@@ -4,7 +4,9 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   AuthFilesystemWriteScope,
   EnvironmentId,
-  ProjectId, type ProjectWriteFileInput, type ReviewDiffPreviewInput,
+  ProjectId,
+  type ProjectWriteFileInput,
+  type ReviewDiffPreviewInput,
   ProjectReadFileError,
   ProjectReadFileInput,
   ProjectReadFileResult,
@@ -24,7 +26,13 @@ import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Stream from "effect/Stream";
 import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
-import { PrimaryConnectionTarget, type PreparedConnection, type SupervisorConnectionState, AVAILABLE_CONNECTION_STATE, BearerConnectionTarget } from "../connection/model.ts";
+import {
+  PrimaryConnectionTarget,
+  type PreparedConnection,
+  type SupervisorConnectionState,
+  AVAILABLE_CONNECTION_STATE,
+  BearerConnectionTarget,
+} from "../connection/model.ts";
 
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";

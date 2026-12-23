@@ -9,10 +9,9 @@ vi.mock("electron", () => ({}));
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopIpc from "./DesktopIpc.ts";
 
-it.effect("answers only the top frames of the main and MadoHomu app windows", () =>
+it.effect("answers only the main window's top frame", () =>
   Effect.gen(function* () {
     const mainFrame = {};
-    const madohomuFrame = {};
     const invoke = new Map<string, DesktopIpc.DesktopIpcHandleListener>();
     const sync = new Map<string, DesktopIpc.DesktopIpcSyncListener>();
     const ipc = yield* DesktopIpc.DesktopIpc.pipe(
@@ -25,11 +24,6 @@ it.effect("answers only the top frames of the main and MadoHomu app windows", ()
         }).pipe(
           Layer.provide(
             Layer.mock(ElectronWindow.ElectronWindow, {
-              appWindows: Effect.succeed([
-                {
-                  webContents: { id: 3, mainFrame: madohomuFrame },
-                } as unknown as Electron.BrowserWindow,
-              ]),
               main: Effect.succeedSome({
                 webContents: { id: 1, mainFrame },
               } as unknown as Electron.BrowserWindow),
@@ -50,8 +44,6 @@ it.effect("answers only the top frames of the main and MadoHomu app windows", ()
 
     const senders = {
       app: { sender: { id: 1 }, senderFrame: mainFrame },
-      madohomu: { sender: { id: 3 }, senderFrame: madohomuFrame },
-      madohomuSubframe: { sender: { id: 3 }, senderFrame: {} },
       appSubframe: { sender: { id: 1 }, senderFrame: {} },
       previewGuest: { sender: { id: 2 }, senderFrame: {} },
     };
@@ -68,8 +60,6 @@ it.effect("answers only the top frames of the main and MadoHomu app windows", ()
     }
     assert.deepEqual(results, {
       app: ["secret", "secret"],
-      madohomu: ["secret", "secret"],
-      madohomuSubframe: ["rejected", undefined],
       appSubframe: ["rejected", undefined],
       previewGuest: ["rejected", undefined],
     });

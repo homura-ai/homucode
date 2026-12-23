@@ -418,6 +418,7 @@ export const olderSettledTitleCandidatesQuery = (
     ) AS fields,
     projects.title AS "projectTitle"
   FROM orchestration_v2_projection_threads AS threads
+  ${projectIds === null ? sql`INDEXED BY orchestration_v2_projection_threads_active_shell_idx` : sql``}
   INNER JOIN projection_projects AS projects
     ON projects.project_id = threads.project_id
   WHERE (CASE WHEN json_valid(threads.payload_json) THEN json_extract(threads.payload_json, '$.settledOverride') END) = 'settled'
@@ -465,9 +466,10 @@ export const messageHitsQuery = (
         ELSE ${substringMissWithGlob}
       END`
     : substringMissWithGlob;
-  const visibleThreads = sql`
+  const visibleThreads = (scanActive: boolean) => sql`
     SELECT threads.thread_id, threads.project_id
     FROM orchestration_v2_projection_threads AS threads
+    ${scanActive && projectIds === null ? sql`INDEXED BY orchestration_v2_projection_threads_active_shell_idx` : sql``}
     INNER JOIN projection_projects AS projects
       ON projects.project_id = threads.project_id
     WHERE ${searchableThreadCondition(sql, "threads")}
@@ -494,15 +496,15 @@ export const messageHitsQuery = (
     }
     eligible AS MATERIALIZED (${
       indexMatch === null
-        ? visibleThreads
+        ? visibleThreads(true)
         : sql`
           -- With few hits, only their threads are checked: scanning every thread costs a rare
           -- word its speed. With many, each thread is checked once, as checking each hit would
           -- cost a common word or a busy thread.
-          ${visibleThreads}
+          ${visibleThreads(true)}
             AND (SELECT count(*) FROM few_hits) > ${HIT_THREAD_PROBE_LIMIT}
           UNION ALL
-          ${visibleThreads}
+          ${visibleThreads(false)}
             AND threads.thread_id IN (
               SELECT messages.thread_id
               FROM few_hits

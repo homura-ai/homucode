@@ -1146,32 +1146,7 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
-export const DesktopMadoHomuSettings = Schema.Struct({
-  enabled: Schema.Boolean,
-  launcherEnabled: Schema.Boolean,
-  ownProcess: Schema.optionalKey(Schema.Boolean),
-  launcherOpensNewWindow: Schema.optionalKey(Schema.Boolean),
-  /** Omitted by the MadoHomu window, which keeps the destination the main window set. */
-  environmentId: Schema.optionalKey(Schema.NullOr(Schema.String)),
-});
-export type DesktopMadoHomuSettings = typeof DesktopMadoHomuSettings.Type;
-
-export const DesktopMadoHomuWindowMode = Schema.Struct({
-  mode: Schema.Literals(["split", "merged"]),
-  environmentId: Schema.optionalKey(Schema.String),
-  threadId: Schema.optionalKey(Schema.String),
-});
-export type DesktopMadoHomuWindowMode = typeof DesktopMadoHomuWindowMode.Type;
-
 export interface DesktopBridge {
-  configureMadoHomu?: (settings: DesktopMadoHomuSettings) => Promise<void>;
-  setMadoHomuWindowMode?: (input: DesktopMadoHomuWindowMode) => Promise<void>;
-  isMadoHomuWindow?: () => boolean;
-  onMadoHomuNavigate?: (
-    listener: (
-      target: Omit<DesktopMadoHomuWindowMode, "mode"> & { view: "madohomu" | "code" },
-    ) => void,
-  ) => () => void;
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
   chooseCustomFrontend?: () => Promise<void>;

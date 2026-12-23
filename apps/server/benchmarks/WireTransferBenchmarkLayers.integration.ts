@@ -357,6 +357,9 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
     Layer.succeed(
       UsageLimitSources.UsageLimitSources,
       UsageLimitSources.UsageLimitSources.of({
+        recheckCodexCooldown: Effect.fn("wireBench.UsageLimitSources.recheckCodexCooldown")(() =>
+          Effect.succeed(null),
+        ),
         current: Effect.succeed([]),
         streamChanges: Stream.make([]),
         refresh: Effect.void,

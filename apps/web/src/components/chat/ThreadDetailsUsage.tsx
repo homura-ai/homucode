@@ -126,10 +126,11 @@ export function ThreadDetailsUsage({
   const groups = Object.entries(
     groupBy(rows, ({ driver, accountLabel }) => JSON.stringify([driver, accountLabel])),
   ).map(([key, group]) => {
-    const limits = group.map(({ key, window }) => ({
-      key,
-      reading: limitReading(window, now, showUsed),
-    }));
+    // A pool whose members report no percentage has nothing to show.
+    const limits = group.flatMap(({ key, window }) => {
+      const reading = limitReading(window, now, showUsed);
+      return reading === null ? [] : [{ key, reading }];
+    });
     // Only native Claude windows use seven_day to distinguish the general allowance.
     const { driver, accountLabel } = group[0];
     const weeklyLimits = limits.filter(
@@ -278,14 +279,19 @@ export function ThreadDetailsUsage({
                     if (!weeklyMembers) {
                       return <LimitRow key={key} {...props} reading={reading} />;
                     }
-                    return weeklyMembers.map((member) => (
-                      <LimitRow
-                        key={JSON.stringify([key, member.account.key])}
-                        {...props}
-                        member={member}
-                        reading={limitReading(member.window, now, showUsed)}
-                      />
-                    ));
+                    return weeklyMembers.flatMap((member) => {
+                      const memberReading = limitReading(member.window, now, showUsed);
+                      return memberReading === null
+                        ? []
+                        : [
+                            <LimitRow
+                              key={JSON.stringify([key, member.account.key])}
+                              {...props}
+                              member={member}
+                              reading={memberReading}
+                            />,
+                          ];
+                    });
                   })}
                 </div>
               </CollapsiblePanel>
@@ -429,15 +435,17 @@ function limitReading(
     pool?.kind === "weekly" && pool.columns.length > 1
       ? pool.columns.filter((column) => column.window !== null)
       : null;
-  let left = pool ? pool.remainingPercent : remainingPercent(window);
+  let left = "members" in window ? window.remainingPercent : remainingPercent(window);
   if (weeklyMembers) {
     // The Usage page weights some plans by capacity. Here each reporting account counts once.
     const used = weeklyMembers.reduce((sum, member) => sum + member.window.usedPercent, 0);
     left = Math.round(100 - used / weeklyMembers.length);
   }
+  if (left === null) return null;
   const displayed = usageLimitDisplayPercent(left, showUsed);
-  const pace = pool ? pool.pace : paceOf(window, now);
-  const timeLeft = pool ? pool.paceRemainingPercent : paceRemainingPercent(window, now);
+  const pace = "members" in window ? window.pace : paceOf(window, now);
+  const timeLeft =
+    "members" in window ? window.paceRemainingPercent : paceRemainingPercent(window, now);
   const next = pool && nextPoolReset(pool, now);
   // A pooled limit can be ahead on average but refill before it runs out.
   const untilReset = pool ? next && paceRemainingPercent(next.member.window, now) : timeLeft;
@@ -464,7 +472,7 @@ function LimitRow({
   showUsed,
 }: {
   readonly anchor: RefObject<HTMLDivElement | null>;
-  readonly reading: ReturnType<typeof limitReading>;
+  readonly reading: NonNullable<ReturnType<typeof limitReading>>;
   readonly member?: LimitPoolMember;
   readonly now: number;
   readonly accountLabel: string | undefined;

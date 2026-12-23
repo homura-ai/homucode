@@ -9,22 +9,17 @@ import * as Dialog from "../../components/ui/Dialog";
 import { uuidv4 } from "../../lib/uuid";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { StackActions, useNavigation } from "@react-navigation/native";
-import { rootStackState } from "../../lib/root-stack-reset";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { waitForThreadShell, watchShownPage } from "./threadForkNavigation";
 
 export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string) {
   const gt = useGT();
   const forkFromRun = useAtomCommand(threadEnvironment.forkFromRun, "fork from response");
-  const navigation = useNavigation();
   const selectDetail = useSelectWorkspaceDetail();
   const [busy, setBusy] = useState(false);
   const fork = ({ sourceThreadId, runId }: { sourceThreadId: ThreadId; runId: RunId }) => {
     if (busy) return;
     const targetThreadId = ThreadId.make(uuidv4());
-    const sourceStack = rootStackState(navigation);
     const stillOnSourcePage = watchShownPage();
     setBusy(true);
     void Haptics.selectionAsync();
@@ -59,11 +54,6 @@ export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string
         }
         if (!stillOnSourcePage()) return;
         const target = { environmentId, threadId: targetThreadId };
-        const routeFlag = madohomuLinkFlag(sourceStack, target);
-        if (routeFlag.madohomu || routeFlag.madohomuLinkProjectId) {
-          navigation.dispatch(StackActions.replace("Thread", { ...target, ...routeFlag }));
-          return;
-        }
         selectDetail({ name: "Thread", params: target });
       })
       .finally(() => setBusy(false));

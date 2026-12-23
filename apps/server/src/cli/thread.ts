@@ -2,7 +2,6 @@ import { ThreadActivityResult, ThreadAssistResult } from "@t3tools/contracts";
 import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
 
 import {
-  ModelSelection,
   NonNegativeInt,
   OrchestratorMcpFailure,
   OrchestratorMcpCapabilitiesResult,
@@ -29,6 +28,7 @@ import {
   type OrchestratorMcpThreadRun,
   type OrchestratorMcpThreadStatus,
   type OrchestratorMcpThreadTimelineItem,
+  ModelSelection,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";
@@ -276,7 +276,7 @@ export type ThreadTools = ReturnType<typeof makeThreadTools>;
 export const ThreadToolSessionConnector = Context.Reference<typeof mcpToolSession>(
   "@t3tools/server/cli/thread/ThreadToolSessionConnector",
   {
-    defaultValue: () => mcpToolSession,
+    defaultValue: () => (options) => mcpToolSession(options),
   },
 );
 
@@ -943,7 +943,7 @@ const finishRun = Effect.fn("cli.thread.finishRun")(function* (
   }
 });
 
-const titleFromMessage = (message: string) => {
+export const titleFromMessage = (message: string) => {
   const firstLine =
     message
       .trim()
@@ -1161,7 +1161,7 @@ export const parseLaunchOptions = Effect.fn("cli.thread.parseLaunchOptions")(fun
     options.push({ id, value: value === "true" ? true : value === "false" ? false : value });
   }
   yield* decodeProviderOptions(options).pipe(
-    Effect.mapError(() => new ThreadUsageError({ detail: "Invalid model options." })),
+    Effect.mapError((cause) => new ThreadUsageError({ detail: "Invalid model options.", cause })),
   );
   return options;
 });
@@ -1262,10 +1262,14 @@ const threadStartCommand = Command.make("start", {
       const clientRequestId = Option.isNone(flags.clientRequestId)
         ? undefined
         : yield* decodeClientRequestId(flags.clientRequestId.value).pipe(
-            Effect.mapError(() => new ThreadUsageError({ detail: "Invalid --client-request-id." })),
+            Effect.mapError(
+              (cause) => new ThreadUsageError({ detail: "Invalid --client-request-id.", cause }),
+            ),
           );
       const launch = launchTitle(flags.title, message);
-      const title = yield* decodeTitle(launch.title).pipe(Effect.mapError((cause) => new ThreadUsageError({ detail: "The title is empty.", cause })));
+      const title = yield* decodeTitle(launch.title).pipe(
+        Effect.mapError((cause) => new ThreadUsageError({ detail: "The title is empty.", cause })),
+      );
       yield* withThreadTools(
         flags,
         Effect.fn("cli.thread.start")(function* (tools) {
@@ -1612,6 +1616,7 @@ const ThreadModes = Schema.Struct({
   threadId: ThreadId,
   runtimeMode: Schema.String,
   interactionMode: Schema.String,
+  modelSelection: Schema.optional(ModelSelection),
 });
 
 const threadConfigureCommand = Command.make("configure", {
@@ -1633,7 +1638,7 @@ const threadConfigureCommand = Command.make("configure", {
   json: jsonFlag,
 }).pipe(
   Command.withDescription(
-    "Show a thread's permission and interaction modes, or set them with --runtime-mode and --interaction-mode.",
+    "Show a thread's modes, provider, model, and options, or change them with the matching flags.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -1657,9 +1662,16 @@ const threadConfigureCommand = Command.make("configure", {
             );
           }
           const modes = yield* tools.call("t3_thread_configure", { threadId }, ThreadModes);
-          yield* flags.json
-            ? printJson(modes)
-            : Console.log(`${modes.runtimeMode} ${modes.interactionMode}`);
+          if (flags.json) return yield* printJson(modes);
+          yield* Console.log(`${modes.runtimeMode} ${modes.interactionMode}`);
+          if (modes.modelSelection === undefined) return;
+          const { instanceId, model, options = [] } = modes.modelSelection;
+          yield* Console.log(
+            [
+              `${instanceId}/${model}`,
+              ...options.map((option) => `${option.id}=${option.value}`),
+            ].join("  "),
+          );
         }),
       );
     }).pipe(reportThreadErrors),
@@ -1753,7 +1765,9 @@ const pendingRespondCommand = Command.make("respond", {
             ? yield* readMessageArgument("-")
             : yield* fs.readFileString(flags.answersFile);
         const answers = yield* decodeUserInputAnswers(raw).pipe(
-          Effect.mapError(() => new ThreadUsageError({ detail: "Answers must be a JSON object." })),
+          Effect.mapError(
+            (cause) => new ThreadUsageError({ detail: "Answers must be a JSON object.", cause }),
+          ),
         );
         const result = yield* tools.call(
           "t3_pending_request",
@@ -1928,7 +1942,9 @@ const threadAssistCommand = Command.make("assist", {
             projectId: project.id,
             threadId,
             runId: yield* decodeRunId(flags.run).pipe(
-              Effect.mapError(() => new ThreadUsageError({ detail: "Invalid --run id." })),
+              Effect.mapError(
+                (cause) => new ThreadUsageError({ detail: "Invalid --run id.", cause }),
+              ),
             ),
             origin: flags.origin,
             providerInstanceId: flags.provider,

@@ -18,7 +18,6 @@ import {
   BotMessageSquareIcon,
   HammerIcon,
   HeartIcon,
-  SunriseIcon,
   CalendarClockIcon,
   FileDiffIcon,
   FolderTreeIcon,
@@ -107,7 +106,6 @@ const SETTINGS_SECTION_ICONS: Readonly<
 > = {
   "/settings/general": Settings2Icon,
   "/settings/homucode": HeartIcon,
-  "/settings/madohomu": SunriseIcon,
   "/settings/agent-behavior": BotMessageSquareIcon,
   "/settings/building-homu": HammerIcon,
   "/settings/diagnostics": WrenchIcon,

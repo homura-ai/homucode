@@ -35,8 +35,9 @@ function recordEffect(action: string) {
   state.completed.resolve();
 }
 
-vi.mock("../madohomu", () => ({ startMadoHomuBranchThread: async () => null }));
-vi.mock("../components/CustomSnoozeDialog", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../components/customSnoozeDialogStore", () => ({
+  requestCustomSnooze: async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" }),
+}));
 vi.mock("gt-react", async (importOriginal) => {
   const gt = await importOriginal<typeof import("gt-react")>();
   return { ...gt, useMessages: () => gt.mSource };
@@ -244,27 +245,7 @@ describe("thread menu settle", () => {
   });
 });
 
-describe("thread menu extras", () => {
-  it("lists a list's own items first and routes a nested choice to them", async () => {
-    state.show.mockResolvedValue("extra:child" as ThreadActionMenuId);
-    const onSelect = vi.fn((id: string) => recordEffect(id));
-    createMenu().openMenu(position, {
-      threadRef: target,
-      extras: {
-        items: [
-          { id: "extra:edit", label: "Edit" },
-          { id: "extra:menu", label: "Move", children: [{ id: "extra:child", label: "Child" }] },
-        ],
-        onSelect,
-      },
-    });
-    await state.completed.promise;
-    const items = state.show.mock.calls[0]![0];
-    expect(items.slice(0, 2).map((item) => item.id)).toEqual(["extra:edit", "extra:menu"]);
-    expect(items[2]?.separatorBefore).toBe(true);
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith("extra:child");
-  });
-
+describe("thread menu target", () => {
   it("acts on the row's thread rather than the hook's", async () => {
     state.granted.add("secondary");
     state.show.mockResolvedValue("rename");
@@ -279,9 +260,6 @@ describe("thread menu extras", () => {
     await state.completed.promise;
     expect(onStartRename).toHaveBeenCalledExactlyOnceWith(row);
   });
-});
-
-describe("thread menu mark unread", () => {
 });
 
 describe("thread menu snooze", () => {

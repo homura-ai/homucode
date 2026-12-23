@@ -284,7 +284,6 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
       label: "environment-data:commands:thread:stop-autoreviewer",
       tag: ORCHESTRATION_V2_WS_METHODS.stopAutoreviewer,
       scheduler,
-
     }),
     moveToProject: threadCommand("move-to-project", moveThreadToProject),
     move: threadCommand("move", moveThread),
@@ -299,11 +298,35 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     unsettle: threadCommand("unsettle", unsettleThread),
     snooze: threadCommand("snooze", snoozeThread),
     unsnooze: threadCommand("unsnooze", unsnoozeThread),
-    pin: inThreadOrder(createEnvironmentCommand(runtime, { label: "environment-data:commands:thread:pin", execute: withDevicePin(pinThread) }), (input) => input.threadId),
-    unpin: inThreadOrder(createEnvironmentCommand(runtime, { label: "environment-data:commands:thread:unpin", execute: withDevicePin(unpinThread) }), (input) => input.threadId),
-    reorderPin: inThreadOrder(createEnvironmentCommand(runtime, { label: "environment-data:commands:thread:reorder-pin", execute: withDevicePin(reorderPinnedThread) }), (input) => input.threadId),
+    pin: inThreadOrder(
+      createEnvironmentCommand(runtime, {
+        label: "environment-data:commands:thread:pin",
+        execute: withDevicePin(pinThread),
+      }),
+      (input) => input.threadId,
+    ),
+    unpin: inThreadOrder(
+      createEnvironmentCommand(runtime, {
+        label: "environment-data:commands:thread:unpin",
+        execute: withDevicePin(unpinThread),
+      }),
+      (input) => input.threadId,
+    ),
+    reorderPin: inThreadOrder(
+      createEnvironmentCommand(runtime, {
+        label: "environment-data:commands:thread:reorder-pin",
+        execute: withDevicePin(reorderPinnedThread),
+      }),
+      (input) => input.threadId,
+    ),
     setAutoSettle: threadCommand("set-auto-settle", setThreadAutoSettle),
-    reorderActive: inThreadOrder(createEnvironmentCommand(runtime, { label: "environment-data:commands:thread:reorder-active", execute: withDevicePin(reorderActiveThread) }), (input) => input.threadId),
+    reorderActive: inThreadOrder(
+      createEnvironmentCommand(runtime, {
+        label: "environment-data:commands:thread:reorder-active",
+        execute: withDevicePin(reorderActiveThread),
+      }),
+      (input) => input.threadId,
+    ),
     visit: threadCommand("visit", visitThread),
     markUnread: threadCommand("mark-unread", markThreadUnread),
     updateMetadata: threadCommand("update-metadata", updateThreadMetadata),
@@ -411,7 +434,10 @@ export function createThreadEnvironmentAtoms<R, E, IdentityError = never>(
     pin: rowAction(sent.pin),
     unpin: rowAction(sent.unpin),
   };
-  const optimistic = createOptimisticThreadLifecycle(runtime, devicePins?.wrapSnapshot(snapshotAtom) ?? snapshotAtom);
+  const optimistic = createOptimisticThreadLifecycle(
+    runtime,
+    devicePins?.wrapSnapshot(snapshotAtom) ?? snapshotAtom,
+  );
   const disconnectedAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get) => {
       const connection = AsyncResult.getOrElse(

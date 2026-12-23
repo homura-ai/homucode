@@ -425,7 +425,11 @@ export function subscriptionUsageDeadlines(snapshot: SubscriptionUsageSnapshot, 
   return [...deadlines].filter((deadline) => deadline > now).sort((a, b) => a - b);
 }
 
-export function subscriptionUsageTimeline(snapshot: SubscriptionUsageSnapshot, now: number, m: M = mSource) {
+export function subscriptionUsageTimeline(
+  snapshot: SubscriptionUsageSnapshot,
+  now: number,
+  m: M = mSource,
+) {
   const resetUnavailable = snapshot.text?.resetUnavailable ?? m(msg("Reset time unavailable"));
   return [now, ...subscriptionUsageDeadlines(snapshot, now)].map((date) => ({
     date: new Date(date),

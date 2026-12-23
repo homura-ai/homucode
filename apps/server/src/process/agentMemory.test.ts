@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- fake cgroups and systemctl live in a temp directory.
+// oxlint-disable effecttsgo/node-builtin-import -- fake cgroups and systemctl live in a temp directory.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -277,11 +277,20 @@ describe("agent reservations", () => {
           Effect.forkChild,
         );
         yield* Deferred.await(waiting);
-        yield* TestClock.adjust("2 seconds");
+        // A second start checks every waiting one again before it waits itself.
+        const alsoWaiting = yield* Deferred.make<void>();
+        const second = yield* acquire(
+          memory,
+          "b",
+          Deferred.succeed(alsoWaiting, undefined),
+          1,
+        ).pipe(Effect.forkChild);
+        yield* Deferred.await(alsoWaiting);
         expect(start.pollUnsafe()).toBeUndefined();
         yield* settings.updateSettings({ agentMemory: { enabled: false } });
         yield* TestClock.adjust("2 seconds");
         yield* yield* Fiber.join(start);
+        yield* yield* Fiber.join(second);
       }),
     ),
   );

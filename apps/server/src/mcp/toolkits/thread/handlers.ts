@@ -403,7 +403,10 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
             : {
                 link: McpInvocationContext.threadLinkFor(scope, threadId),
               }),
-          lastRunStatus: task.lastRunStatus === "succeeded" && (task.lastRunQueued || task.lastRunInProgress) ? "running" : task.lastRunStatus,
+          lastRunStatus:
+            task.lastRunStatus === "succeeded" && (task.lastRunQueued || task.lastRunInProgress)
+              ? "running"
+              : task.lastRunStatus,
           ...(task.lastRunQueued ? { lastRunQueued: true } : {}),
           lastRunError: task.lastRunError,
           runCount: task.runCount,
@@ -620,7 +623,13 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           .dispatch(
             answers === undefined
               ? { ...common, type: "thread.user-input.dismiss" }
-              : { ...common, type: "runtime-request.respond", answers: normalizeAnswerKeys(answers, questionIds), createdBy: "agent", creationSource: "mcp" },
+              : {
+                  ...common,
+                  type: "runtime-request.respond",
+                  answers: normalizeAnswerKeys(answers, questionIds),
+                  createdBy: "agent",
+                  creationSource: "mcp",
+                },
           )
           .pipe(Effect.mapError(dispatchFailure));
         return { sequence: result.sequence };
@@ -843,7 +852,11 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
             };
             break;
           case "snooze":
-            command = { ...common, type: "thread.snooze", snoozedUntil: input.snoozedUntil ?? INDEFINITE_SNOOZE_UNTIL };
+            command = {
+              ...common,
+              type: "thread.snooze",
+              snoozedUntil: input.snoozedUntil ?? INDEFINITE_SNOOZE_UNTIL,
+            };
             break;
           case "unsnooze":
           case "unsettle":

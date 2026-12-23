@@ -1,4 +1,3 @@
-import { publishedThemeDefinitions } from "@t3tools/shared/themeColors";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { BUILT_IN_THEMES, HOMU_THEME } from "@t3tools/shared/themePalettes";
@@ -6,9 +5,9 @@ import indexHtml from "../index.html?raw";
 import { readAppearanceModePreference, readThemePreference } from "./hooks/useTheme";
 import {
   CUSTOM_THEMES_STORAGE_KEY,
+  getDefaultThemeColors,
   getThemeColorsForMode,
   invalidateCustomThemes,
-  isKnownThemePreference,
   resolveThemeAppearance,
   T3_CHAT_THEME,
   GROVE_THEME,
@@ -335,8 +334,8 @@ describe("index.html boot script", () => {
     expect(boot.bootVariables["--boot-background"]).toBe(getDefaultThemeColors("dark").canvas);
     expect(boot.bootVariables["--boot-foreground"]).toBe("#fffaff");
     expect(boot.bootVariables["--boot-accent"]).toBe(getDefaultThemeColors("dark").accent);
-    expect(boot.backgroundColor).toBe(DEFAULT_DARK_CHROME);
-    expect(boot.metaContent).toBe(DEFAULT_DARK_CHROME);
+    expect(boot.backgroundColor).toBe(getDefaultThemeColors("dark").chrome);
+    expect(boot.metaContent).toBe(getDefaultThemeColors("dark").chrome);
   });
 
   it("follows the OS appearance when storage is unavailable", () => {

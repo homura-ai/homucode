@@ -3,7 +3,6 @@ import { createContext, use } from "react";
 
 import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/side-thread";
 
-import type { MadoHomuThreadRouteParams } from "./thread-route-state";
 import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
 
 export type ThreadInspectorMode = "route" | "git" | "files" | "agents" | "preview";
@@ -23,7 +22,7 @@ export type ThreadInspectorTarget = {
   readonly deviceKey?: string;
   /** The environment's localhost page a "localPreview" shows. */
   readonly url?: string;
-} & MadoHomuThreadRouteParams;
+};
 
 export const ThreadInspectorNavigationContext = createContext<
   ((target: ThreadInspectorTarget) => void) | null

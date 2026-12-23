@@ -79,9 +79,10 @@ export function resolveThreadActivityTimestamp(
   return toSortableTimestamp(thread.updatedAt) === null ? null : thread.updatedAt;
 }
 
-export function sortSettledThreads<T extends SettledThreadTimestampInput & Partial<Pick<EnvironmentThreadShell, "pinnedAt">> & { readonly id: string }>(
-  threads: readonly T[],
-): T[] {
+export function sortSettledThreads<
+  T extends SettledThreadTimestampInput &
+    Partial<Pick<EnvironmentThreadShell, "pinnedAt">> & { readonly id: string },
+>(threads: readonly T[]): T[] {
   const len = threads.length;
   if (len < 2) return [...threads];
   const decorated = new Array<{ readonly thread: T; readonly timestampMs: number }>(len);

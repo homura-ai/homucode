@@ -1,3 +1,4 @@
+import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -82,6 +83,7 @@ import {
 import {
   OrchestratorProjectionError,
   OrchestratorThreadAboveModeLimitError,
+  OrchestratorDispatchError,
 } from "../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
@@ -96,7 +98,7 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import { T3_THREAD_CLI_LABEL, type McpInvocationScope } from "./McpInvocationContext.ts";
+import { type McpInvocationScope } from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { resolveRuntimeMode } from "./delegatedTaskModes.ts";
@@ -591,6 +593,33 @@ const layerIsolatedMcpEnvironment = (options: {
   );
 };
 
+const layerOrchestratorService = OrchestratorMcpService.layer.pipe(
+  Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
+  Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
+);
+
+const providerRegistryLayer = (providers: ReadonlyArray<ServerProvider>) =>
+  Layer.mock(ProviderRegistry.ProviderRegistry)({
+    getProviders: Effect.succeed(providers),
+    refreshInstance: () => Effect.succeed(providers),
+  });
+
+const adapterRegistryLayer = (instanceIds: ReadonlyArray<ProviderInstanceId>) =>
+  Layer.succeed(
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2,
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2.of({
+      list: () => Effect.succeed(instanceIds),
+      get: (instanceId) =>
+        instanceIds.includes(instanceId)
+          ? Effect.succeed({
+              instanceId,
+            } as unknown as ProviderAdapter.ProviderAdapter["Service"])
+          : Effect.fail(
+              new ProviderAdapterRegistry.ProviderAdapterRegistryLookupError({ instanceId }),
+            ),
+    }),
+  );
+
 it.layer(layerMcpSupportBase)("OrchestratorMcpService", (it) => {
   it.effect("retries terminal acknowledgement with a fresh command id", () =>
     Effect.gen(function* () {
@@ -644,10 +673,13 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService", (it) => {
         ],
         messages: [
           {
-            id: MessageId.make("message:mcp-ack-human"),
-            runId: childRunId,
-            role: "user",
-            text: "wrap up now",
+            ...makeMessage({
+              id: MessageId.make("message:mcp-ack-human"),
+              threadId: childThreadId,
+              runId: childRunId,
+              role: "user",
+              text: "wrap up now",
+            }),
             createdBy: "user",
             context: { version: 1, records: [], sentFrom: { surface: "mobile" } },
             createdAt: DateTime.makeUnsafe("2026-10-03T10:09:00Z"),
@@ -4094,7 +4126,17 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                 Effect.andThen(
                   inputs === undefined ? Effect.void : Ref.update(inputs, (all) => [...all, input]),
                 ),
-                Effect.as({ task: existing }),
+                Effect.andThen(
+                  modes === undefined
+                    ? Effect.void
+                    : Ref.update(modes, (all) => [...all, input.threadMode]),
+                ),
+                Effect.andThen(
+                  selections === undefined
+                    ? Effect.void
+                    : Ref.update(selections, (all) => [...all, input.modelSelection]),
+                ),
+                Effect.as({ task: { ...existing, modelSelection: input.modelSelection } }),
               ),
           }),
       });

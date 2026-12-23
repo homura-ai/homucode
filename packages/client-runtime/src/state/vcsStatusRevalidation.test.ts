@@ -91,7 +91,7 @@ describe("createVcsStatusRevalidationAtomFamily", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledWith(expect.anything(), {
       environmentId,
-      input: { cwd: "/repo", omitResult: true },
+      input: { cwd: "/repo", omitResult: true, background: true },
     });
     unmount();
     registry.dispose();

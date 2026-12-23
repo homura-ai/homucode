@@ -2,7 +2,10 @@ import { describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 
 import { CursorOrchestratorReplayHarness } from "../Adapters/CursorAdapter.testkit.ts";
-import { timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "../../../testkit/ReplayMessageTimestamps.ts";
+import {
+  timestampedPrompt,
+  UNKNOWN_DEVICE_HUMAN_LINE,
+} from "../../../testkit/ReplayMessageTimestamps.ts";
 import {
   MESSAGE_STEERING_INITIAL_PROMPT,
   MESSAGE_STEERING_STEER_PROMPT,

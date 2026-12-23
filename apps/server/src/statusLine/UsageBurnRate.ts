@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest keeps the on-disk key a pure function.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest keeps the on-disk key a pure function.
 import * as NodeCrypto from "node:crypto";
 
 import {

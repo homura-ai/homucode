@@ -20,7 +20,6 @@ import { getMobileThemeRuntimeVariables } from "./mobileThemeVariables";
 import { getMobileUniwindThemeName } from "./mobileThemeRuntime";
 
 import {
-  createMobileThemeSelectionPatch,
   createMobileDefaultThemePatch,
   createMobileThemeVariables,
   DEFAULT_MOBILE_THEME_ID,

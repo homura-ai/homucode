@@ -317,7 +317,6 @@ function layerTest(input: {
         Effect.andThen(input.onWindowCreate ?? Effect.void),
         Effect.as(input.window),
       ),
-    appWindows: Effect.succeed([input.window]),
     main: Ref.get(input.mainWindow),
     currentMainOrFirst: Ref.get(input.mainWindow).pipe(
       Effect.map(Option.orElse(() => Option.fromNullishOr(input.fallbackWindow ?? null))),
@@ -456,7 +455,6 @@ const makeSplashScenario = (createOutcomes: readonly (Electron.BrowserWindow | n
           yield* Ref.update(createdWindows, (windows) => [...windows, outcome]);
           return outcome;
         }),
-      appWindows: Ref.get(createdWindows),
       main: Ref.get(mainWindow),
       currentMainOrFirst,
       focusedMainOrFirst: currentMainOrFirst,
@@ -491,6 +489,7 @@ const makeSplashScenario = (createOutcomes: readonly (Electron.BrowserWindow | n
           layerElectronMenu,
           Layer.succeed(ElectronShell.ElectronShell, {
             openExternal: () => Effect.succeed(true),
+            showItemInFolder: () => Effect.void,
             openSystemSettings: () => Effect.succeed(true),
             copyText: () => Effect.void,
           } satisfies ElectronShell.ElectronShell["Service"]),
@@ -1829,7 +1828,7 @@ describe("DesktopWindow", () => {
 
           yield* Ref.set(state.databaseMigrationProgress, { current: 2, total: 7 });
           yield* TestClock.adjust("1 second");
-          assert.include(splashHtml(), "Upgrading database (2 of 7)");
+          assert.include(splashHtml(), "Finishing update · step 2 of 7");
 
           const readyExit = yield* Effect.exit(
             desktopWindow.handleBackendReady(new URL("http://127.0.0.1:3773")),
@@ -1840,11 +1839,11 @@ describe("DesktopWindow", () => {
 
           yield* Ref.set(state.databaseMigrationProgress, { current: 3, total: 7 });
           yield* TestClock.adjust("1 second");
-          assert.include(splashHtml(), "Upgrading database (3 of 7)");
+          assert.include(splashHtml(), "Finishing update · step 3 of 7");
           yield* Ref.set(state.databaseMigrationProgress, null);
           yield* TestClock.adjust("1 second");
           assert.include(splashHtml(), "Connecting to WSL…");
-          assert.notInclude(splashHtml(), "Upgrading database");
+          assert.notInclude(splashHtml(), "Finishing update");
 
           yield* desktopWindow.activate;
           assert.equal(yield* Ref.get(scenario.createCalls), 3);

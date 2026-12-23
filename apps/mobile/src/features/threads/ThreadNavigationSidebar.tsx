@@ -26,7 +26,6 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
 import { use, useMemo, useRef, useState } from "react";
-import { useMadoHomuCodeThreads } from "../madohomu/useMadoHomuCodeThreads";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -118,7 +117,6 @@ import {
 import { useThreadListScrollAnchor } from "./thread-list-scroll-anchor";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
-import { MadoHomuEntries } from "../madohomu/MadoHomuEntries";
 import { RecentSearchList } from "../home/RecentSearchList";
 import { useRememberThreadSearch } from "../home/useThreadSearchHistory";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
@@ -189,13 +187,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // The workspace keeps a hidden sidebar mounted. Search results read live rows, so the held
   // list is off screen and catches up meanwhile.
   useThreadListOnScreen(tabActive && props.visible && !searching);
-  const threads = useMadoHomuCodeThreads(
-    useAtomValueWhileVisible(
-      searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
-      tabActive,
-    ),
-    props.searchQuery,
-    props.selectedThreadKey,
+  const threads = useAtomValueWhileVisible(
+    searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
+    tabActive,
   );
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
@@ -629,9 +623,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             onToggleMultiSelect={toggleSelection}
             onNewThreadOnBranch={props.onNewThreadOnBranch}
             thread={thread}
-            inFolder={item.folderKey !== undefined}
             extraMenuActions={actions}
-            inSyncedFolder={filed}
+            inSyncedFolder={filed || item.folderKey !== undefined}
             onExtraMenuAction={folderMenu.onAction}
             variant={item.item.variant}
             outline={item.item.outline}
@@ -926,7 +919,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
-                ListHeaderComponent={<MadoHomuEntries />}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
@@ -959,10 +951,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         }}
       >
         {listItems.length === 0 ? (
-          <>
-            <MadoHomuEntries />
-            <View className="flex-1 items-center justify-center">{listEmpty}</View>
-          </>
+          <View className="flex-1 items-center justify-center">{listEmpty}</View>
         ) : (
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
@@ -994,7 +983,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
-                ListHeaderComponent={<MadoHomuEntries />}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>

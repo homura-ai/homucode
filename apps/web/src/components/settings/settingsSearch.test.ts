@@ -20,6 +20,11 @@ import {
   searchSettings,
   settingsNavGroups,
   SETTINGS_NAV_LABELS,
+  SETTINGS_SEARCH_ITEMS,
+  sourceControlHostSearchItems,
+  sourceControlHostSettingsSearchId,
+  getThreadAutoSettlementSearchAvailability,
+  movedSettingsPath,
   SETTINGS_SECTION_LABELS,
   type SettingsSearchItem,
 } from "./settingsSearch";
@@ -137,7 +142,6 @@ describe("searchSettings", () => {
       ["Ask again after a restart", "/settings/agent-behavior"],
       ["Update when agents are idle", "/settings/agent-behavior"],
       ["Show Building Homu settings", "/settings/building-homu"],
-      ["Morning brief", "/settings/madohomu"],
     ] as const) {
       expect(searchSettings(query)[0]?.to, query).toBe(to);
     }
@@ -375,8 +379,8 @@ describe("searchSettings", () => {
   });
 
   it("sends commands without a default binding to the section", () => {
-    expect(searchSettings("thread.stop")[0]).toMatchObject({
-      id: "keybinding-thread.stop",
+    expect(searchSettings("thread.regenerateTitle")[0]).toMatchObject({
+      id: "keybinding-thread.regenerateTitle",
       targetId: "keybindings",
     });
     expect(searchSettings("sidebar.toggle")[0]?.targetId).toBeUndefined();
@@ -414,9 +418,7 @@ describe("searchSettings", () => {
       expect(searchSettings(mSource(offer.title))).toContainEqual(
         expect.objectContaining({
           id: row,
-          to: expect.stringMatching(
-            /^\/settings\/(homucode|madohomu|agent-behavior|building-homu)$/,
-          ),
+          to: expect.stringMatching(/^\/settings\/(homucode|agent-behavior|building-homu)$/),
         }),
       );
     },
@@ -521,27 +523,16 @@ describe("auto-settlement search availability", () => {
       hasCloudPublicConfig: false,
       hasEnvironment: true,
       hasProviderSettingsEnvironment: true,
-      canManageLocalBackend: true,
-      isWslSettingsRowVisible: true,
-      hasThreadAutoSettlement: true,
-      hasPrimaryEnvironment: true,
-      managedTunnelActive: true,
-      hasPeerLinkHost: true,
-      hasFastWorktreeCheckoutEnvironment: true,
-      hasAgentFeedbackEnvironment: true,
-      hasTextGeneratorsEnvironment: true,
-      hasSecretProvidersEnvironment: true,
-      hasMcpGatewayEnvironment: true,
-    }).filter((item) => item.to === "/settings/labs");
-
-    const blockedInAllScope = labsItems
-      .filter(
-        (item) =>
-          !isSettingsSearchScopeAvailable(getSettingsSearchTargetScope(item.id)!.scope, "all"),
-      )
-      .map((item) => item.id);
-
-    expect(blockedInAllScope).toEqual(["worktree-fast-checkout"]);
+      canManageLocalBackend: false,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: availability.eligibleEnvironmentIds.length > 0,
+    });
+    expect(searchSettings("auto-settle", items).map((item) => item.id)).toEqual([
+      "auto-settle-inactive-threads",
+      "auto-settle-merged-threads",
+      "days-before-auto-settle",
+      "keep-threads-with-pull-requests",
+    ]);
   });
 
   it.each([offline, loading])(
@@ -629,8 +620,6 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/beta", "")).toBe("/settings/labs");
     expect(movedSettingsPath("/settings/building-t3", "")).toBe("/settings/building-homu");
     expect(movedSettingsPath("/settings/chat", "status-line")).toBe("/settings/agent-behavior");
-    expect(movedSettingsPath("/settings/general", "madohomu-enabled")).toBe("/settings/madohomu");
-    expect(movedSettingsPath("/settings/general", "madohomu")).toBe("/settings/madohomu");
     expect(movedSettingsPath("/settings/homucode", "subagents")).toBe("/settings/agent-behavior");
     expect(movedSettingsPath("/settings/homucode", "settings-sync")).toBeNull();
     expect(movedSettingsPath("/settings/threads", "thread-title-instructions")).toBeNull();

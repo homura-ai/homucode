@@ -1,5 +1,3 @@
-import * as DesktopMadoHomu from "./window/DesktopMadoHomu.ts";
-import * as MadoHomuSatellite from "./window/MadoHomuSatellite.ts";
 import * as MacPermissions from "./permissions/MacPermissions.ts";
 import { handleStdioError } from "./app/stdioErrors.ts";
 
@@ -236,7 +234,6 @@ const layerDesktopLocalEnvironmentAuth = DesktopLocalEnvironmentAuth.layer.pipe(
 );
 
 const layerDesktopApplication = Layer.mergeAll(
-  DesktopMadoHomu.layer,
   DesktopLifecycle.layer,
   layerDesktopAppActivation,
   DesktopWebLinks.layer,
@@ -291,8 +288,4 @@ const layerDesktopRuntime = layerDesktopClerk.pipe(
   Layer.provideMerge(DesktopPreReadyPlatform.layer),
 );
 
-if (MadoHomuSatellite.isMadoHomuSatelliteLaunch(process.argv)) {
-  MadoHomuSatellite.runMadoHomuSatellite();
-} else {
-  DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);
-}
+DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain);

@@ -1,4 +1,3 @@
-import { canOpenMadoHomuAtom, openThreadInMadoHomu } from "../madohomu";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -489,7 +488,6 @@ function OpenCommandPaletteDialog(props: {
   const messages = useMessages();
   const router = useRouter();
   const navigate = useNavigate();
-  const canOpenMadoHomu = useAtomValue(canOpenMadoHomuAtom);
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
@@ -688,14 +686,6 @@ function OpenCommandPaletteDialog(props: {
   const [isCreatingNewProject, setIsCreatingNewProject] = useState(false);
   // State lags a render behind, so a repeated Enter could start a second create.
   const newProjectSubmittingRef = useRef(false);
-  // Read once per palette session, like the rest of the open intent.
-  const [{ onProjectAdded, addProjectAllowedEnvironmentIds }] = useState(() => {
-    const intent = props.openIntent?.kind === "add-project" ? props.openIntent : null;
-    return {
-      onProjectAdded: intent?.onProjectAdded ?? null,
-      addProjectAllowedEnvironmentIds: intent?.environmentIds ?? null,
-    };
-  });
   // "Add project" from a draft's project picker picks the new project for that draft.
   const [addProjectDraftId] = useState(() =>
     props.openIntent?.kind === "add-project" ? (props.openIntent.draftId ?? null) : null,
@@ -755,10 +745,6 @@ function OpenCommandPaletteDialog(props: {
     project: EnvironmentProject | null,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
-    if (onProjectAdded) {
-      await onProjectAdded(projectRef);
-      return;
-    }
     if (!projectOpen.isCurrent()) return;
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {
@@ -836,11 +822,6 @@ function OpenCommandPaletteDialog(props: {
   };
   const addProjectEnvironmentOptions = (() => {
     const options = environments
-      .filter(
-        (environment) =>
-          addProjectAllowedEnvironmentIds === null ||
-          addProjectAllowedEnvironmentIds.includes(environment.environmentId),
-      )
       .filter((environment) => canCreateProjectInEnvironment(environment.connection.phase))
       .map((environment): AddProjectEnvironmentOption => {
         const isPrimary = environment.entry.target._tag === "PrimaryConnectionTarget";
@@ -2123,17 +2104,6 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
-  if (canOpenMadoHomu)
-    actionItems.push({
-      kind: "action",
-      value: "action:madohomu",
-      title: gt`Open MadoHomu`,
-      searchTerms: ["madohomu", "chat"],
-      icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/madohomu", search: {} });
-      },
-    });
   if (workflowsReachable) {
     actionItems.push({
       kind: "action",
@@ -2307,11 +2277,10 @@ function OpenCommandPaletteDialog(props: {
                 icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
                 runThread: async (thread) => {
                   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
-                  await (openThreadInMadoHomu(router, threadRef) ??
-                    navigate({
-                      to: "/$environmentId/$threadId",
-                      params: buildThreadRouteParams(threadRef),
-                    }));
+                  await navigate({
+                    to: "/$environmentId/$threadId",
+                    params: buildThreadRouteParams(threadRef),
+                  });
                 },
               },
               messages,
@@ -2371,19 +2340,6 @@ function OpenCommandPaletteDialog(props: {
     input: AddProjectInput,
     closeProjectView = captureProjectViewClose(),
   ) => {
-    if (
-      addProjectAllowedEnvironmentIds !== null &&
-      !addProjectAllowedEnvironmentIds.includes(input.environmentId)
-    ) {
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: gt`Cannot select a MadoHomu project on this machine`,
-          description: gt`Choose a folder on a machine where you can change MadoHomu settings.`,
-        }),
-      );
-      return;
-    }
     // The trimmed path would name the folder's sibling and open or create the wrong project.
     if (
       input.pathSource === "picked" &&
@@ -2508,9 +2464,7 @@ function OpenCommandPaletteDialog(props: {
         existing.id,
         clientSettings.sidebarThreadSortOrder,
       );
-      if (onProjectAdded) {
-        await onProjectAdded(scopeProjectRef(existing.environmentId, existing.id));
-      } else if (latestThread && latestThread.settledOverride !== "settled") {
+      if (latestThread && latestThread.settledOverride !== "settled") {
         await navigate({
           to: "/$environmentId/$threadId",
           params: buildThreadRouteParams(

@@ -126,6 +126,8 @@ it.effect("keeps an interval edited during Run now", () =>
       const service = yield* ScheduledTaskService.ScheduledTaskService;
       const original = yield* decodeInput({
         ...input,
+        // The stub launches no real thread to continue in.
+        threadMode: "new_thread",
         schedule: { type: "interval", everyMs: 10 * 60_000 },
       });
       const { task } = yield* service.upsert(original);

@@ -603,22 +603,6 @@ const PersistedServerSettings = Schema.Struct({
 const decodeSettingsFileJsonExit = Schema.decodeUnknownExit(fromLenientJson(Schema.Unknown));
 const decodePersistedServerSettingsExit = Schema.decodeUnknownExit(PersistedServerSettings);
 
-// Duet was renamed MadoHomu; files written before then keep the old keys.
-function renameDuetSettings(value: unknown): unknown {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
-  const renamed: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    const next = key.startsWith("duet") ? `madohomu${key.slice(4)}` : key;
-    if (next === key || !(next in value)) renamed[next] = entry;
-  }
-  if (Array.isArray(renamed.featureOffersSeen)) {
-    renamed.featureOffersSeen = renamed.featureOffersSeen.map((id) =>
-      id === "duet" ? "madohomu" : id,
-    );
-  }
-  return renamed;
-}
-
 /**
  * The settings on disk with the managed policy laid over them, read without the service: no
  * database, no write, no legacy migration. A missing or unreadable file reads as the defaults.
@@ -762,9 +746,7 @@ function decodeSettingsFile(
   const decoded = Exit.isFailure(parsed)
     ? parsed
     : decodePersistedServerSettingsExit(
-        managed.withDefaults(
-          readInstanceBinaryPaths(readMcpServerSnippets(renameDuetSettings(parsed.value))),
-        ),
+        managed.withDefaults(readInstanceBinaryPaths(readMcpServerSnippets(parsed.value))),
       );
   const legacy = decodeLegacyProviderSettingsJsonExit(raw);
   const failure = Exit.isFailure(decoded)
@@ -788,7 +770,19 @@ function decodeSettingsFile(
           sidebarAutoSettleOnMerge: false,
           promptSuggestionsEnabled: false,
         };
-  return { settings, legacy: Exit.isSuccess(legacy) ? legacy.value : undefined, failure };
+  // Read apart from the rest, so an unrelated bad field cannot hide them.
+  const morningBriefTaskIds =
+    Exit.isSuccess(parsed) && Predicate.isObject(parsed.value)
+      ? ["madohomuMorningBriefTaskId", "duetMorningBriefTaskId"]
+          .map((key) => Reflect.get(parsed.value as object, key))
+          .filter(Predicate.isString)
+      : [];
+  return {
+    settings,
+    legacy: Exit.isSuccess(legacy) ? legacy.value : undefined,
+    morningBriefTaskIds,
+    failure,
+  };
 }
 
 const LEGACY_BITBUCKET_SECRET_NAMES: Readonly<Record<string, string>> = {
@@ -1126,7 +1120,7 @@ const make = Effect.gen(function* () {
   const readStoredSettings = Effect.gen(function* () {
     if (!(yield* readConfigExists)) return undefined;
     const parsed = decodeSettingsFileJsonExit(yield* readRawConfig);
-    return Exit.isSuccess(parsed) ? renameDuetSettings(parsed.value) : undefined;
+    return Exit.isSuccess(parsed) ? parsed.value : undefined;
   });
 
   const writeSettingsAtomically = Effect.fnUntraced(
@@ -1217,6 +1211,7 @@ const make = Effect.gen(function* () {
     let settings = managed.defaults;
     let legacyProviders: Readonly<Record<string, unknown>> | undefined;
     let legacySourceControl: Parameters<typeof migrateLegacySourceControlSettings>[1] = {};
+    let morningBriefTaskIds: ReadonlyArray<string> = [];
     let parseFailure = Option.none<unknown>();
 
     if (yield* readConfigExists) {
@@ -1225,6 +1220,7 @@ const make = Effect.gen(function* () {
         legacyProviders = file.legacy.providers;
         legacySourceControl = { bitbucket: file.legacy.bitbucket, github: file.legacy.github };
       }
+      morningBriefTaskIds = file.morningBriefTaskIds;
       settings = file.settings;
       if (file.failure !== undefined) {
         parseFailure = Option.some(Cause.squash(file.failure));
@@ -1268,6 +1264,21 @@ const make = Effect.gen(function* () {
           }),
       ),
     );
+
+    // These tasks ran in Plan mode because of who created them, which their own row does not say.
+    // Unattended, they would now run with the thread's full permissions, so they stop here.
+    // A failure stops this load, which keeps the ids on disk for the next one to try again.
+    if (morningBriefTaskIds.length > 0) {
+      yield* sql`
+        UPDATE scheduled_tasks SET enabled = 0, next_run_at = NULL
+        WHERE ${sql.in("task_id", morningBriefTaskIds)}
+      `.pipe(
+        Effect.mapError(
+          (cause) =>
+            new ServerSettingsError({ settingsPath, operation: "stop-morning-brief", cause }),
+        ),
+      );
+    }
 
     const legacyProjectRows =
       settings.projectSettingsFolded || !settingsFileTrusted
@@ -1333,7 +1344,10 @@ const make = Effect.gen(function* () {
       : folded;
     if (
       migrated !== loaded ||
-      (settingsFileTrusted && legacyProviders !== undefined) ||
+      (settingsFileTrusted &&
+        (legacyProviders !== undefined ||
+          // Uncopied source control secrets still need the file as it is.
+          (morningBriefTaskIds.length > 0 && legacySecretsCopied))) ||
       hasLegacySourceControl
     ) {
       yield* writeSettingsAtomically(migrated);

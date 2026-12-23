@@ -36,7 +36,10 @@ import { resolveAutoSettlementAt } from "./ThreadSettlementService.ts";
 const parentThreadId = ThreadId.make("thread:subagent-snoozed-parent");
 const childThreadId = ThreadId.make("thread:subagent-awake-child");
 const childProviderInstanceId = ProviderInstanceId.make("claude");
-const childModelSelection = { instanceId: childProviderInstanceId, model: "claude-opus-4-1" } satisfies ModelSelection;
+const childModelSelection = {
+  instanceId: childProviderInstanceId,
+  model: "claude-opus-4-1",
+} satisfies ModelSelection;
 const parentProviderInstanceId = ProviderInstanceId.make("codex");
 const parentModelSelection = {
   instanceId: parentProviderInstanceId,

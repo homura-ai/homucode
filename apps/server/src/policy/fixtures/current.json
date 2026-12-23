@@ -318,54 +318,6 @@
       "value": false,
       "locked": true
     },
-    "madohomuCodeVisibility": {
-      "value": "hidden",
-      "locked": true
-    },
-    "madohomuDesktopAppEnabled": {
-      "value": false,
-      "locked": true
-    },
-    "madohomuDesktopOwnProcess": {
-      "value": false,
-      "locked": true
-    },
-    "madohomuDestinationEnvironmentId": {
-      "value": null,
-      "locked": true
-    },
-    "madohomuEnabled": {
-      "value": false,
-      "locked": true
-    },
-    "madohomuLauncherOpensNewWindow": {
-      "value": false,
-      "locked": true
-    },
-    "madohomuMorningBriefTaskId": {
-      "value": null,
-      "locked": true
-    },
-    "madohomuProjectId": {
-      "value": null,
-      "locked": true
-    },
-    "madohomuSections": {
-      "value": [],
-      "locked": true
-    },
-    "madohomuThreadOrder": {
-      "value": [],
-      "locked": true
-    },
-    "madohomuThreads": {
-      "value": {},
-      "locked": true
-    },
-    "madohomuWorkingPlacement": {
-      "value": "section",
-      "locked": true
-    },
     "mcpGatewayEnabled": {
       "value": false,
       "locked": true
@@ -734,10 +686,7 @@
   },
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",
-    "clients": [
-      "desktop",
-      "local-browser"
-    ],
+    "clients": ["desktop", "local-browser"],
     "connect": false,
     "webhookTasks": false,
     "telemetry": false,

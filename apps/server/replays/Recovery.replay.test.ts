@@ -60,7 +60,11 @@ import {
 } from "../testkit/ProviderReplayHarness.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import { materializeReplayTranscriptRuntimeInstructions } from "../testkit/ReplayRuntimeInstructions.ts";
-import { materializeReplayPromptTimestamps, timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "../testkit/ReplayMessageTimestamps.ts";
+import {
+  materializeReplayPromptTimestamps,
+  timestampedPrompt,
+  UNKNOWN_DEVICE_HUMAN_LINE,
+} from "../testkit/ReplayMessageTimestamps.ts";
 import {
   materializeReplayTranscriptWorkspace,
   readProviderReplayTranscript,

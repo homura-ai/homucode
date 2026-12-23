@@ -225,7 +225,7 @@ type MovableThread = {
 
 const isNativeSubagent = (thread: MovableThread) =>
   isProviderNativeSubagentThread({
-    lineage: { ...thread.lineage, rootThreadId: thread.id },
+    lineage: thread.lineage,
     creationSource: thread.source.creationSource,
   });
 
@@ -422,16 +422,16 @@ function snoozeChildren(
   resolve: MessageResolver,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
   return [
-    ...presets.map((preset) => ({
+    {
+      id: "snooze:custom" as const,
+      label: resolve(msg({ context: "opens the custom snooze time dialog" })`Custom…`),
+    },
+    ...presets.map((preset, index) => ({
       id: `snooze:${preset.id}` as const,
       label: preset.label,
       detail: preset.whenLabel,
+      separatorBefore: index === 0,
     })),
-    {
-      id: "snooze:custom" as const,
-      label: resolve(msg("Custom…")),
-      separatorBefore: presets.length > 0,
-    },
   ];
 }
 
@@ -508,6 +508,116 @@ function lockForReadOnly(
   });
 }
 
+type ThreadPlacementState = Pick<
+  ThreadActionMenuState,
+  | "isRunning"
+  | "moveProjectOptions"
+  | "projectDirectoryChangeBlocked"
+  | "moveEnvironmentOptions"
+  | "copyProjectOptions"
+  | "hasRunningSubagents"
+  | "move"
+>;
+
+/** Move or copy the thread to a project on this machine or another connected one. */
+function projectTransferItems(
+  state: ThreadPlacementState,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  const copyOptions = state.copyProjectOptions;
+  return [
+    ...(state.moveProjectOptions !== undefined
+      ? [
+          {
+            id: "move-to-project" as const,
+            label: resolve(msg("Move to project")),
+            icon: "folder" as const,
+            children: [
+              ...state.moveProjectOptions.map((project) => ({
+                id: `move-to-project:${project.id}` as const,
+                label: project.title,
+                disabled: state.projectDirectoryChangeBlocked ?? state.isRunning,
+              })),
+              {
+                id: "move-to-new-project" as const,
+                label: resolve(msg("New project…")),
+                disabled: state.projectDirectoryChangeBlocked ?? state.isRunning,
+              },
+              ...(state.moveEnvironmentOptions ?? []).map((environment, index) => ({
+                id: `move-to-environment:${environment.environmentId}` as const,
+                label: resolve(msg`On ${{ environment: environment.label }}`),
+                separatorBefore: index === 0,
+                // The source is archived after the copy, and archive rejects a running thread.
+                disabled: state.isRunning,
+                children: environment.projects.map((project) => ({
+                  id: environmentProjectMenuId("move", environment.environmentId, project.id),
+                  label: project.title,
+                })),
+              })),
+            ],
+          },
+        ]
+      : []),
+    ...(copyOptions !== undefined
+      ? [
+          {
+            id: "copy-to-project" as const,
+            label: resolve(msg("Copy to project")),
+            icon: "copy" as const,
+            children: [
+              ...copyOptions.projects.map((project) => ({
+                id: environmentProjectMenuId("copy", copyOptions.environmentId, project.id),
+                label: project.title,
+              })),
+              ...(state.moveEnvironmentOptions ?? []).map((environment, index) => ({
+                id: `copy-to-environment:${environment.environmentId}` as const,
+                label: resolve(msg`On ${{ environment: environment.label }}`),
+                separatorBefore: index === 0 && copyOptions.projects.length > 0,
+                children: environment.projects.map((project) => ({
+                  id: environmentProjectMenuId("copy", environment.environmentId, project.id),
+                  label: project.title,
+                })),
+              })),
+            ],
+          },
+        ]
+      : []),
+  ];
+}
+
+/** Stop the thread's subagents with it, or move it within the thread tree. */
+function threadTreeItems(
+  state: ThreadPlacementState,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  return [
+    ...(state.hasRunningSubagents === true
+      ? [{ id: "stop-with-subagents" as const, label: resolve(msg("Stop with subagents")) }]
+      : []),
+    ...(state.move?.canMoveToRoot === true
+      ? [{ id: "move-to-root" as const, label: resolve(msg("Move to root")) }]
+      : []),
+    ...(state.move != null && state.move.candidates.length > 0
+      ? [
+          {
+            id: "move-under" as const,
+            label: resolve(msg("Move under")),
+            icon: "folder-tree",
+            children: state.move.candidates.map((candidate) => ({
+              id: `move-under:${candidate.threadId}` as const,
+              label: candidate.title,
+            })),
+          },
+        ]
+      : []),
+  ];
+}
+
+const withoutIcon = ({
+  icon: _icon,
+  ...item
+}: ContextMenuItem<ThreadActionMenuId>): ContextMenuItem<ThreadActionMenuId> => item;
+
 /**
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
@@ -530,17 +640,21 @@ export function buildSidebarThreadMenuItems(
       : []),
     ...(state.supports.snooze
       ? [
-          state.isSnoozed
-            ? {
-                id: "unsnooze" as const,
-                label: resolve(msg({ context: "verb, wake a snoozed thread" })`Wake`),
-              }
-            : {
-                id: "snooze" as const,
-                label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
-                disabled: !state.canSnoozeNow,
-                children: snoozeChildren(state.snoozePresets, resolve),
-              },
+          // A snoozed thread keeps Snooze, which changes its wake time.
+          {
+            id: "snooze" as const,
+            label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
+            disabled: !state.canSnoozeNow,
+            children: snoozeChildren(state.snoozePresets, resolve),
+          },
+          ...(state.isSnoozed
+            ? [
+                {
+                  id: "unsnooze" as const,
+                  label: resolve(msg({ context: "verb, wake a snoozed thread" })`Wake`),
+                },
+              ]
+            : []),
         ]
       : []),
     ...(state.supports.settlement
@@ -632,6 +746,9 @@ export function buildSidebarThreadMenuItems(
         },
         organize,
       ),
+      ...[...(state.folderMenu ? [state.folderMenu] : []), ...threadTreeItems(state, resolve)].map(
+        withoutIcon,
+      ),
     ],
     [
       ...(state.canPopout
@@ -651,6 +768,7 @@ export function buildSidebarThreadMenuItems(
         },
         handOff,
       ),
+      ...projectTransferItems(state, resolve).map(withoutIcon),
       { id: "copy-thread", label: resolve(msg("Copy link")) },
       {
         id: "copy",
@@ -681,7 +799,6 @@ export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
-  const copyOptions = state.copyProjectOptions;
   const menuItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     // The way back leads a popped-out thread's menu.
     ...(state.canPopout && state.isPoppedOut
@@ -739,18 +856,7 @@ export function buildThreadActionMenuItems(
             label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
             icon: "clock",
             disabled: !state.canSnoozeNow,
-            children: [
-              {
-                id: "snooze:custom" as const,
-                label: resolve(msg({ context: "opens the custom snooze time dialog" })`Custom…`),
-              },
-              ...state.snoozePresets.map((preset, index) => ({
-                id: `snooze:${preset.id}` as const,
-                label: preset.label,
-                detail: preset.whenLabel,
-                separatorBefore: index === 0,
-              })),
-            ],
+            children: snoozeChildren(state.snoozePresets, resolve),
           },
           ...(state.isSnoozed
             ? [{ id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "clock" }]
@@ -817,81 +923,8 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
-    ...(state.moveProjectOptions !== undefined
-      ? [
-          {
-            id: "move-to-project" as const,
-            label: resolve(msg("Move to project")),
-            icon: "folder" as const,
-            children: [
-              ...state.moveProjectOptions.map((project) => ({
-                id: `move-to-project:${project.id}` as const,
-                label: project.title,
-                disabled: state.projectDirectoryChangeBlocked ?? state.isRunning,
-              })),
-              {
-                id: "move-to-new-project" as const,
-                label: resolve(msg("New project…")),
-                disabled: state.projectDirectoryChangeBlocked ?? state.isRunning,
-              },
-              ...(state.moveEnvironmentOptions ?? []).map((environment, index) => ({
-                id: `move-to-environment:${environment.environmentId}` as const,
-                label: resolve(msg`On ${{ environment: environment.label }}`),
-                separatorBefore: index === 0,
-                // The source is archived after the copy, and archive rejects a running thread.
-                disabled: state.isRunning,
-                children: environment.projects.map((project) => ({
-                  id: environmentProjectMenuId("move", environment.environmentId, project.id),
-                  label: project.title,
-                })),
-              })),
-            ],
-          },
-        ]
-      : []),
-    ...(copyOptions !== undefined
-      ? [
-          {
-            id: "copy-to-project" as const,
-            label: resolve(msg("Copy to project")),
-            icon: "copy" as const,
-            children: [
-              ...copyOptions.projects.map((project) => ({
-                id: environmentProjectMenuId("copy", copyOptions.environmentId, project.id),
-                label: project.title,
-              })),
-              ...(state.moveEnvironmentOptions ?? []).map((environment, index) => ({
-                id: `copy-to-environment:${environment.environmentId}` as const,
-                label: resolve(msg`On ${{ environment: environment.label }}`),
-                separatorBefore: index === 0 && copyOptions.projects.length > 0,
-                children: environment.projects.map((project) => ({
-                  id: environmentProjectMenuId("copy", environment.environmentId, project.id),
-                  label: project.title,
-                })),
-              })),
-            ],
-          },
-        ]
-      : []),
-    ...(state.hasRunningSubagents === true
-      ? [{ id: "stop-with-subagents" as const, label: resolve(msg("Stop with subagents")) }]
-      : []),
-    ...(state.move?.canMoveToRoot === true
-      ? [{ id: "move-to-root" as const, label: resolve(msg("Move to root")) }]
-      : []),
-    ...(state.move != null && state.move.candidates.length > 0
-      ? [
-          {
-            id: "move-under" as const,
-            label: resolve(msg("Move under")),
-            icon: "folder-tree",
-            children: state.move.candidates.map((candidate) => ({
-              id: `move-under:${candidate.threadId}` as const,
-              label: candidate.title,
-            })),
-          },
-        ]
-      : []),
+    ...projectTransferItems(state, resolve),
+    ...threadTreeItems(state, resolve),
     ...(state.supports.autoSettleOptOut
       ? [
           {
@@ -996,64 +1029,9 @@ export function buildMoveEnvironmentOptions<E extends string>(input: {
     .map(([environmentId, projects]) => ({
       environmentId,
       label:
-        input.environmentLabel(environmentId) ?? m(msg({ context: "remote environment" })`Remote`),
+        input.environmentLabel(environmentId) ??
+        mSource(msg({ context: "remote environment" })`Remote`),
       projects,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
-
-/** A caller's own items, shown above the thread actions. */
-export interface ThreadActionMenuAdditions {
-  /** A string names a thread action moved up into this section, such as `"rename"`. */
-  readonly items: ReadonlyArray<ContextMenuItem | string>;
-  /** New labels for the thread actions' own top-level items, by id. */
-  readonly labels?: Readonly<Partial<Record<string, string>>> | undefined;
-}
-
-/** The caller's own items in `additions`, without the thread actions it moves. */
-export function threadActionMenuAddedItems(
-  additions: ThreadActionMenuAdditions,
-): ReadonlyArray<ContextMenuItem> {
-  return additions.items.filter((item): item is ContextMenuItem => typeof item !== "string");
-}
-
-export function arrangeThreadActionMenu(
-  items: ReadonlyArray<ContextMenuItem>,
-  additions: ThreadActionMenuAdditions | undefined,
-): ReadonlyArray<ContextMenuItem> {
-  if (!additions) return items;
-  const labels = additions.labels ?? {};
-  const relabel = (item: ContextMenuItem): ContextMenuItem => {
-    const label = labels[item.id];
-    return label === undefined ? item : { ...item, label };
-  };
-  const moved = new Set(additions.items.filter((item) => typeof item === "string"));
-  const rest: ContextMenuItem[] = [];
-  let carrySeparator = false;
-  for (const item of items) {
-    if (moved.has(item.id)) {
-      carrySeparator ||= item.separatorBefore === true;
-      continue;
-    }
-    const shown = relabel(item);
-    rest.push(carrySeparator ? { ...shown, separatorBefore: true } : shown);
-    carrySeparator = false;
-  }
-  const top = additions.items.flatMap((item) => {
-    if (typeof item !== "string") return [item];
-    const action = items.find((candidate) => candidate.id === item);
-    return action ? [{ ...relabel(action), separatorBefore: false }] : [];
-  });
-  if (top.length === 0) return rest;
-  return [
-    ...top,
-    ...rest.map((item, index) => (index === 0 ? { ...item, separatorBefore: true } : item)),
-  ];
-}
-
-/** MadoHomu has its own pinning and sections, so T3's own items say whose they are. */
-export const MADOHOMU_THREAD_MENU_LABELS = {
-  pin: "Pin in HomuCode",
-  unpin: "Unpin in HomuCode",
-  folder: "Move to HomuCode folder",
-} as const;

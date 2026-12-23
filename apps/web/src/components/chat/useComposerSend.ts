@@ -621,11 +621,12 @@ export function useComposerSend(input: ComposerSendInput) {
     if ((isSendBusy && !sendQueuesBehindSetup) || sendInFlightRef.current) {
       if (directAnnotation) {
         notifyDirectAnnotationAttached();
-      } else if (!holdSend(dispatchMode, submissionIntent) && (
-        promptAtSend.trim().length > 0 ||
-        draftHasNonPromptContent(composerDraftTarget) ||
-        countPreparingComposerImages(composerTargetKey(composerDraftTarget)) > 0
-      )) {
+      } else if (
+        !holdSend(dispatchMode, submissionIntent) &&
+        (promptAtSend.trim().length > 0 ||
+          draftHasNonPromptContent(composerDraftTarget) ||
+          countPreparingComposerImages(composerTargetKey(composerDraftTarget)) > 0)
+      ) {
         toastManager.add(
           stackedThreadToast({
             type: "info",

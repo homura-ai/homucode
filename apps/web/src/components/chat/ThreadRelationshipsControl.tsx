@@ -1,4 +1,3 @@
-import { openThreadInMadoHomu } from "../../madohomu";
 import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
@@ -93,7 +92,6 @@ import {
 } from "../../providerInstances";
 import { threadEnvironment } from "../../state/threads";
 import { orchestrationEnvironment, threadTitlesRead } from "../../state/orchestration";
-import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironmentQuery } from "../../state/query";
 import { AgentElapsed } from "./AgentElapsed";
@@ -577,10 +575,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       : null;
   const parentProjection = useQuietThreadProjection(parentRef)?.projection;
   const navigate = useNavigate();
-  const router = useRouter();
-  const readActiveFamily = useAtomQueryRunner(orchestrationEnvironment.threadFamily, {
-    reportFailure: false,
-  });
   const view = useOwnerWindow();
   const subagentsOpen = useRightPanelStore((state) => {
     const stored = selectThreadRightPanelState(state.byThreadKey, rightPanelHostRef(ref));
@@ -837,23 +831,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       view !== window,
     );
     if (routeRef.threadId === ref.threadId) return;
-    const known = graph.nodes.get(routeRef.threadId)?.thread;
-    if (known?.archivedAt == null && openThreadInMadoHomu(router, routeRef, known?.projectId)) {
-      return;
-    }
-    const location = router.latestLocation;
-    if (location.pathname === "/madohomu" && !known) {
-      const family = await readActiveFamily({
-        environmentId: routeRef.environmentId,
-        input: { threadId: routeRef.threadId },
-      });
-      if (router.latestLocation !== location) return;
-      const active =
-        family._tag === "Success"
-          ? family.value.threads.find(({ id }) => id === routeRef.threadId)
-          : undefined;
-      if (active && openThreadInMadoHomu(router, routeRef, active.projectId)) return;
-    }
     void navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(routeRef),

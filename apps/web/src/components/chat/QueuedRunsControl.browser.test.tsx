@@ -1,3 +1,6 @@
+import { ExpandedImageDialog } from "./ExpandedImageDialog";
+import { useState } from "react";
+import { ToastProvider } from "../ui/toast";
 import { RegistryContext } from "@effect/atom-react";
 import type { EnvironmentThreadState } from "@t3tools/client-runtime/state/threads";
 import {
@@ -39,10 +42,15 @@ vi.mock(import("@t3tools/client-runtime/state/thread-workflows"), async (importO
 vi.mock(import("../../state/entities"), async (importOriginal) => ({
   ...(await importOriginal()),
   // The linked environment is connected, but its thread is not in the loaded shell.
-  useQuietThreadShell: ((target: { readonly environmentId: string } | null) =>
-    target === null || target.environmentId === "environment:linked"
-      ? null
-      : { title: "Release lead" }) as never,
+  useQuietThreadShellSelector: ((
+    target: { readonly environmentId: string } | null,
+    select: (shell: unknown) => unknown,
+  ) =>
+    select(
+      target === null || target.environmentId === "environment:linked"
+        ? null
+        : { title: "Release lead" },
+    )) as never,
 }));
 
 vi.mock(import("../../state/environments"), async (importOriginal) => ({
@@ -95,7 +103,7 @@ vi.mock(import("../../assets/assetUrls"), async (importOriginal) => ({
 import "~/index.css";
 import { EMPTY_ENVIRONMENT_THREAD_STATE } from "@t3tools/client-runtime/state/threads";
 
-import { act, fakeTimers, render as renderUi } from "../../../test/render";
+import { act, render as renderUi } from "../../../test/render";
 import {
   __setClientSettingsForTests,
   getClientSettings,
@@ -177,7 +185,9 @@ it.each([false, true])(
           ],
     };
     function QueueWithGallery() {
-      const [preview, setPreview] = useState<ExpandedImagePreview | null>(null);
+      const [preview, setPreview] = useState<
+        import("./ExpandedImagePreview").ExpandedImagePreview | null
+      >(null);
       return (
         <>
           <QueuedRunsControl
@@ -412,8 +422,9 @@ const steerCall = (queuedRunId: string) => ({
   input: { threadId: "thread:test", queuedRunId, targetRunId: "run:active" },
 });
 
-const queuedRun = (id: string, run: object = {}) => ({
-  run: { id, userMessageId: `message:${id}`, ...run },
+const queuedRun = (id: string, startsOwnTurn = false) => ({
+  run: { id, userMessageId: `message:${id}` },
+  startsOwnTurn,
   text: id,
   attachments: [],
 });
@@ -426,7 +437,7 @@ it("steers the whole queue in order and stops before a message that starts its o
     queuedRuns: [
       queuedRun("run:first"),
       queuedRun("run:second"),
-      queuedRun("run:fresh", { freshContext: true }),
+      queuedRun("run:fresh", true),
       queuedRun("run:after-fresh"),
     ],
   };

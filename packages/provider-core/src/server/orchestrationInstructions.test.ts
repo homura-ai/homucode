@@ -199,14 +199,21 @@ describe("T3 device instructions", () => {
 it("keeps agent timestamps outside ACP and Cursor instruction wrappers", () => {
   const prefix = "2026-11-10T17:49:34: ";
   const prompt = `${prefix}Check the login screen.`;
-  const state = { interactionMode: "default", hasT3Mcp: true, hasDeviceTools: false } as const;
+  const state = {
+    interactionMode: "default",
+    hasT3Mcp: true,
+    hasDeviceTools: false,
+    hasBrowserTools: false,
+  } as const;
   const acp = t3AcpPromptWithInstructions({ prompt, state });
   const cursor = t3OrchestrationPrompt({
     prompt,
     hasT3Mcp: true,
     hasDeviceTools: false,
+    hasBrowserTools: false,
     orchestrationDelivered: false,
     deviceInstructionsDelivered: false,
+    browserInstructionsDelivered: false,
   });
   for (const formatted of [acp, cursor]) {
     assert.isTrue(formatted.startsWith(prefix));
@@ -224,18 +231,21 @@ describe("subagent routing preference", () => {
         interactionMode: "default",
         hasT3Mcp: true,
         hasDeviceTools: false,
+        hasBrowserTools: false,
         preferNativeSubagents,
       } as const;
       const instructions = [
         t3CodeOrchestrationInstructions(preferNativeSubagents),
-        t3OrchestrationSystemPrompt(true, false, preferNativeSubagents),
+        t3OrchestrationSystemPrompt(true, false, false, preferNativeSubagents),
         t3AcpPromptWithInstructions({ prompt: "Review it.", state }),
         t3OrchestrationPrompt({
           prompt: "Review it.",
           hasT3Mcp: true,
           hasDeviceTools: false,
+          hasBrowserTools: false,
           orchestrationDelivered: false,
           deviceInstructionsDelivered: false,
+          browserInstructionsDelivered: false,
           preferNativeSubagents,
         }),
       ];

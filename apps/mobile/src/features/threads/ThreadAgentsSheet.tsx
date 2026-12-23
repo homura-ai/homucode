@@ -37,8 +37,6 @@ import { AppBar } from "../../components/ui/AppBar";
 import { SheetHeader } from "../../components/ui/SheetHeader";
 import { SheetPane } from "../../components/ui/SheetPane";
 import { AppText as Text } from "../../components/ui/AppText";
-import { rootStackState } from "../../lib/root-stack-reset";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
 import { TreeBranch, TreeRow } from "../../components/ui/TreeRow";
 import type { TreeRowProps, TreeRowStop } from "../../components/ui/TreeRow.types";
 import { cn } from "../../lib/cn";
@@ -214,7 +212,11 @@ function flattenOverviewToListItems(
   return items;
 }
 
-type AgentsTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
+type AgentsTarget = {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly projectId?: ProjectId;
+};
 
 type ThreadAgentsSheetProps = StaticScreenProps<AgentsTarget> & {
   readonly presentation?: "sheet" | "inspector";
@@ -359,7 +361,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
       });
       return;
     }
-    const flag = madohomuLinkFlag(rootStackState(navigation), child, parentShell?.projectId);
     if (
       closeInspectorSheet === null &&
       openInspector(target, {
@@ -367,7 +368,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
         environmentId: child.environmentId,
         threadId: child.threadId,
         fromAgents: true,
-        ...flag,
       })
     ) {
       return;
@@ -378,7 +378,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
           StackActions.push("Thread", {
             environmentId: child.environmentId,
             threadId: child.threadId,
-            ...flag,
           }),
         ),
       );
@@ -389,7 +388,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
       (isInspector ? StackActions.push : StackActions.replace)("Thread", {
         environmentId: child.environmentId,
         threadId: child.threadId,
-        ...flag,
       }),
     );
   };

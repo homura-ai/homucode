@@ -373,7 +373,6 @@ it.effect("controls and replies read only their exact durable targets", () =>
     );
     // Each pull is announced, so a second pull proves Stop evaluated the first event and kept waiting.
     const pulls = yield* Queue.unbounded<void>();
-    const committed = yield* Queue.unbounded<OrchestrationV2StoredEvent>();
     const layerEvents = Layer.succeed(
       EventSink.EventSinkV2,
       EventSink.EventSinkV2.of({
@@ -453,11 +452,8 @@ it.effect("controls and replies read only their exact durable targets", () =>
 
       const confirmed = yield* Effect.forkChild(sendSteerNow);
       yield* Queue.take(pulls);
-      const ingest = (sequence: number, event: OrchestrationV2DomainEvent) =>
-        store
-          .apply(event)
-          .pipe(Effect.andThen(Queue.offer(committed, { sequence, commandId: null, event })));
-      yield* ingest(1, {
+      const ingest = (event: OrchestrationV2DomainEvent) => eventSink.write({ events: [event] });
+      yield* ingest({
         id: EventId.make("control:turn-completed"),
         type: "provider-turn.updated",
         threadId,
@@ -467,7 +463,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
       // Send now waits for the attempt after the provider turn settles.
       yield* Queue.take(pulls);
       assert.isUndefined(confirmed.pollUnsafe());
-      yield* ingest(2, {
+      yield* ingest({
         id: EventId.make("control:attempt-completed"),
         type: "run-attempt.updated",
         threadId,
@@ -484,7 +480,6 @@ it.effect("controls and replies read only their exact durable targets", () =>
         "interrupt",
         "interrupt",
       ]);
-
     }).pipe(
       Effect.provide(
         Layer.merge(ProviderTurnControlService.layer, RuntimeRequestService.layer).pipe(

@@ -1,3 +1,4 @@
+import * as ServerSettings from "../../serverSettings.ts";
 // oxlint-disable effecttsgo/node-builtin-import -- Tests run the native status fixture on a loopback HTTP server and sqlite step logs.
 import * as NodeHttp from "node:http";
 import * as NodeSqlite from "node:sqlite";
@@ -2390,7 +2391,7 @@ describe("AntigravityAdapter work after the prompt ends", () => {
           assert.equal(persistedSteer?.status, "completed");
           assert.isBelow(firstReplyItem!.ordinal, persistedSteer!.ordinal);
           assert.isBelow(persistedSteer!.ordinal, secondReplyItem!.ordinal);
-        }).pipe(Effect.provide(layerIngest)),
+        }).pipe(Effect.provide(layerIngest.pipe(Layer.provideMerge(ServerSettings.layerTest())))),
     );
 
     it.effect("keeps the answer to a steer final when the wakeup runs a tool before replying", () =>

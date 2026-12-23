@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - The fixture needs a folder on tmpfs, which has no reflinks.
+// oxlint-disable effecttsgo/node-builtin-import -- The fixture needs a folder on tmpfs, which has no reflinks.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

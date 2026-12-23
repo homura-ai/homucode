@@ -1,5 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Executes the generated remote launcher in an isolated shell with fake commands and clock.
 import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as NodeChildProcess from "node:child_process";
@@ -59,6 +60,9 @@ export const captureLauncherFor = Effect.fn("test.captureLauncher")(function* (
 });
 
 export const captureLauncher = captureLauncherFor({ nodeScriptPath: "/fake/server.ts" });
+
+// Each poll starts the archive helper again; without a cache every start compiles it from source.
+const compileCache = NodePath.join(NodeOS.tmpdir(), "t3-ssh-launcher-compile-cache");
 
 function holdLock(path: string, held = true) {
   const db = new NodeSqlite.DatabaseSync(path);
@@ -288,6 +292,7 @@ ${script}`,
         HOME: home,
         PATH: `${bin}:/usr/bin:/bin`,
         TEST_REAL_NODE: process.execPath,
+        NODE_COMPILE_CACHE: compileCache,
         TEST_CLEAR_MARKER: options.clearMarkerOnReady ? "1" : "0",
         TEST_CLOCK_JUMP: options.clockJump === undefined ? "" : String(options.clockJump),
         TEST_SERVER_PID: String(process.pid),

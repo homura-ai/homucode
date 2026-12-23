@@ -247,23 +247,6 @@ export function isAutoSettlementCandidate(
   return !threadHasQueuedTurnStart(thread, nowMs);
 }
 
-/** MadoHomu keeps its threads with a shared setting instead of a per-device pin, so they stay unsettled too. */
-export function isMadoHomuKeptThread(
-  settings: Pick<
-    import("@t3tools/contracts").ServerSettings,
-    "madohomuEnabled" | "madohomuProjectId" | "madohomuThreads"
-  >,
-  thread: Pick<ProjectionStore.ProjectionSettlementCandidate, "id" | "projectId">,
-): boolean {
-  const entry = settings.madohomuThreads[thread.id];
-  return (
-    settings.madohomuEnabled &&
-    thread.projectId === settings.madohomuProjectId &&
-    entry !== undefined &&
-    entry.pinned !== false
-  );
-}
-
 export const isSnoozed = ProjectionStore.isSnoozed;
 
 /**
@@ -446,8 +429,7 @@ export const make = Effect.gen(function* () {
     const candidates = threads.filter(
       (thread) =>
         (automaticSettlementEnabled || settlesWithoutTimer(thread)) &&
-        isAutoSettlementCandidate(thread, nowMs) &&
-        !isMadoHomuKeptThread(settings, thread),
+        isAutoSettlementCandidate(thread, nowMs),
     );
 
     // Runs per candidate thread, thousands per sweep on busy servers; the sweep owns the span.
@@ -470,7 +452,6 @@ export const make = Effect.gen(function* () {
         }
         // thread.auto-settle does not recheck settings, so read them per decision; reads are cached.
         const freshSettings = yield* settingsService.getSettings;
-        if (isMadoHomuKeptThread(freshSettings, thread)) return thread;
         const currentSettings = resolveProjectSettings(freshSettings, thread.projectId).settings;
         const decisionNow = yield* DateTime.now;
         const settledAt = resolveAutoSettlementAt({
@@ -1144,9 +1125,17 @@ export const make = Effect.gen(function* () {
         );
       case "thread.archived":
       case "thread.deleted":
-        return retryHeldSettleScripts.pipe(Effect.andThen(backgroundGitEnabled ? enqueueFullSweep() : Effect.void));
+        return retryHeldSettleScripts.pipe(
+          Effect.andThen(backgroundGitEnabled ? enqueueFullSweep() : Effect.void),
+        );
       case "thread.metadata-updated":
-        return retryHeldSettleScripts.pipe(Effect.andThen(event.payload.externalJobWaits?.length === 0 && deferredCleanup.has(event.threadId) ? workEnded(event.threadId) : Effect.void));
+        return retryHeldSettleScripts.pipe(
+          Effect.andThen(
+            event.payload.externalJobWaits?.length === 0 && deferredCleanup.has(event.threadId)
+              ? workEnded(event.threadId)
+              : Effect.void,
+          ),
+        );
       case "runtime-request.updated":
         return event.payload.status !== "pending" ? workEnded(event.threadId) : Effect.void;
       case "thread.pull-request-link-updated":

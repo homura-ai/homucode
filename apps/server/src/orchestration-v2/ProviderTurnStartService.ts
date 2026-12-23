@@ -1,5 +1,4 @@
 import { forkThreadContext } from "./ForkThreadContext.ts";
-import { madohomuThreadContext } from "./MadoHomuThreadContext.ts";
 import { withSentFromLine } from "./MessageSentFrom.ts";
 import { withMessageTimestamp } from "./MessageTimestamp.ts";
 import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
@@ -20,6 +19,7 @@ import {
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   findProviderHandoffAtRewindBoundary,
   latestProviderTurnForAttempt,
+  withMessageSenderNote,
   type CheckpointId,
   type MessageId,
   type OrchestrationV2DomainEvent,
@@ -1526,11 +1526,8 @@ export const layer: Layer.Layer<
       });
       const { isCurrentAttemptInStatus } = runControls;
 
-      const madohomuSettings = yield* serverSettings.getSettings;
-      const isMorningBrief =
-        message.scheduledTaskId !== undefined &&
-        message.scheduledTaskId === madohomuSettings.madohomuMorningBriefTaskId;
-      const resolvedPolicy = isMorningBrief ? yield* runtimePolicy.resolve({ thread: { ...projection.thread, interactionMode: "plan" }, modelSelection: run.modelSelection }).pipe(Effect.result) : sharedPolicy ?? (yield* resolvePolicy);
+      const messageSettings = yield* serverSettings.getSettings;
+      const resolvedPolicy = sharedPolicy ?? (yield* resolvePolicy);
       if (resolvedPolicy._tag === "Failure") {
         const error = resolvedPolicy.failure;
         if (error._tag !== "RuntimePolicyAboveCeilingError") return yield* error;
@@ -1890,7 +1887,7 @@ export const layer: Layer.Layer<
         records: providerMessage.context?.records ?? [],
       });
       // With sent-from lines on, the line after the text already names an agent or task sender.
-      const messageText = madohomuSettings.messageSentFromEnabled
+      const messageText = messageSettings.messageSentFromEnabled
         ? withSentFromLine(composedText, providerMessage)
         : withMessageSenderNote(providerMessage, composedText);
       const slashCommand = isSlashCommandMessage(providerMessage);
@@ -1899,13 +1896,17 @@ export const layer: Layer.Layer<
         session.driver === "claudeAgent" ||
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
       const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
-      const followUp = resumeSource ?? run;
+      const followUp = resumeSource?.run ?? run;
       const opensThread =
         followUp.ordinal === 1 &&
         !projection.attempts.some(
           (candidate) => candidate.runId === followUp.id && candidate.reason === "steering_restart",
         );
-      const promptMessage = withMessageReferences({ ...providerMessage, text: messageText }, session, opensThread);
+      const promptMessage = withMessageReferences(
+        { ...providerMessage, text: messageText },
+        session,
+        opensThread,
+      );
       // Keep the item ID in the handoff so the next turn knows the retry delivered it.
       const historyWithPromptReference = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
         promptMessage.text === providerMessage.text
@@ -1921,10 +1922,12 @@ export const layer: Layer.Layer<
         providerMessage: promptMessage,
         manualResume,
         session,
+        senderLines: messageSettings.messageSentFromEnabled,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
       const userText =
-        manualResumePrompt ?? (run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
+        manualResumePrompt ??
+        (run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
           ? promptText
           : `${promptText}\n\n${outputInstructions(run.outputSchema)}`);
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
@@ -2994,15 +2997,8 @@ export const layer: Layer.Layer<
       }
       const now = yield* DateTime.now;
       const handoffContext = resumedHandoffContext ?? handoffContextForThread(loadedProviderThread);
-      const {
-        sameNativeThread,
-        handoffUsage,
-        deliveredItemIds,
-        acceptedAttempts,
-        nativeInputRunIds,
-        legacyInputRunIds,
-        budget,
-      } = handoffContext;
+      const { sameNativeThread, handoffUsage, deliveredItemIds, acceptedAttempts, budget } =
+        handoffContext;
       // Native resume has no prompt. A different or replaced conversation needs the user's instruction after its history.
       const resumeFromHistory =
         manualResumePrompt !== undefined &&
@@ -3323,7 +3319,6 @@ export const layer: Layer.Layer<
           ],
         });
       });
-      const madohomuContext = madohomuThreadContext(madohomuSettings, projection.thread);
       const forkContext = forkThreadContext(
         projection.thread,
         projection.providerTurns.filter(isDeliveredProviderTurn).length,
@@ -3391,7 +3386,7 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [forkContext, delivery.context, sideChatContext, turnContext, madohomuContext]
+          const context = [forkContext, delivery.context, sideChatContext, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;

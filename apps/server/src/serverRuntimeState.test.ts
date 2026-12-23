@@ -2,11 +2,13 @@ import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- swaps the lock file synchronously inside a stubbed call.
 import * as NodeFS from "node:fs";
 import { vi } from "vite-plus/test";
 import * as NodeSqlite from "node:sqlite";
 import * as TestClock from "effect/testing/TestClock";
 import * as Logger from "effect/Logger";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -244,9 +246,13 @@ describe("server ownership", () => {
     ] as const)("monitors ownership after %s", (operation) => {
       const messages: unknown[] = [];
       const warnings: unknown[] = [];
-      const logger = Logger.make(({ message, logLevel }) =>
-        (logLevel === "Warn" ? warnings : messages).push(message),
-      );
+      const lost = Deferred.makeUnsafe<void>();
+      const warned = Deferred.makeUnsafe<void>();
+      const logger = Logger.make(({ message, logLevel }) => {
+        const warning = logLevel === "Warn";
+        (warning ? warnings : messages).push(message);
+        Deferred.doneUnsafe(warning ? warned : lost, Effect.void);
+      });
       return Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -281,6 +287,7 @@ describe("server ownership", () => {
         if (operation === "stat error") {
           yield* fs.chmod(root, 0);
           yield* TestClock.adjust("15 seconds").pipe(
+            Effect.andThen(Deferred.await(warned)),
             Effect.ensuring(fs.chmod(root, 0o700).pipe(Effect.orDie)),
           );
           assert.deepEqual(warnings, [
@@ -291,6 +298,7 @@ describe("server ownership", () => {
           yield* fs.remove(lockPath);
         }
         yield* TestClock.adjust("5 seconds");
+        if (operation !== "unchanged") yield* Deferred.await(lost);
         const expected =
           operation === "unchanged"
             ? []

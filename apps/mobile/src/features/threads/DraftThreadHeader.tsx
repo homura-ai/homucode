@@ -21,8 +21,6 @@ export function DraftThreadHeader(props: {
   readonly thread: EnvironmentThreadShell;
   readonly project: EnvironmentProject;
   readonly cwd: string | null;
-  /** A MadoHomu draft, which never names its project. */
-  readonly madohomu: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -44,7 +42,7 @@ export function DraftThreadHeader(props: {
     navigation.navigate("NewTaskFiles", {
       environmentId,
       cwd: props.cwd,
-      ...(props.madohomu ? { madohomu: true } : { projectName: props.project.title }),
+      projectName: props.project.title,
     });
   };
   const requiresThread = () =>

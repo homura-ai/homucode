@@ -269,9 +269,9 @@ const make = Effect.gen(function* () {
           while: isRetryableFailure,
         }),
         timeoutResponse({
-        operation: "generateThreadTitle",
-        responseTimeout: input.kind.type === "initial" ? INITIAL_TITLE_TIMEOUT : undefined,
-      }),
+          operation: "generateThreadTitle",
+          responseTimeout: input.kind.type === "initial" ? INITIAL_TITLE_TIMEOUT : undefined,
+        }),
         Effect.catchCause((cause) =>
           Cause.hasInterruptsOnly(cause)
             ? Effect.interrupt

@@ -892,9 +892,20 @@ const build = Effect.fn("nativeClient.build")(function* (
     if (onBoat) {
       const { repo } = yield* roots;
       const { artifactNames } = yield* ClientApp;
-      yield* command("python3", [path.join(repo, "scripts/homu-boat/cloud.py"), "android", abi ?? "x86_64", expected, path.join(staging, artifactNames.android)], true, repo);
+      yield* command(
+        "python3",
+        [
+          path.join(repo, "scripts/homu-boat/cloud.py"),
+          "android",
+          abi ?? "x86_64",
+          expected,
+          path.join(staging, artifactNames.android),
+        ],
+        true,
+        repo,
+      );
     } else {
-    yield* ((yield* ClientApp).name === "nitro" ? buildNitro : buildExpo)(platform, abi, staging);
+      yield* ((yield* ClientApp).name === "nitro" ? buildNitro : buildExpo)(platform, abi, staging);
     }
     // Native edits during the build would publish this binary under a fingerprint it doesn't match.
     if ((yield* fingerprint(platform)) !== expected)
@@ -1177,9 +1188,13 @@ export const resolveArtifact = Effect.fn("nativeClient.resolveArtifact")(functio
     }
   }
   const { mode, reason } = yield* nativeBuildMode(home);
-  const onBoat = platform === "android" && app.name === "expo" && (yield* fs.exists(path.join(home, ".local/lib/homucode-checks/vp")));
+  const onBoat =
+    platform === "android" &&
+    app.name === "expo" &&
+    (yield* fs.exists(path.join(home, ".local/lib/homucode-checks/vp")));
   if (
-    remote && !onBoat &&
+    remote &&
+    !onBoat &&
     (yield* buildOnBlacksmith(remote, platform, abi, fingerprint, key, directory, mode))
   ) {
     yield* prune(path.dirname(directory), fingerprint);

@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -49,7 +50,9 @@ const readTranscript = Effect.fn("readClaudeReplayFixture")(function* (file: URL
 }, Effect.provide(NodeServices.layer));
 
 function readClaudeTranscriptFixture(path: string) {
-  return readTranscript(new URL(`../../../testkit/fixtures/${path}/claude_transcript.ndjson`, import.meta.url));
+  return readTranscript(
+    new URL(`../../../testkit/fixtures/${path}/claude_transcript.ndjson`, import.meta.url),
+  );
 }
 
 function runClaudeReplayFixture(input: ReplayFixtureCase) {
@@ -154,7 +157,7 @@ describe("Claude Agent SDK replay fixtures", () => {
         provideDeterministicTestRuntime,
         Effect.scoped,
       );
-    }),
+    }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
   );
 
   it.effect("takes the reset of the hub accounts that serve the model the hub refused", () =>

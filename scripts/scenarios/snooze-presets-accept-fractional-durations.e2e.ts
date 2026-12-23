@@ -17,7 +17,6 @@ test(
         yield* client["server.updateSettings"]({
           patch: {
             featureOffersSeen: [
-              "madohomu",
               "quick-model",
               "settings-sync",
               "status-line",

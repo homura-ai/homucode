@@ -4415,12 +4415,6 @@
   "ece7c59acc26a52f": "差分を解決しています",
   "72ff7998c0bc5796": "ファイルをチェックアウトしています",
   "f999afca00c8768e": "停滞中",
-  "1c0b60942485e277": ["T3 Code の更新は ", ["organization"], " が管理しています。"],
-  "3790963245580be2": [
-    "T3 Code の更新は ",
-    ["organization"],
-    " が管理しています。インストールできるのは安定版のみです。"
-  ],
   "78f24f0bffc911e5": [["organization"], " により、スレッドは「要承認」に制限されています。"],
   "3d01047596ba4f86": [
     ["organization"],
@@ -6885,27 +6879,15 @@
     ["host"],
     " に接続するには、アプリを更新するか、互換性のあるリリースを使用してください。"
   ],
-  "c74f5d4944999841": [
-    "このクライアントには新しいサーバーが必要です。接続するには ",
-    ["host"],
-    " の T3 Code を更新してください。"
-  ],
   "061db4286660c980": "このデバイスはオフラインです",
   "7ada273df5553bca": "このデバイスは T3 Connect のサインイン情報を読み込み中です",
   "bc1e9f13486ec3a5": [["host"], " はこのデバイスの承認を待っています"],
-  "48914c27b7c236c1": [["host"], " の T3 Code は古いバージョンです"],
   "1264a8595d7f54c0": "このデバイスの時計がずれています",
   "7f1fbbeca06af652": [["host"], " はあなたの T3 Connect アカウントにリンクされていません"],
   "a74cb03733de05dd": "T3 Connect がエラーを返しました",
   "9cb566bb725d2984": [["host"], " のトンネルはまだ設定中です"],
   "57dea97fc7fb406f": [["host"], " で T3 Connect が有効になっていません"],
   "ec84381209552a7a": [["host"], " のトンネルはオフラインです"],
-  "ff7dd3aab2eb7853": [
-    "トンネルは動作していますが、",
-    ["host"],
-    " の T3 Code が応答しませんでした"
-  ],
-  "d5e292bd317ce0f5": [["host"], " の T3 Code から予期しない応答がありました"],
   "1eaee247ae41504e": [["host"], " のトンネルアドレスを解決できませんでした"],
   "e10f24b8aaffb6cc": [["host"], " のトンネルへの安全な接続に失敗しました"],
   "89afd6fd3f7e1da0": [["host"], " のトンネルが接続を拒否しました"],
@@ -6915,15 +6897,10 @@
   "c987a6d0235cc6c4": "このデバイスから T3 Connect に接続できません",
   "8f820ec6dbabefd2": ["このデバイスから ", ["host"], " のトンネルに接続できません"],
   "5ec39810fe974f5c": ["T3 Connect が ", ["host"], " のトンネルに接続できませんでした"],
-  "51ae508ed80acee6": [["host"], " の T3 Code がこのデバイスを受け付けませんでした"],
-  "0bdc021cb93821d7": [["host"], " の T3 Code が応答しませんでした"],
   "bb54c41bcdcd711b": [
     ["host"],
     " で [設定] > [共有とアクセス] を確認するか、`t3 connect status` を実行してください。"
   ],
-  "b3fb340aca1c3cf1": "このデバイスをインターネットに接続してください。T3 Code は自動的に再接続します。",
-  "6c121f1343c70355": "しばらくお待ちください。T3 Code は自動的に再試行します。",
-  "50aa3d832d08ed63": "待機が続く場合は、このデバイスで T3 Code を再読み込みまたは再起動してください。",
   "d8acbd125d2486c5": [
     ["host"],
     " に接続済みのデバイスで [設定] > [共有とアクセス] を開き、",
@@ -6941,7 +6918,6 @@
     ["code"],
     "` を実行してください。"
   ],
-  "2cdb53a074eaf3e2": [["host"], " の T3 Code を更新してください。"],
   "1bac9f2b328d0f1a": [
     "このデバイスと ",
     ["host"],
@@ -6952,20 +6928,12 @@
     ["host"],
     " で [設定] > [共有とアクセス] を開き、T3 Connect をオンにしてください。"
   ],
-  "5aa542d96a0586e4": "1 分ほどお待ちください。T3 Code は自動的に再試行します。",
-  "da20a85d67fc4a71": "数分お待ちください。T3 Code は自動的に再試行します。",
   "e3f82d69d5f4af68": "失敗が続く場合は、診断情報をコピーして報告してください。",
-  "22c061bbf746d551": [
-    ["host"],
-    " がスリープしておらず、T3 Code が実行中であることを確認してください。"
-  ],
   "39eb7a38b5f05efa": [
     ["host"],
     " の VPN や Tailscale の出口ノードがトンネル (ポート 7844) をブロックしている可能性があります。オフにするか、トンネルを許可してください。"
   ],
-  "3819e28f9f4791d8": [["host"], " で T3 Code を開くか再起動してください。"],
   "9bf7e48e6694d2cf": [["host"], " がスリープしておらず、オンラインであることを確認してください。"],
-  "66be29976146fa46": "このデバイスで T3 Code を再起動してください。",
   "a06bdd94d9a766d7": [
     "失敗が続く場合は、このデバイスから ",
     ["host"],
@@ -6983,10 +6951,8 @@
     ["host"],
     " の新しいペアリングリンクでもう一度ペアリングしてください。"
   ],
-  "af6e26f55b8534f4": [["host"], " で T3 Code が実行中であることを確認してください。"],
   "908211dc25baaa25": "再試行してください。失敗が続く場合は、診断情報をコピーしてください。",
   "febd60fc49e52e52": [["host"], " のトンネル"],
-  "77cf0dd437e97fc8": [["host"], " の T3 Code"],
   "19525502f7f9d83d": "原因",
   "142615b813f083e3": "HTTP ステータス",
   "5097e97ca9105f0b": "試行回数",
@@ -7015,7 +6981,6 @@
   "c168c9fffdde7ad8": "環境が接続を認可できませんでした。",
   "306dc7a7b3d1ea18": [["host"], " が ", ["seconds"], " 秒間フリーズしました"],
   "3fefb8cc98706b0e": ["CPU が過負荷です (", ["cpuCount"], " コアで負荷 ", ["load"], ")。"],
-  "c8b5aa11f271a13f": [["host"], " の T3 Code はビジー状態で応答できませんでした。"],
   "8abbb805af80b2a5": "ペアリングの詳細が無効です。",
   "f0d1a3ad1f6a872f": [
     "そのアドレスは別のマシンである ",
@@ -7025,8 +6990,6 @@
   "9e0bfb0117e752dd": "環境の URL が無効です。",
   "78b74c9039fcde9a": "編集できるのは保存済みのベアラー環境のみです。",
   "3aebd53b885b54da": "保存済みのベアラー資格情報は利用できません。",
-  "b621c5f18bf15dbe": [["host"], " の T3 Code は自動で更新できないため、手動で更新してください。"],
-  "eb5348123c451d7e": [["host"], " は互換性のある T3 Code のバージョンで復帰しませんでした。"],
   "967e098b5f1cd486": "利用可能",
   "e5178e2feb17b236": "接続しています...",
   "fc6c336587b4276a": "ホストでの承認を待っています",
@@ -7172,7 +7135,6 @@
   "95690dfe04bff138": ["リレーで内部エラーが発生しました (", ["reason"], ")。"],
   "451052f59781a678": "リレーがリクエストを完了する前にタイムアウトしました (HTTP 504)。数分後にもう一度お試しください。失敗が続く場合は、報告時にトレース ID をコピーしてください。",
   "cd1b7f7fe4209f60": ["リレーが予期しない HTTP ", ["status"], " を返しました。"],
-  "9aaa21da01497d8d": "しばらくオフラインだったため、T3 Connect トンネルが削除されました。再接続するには、そのコンピューターで T3 Code を起動し、最新バージョンに更新してください。",
   "2047a3b7ca77f365": "リレーの DPoP 証明キーを読み込めませんでした。",
   "9516251633488486": "リレーの DPoP アクセストークンの交換がタイムアウトしました。",
   "1860144bdea16f13": "リレーの環境一覧の取得がタイムアウトしました。",
@@ -7311,7 +7273,6 @@
   "805d4132c9755233": "バージョンはまだ確認されていません。ホストに再接続してバージョンを確認してください。",
   "ee8f10f9673d9aa2": "更新を保留中です。必要なツールは次回使用時に自動的にインストールされます。ホストにはネットワーク接続が必要です。古いインストールはフォールバックとして使用されません。",
   "97ecf466ac79272d": "必要なツールは必要に応じて自動的にインストールされます。バージョンの確認では何もインストールや起動はしません。",
-  "6f99299bcc321604": "この環境の T3 サーバーは、自身とその SSH ホストのデバイスツールのバージョンを決定します。新しいツールのバージョンを受け取るには、そのサーバーを更新してください。ブラウザーやモバイルアプリだけを更新しても、リモートサーバーは更新されません。",
   "eb6ece736b73c30b": "環境リクエストを認可するための DPoP 署名者がありません。",
   "1cc3606699b32265": "環境リクエストの認可証明を作成できませんでした。",
   "b99d23b1147d1483": "環境リクエストに使えるリレーの認可サービスがありません。",
@@ -7572,12 +7533,9 @@
   "94e485621988ab44": ["パス: ", ["path"]],
   "ff56417bdb195448": ["環境: ", ["environment"]],
   "d4c2ae84e841347e": ["グループ化された ", ["count"], " 件のプロジェクトエントリを削除します。"],
-  "883dcb0264d65bf1": "それらのスレッドとアーカイブ済みのスレッドは T3 Code から削除されます。プロバイダーのセッションは保持されます。",
-  "f8991a490732b907": "アーカイブ済みのスレッドは T3 Code から削除されます。プロバイダーのセッションは保持されます。",
   "bebcd316dae945d9": "削除されるのはプロジェクトのエントリだけで、ディスク上のファイルは削除されません。",
   "35dbd4fa0d95b57e": "このグループ化されたプロジェクト内の他のエントリには影響しません。",
   "0e54bead1984a4c7": "この操作は元に戻せません。",
-  "fc2ffe5f298d89fa": "この環境のセッションは無効になりました (invalid_credential)。ページを再読み込みするか、T3 Code を終了して開き直してください。",
   "f35ed412353e4761": "環境が PR のリクエストに応答しませんでした。",
   "fbd8f6c6e68baa18": "環境が削除されました。",
   "d08ccb18ce9f350f": "環境の HTTP 接続の準備ができていません。",
@@ -7817,7 +7775,6 @@
   "86fd5e56fce46f08": "設定されたフック",
   "983f531acc51c3c2": "なぜこれを尋ねられているのですか？",
   "2f74dfe54d8347e3": "フルアクセスでは承認がスキップされますが、エージェント自身の設定にある確認ルールがこの操作に一致するため、確認が求められます。このプロンプトを止めるには、そのルールを削除するか対象を絞ってください。",
-  "ec72bcb7a2beb08b": "フルアクセスでは承認がスキップされますが、エージェントには設定でスキップできない独自の安全確認がいくつかあります (パスを検証できない削除など)。T3 Code ではオフにできないため、リクエスト内容を確認し、想定どおりであれば承認してください。",
   "1c7d050a23500052": [
     [
       "count",
@@ -9874,20 +9831,7 @@
   "b6696b946a92478c": [["name"], " (セットアップ、対応済み時)"],
   "28876a1af0f91aaf": [["name"], " (セットアップ)"],
   "88cabe9d3d76aa3c": [["name"], " (対応済み時)"],
-  "1d532ae8b2574e59": [
-    "このプロンプトは ",
-    ["maxLength"],
-    " 文字を超えているため、T3 Code は開きませんでした。"
-  ],
-  "6c259b0d84925fb1": "このプロンプトには非表示の文字しか含まれていないため、悪意のあるものである可能性があります。T3 Code は開きませんでした。",
-  "5ce2e1997e265e92": "このリンクは T3 Code が読み取れないプルリクエストを指しています。",
   "7e2a2a42f64ae9aa": "このリンクにはプロンプトがありません。",
-  "a1c2c8fb58478ef7": "このリンクは T3 Code が読み取れないリポジトリを指しています。",
-  "f6dd82054d2c8b75": [
-    "停止すると、",
-    ["environment"],
-    " が録音を OpenRouter に送信します。モデルを実行する事業者は OpenRouter が選びます。T3 はデータを保持しないよう求めていますが、OpenRouter アカウントの設定によっては安全のための保持が許可されている場合があります。"
-  ],
   "3dddfb8a85fbfab9": [
     "停止すると、",
     ["environment"],
@@ -10165,7 +10109,6 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "プレビュー",
   "72204cfcf2944f48": "稼働中のコーディング環境を操作するモバイルコントロール",
-  "4dff75c6cde64b6e": "T3 Code、スレッド",
   "fef8fba3d31d6e90": [["name"], " のアップロードを再試行"],
   "c487d01b5d9e8bf4": [["name"], " をアップロード中、", ["percent"], "%"],
   "b7fc3c8b11777d62": [["name"], " を開く"],
@@ -12358,7 +12301,6 @@
   "5d10a3131a8d5949": "自動化",
   "4fb2612d7b539d95": "キューを再開できませんでした",
   "88fd7892a67d9bac": "このメッセージを入力欄で開いて編集します",
-  "b5e9dcc6e500bf20": ["今すぐ送信、キュー内のメッセージ ", ["number"]],
   "2ef0a0cae25e2ffd": "キューは一時停止中",
   "62180f6d3648fd2f": "このキューで待機中のメッセージはありません。",
   "d506b798402041ab": "今すぐ送信",
@@ -12463,7 +12405,6 @@
       }
     ]
   ],
-  "ae8b77333f48483d": "キュー内のメッセージを開いて、今すぐ送信、編集、削除できます",
   "17b875b68b15c9d7": "末尾までスクロール",
   "0670e7f30dbecd48": "デバイスの承認を待っています",
   "54749e4dbf685fcb": "再接続しています…",
@@ -12814,7 +12755,7 @@
   "7b24d6356be51736": "音声入力を開始",
   "6cd19936ba9f9f89": "音声入力を再試行",
   "136e886dfbe5951a": "ボイスレコーダーの準備ができていません。もう一度お試しください。",
-  "8aa3e3ac3bbc5255": "環境で文字起こしするには T3 Code を更新してください。",
+  "7c2c2c4718b7abf6": "Update HomuCode to transcribe on an environment.",
   "60fbd9ca94b40a70": [["title"], " の理由"],
   "15cf3d003cde7ed7": [
     {
@@ -12897,7 +12838,6 @@
     ]
   ],
   "02696cd6db3aca1f": "接続済みのすべての環境",
-  "a5e29a3587e3625c": [["project"], " · アーカイブ済み"],
   "5b447cf6a1f6c98e": "法的文書を閉じる",
   "911df238f32f635f": "法的文書を外部ブラウザーで開く",
   "e41992e7a0c790d7": [["document"], " を読み込めませんでした"],
@@ -13103,9 +13043,9 @@
   "d026e4c5624bd14c": [["title"], " をピン留め"],
   "4b3c32488aeb6888": ["このデバイスの ", ["host"], " でのセッションが期限切れになりました"],
   "4f999b756625e3c9": ["このデバイスの ", ["host"], " へのアクセスが取り消されました"],
-  "2c0262f6931c8c4d": [["host"], " の T3 Code がこのデバイスのサインインを受け取れませんでした"],
+  "c430595b547ecdae": [["host"], " の HomuCode がこのデバイスのサインインを受け取れませんでした"],
   "96b19540d3b0d48b": "T3 Connect がこのデバイスのサインイン証明を拒否しました",
-  "133b5b6c6db541b9": [["host"], " の T3 Code がこのデバイスのサインイン証明を拒否しました"],
+  "8ad8974581d984a2": [["host"], " の HomuCode がこのデバイスのサインイン証明を拒否しました"],
   "99764ff16fb386f2": ["このデバイスには ", ["host"], " にアクセスする権限がありません"],
   "f121312ffb55e385": [
     "このデバイスの ",
@@ -13157,9 +13097,9 @@
     ["host"],
     " のペアリングリンクでもう一度ペアリングしてください。"
   ],
-  "a424fe10a4cfed9d": [
+  "b8d41c4408b89f06": [
     ["host"],
-    " の T3 Code がこのデバイスのサインインを受け付けませんでした。再試行するか、T3 Connect からサインアウトして再度サインインしてください。"
+    " の HomuCode がこのデバイスのサインインを受け付けませんでした。再試行するか、T3 Connect からサインアウトして再度サインインしてください。"
   ],
   "57b997ea239b01eb": "環境はこのリクエストの資格情報を受け取りませんでした。",
   "4e35f20768655e8d": "環境のセッションが期限切れになりました。",
@@ -13941,7 +13881,6 @@
     ["organization"],
     " manages HomuCode updates. Only stable releases can be installed."
   ],
-  "08338fb532448dad": "A focused view for one project with your threads in sections, its own desktop app and an optional morning brief.",
   "bd163d37601c206d": "Quick model",
   "2f78bfcf63b4b175": "Pick the model a /q message runs one quick turn on.",
   "ac65c43f1318aea6": "Settings sync",
@@ -13991,32 +13930,6 @@
   "7179c96157432d98": "This connection is read-only for server settings.",
   "a00c05f9e37e9bcc": "This connection cannot change access settings.",
   "441130c46ae58714": "This connection cannot run build tools.",
-  "5d951bbad16901a1": "ピン留め済み",
-  "c99c18f5a812b8ef": "Scratch",
-  "0308bab3285da649": "スヌーズ中",
-  "8e4718c779c60cce": "対応済み",
-  "415cba2fc46b71cd": "No threads yet. Choose New thread to start one.",
-  "a951e29f9c8eeb42": "Nothing pinned. Drag a thread here, or use Move to in its menu.",
-  "a0da7484a7466a91": "Nothing pinned. Use Move to in a thread's menu.",
-  "5e0e5367a9ef065d": ["Connect to ", ["label"], " to save the launch destination."],
-  "59337f6ad24b4c81": ["Connect to ", ["label"], " to change the project."],
-  "26c1269e429ffaba": [
-    "Wait for settings from ",
-    ["label"],
-    " to load to save the launch destination."
-  ],
-  "223d92ed45bb0363": ["Wait for settings from ", ["label"], " to load to change the project."],
-  "50fef6d0817a2cb8": [
-    "Settings write access on ",
-    ["label"],
-    " is required to save the launch destination."
-  ],
-  "aa6eb1ecd89b8fc0": [
-    "Settings write access on ",
-    ["label"],
-    " is required to change the project."
-  ],
-  "b587ba15d20394a8": [["count"], " 件の実行が進行中"],
   "22bd8eeebcf58bf2": [
     "This client requires a newer server. Update HomuCode on ",
     ["host"],
@@ -14042,10 +13955,8 @@
   "304c521c46402780": ["Make sure HomuCode is running on ", ["host"], "."],
   "4175619a8c4e4ed9": ["HomuCode on ", ["host"]],
   "020e15df4cf8f965": ["HomuCode on ", ["host"], " was too busy to answer."],
-  "91944040850cf263": "環境のラベルは空にできません。",
   "6b3fa33bbc77edc2": ["Update HomuCode on ", ["host"], " manually; it cannot update itself."],
   "70c484b07554cc35": [["host"], " did not come back on a compatible HomuCode version."],
-  "29c315e16c5b92cc": "T3 Connect の環境はここでは名前を変更できません。",
   "03569c3c7fb521de": "Offline for a while, so its T3 Connect tunnel was removed. Start HomuCode on that computer and update it to the latest version to reconnect.",
   "9a1845fc1b0c9afc": "This environment's Homu server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "d53ae76a7ed65c14": "Those threads and any archived threads are deleted from HomuCode. Provider sessions are kept.",
@@ -14053,9 +13964,6 @@
   "f7bd76dc9c7d6914": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen HomuCode.",
   "62634509b2cc02f2": "Waiting for memory",
   "e251ccba38d8bfc6": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. HomuCode can't turn these off, so check the request and approve it if it's what you expect.",
-  "a3bf51268bc1a6eb": "会話履歴",
-  "83d4b58f3b272668": "音声の録音は 5 分までです。",
-  "b3b574a4fc90cc14": [["items"], "、", ["last"]],
   "edde2774b776c634": [
     "This prompt is longer than ",
     ["maxLength"],
@@ -14069,17 +13977,10 @@
     ["environment"],
     " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Homu requests zero data retention; your OpenRouter account may allow safety retention."
   ],
-  "9748dbe6eb0c199c": "Enable MadoHomu in HomuCode Settings to use it.",
-  "a4ed13e103c45669": "Waiting for a connection to your MadoHomu environment.",
   "ae718f151c87307e": "インターフェイス",
   "3ee965cd49957a87": "その他＋エージェントの動作",
   "f24643f9fae42705": "Building Homu",
-  "11d80d67a8861a8c": "ベータ",
   "a9591c4481a1d7ba": "HomuCode, Threads",
-  "7c3356f5c9b20257": "1分未満",
-  "be0b1613de92e6ea": [["count"], "分"],
-  "2623428ac6566efa": [["count"], "時間"],
-  "0494da6b334ce1dc": [["count"], "日"],
   "141076390f7aca5a": "Could not update folder",
   "0419036b6f89d63d": "The folder could not be updated.",
   "b746ff89419e03ef": "New folder",
@@ -14098,123 +13999,7 @@
     ["product"],
     " that can't open its localhost pages on this device. Update it there, then try again."
   ],
-  "4511b9ef8154582f": "ラベル",
-  "85ef3a0deeaf2ece": "自分の MacBook",
-  "fe7ed9a799b19956": [
-    ["command"],
-    " またはデスクトップの接続設定に表示されるコードをスキャンしてください"
-  ],
-  "215302adde97fdc9": "ネットワークの設定なしで、どこからでもマシンにアクセスできます。",
-  "b39cfcc77695cca9": "または入力",
-  "c1d2d725cc63205d": [
-    "閲覧できるのは ",
-    ["size"],
-    " までです。別のアプリで開くには ZIP を保存してください。"
-  ],
-  "3525064e6cf55976": [["count"], " 台のマシンでメモリがエージェントの動作を遅くしています"],
-  "847ec2ad5b53f900": "メモリがエージェントの動作を遅くしています",
-  "4da3405f90f44f9a": [["name"], " でメモリがエージェントの動作を遅くしています"],
-  "79c1175191d93fb9": "ほとんどの時間、処理が空き CPU を待っているため、エージェントとビルドの動作が遅くなっています。",
-  "a6932d527b6e3772": "ほとんどの時間、処理がディスクの読み書きを待っているため、エージェントの動作が遅くなっています。",
-  "c690eb4cecfe1ee0": "すべての環境のスレッドを表示",
-  "95777969dc4e701b": "すべてのプロジェクトのスレッドを表示",
-  "dd9fcfe87ea82d44": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "前にクローズ"
-  ],
-  "a2660cb34c30e67d": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "前にオープン"
-  ],
   "0cc22d676fa1fdc9": ["Update the environment's ", ["product"], " server to browse issues."],
-  "923f23c203c37117": "Tasks",
-  "d4891938718928e2": "Calendar",
-  "d7fd5405856262ab": "Inbox",
-  "e8ef52b784cb8699": "Leaf",
-  "dd1b83ddc99d5efb": "Heart",
-  "65eb4a1b0a93afb7": "Book",
-  "119e9fcf20fec824": "Sun",
-  "29200088587aaada": "Clear project",
-  "85e6d53ad103a69a": "Drop a thread here.",
-  "8cf42ef95d7d5615": "New section",
-  "51446d019c07b66a": "Rename section",
-  "36b31f08cef700d2": ["Delete “", ["title"], "”?"],
-  "9b2b5f50303dcf3b": "Its threads move back to Pinned.",
-  "c21b5151243d5733": "削除",
-  "66be83eca034c77d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread loaded"],
-        "other": [["count"], " threads loaded"]
-      }
-    ]
-  ],
-  "d95855c349d15cb6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread"],
-        "other": [["count"], " threads"]
-      }
-    ]
-  ],
-  "0cf7feaacfafa3c4": [["title"], ", ", ["countLabel"], ", ", ["attention"], " need you"],
-  "3e8b68ade0a3dde3": [["title"], ", ", ["countLabel"]],
-  "e7d690453f116611": "Collapses the section.",
-  "a6263505bed74894": "Expands the section.",
-  "84ec3a4f442055df": [["name"], " で新しいスレッド"],
-  "c5e4eee17bd73121": [["title"], " section actions"],
-  "3ae883447b83eebe": "Delete section",
-  "a9cffdb99ba62154": "Use Move to in a thread's menu.",
-  "e371f41603df0b76": "Connect to load older settled threads.",
-  "5e0d5b8921bd7e33": "No visible settled threads.",
-  "6c91f73bed507535": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Show more, ", ["count"], " more thread"],
-        "other": ["Show more, ", ["count"], " more threads"]
-      }
-    ]
-  ],
-  "dc578ce2dd4f7f2c": ["Show more (", ["count"], ")"],
-  "da8071f256160575": "Pin in HomuCode",
-  "1639c2f767631388": "Unpin in HomuCode",
-  "c43b2f6b3d06d423": "MadoHomu options",
-  "e7922a5155689ac4": "Change project…",
-  "1a568a8c5bc12d92": "Reorder…",
-  "d7c528feb327d83e": "New section…",
-  "a14215aeae16b618": "MadoHomu settings",
-  "20516ad0fe4f633a": "Change project",
-  "80767ae6117eb4e8": "Enable MadoHomu in Settings to use it.",
-  "ed57d58607642c6c": "Make a new project for MadoHomu to focus on, or choose one you already have.",
-  "3a75890b2c6c8b70": "Set up an agent in Settings to create threads.",
-  "33db3fc7ef3a0948": "Edit MadoHomu thread",
-  "226f216d4807b637": "Custom emoji",
-  "fe798556efc2ddee": ["Icon color ", ["swatch"]],
-  "f79029eb20e66dd1": "Icon color (hex)",
-  "6dec1f70c1f34a51": "Thread prompt",
-  "3ac8ed47fe50bd34": "タイトル",
-  "9eb4c2de6252d332": "Icon",
-  "6ef24bba1cd07d9b": "Custom emoji",
-  "03524b966c1a3ad4": "Icon color (hex)",
-  "308616dde38db00b": "Enter a color such as #3b82f6.",
-  "d027600571b6ee8c": "Thread prompt",
-  "57be7ea0e18d8425": "Included privately with the title on every turn.",
-  "dca22da0308e6c93": "Could not change MadoHomu project",
-  "9b6904b975f67cda": "スレッド設定を編集",
-  "b7e516bfb83821e4": "Move to",
-  "47d2e49809859c37": "Scratch",
   "32c57f1e231692b0": "Could not save choices on this phone. Try again.",
   "f23c8e305b4ded97": "Could not save HomuCode features. Try again.",
   "a446d8ba6739f616": "Name this device",
@@ -14227,7 +14012,6 @@
   "c1f135ea23af7661": "Only the current thread",
   "4876c4fa668cec45": "Current thread and its subagents",
   "f59ff47a86a57e41": "No selected environment supports this feature.",
-  "f10fafa244e90a32": "一つのプロジェクトに集中するためのビューです。朝のブリーフィングも設定できます。有効にすると、アプリランチャーに MadoHomu 専用のアイコンが追加されます。",
   "51cd6ee3a5161598": [["label"], " supports this"],
   "197a331cf070b941": [["label"], " gets this when it reconnects"],
   "6942c38b48c5e900": [["label"], " does not support this"],
@@ -14245,14 +14029,6 @@
   "aaaacd56f1ccdf9b": "Extra features",
   "5d9050c5b7ed6308": "This phone",
   "e2f13ac062a4dc83": "Server choices apply to every selected environment. Phone choices apply to this phone.",
-  "eee7d2e73ea2c1eb": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    "前に更新"
-  ],
   "bf1726f1692ef411": "Per-agent throttle (bytes)",
   "e2363ce18ecdb19f": "Per-agent cap (bytes)",
   "e235a9af5cf61997": "Group throttle (bytes)",
@@ -14299,36 +14075,6 @@
   "53e4dbaa89ab0bc6": "Status line command",
   "cd726016f1362d1f": "組み込み",
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
-  "ba30007427030d21": "None",
-  "3deffe7f38a97a23": "HomuCode lists none of them.",
-  "0c922e5be6e8a3e5": [["scratch"], " only"],
-  "773729b0bfecf982": "HomuCode lists the threads not pinned in MadoHomu.",
-  "cc61c0e08d01bcfe": "すべて",
-  "8bf6ef78b61f874a": "HomuCode lists every thread of the project.",
-  "085c4295233b322e": ["Working ", ["scratch"], " threads move to their own section."],
-  "54720a32fc17676c": ["Top of ", ["scratch"]],
-  "ddc502b4caffe401": ["Working threads sort first in ", ["scratch"], "."],
-  "ad72d4bc5846ea3e": "Leave in place",
-  "f0778d2959cac166": "Working threads keep their place.",
-  "b97641c3f9502af1": "ホームのスレッド一覧に MadoHomu を表示",
-  "b590b3cd437ab164": "ナビゲーションレールが非表示のときに MadoHomu の行を追加します。",
-  "3dfd8b0e5e5dd02b": "Enable MadoHomu",
-  "720341438943e817": "一つのプロジェクトに集中するためのビューです。有効にすると、アプリランチャーに MadoHomu 専用のアイコンが追加されます。",
-  "30270d7289f09fe3": "A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.",
-  "fe153fb8ceadd2f9": "Morning brief",
-  "096d5f71303c6da2": "A daily summary and proposed next steps. The agent plans and asks for approval before acting.",
-  "ac7bead8f0e54b2c": "Morning brief time",
-  "b2e71d76010126d5": ["Time zone: ", ["timeZone"]],
-  "6886f0d9844b79b9": "Server time",
-  "9ec22175280fa00e": "Save time",
-  "969ff236a8cab8dd": "Choose an environment in the filter to configure MadoHomu.",
-  "80cf1ec7a2fbbd27": "Connect to an environment to configure MadoHomu.",
-  "bf408ca3bacd7469": "MadoHomu project",
-  "2153249e46454178": "Show MadoHomu threads in HomuCode",
-  "0e664591e303e30b": "Working threads",
-  "ebead49b7b1f3819": "Daily time (HH:MM)",
-  "a4a9a7d28bc608b3": "Enter a time such as 09:00.",
-  "da0dc475b7661db3": "設定を含めてセクションが 6 つになると、タブをカスタマイズできるようになります。",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",
@@ -14349,11 +14095,6 @@
   "3b27a6a490c52fa4": "Apply",
   "983cb1fed85ac8ed": "Decide later",
   "8b3d3732c59f64c8": "Turn off sync on this phone",
-  "0a1c9427cbd01f9d": "サイドバーについてちょっと質問",
-  "c614c08c639817dd": "サンプルのスレッド",
-  "909dbf92f5234c01": "項目を長押しして別の行にドラッグするか、「非表示」にドラッグして隠します。タイトル、ブランチ、環境をタップすると表示方法を変更できます。",
-  "4c038f36c3acf7ca": [["environment"], " での方法"],
-  "8826d571202a4a94": "優先順",
   "6f4187907c093c8f": "HomuCode checkout",
   "8d3cf277f4e18918": "Boat CLI",
   "02a4014a5b1be73e": "Cloud machine type",
@@ -14421,13 +14162,9 @@
   "6bca48a0a043576e": "Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.",
   "b069a767ce3382a0": "Device names",
   "7c0ea8ffddb8eb7d": "This connection cannot run build tools.",
-  "1c1929d5704758d3": "リンクされた環境",
-  "c7bf5f50c9f01bd4": "マシン上のエージェントがあなたの他のマシンで作業し、他のマシンのエージェントがそのマシンで作業できるようにします。各マシンでオンにしてください。オフの間はリンク経由で新しい処理は開始されませんが、実行中のタスクは完了します。",
   "3d9d8c6250b89612": "On a Mac, or on Linux with Btrfs or XFS, clone new worktrees from a checkout cached in the Homu home folder instead of writing every file, so they share disk space until files change. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "feeb0e98e2b2eea6": "Keep watched pull requests in Working",
   "c28c917078593085": "Keep threads in Working after their pull request checks finish.",
-  "115808deb6cce3ae": "ベータ: エージェントのフィードバック",
-  "0679c5c182b11ff5": ["ベータ: エージェントのフィードバック · ", ["label"]],
   "267d3b7b6b0d049e": "settings sync",
   "c56e09aac08ebf7a": "sync devices",
   "86b104c2feb33b12": "faster phone launch",
@@ -14435,15 +14172,6 @@
   "c57a6ef2b80a4119": "hide sender line sent from device",
   "5c8e7dd206305d0b": "this phone",
   "dee2c56510f0fa4f": "device name",
-  "302646418d320ebe": "ホームのスレッド一覧に MadoHomu を表示",
-  "36e827087e97b961": "madohomu",
-  "683796572649dde6": "duet",
-  "3b630b1ed5460b82": "show madohomu threads in homu code",
-  "c2a9bf6e56f6cd4f": "hide threads",
-  "a3825af4c05e9e8b": "scratch",
-  "90aa7dd4ac327d1a": "focused project",
-  "e1151b4a67a34f0c": "morning brief",
-  "b127734b63190d66": "daily time",
   "2da005d8f245867a": "extra features",
   "bfdf8db2738570cb": "delegation",
   "83af3be675086977": "subagents inherit parent pin",
@@ -14482,41 +14210,7 @@
   "af0d0ad6317efdf5": "appimage",
   "fdd373ab85a9a260": "boat",
   "158774b943185c5c": "watched pull requests",
-  "672bcc1d167c9b18": "MadoHomu draft kept",
-  "861573324e282072": "The original MadoHomu project is unavailable.",
-  "fa42f6e3fc9514dc": "Reconnect to its machine or restore the project to continue.",
-  "f3bcfdb45a006756": "What should we build?",
-  "cdbb4006ff40316e": "This draft belongs to its original MadoHomu project.",
-  "4a498d0b15b91d52": "ユーザーの入力が必要です",
-  "c13b0dcd28ab3056": {
-    "t": "Plural",
-    "i": 1,
-    "d": {
-      "b": {
-        "other": [
-          {
-            "i": 2,
-            "v": "v"
-          },
-          " 件の質問"
-        ]
-      },
-      "t": "p"
-    }
-  },
-  "a5ab121035166e53": "未回答の項目を入力してください",
-  "438a7cae358e3219": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · 単独で実行"
-  ],
   "f10d3b69032abd76": "Chosen",
-  "4c0433f2ec281a32": "このターンにエージェントはいません。",
-  "56a4f42d7088ad75": "モニター",
-  "51501c6c2d5a471e": "バックグラウンドタスク",
-  "f23bdd9e60895d3b": ["サブエージェント ", ["label"], " を開く"],
   "e429aed8d5735c23": "現在の作業を中断してこのメッセージを届けます",
   "e70ce9efab950129": "軌道修正メッセージを送信できませんでした",
   "56c299dfc7925874": "Automatic · Scheduled task",
@@ -14525,29 +14219,9 @@
   "de15a761c845d969": "Previous match",
   "0a64b8e3c2f85eed": "Next match",
   "a5c773ea160bd33a": "Close find",
-  "d2332b6459392f0d": [
-    "メモリがエージェントの動作を遅くしている中で ",
-    ["usage"],
-    " を使用しています。停止すると他のエージェントが楽になります。"
-  ],
   "dad80e13aba5dbc6": ["Automatic · ", ["task"]],
   "5b829bb5831fcb62": ["今すぐ方向転換、キュー内のメッセージ ", ["number"]],
   "1a3a884eff776d18": "今すぐ方向転換",
-  "929fa6f166a04e99": "このスレッドは現在のモバイルのスナップショットでは利用できません。",
-  "f07f7b8c68b73545": "Back to MadoHomu",
-  "ec8d146a2c411dc1": ["モデルを表示: ", ["provider"], "、", ["model"]],
-  "b574088365d63a31": ["モデルを非表示: ", ["provider"], "、", ["model"]],
-  "eb063890f20c2cbb": "カタログ",
-  "a146ee1d9ef69ff7": "非表示のモデルを管理",
-  "fd0e3dabf28f6c06": "スレッドの設定",
-  "92482884b20a2264": "スレッドの設定をキャンセル",
-  "686ff5c5493e3e5b": "モデルのフィルター",
-  "056a7d2d40da10d3": "お気に入りのみ",
-  "c1899370994a56c8": "プロバイダー",
-  "3810eda57e4cf9bb": "旧版のモデルを表示",
-  "6981a79a41fb2188": "保存",
-  "58ca2fa0558f5710": "完了",
-  "44e006e05711cd76": "オプション",
   "63182d7d549d3704": ["Status line failed: ", ["error"]],
   "6e29e5c4f5cc2da1": "HomuCodeの設定",
   "00f51a6430e3c5cd": "期間終了",
@@ -14586,17 +14260,9 @@
       }
     ]
   ],
-  "2ba77c3f51688bba": "Reconnect to the original machine or restore the MadoHomu project, then try again.",
-  "bd8a6bacbd096116": "Switch this draft back to the machine and project where you opened it, then try again.",
-  "40ac52eb9c57897e": "Reconnect to the original machine so MadoHomu's settings can load, then try again.",
-  "cffcfa7f2f6db5ea": "Enable MadoHomu and select the original project in MadoHomu settings, then try again.",
   "0faafa25c57bee17": "Collapses the folder.",
   "80611706bf178fec": "Expands the folder.",
-  "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "098d74dec417a467": "Show more settled threads",
-  "9391c14f43d2300f": "同期待ち",
-  "e42976095384db57": [["label"], "、", ["summary"]],
-  "d45dc451f6f567a2": "並べ替え",
   "b84493eb86ee0b33": "アプリの再インストールが必要です",
   "c673cc3e76d19be1": [
     "HomuCode ",
@@ -14604,88 +14270,6 @@
     " には新しいアプリのビルドが必要です。新しい APK をインストールするまで、このインストールにはアップデートが届きません。"
   ],
   "274e2ec91115bac6": "APK をダウンロード",
-  "15e5138588b1ae1d": [
-    "残り",
-    " ",
-    {
-      "t": "Text",
-      "i": 1,
-      "c": [
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    }
-  ],
-  "7b93ae1a94cbf801": "トークンの素のコスト",
-  "5adf08393a398d50": "* API の正規料金で請求された場合",
-  "f76787a89714a83e": [
-    [
-      "count",
-      "plural",
-      {
-        "other": [["sessions"], " セッションの合計"]
-      }
-    ]
-  ],
-  "a9f93d88f46da966": ["コストの ", ["share"], " · ", ["tokens"], " トークン"],
-  "537e46319d96bb6d": ["トークンの ", ["share"], " · ", ["cost"]],
-  "fa9f7f538b97854d": ["トークンの ", ["share"], " · 単価不明"],
-  "cf2ff8847f78cd79": ["単価不明 · ", ["tokens"], " トークン"],
-  "f03e8cc5b9869a42": "音声入力を終了",
-  "28e0e9951a3121ab": [["status"], "、", ["destination"], " に音声入力中"],
-  "26fd3bee79115f93": "音声入力のコントロールを表示します",
-  "c43ff42b3f7fabea": "音声入力のコントロールを非表示にします",
-  "7c2c2c4718b7abf6": "Update HomuCode to transcribe on an environment.",
-  "357e12a1c75e47a0": ["録音中 ", ["time"]],
-  "5609160185fd6322": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "に質問"
-  ],
-  "de0fac3298075778": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " · ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "に開始"
-  ],
-  "4706e84535c91ec9": [
-    "あなた、",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "182751b6ee839a4a": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "に回答"
-  ],
-  "9697d26849df3c8d": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "、",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "717fd012104018c8": "アーカイブ済み",
   "6a1eed35c5d4c0ea": "5 時間枠の消費ペースの平滑化",
   "eee81b5b3293a530": "週間枠の消費ペースの平滑化",

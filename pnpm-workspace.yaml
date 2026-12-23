@@ -259,7 +259,7 @@ packageExtensions:
   "@effect/vitest@*":
     dependencies:
       vite-plus: "catalog:"
-  "@alchemy.run/test@2.0.0-beta.85":
+  "@alchemy.run/test@2.0.0-beta.88":
     dependencies:
       vite-plus: "catalog:"
   expo-quick-actions@*:
@@ -283,12 +283,12 @@ packageExtensions:
     dependencies:
       undici-types: "7.16.0"
       undici: "catalog:"
-  "@alchemy.run/cloudflare@2.0.0-beta.85":
+  "@alchemy.run/cloudflare@*":
     dependencies:
-      "@cloudflare/workers-types": "4.20260604.1"
+      "@cloudflare/workers-types": "5.20261129.1"
   "@effect/sql-sqlite-do@*":
     dependencies:
-      "@cloudflare/workers-types": "4.20260604.1"
+      "@cloudflare/workers-types": "5.20261129.1"
   "@clerk/shared@*":
     dependencies:
       "@zxcvbn-ts/core": "3.0.4"
@@ -303,6 +303,13 @@ packageExtensions:
   remark-parse@*:
     dependencies:
       vfile: "*"
+  nitro-ui-renderer@*: &types-react
+    dependencies:
+      "@types/react": ~19.3.0
+  nitro-ui-navigation@*: *types-react
+  nitro-ui-glass@*: *types-react
+  "@effect/atom-react@*": *types-react
+  "@react-navigation/core@*": *types-react
   uniwind@*:
     dependencies:
       "@react-native/virtualized-lists": "*"

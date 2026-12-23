@@ -5,8 +5,15 @@ import * as DateTime from "effect/DateTime";
 
 import { CursorOrchestratorReplayHarness } from "../src/orchestration-v2/Adapters/CursorAdapter.testkit.ts";
 import { messageRestartInput } from "../testkit/fixtures/message_steering/input.ts";
-import { timestampedPrompt, UNKNOWN_DEVICE_HUMAN_LINE } from "../testkit/ReplayMessageTimestamps.ts";
-import { MESSAGE_STEERING_INITIAL_PROMPT, MESSAGE_STEERING_STEER_PROMPT, SKILL_INVOCATION_CURSOR_MESSAGE } from "../testkit/fixtures/shared.ts";
+import {
+  timestampedPrompt,
+  UNKNOWN_DEVICE_HUMAN_LINE,
+} from "../testkit/ReplayMessageTimestamps.ts";
+import {
+  MESSAGE_STEERING_INITIAL_PROMPT,
+  MESSAGE_STEERING_STEER_PROMPT,
+  SKILL_INVOCATION_CURSOR_MESSAGE,
+} from "../testkit/fixtures/shared.ts";
 import {
   findReplayFixture,
   itRunsReplayFixtures,
@@ -35,7 +42,7 @@ describe("Cursor replay fixtures", () => {
                       },
                     }
                   : entry;
-              }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
+              }),
             }
           : (input.transformTranscript?.(transcript) ?? transcript),
     }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
@@ -70,8 +77,8 @@ describe("Cursor replay fixtures", () => {
               );
             }
             return { ...entry, frame: { ...frame, message } };
-          }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
-        }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
+          }),
+        }),
       }).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
     );
   }

@@ -38,5 +38,12 @@ export function redirectSettingsEntry({ location }: { location: ParsedLocation }
     throw redirect({ to: "/settings/general", hash: true, replace: true });
   }
   const moved = movedSettingsPath(pathname, location.hash);
-  if (moved) throw redirect({ to: moved, search: true, hash: true, replace: true });
+  if (moved) {
+    throw redirect({
+      to: moved,
+      search: true,
+      hash: pathname === "/settings/building-t3" && !location.hash ? "building-t3" : true,
+      replace: true,
+    });
+  }
 }

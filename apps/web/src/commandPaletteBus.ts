@@ -1,7 +1,6 @@
 import type { EnvironmentId, PullRequestLinkedThreadsResult } from "@t3tools/contracts";
 
 import type { DraftId } from "./composerDraftStore";
-import type { CommandPaletteProjectAdded } from "./components/CommandPalette.logic";
 import {
   dispatchCommandPalette,
   isCommandPaletteMounted,
@@ -19,10 +18,6 @@ export interface CommandPaletteOpenDetail {
   readonly draftId?: DraftId | null;
   readonly query?: string;
   readonly linkedThreads?: CommandPaletteLinkedThreads;
-  /** With `open: "add-project"`: called with the added project instead of opening a thread in it. */
-  readonly onProjectAdded?: CommandPaletteProjectAdded;
-  /** With `open: "add-project"`: the machines available for the new project. */
-  readonly environmentIds?: ReadonlyArray<EnvironmentId>;
 }
 
 export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void {
@@ -35,8 +30,6 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
     dispatchCommandPalette({
       _tag: "OpenAddProject",
       ...(detail.draftId ? { draftId: detail.draftId } : {}),
-      ...(detail.environmentIds ? { environmentIds: detail.environmentIds } : {}),
-      ...(detail.onProjectAdded ? { onProjectAdded: detail.onProjectAdded } : {}),
     });
   } else if (detail.query !== undefined) {
     dispatchCommandPalette({

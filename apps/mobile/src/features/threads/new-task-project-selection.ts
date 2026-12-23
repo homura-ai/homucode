@@ -1,5 +1,3 @@
-import { m } from "../../i18n/messages";
-import { msg } from "gt-react-native";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
 import {
@@ -211,34 +209,6 @@ export function resolveDraftProjectSelection(
   }
   const onlyScope = projectScopes.length === 1 ? projectScopes[0] : null;
   return onlyScope ? { kind: "select", project: onlyScope.representative } : { kind: "pick" };
-}
-
-export function madohomuDraftSendBlockReason(
-  origin: Partial<ProjectRef> | undefined,
-  selected: Pick<EnvironmentProject, "environmentId" | "id"> | undefined,
-  settings: Pick<ServerConfig["settings"], "madohomuEnabled" | "madohomuProjectId"> | undefined,
-): string | null {
-  if (!selected) {
-    return m(
-      msg("Reconnect to the original machine or restore the MadoHomu project, then try again."),
-    );
-  }
-  if (origin?.environmentId !== selected.environmentId || origin.projectId !== selected.id) {
-    return m(
-      msg("Switch this draft back to the machine and project where you opened it, then try again."),
-    );
-  }
-  if (settings === undefined) {
-    return m(
-      msg("Reconnect to the original machine so MadoHomu's settings can load, then try again."),
-    );
-  }
-  if (!settings.madohomuEnabled || settings.madohomuProjectId !== selected.id) {
-    return m(
-      msg("Enable MadoHomu and select the original project in MadoHomu settings, then try again."),
-    );
-  }
-  return null;
 }
 
 /** The live copy of the thread list's filtered project a new thread starts in: the remembered one if it is a copy. */

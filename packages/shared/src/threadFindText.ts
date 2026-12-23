@@ -414,14 +414,17 @@ export function searchableMessageSegments(
     if (isAttachmentOnlyBootstrapPrompt(message.text)) return [];
     const text = message.context ? message.text : upgradeLegacyContextMessage(message.text).text;
     if (userTextFormat === "plain") return plainThreadFindText(text);
-    return markdownThreadFindText(userTextFormat === "literal-plus" ? escapePlusListMarkers(text) : text, {
-      userMessage: true,
-      cwd,
-      skills,
-      theme,
-      windowsDrivePaths,
-      homeDirectory,
-    });
+    return markdownThreadFindText(
+      userTextFormat === "literal-plus" ? escapePlusListMarkers(text) : text,
+      {
+        userMessage: true,
+        cwd,
+        skills,
+        theme,
+        windowsDrivePaths,
+        homeDirectory,
+      },
+    );
   }
   if (message.role !== "assistant") return null;
   const text =

@@ -308,7 +308,7 @@ export const make = (input: {
               modelSelection,
               model: modelSelection.model,
             })
-            .pipe(Effect.asVoid),
+            .pipe(Effect.as(true)),
         applyThreadTitle: ({ providerThread, title }) =>
           calls
             .suspend("applyThreadTitle", { ...threadOf(providerThread), title })

@@ -1,6 +1,5 @@
 import {
   DEFAULT_SERVER_SETTINGS,
-  ThreadId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -791,31 +790,6 @@ describe("resolveSpeechPostProcessingModelSelection", () => {
         .speechPostProcessingModelSelection,
     ).toBeNull();
   });
-});
-
-it("merges MadoHomu thread entries without losing pin state or other threads and allows clearing icon, color and prompt", () => {
-  const one = ThreadId.make("one");
-  const two = ThreadId.make("two");
-  const initial = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
-    madohomuThreads: {
-      [one]: { icon: "☀️", prompt: "Daily brief", color: "#ff0055", pinned: false },
-      [two]: { icon: "lucide:code", prompt: "Keep this prompt" },
-    },
-  });
-  const updated = applyServerSettingsPatch(initial, {
-    madohomuThreads: { [one]: { icon: null, prompt: "", color: null } },
-  });
-  expect(updated.madohomuThreads[one]).toEqual({
-    icon: null,
-    prompt: "",
-    color: null,
-    pinned: false,
-  });
-  expect(updated.madohomuThreads[two]).toEqual(initial.madohomuThreads[two]);
-  const kept = applyServerSettingsPatch(updated, {
-    madohomuThreads: { [one]: { ...updated.madohomuThreads[one]!, pinned: true } },
-  });
-  expect(kept.madohomuThreads[one]).toEqual({ icon: null, prompt: "", color: null, pinned: true });
 });
 
 describe("resolveReviewGuideModelSelection", () => {

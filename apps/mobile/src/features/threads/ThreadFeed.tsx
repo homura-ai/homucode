@@ -54,6 +54,7 @@ import {
   ThreadHandoffDivider,
   ThreadMovedDivider,
   ThreadHandoffRow,
+  ThreadModelSwitchDivider,
   ThreadModelSwitchNote,
 } from "./thread-handoff-row";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
@@ -132,6 +133,7 @@ import {
   executeAtomQuery,
   settlePromise,
   squashAtomCommandFailure,
+  isAtomCommandInterrupted,
 } from "@t3tools/client-runtime/state/runtime";
 import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
 import { markdownImageSizeKey } from "@t3tools/shared/markdownLinks";
@@ -149,12 +151,7 @@ import { imageMimeType } from "@t3tools/shared/image";
 import { videoMimeType } from "@t3tools/shared/video";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { textDirection } from "@t3tools/shared/textDirection";
-import {
-  StackActions,
-  useFocusEffect,
-  useIsFocused,
-  useNavigation,
-} from "@react-navigation/native";
+import { useFocusEffect, useIsFocused, useNavigation } from "@react-navigation/native";
 import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspaceColumns";
 import { useDeviceType } from "../../native/native-layout-metrics";
 import { useStableCallback } from "../../lib/useStableCallback";
@@ -2422,7 +2419,6 @@ function renderFeedEntry(
     readonly contentWidth: number;
     readonly threadTitle: string;
     readonly workflowOpening: ReturnType<typeof useWorkflowOpening>;
-    readonly userMessageGrouping: GroupedThreadFeedRow["userMessageGrouping"];
     readonly m: ReturnType<typeof useMessages>;
   },
 ) {
@@ -2808,27 +2804,27 @@ function renderFeedEntry(
       const rowId = `automation:${message.id}`;
       return (
         <>
-        <ThreadAutomationMessageRow
-          environmentId={props.environmentId}
-          showMessageSenderLabels={props.showMessageSenderLabels}
-          text={presentation.text}
-          context={message.context}
-          scheduledTaskId={presentation.scheduledTaskId}
-          timestampLabel={props.formatMessageTime(message.createdAt)}
-          expanded={props.expandedWorkRows[rowId] ?? false}
-          onToggle={() => props.onToggleWorkRow(rowId, entry.id)}
-          bubbleColor={userBubbleColor}
-          bubbleMaxWidth={props.duoColumns ? "85%" : props.userBubbleMaxWidth}
-          contentMaxWidth={props.userBubbleMaxWidth - USER_BUBBLE_HORIZONTAL_PADDING * 2}
-          iconSubtleColor={iconSubtleColor}
-          markdownStyles={markdownStyles.user}
-          reviewCommentColors={props.reviewCommentColors}
-          skills={props.skills}
-          linkHandlers={props.markdownLinkHandlers}
-          renderImage={props.renderMarkdownImage}
-          onCancelPendingWorkRowCopy={props.onCancelPendingWorkRowCopy}
-          note={modelSwitchNote}
-        />
+          <ThreadAutomationMessageRow
+            environmentId={props.environmentId}
+            showMessageSenderLabels={props.showMessageSenderLabels}
+            text={presentation.text}
+            context={message.context}
+            scheduledTaskId={presentation.scheduledTaskId}
+            timestampLabel={props.formatMessageTime(message.createdAt)}
+            expanded={props.expandedWorkRows[rowId] ?? false}
+            onToggle={() => props.onToggleWorkRow(rowId, entry.id)}
+            bubbleColor={userBubbleColor}
+            bubbleMaxWidth={props.duoColumns ? "85%" : props.userBubbleMaxWidth}
+            contentMaxWidth={props.userBubbleMaxWidth - USER_BUBBLE_HORIZONTAL_PADDING * 2}
+            iconSubtleColor={iconSubtleColor}
+            markdownStyles={markdownStyles.user}
+            reviewCommentColors={props.reviewCommentColors}
+            skills={props.skills}
+            linkHandlers={props.markdownLinkHandlers}
+            renderImage={props.renderMarkdownImage}
+            onCancelPendingWorkRowCopy={props.onCancelPendingWorkRowCopy}
+            note={modelSwitchNote}
+          />
           {canSendSteerNow(message.projectedItem, props.threadId) ? (
             <SendSteerNowButton
               environmentId={props.environmentId}

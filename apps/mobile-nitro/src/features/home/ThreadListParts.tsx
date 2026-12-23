@@ -214,17 +214,17 @@ export function ThreadGroupHeader(props: {
         disabled: !props.canSnooze,
         children: [
           // Native submenus do not inherit the parent's disabled state.
+          {
+            id: GROUP_MENU_ACTION_IDS.snoozeCustom,
+            title: customSnoozeTitle,
+            disabled: !props.canSnooze,
+          },
           ...presets.map((preset) => ({
             id: `snooze:${preset.id}`,
             title: preset.label,
             subtitle: preset.whenLabel,
             disabled: !props.canSnooze,
           })),
-          {
-            id: GROUP_MENU_ACTION_IDS.snoozeCustom,
-            title: customSnoozeTitle,
-            disabled: !props.canSnooze,
-          },
         ],
       },
       ...editEntries,

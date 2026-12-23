@@ -44,7 +44,7 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import { pendingStoppedDelegatedTasks } from "./RestartBackgroundNote.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
@@ -56,7 +56,7 @@ const adapter = {
   getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("Runs here never reach a provider"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerTest = ThreadManagementService.layer.pipe(
   Layer.provideMerge(
@@ -2218,10 +2218,10 @@ it.effect.each([
       const otherInstanceId = ProviderInstanceId.make("codex-other");
       const eventQueues = new Map<
         ProviderSessionId,
-        Queue.Queue<ProviderAdapter.ProviderAdapterV2Event>
+        Queue.Queue<ProviderAdapter.ProviderAdapterEvent>
       >();
-      const started: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
-      const interrupted: Array<ProviderAdapter.ProviderAdapterV2InterruptInput> = [];
+      const started: Array<ProviderAdapter.ProviderAdapterTurnInput> = [];
+      const interrupted: Array<ProviderAdapter.ProviderAdapterInterruptInput> = [];
       let opened = 0;
       // Fresh context on a one-thread-per-session provider puts the follow-up on its own session.
       // The session itself reports shared threads so fresh-context cleanup leaves the stopped
@@ -2237,7 +2237,7 @@ it.effect.each([
         : CodexProviderCapabilities;
       const liveAdapter = (
         instanceId: ProviderInstanceId,
-      ): ProviderAdapter.ProviderAdapterV2["Service"] => ({
+      ): ProviderAdapter.ProviderAdapter["Service"] => ({
         ...adapter,
         instanceId,
         getCapabilities: () => Effect.succeed(adapterCapabilities),
@@ -2245,7 +2245,7 @@ it.effect.each([
           Effect.gen(function* () {
             opened += 1;
             const now = yield* DateTime.now;
-            const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+            const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
             eventQueues.set(input.providerSessionId, events);
             return {
               instanceId,

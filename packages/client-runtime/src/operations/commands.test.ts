@@ -1068,6 +1068,8 @@ describe("V2 environment commands", () => {
         },
       ]);
     }).pipe(Effect.provide(layerTestRandom)),
+  );
+
   it.effect(
     "uses targeted projection field reads for stop, interrupt, revert, and worktree launch",
     () =>
@@ -1316,6 +1318,5 @@ describe("V2 environment commands", () => {
         expect(launches[0]?.reuseExistingThread).toBe(true);
         expect(launches[1]?.reuseExistingThread).toBe(true);
       }).pipe(Effect.provide(layerTestRandom)),
-    ),
   );
 });

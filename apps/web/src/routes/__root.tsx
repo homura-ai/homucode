@@ -1,5 +1,4 @@
 import { SettingsSyncDialogHost } from "../components/SettingsSyncDialog";
-import { DesktopMadoHomuCoordinator } from "../components/desktop/DesktopMadoHomuCoordinator";
 import { FeatureOffersDialog } from "../components/onboarding/FeatureOffers";
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
 import { type ServerLifecycleWelcomePayload } from "@t3tools/contracts";
@@ -207,7 +206,6 @@ function RootRouteBranch() {
   const appHosts = (
     <>
       <FeatureOffersDialog />
-      {isElectron ? <DesktopMadoHomuCoordinator /> : null}
       {/* Pairing links confirm through ConfirmDialogHost, so this mounts alongside it. */}
       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
         <DesktopWebLinkCoordinator />

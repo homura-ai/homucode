@@ -699,7 +699,7 @@ describe("Regressions: Steering & Stop Safety", () => {
         Story.turnInterrupts(t),
         Story.turnStarts(
           t,
-          /worker[^\n]*\n\nupdate one\n\n[^\n]*worker[^\n]*\n\n[^\n]*t3_thread_read [^\n]*\n\nUser message:\nreplacement$/,
+          /update one\n\n\[T3\] [^\n]*worker[^\n]*\n\n[^\n]*t3_thread_read [^\n]*\n\n(?:\[T3\] [^\n]*\n\n)?User message:\n[^\n]*replacement/,
         ),
         Story.emit(Provider.restartPromptRecorded(t)),
         Story.emit(Provider.turnCompleted(t)),
@@ -721,7 +721,7 @@ describe("Regressions: Steering & Stop Safety", () => {
       Story.emit(Provider.steerUpdated(t, { status: "pending" })),
       Story.when(Thread.restart(t, "replacement")),
       Story.turnInterrupts(t),
-      Story.turnStarts(t, "update\n\nreplacement"),
+      Story.turnStarts(t, /update\n\n(?:\[T3\] [^\n]*\n\n)?[^\n]*replacement/),
       Story.emit(Provider.turnInterrupted(t, { promptDropped: true })),
       Story.turnStarts(t, /update$/),
       Story.runs(t, ["interrupted", "running"]),

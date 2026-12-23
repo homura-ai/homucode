@@ -274,6 +274,7 @@ describe("subscription widget snapshots", () => {
     const before = buildSubscriptionUsageSnapshot(
       makePresentations([initialProvider], [initialHub]),
       deepLink,
+      now,
     );
     expect(before.checkedAt).toBe(now);
     expect(before.providers.map((entry) => entry.expiresAt)).toEqual([
@@ -317,6 +318,7 @@ describe("subscription widget snapshots", () => {
     const after = buildSubscriptionUsageSnapshot(
       makePresentations(updatedProviders, updatedSources),
       deepLink,
+      now,
     );
     expect(after.checkedAt).toBe(tenMinutesLaterMs);
     expect(after.providers.map((entry) => entry.expiresAt)).toEqual([
@@ -483,53 +485,11 @@ describe("widget refresh probes", () => {
           finish = resolve;
         }),
     );
-    expect(before.checkedAt).toBe(now);
-    expect(before.providers.map((entry) => entry.expiresAt)).toEqual([
-      now + 15 * 60_000,
-      now + 15 * 60_000,
-    ]);
-
-    const tenMinutesLater = "2026-09-05T12:10:00.000Z";
-    const tenMinutesLaterMs = Date.parse(tenMinutesLater);
-    const providerStamps = serverProviderCheckStamps(
-      [initialProvider],
-      [
-        {
-          ...initialProvider,
-          checkedAt: tenMinutesLater,
-          usageLimits: { ...initialProvider.usageLimits!, checkedAt: tenMinutesLater },
-        },
-      ],
-    );
-    const sourceStamps = usageLimitSourceCheckStamps(
-      [initialHub],
-      [
-        {
-          ...initialHub,
-          checkedAt: tenMinutesLater,
-          accounts: [
-            {
-              ...initialHub.accounts[0]!,
-              usageLimits: { ...initialHub.accounts[0]!.usageLimits, checkedAt: tenMinutesLater },
-            },
-          ],
-        },
-      ],
-    );
-
-    const updatedProviders = applyServerProviderCheckStamps([initialProvider], providerStamps);
-    const updatedSources = applyUsageLimitSourceCheckStamps([initialHub], sourceStamps);
-    expect(updatedProviders[0]?.models).toBe(models);
-    expect(updatedSources[0]?.accounts[0]?.models).toBe(initialHub.accounts[0]?.models);
-
-    const after = buildSubscriptionUsageSnapshot(
-      makePresentations(updatedProviders, updatedSources),
-      deepLink,
-    );
-    expect(after.checkedAt).toBe(tenMinutesLaterMs);
-    expect(after.providers.map((entry) => entry.expiresAt)).toEqual([
-      tenMinutesLaterMs + 15 * 60_000,
-      tenMinutesLaterMs + 15 * 60_000,
-    ]);
+    const refresh = createWidgetRefresher(probe);
+    const first = refresh(["one", "one"], now);
+    await refresh(["one"], now + WIDGET_REFRESH_INTERVAL);
+    expect(probe).toHaveBeenCalledTimes(1);
+    finish();
+    await first;
   });
 });

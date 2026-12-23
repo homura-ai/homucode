@@ -331,12 +331,12 @@ function ThreadListSelectionBar(props: {
     selectedCount > 0 && targetCount > 0 && targetCount < selectedCount;
 
   const snoozePresetActions: MenuAction[] = [
+    { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…` },
     ...props.snoozePresets.map((preset) => ({
       id: `snooze:${preset.id}`,
       title: preset.label,
       subtitle: preset.whenLabel,
     })),
-    { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…` },
   ];
 
   const handleSnoozeEvent = (event: string) => {

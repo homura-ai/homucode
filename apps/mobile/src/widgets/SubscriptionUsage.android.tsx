@@ -200,20 +200,24 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       return <Spacer key={account.name} modifiers={frameModifiers} />;
     const fill = Math.max(0, Math.min(safeWidth, (safeWidth * account.remaining) / 100));
     const upcoming = account.resetsAt !== undefined && account.resetsAt > now;
-    const refill = upcoming ? Math.max(
-      0,
-      Math.min(
-        safeWidth,
-        (safeWidth * Math.min(100 - account.remaining, account.refill ?? 0)) / 100,
-      ),
-    ) : 0;
+    const refill = upcoming
+      ? Math.max(
+          0,
+          Math.min(
+            safeWidth,
+            (safeWidth * Math.min(100 - account.remaining, account.refill ?? 0)) / 100,
+          ),
+        )
+      : 0;
     const left = timeLeft(account);
     const tick =
       left === null || safeWidth < 5
         ? null
         : Math.max(0, Math.min(safeWidth - 5, safeWidth * left - 2.5));
     const resetPillWidth = account.reset ? account.reset.length * 5.6 + 20 : 0;
-    const showReset = Boolean(labels.reset && upcoming && account.reset && safeWidth >= resetPillWidth + 24);
+    const showReset = Boolean(
+      labels.reset && upcoming && account.reset && safeWidth >= resetPillWidth + 24,
+    );
     const showTick = tick !== null && (!showReset || tick + 5 < safeWidth - resetPillWidth - 4);
     const fullFill = fillWidth && account.remaining >= 100;
     return (
@@ -390,7 +394,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       );
     }
     if (layout === "stacked") {
-      const arrow = paceArrow(line.window.accounts ?? []);
+      const arrow = paceArrow(line.window);
       const suffix = showStackedLeft ? `${text.left}${arrow}` : arrow.trim();
       const metricWidth = `${line.window.remaining}%`.length * 10 + 8 + estimateSuffixWidth(suffix);
       const stackedLabelWidth = Math.max(0, contentWidth - metricWidth - stackedHeaderGap);

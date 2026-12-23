@@ -1,3 +1,6 @@
+import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
+import { filterSearchableThreads } from "@t3tools/client-runtime/state/thread-search";
+import { deriveActiveWorkStartedAt } from "../session-logic";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
@@ -8,20 +11,20 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
 import {
-  ADD_PROJECT_SCOPE_ITEM_VALUE,
-  filterSidebarProjectScopeItems,
-  foldSidebarThreadFolders,
   hasUnseenCompletion,
+  resolveThreadListRowStatus,
   resolveThreadListStatus,
   shouldRecedeThreadListRow,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
+  ADD_PROJECT_SCOPE_ITEM_VALUE,
+  filterSidebarProjectScopeItems,
+  foldSidebarThreadFolders,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
   resolveSidebarRowThreadId,
-  filterSidebarV2VisibleThreads,
   orderItemsByPreferredIds,
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
@@ -35,7 +38,6 @@ import {
   type SidebarSearchFilters,
   type SidebarSearchShelf,
   type SidebarSearchSort,
-  shouldRecedeSidebarThread,
   resolveSidebarDropTarget,
   sidebarMarkerId,
   planSidebarGroupMove,
@@ -51,7 +53,6 @@ import {
   groupSidebarThreadsByProject,
   resolveSidebarFolderDot,
   resolveThreadFolderNewThreadProjectId,
-  sidebarFolderExpansionKeys,
   threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
@@ -61,7 +62,6 @@ import {
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
-import { resolveProjectExpanded } from "../uiStateStore";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import {
   EnvironmentId,
@@ -193,8 +193,21 @@ describe("sidebar thread lineage helpers", () => {
     });
     const threads = [root, pinned, unpinned, pinnedGrandchild, pinnedSideChat];
 
+    const partition = partitionThreadList({
+      threads,
+      now: "2026-03-09T11:00:00.000Z",
+      pinnedSubagentRows: true,
+    });
+    expect(partition.visibleThreads.map((thread) => thread.id)).toEqual([
+      root.id,
+      pinned.id,
+      pinnedGrandchild.id,
+    ]);
+    expect(partition.pinnedThreads.map((thread) => thread.id).toSorted()).toEqual(
+      [pinned.id, pinnedGrandchild.id].toSorted(),
+    );
     expect(
-      filterSidebarV2VisibleThreads(threads, null, new Set()).map((thread) => thread.id),
+      filterSearchableThreads(threads, { pinnedSubagentRows: true }).map((thread) => thread.id),
     ).toEqual([root.id, pinned.id, pinnedGrandchild.id]);
     // A pinned subagent stays a subagent; only its row is new.
     expect(pinned.lineage.parentThreadId).toBe(root.id);
@@ -206,11 +219,12 @@ describe("sidebar thread lineage helpers", () => {
     expect(resolveSidebarRowThreadId(pinnedSideChat.id, environmentId, threads)).toBe(root.id);
     // A delegated task pinned here gets a row as well.
     expect(
-      filterSidebarV2VisibleThreads(
-        [{ ...root, pinnedAt }],
-        null,
-        new Set([scopedThreadKey(scopeThreadRef(environmentId, root.id))]),
-      ),
+      partitionThreadList({
+        threads: [{ ...root, pinnedAt }],
+        now: "2026-03-09T11:00:00.000Z",
+        delegatedUnderParent: new Set([scopedThreadKey(scopeThreadRef(environmentId, root.id))]),
+        pinnedSubagentRows: true,
+      }).pinnedThreads,
     ).toHaveLength(1);
   });
 });
@@ -264,7 +278,7 @@ describe("orderItemsByPreferredIds", () => {
   });
 });
 
-describe("resolveSidebarThreadStatus", () => {
+describe("resolveThreadListStatus", () => {
   const runtime = {
     status: "running" as const,
     activeRunId: null,
@@ -278,7 +292,7 @@ describe("resolveSidebarThreadStatus", () => {
 
   it("prioritizes awaiting input over a running runtime, below approval", () => {
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         runtime,
@@ -286,7 +300,7 @@ describe("resolveSidebarThreadStatus", () => {
       }),
     ).toBe("input");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingApprovals: true,
         hasPendingUserInput: true,
@@ -297,11 +311,11 @@ describe("resolveSidebarThreadStatus", () => {
   });
 
   it("shows a waiting guest message as a Request, below the agent's own requests", () => {
-    expect(resolveSidebarThreadStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe(
+    expect(resolveThreadListStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe(
       "request",
     );
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         hasPendingUserInput: true,
         pendingGuestMessageCount: 1,
@@ -316,15 +330,15 @@ describe("resolveSidebarThreadStatus", () => {
       lastError: "Plan limit reached",
       lastErrorClass: "usage_limit" as const,
     };
-    expect(resolveSidebarThreadStatus({ ...idle, runtime: limited })).toBe("limited");
+    expect(resolveThreadListStatus({ ...idle, runtime: limited })).toBe("limited");
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "running" } })).toBe(
+      "working",
+    );
+    expect(resolveThreadListStatus({ ...idle, runtime: { ...limited, status: "completed" } })).toBe(
+      "ready",
+    );
     expect(
-      resolveSidebarThreadStatus({ ...idle, runtime: { ...limited, status: "running" } }),
-    ).toBe("working");
-    expect(
-      resolveSidebarThreadStatus({ ...idle, runtime: { ...limited, status: "completed" } }),
-    ).toBe("ready");
-    expect(
-      shouldRecedeSidebarThread({
+      shouldRecedeThreadListRow({
         status: "limited",
         isUnread: false,
         isWoke: false,
@@ -336,25 +350,25 @@ describe("resolveSidebarThreadStatus", () => {
 
   it("reports worktree setup as preparing, and failed only while the latest run failed", () => {
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "preparing" as const },
       }),
     ).toBe("preparing");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "failed" as const, lastError: "boom" },
       }),
     ).toBe("failed");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "completed" as const, lastError: "persisted" },
       }),
     ).toBe("ready");
     expect(
-      resolveSidebarThreadStatus({
+      resolveThreadListStatus({
         ...idle,
         runtime: { ...runtime, status: "idle" as const, lastError: "persisted" },
       }),
@@ -380,7 +394,7 @@ describe("resolveSidebarThreadStatus", () => {
   });
 });
 
-describe("resolveSidebarRowStatus", () => {
+describe("resolveThreadListRowStatus", () => {
   const failedRuntime = {
     status: "failed" as const,
     activeRunId: null,
@@ -399,13 +413,13 @@ describe("resolveSidebarRowStatus", () => {
   };
 
   it("settles a failure the user opened to ready, without showing Done", () => {
-    expect(resolveSidebarRowStatus({ ...failed, lastVisitedAt: undefined })).toBe("failed");
+    expect(resolveThreadListRowStatus({ ...failed, lastVisitedAt: undefined })).toBe("failed");
 
     const opened = { ...failed, lastVisitedAt: "2026-03-09T10:06:00.000Z" };
-    expect(resolveSidebarRowStatus(opened)).toBe("ready");
+    expect(resolveThreadListRowStatus(opened)).toBe("ready");
     expect(hasUnseenCompletion(opened)).toBe(false);
     // A runtime failure without a failed run has no date, so a visit cannot settle it.
-    expect(resolveSidebarRowStatus({ ...opened, latestRun: null })).toBe("failed");
+    expect(resolveThreadListRowStatus({ ...opened, latestRun: null })).toBe("failed");
   });
 
   it("does not show a stopped run as an unseen completion", () => {
@@ -518,6 +532,20 @@ describe("sidebar search filters and sort", () => {
     expect(filter({ providers: [ProviderInstanceId.make("claude")] })).toEqual(["working"]);
     expect(filter({ features: ["worktree"], shelves: ["settled"] })).toEqual(["settled-old"]);
     expect(filter({ features: ["worktree", "pull-request"] })).toEqual([]);
+  });
+
+  it("finds a thread whose background work waits on the user under Needs you", () => {
+    const thread = shell("sign-in", {
+      hasPendingUserInput: true,
+      pendingBackgroundTasks: [{ taskId: "sign-in", kind: "command", needsUserAction: true }],
+    });
+    expect(
+      filterSidebarSearchThreads(
+        [thread],
+        { ...NO_SIDEBAR_SEARCH_FILTERS, statuses: ["needs-you"] },
+        { now, shelves: [["active", [thread]]], lastVisitedAtOf: () => undefined },
+      ),
+    ).toEqual([thread]);
   });
 
   it("orders all results by the chosen sort, keeping ranked groups only for best match", () => {
@@ -1616,6 +1644,14 @@ describe("resolveSidebarFolderDot", () => {
     expect(resolveSidebarFolderDot([idle, working])).toBe("working");
     expect(resolveSidebarFolderDot([working, unread])).toBe("unread");
     expect(resolveSidebarFolderDot([unread, limited])).toBe("attention");
+    const waitsOnUser = {
+      ...idle,
+      hasPendingUserInput: true,
+      pendingBackgroundTasks: [
+        { taskId: "sign-in", kind: "command" as const, needsUserAction: true },
+      ],
+    };
+    expect(resolveSidebarFolderDot([unread, waitsOnUser])).toBe("attention");
   });
 });
 

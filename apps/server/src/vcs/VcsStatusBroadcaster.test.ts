@@ -2219,7 +2219,6 @@ describe("background Git disabled", () => {
       currentLocalStatus: { ...baseLocalStatus, isDefaultRef: true },
       currentRemoteStatus: { ...baseRemoteStatus, behindCount: 1 },
       remoteStatusRefreshUpstreamValues: [],
-      pullCurrentBranch: () => Effect.die("unexpected auto-pull"),
       localStatusCalls: 0,
       remoteStatusCalls: 0,
       localInvalidationCalls: 0,

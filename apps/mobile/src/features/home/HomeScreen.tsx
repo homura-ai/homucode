@@ -6,7 +6,6 @@ import { useGT, useMessages } from "gt-react-native";
 import { useContentTopInset } from "../../components/ui/useBarInset";
 import { usePaneRole } from "../../components/ui/Pane";
 import { ScreenContent } from "../../components/ui/ScreenContent";
-import { MadoHomuHomeEntries } from "../madohomu/MadoHomuEntries";
 import { RecentSearchList } from "./RecentSearchList";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
@@ -821,9 +820,8 @@ export function HomeScreen(props: HomeScreenProps) {
         fullSwipeWidth={fullSwipeWidth}
         onNewThreadOnBranch={props.onNewThreadOnBranch}
         thread={thread}
-        inFolder={item.folderKey !== undefined}
         extraMenuActions={actions}
-        inSyncedFolder={filed}
+        inSyncedFolder={filed || item.folderKey !== undefined}
         onExtraMenuAction={folderMenu.onAction}
         variant={item.item.variant}
         outline={item.item.outline}
@@ -934,7 +932,10 @@ export function HomeScreen(props: HomeScreenProps) {
   };
 
   // A hidden list gets no layout, so it never reports its rows as laid out.
-  const hasRowsToLayOut = props.visible && (hasAnyThreads || threadListLayout.folders.length > 0) && threadListItems.length > 0;
+  const hasRowsToLayOut =
+    props.visible &&
+    (hasAnyThreads || threadListLayout.folders.length > 0) &&
+    threadListItems.length > 0;
   // Until the sidebar column measures itself, Home lays out with the screen's insets (the unfolded
   // Duo's bar edge), then jumps. The column reports presented only after that, so check the tab.
   const awaitsColumnInsets =
@@ -1011,7 +1012,6 @@ export function HomeScreen(props: HomeScreenProps) {
               }}
             >
               <View className="w-full max-w-[430px]">
-                <MadoHomuHomeEntries />
                 <EmptyState
                   title={emptyState.title}
                   detail={emptyState.detail}
@@ -1050,7 +1050,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const listHeader = (
     <>
       {topSpacer}
-      <MadoHomuHomeEntries />
       {Platform.OS === "ios" && workspace ? (
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}
@@ -1125,7 +1124,6 @@ export function HomeScreen(props: HomeScreenProps) {
       <View className={containerClassName}>
         <ScreenContent surface="screen">
           <View className="flex-1">
-            <MadoHomuHomeEntries />
             <View
               className="flex-1 items-center justify-center px-4"
               style={{ paddingBottom: insets.bottom }}

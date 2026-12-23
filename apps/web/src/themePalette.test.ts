@@ -1,4 +1,3 @@
-import { publishedThemeDefinitions } from "@t3tools/shared/themeColors";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -9,7 +8,6 @@ import {
   invalidateCustomThemes,
   installCustomTheme,
   parseThemeFile,
-  parseThemeHalves,
   removeCustomTheme,
   replaceCustomThemeCollection,
   resolveDesktopTheme,
@@ -18,7 +16,6 @@ import {
   T3_CHAT_THEME,
   updateCustomTheme,
   CUSTOM_THEMES_STORAGE_KEY,
-  getDefaultThemeColors,
   createVividThemeColors,
   themeColorToHex,
   toCanonicalThemeColor,

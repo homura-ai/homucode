@@ -23,7 +23,6 @@ import {
   ForwardCompatibleOptional,
   OmittedWhenNull,
   ProjectId,
-  ScheduledTaskId,
   ThreadId,
   TrimmedNonEmptyString,
   TrimmedString,
@@ -1557,38 +1556,6 @@ export const SyncedClientSettings = Schema.Struct({
 });
 export type SyncedClientSettings = typeof SyncedClientSettings.Type;
 
-export const MADOHOMU_THREAD_PROMPT_MAX_LENGTH = 500;
-export const DEFAULT_MADOHOMU_ICON = "lucide:message-circle";
-export const MADOHOMU_SECTION_NAME_MAX_LENGTH = 60;
-/** A user-made MadoHomu section. Pinned threads can be filed under one. */
-export const MadoHomuSection = Schema.Struct({
-  id: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
-  name: TrimmedNonEmptyString.check(Schema.isMaxLength(MADOHOMU_SECTION_NAME_MAX_LENGTH)),
-});
-export type MadoHomuSection = typeof MadoHomuSection.Type;
-/** Which of the MadoHomu project's threads the T3 Code thread list also shows. */
-export const MadoHomuCodeVisibility = Schema.Literals(["hidden", "scratch", "all"]);
-export type MadoHomuCodeVisibility = typeof MadoHomuCodeVisibility.Type;
-/** Where a Scratch thread shows while it is working: its own section, the top of Scratch, or in place. */
-export const MadoHomuWorkingPlacement = Schema.Literals(["section", "top", "none"]);
-export type MadoHomuWorkingPlacement = typeof MadoHomuWorkingPlacement.Type;
-export const MadoHomuThreadSettings = Schema.Struct({
-  pinned: Schema.optionalKey(Schema.Boolean),
-  /** The custom section a pinned thread is filed under; absent or unknown means Pinned. */
-  section: Schema.optionalKey(Schema.NullOr(MadoHomuSection.fields.id)),
-  color: Schema.optionalKey(
-    Schema.NullOr(Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/))),
-  ),
-  /** A Lucide icon id or emoji; null shows the default icon. */
-  icon: Schema.NullOr(TrimmedNonEmptyString.check(Schema.isMaxLength(64))).pipe(
-    Schema.withDecodingDefault(Effect.succeed(null)),
-  ),
-  prompt: TrimmedString.check(Schema.isMaxLength(MADOHOMU_THREAD_PROMPT_MAX_LENGTH)).pipe(
-    Schema.withDecodingDefault(Effect.succeed("")),
-  ),
-});
-export type MadoHomuThreadSettings = typeof MadoHomuThreadSettings.Type;
-
 export const AgentMemorySettings = Schema.Struct({
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   perAgentHighBytes: PositiveInt.pipe(Schema.withDecodingDefault(Effect.succeed(6 * 1024 ** 3))),
@@ -1808,41 +1775,6 @@ export const ServerSettings = Schema.Struct({
   subagentsInheritParentPin: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   claudeHoldBackgroundCommands: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
-  ),
-  /** MadoHomu: a focused view locked to one project. */
-  madohomuDesktopAppEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  /** Linux: run the MadoHomu window as its own process so docks give it a separate icon. */
-  madohomuDesktopOwnProcess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  madohomuLauncherOpensNewWindow: Schema.Boolean.pipe(
-    Schema.withDecodingDefault(Effect.succeed(false)),
-  ),
-  madohomuEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  /** Linked environment that owns the selected MadoHomu project. */
-  madohomuDestinationEnvironmentId: Schema.NullOr(EnvironmentId).pipe(
-    Schema.withDecodingDefault(Effect.succeed(null)),
-  ),
-  madohomuProjectId: Schema.NullOr(ProjectId).pipe(
-    Schema.withDecodingDefault(Effect.succeed(null)),
-  ),
-  /** Per-thread MadoHomu look and brief. The agent sees the icon, thread title and prompt each turn. */
-  madohomuThreads: Schema.Record(ThreadId, MadoHomuThreadSettings).pipe(
-    Schema.withDecodingDefault(Effect.succeed({})),
-  ),
-  /** Custom sections, in display order, between Pinned and Scratch. */
-  madohomuSections: Schema.Array(MadoHomuSection).pipe(
-    Schema.withDecodingDefault(Effect.succeed([])),
-  ),
-  /** Manual order of pinned threads. Pinned threads not listed here come last, oldest made first. */
-  madohomuThreadOrder: Schema.Array(ThreadId).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
-  madohomuCodeVisibility: MadoHomuCodeVisibility.pipe(
-    Schema.withDecodingDefault(Effect.succeed("hidden" as const)),
-  ),
-  madohomuWorkingPlacement: MadoHomuWorkingPlacement.pipe(
-    Schema.withDecodingDefault(Effect.succeed("section" as const)),
-  ),
-  /** The scheduled task that sends the morning brief into a MadoHomu thread. */
-  madohomuMorningBriefTaskId: Schema.NullOr(ScheduledTaskId).pipe(
-    Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   /** Opt-in features this user has already been offered, by `FEATURE_OFFERS` id. */
   featureOffersSeen: Schema.Array(Schema.String).pipe(
@@ -2508,6 +2440,7 @@ export const ServerSettingsOperation = Schema.Literals([
   "read-file",
   "read-provider-history",
   "read-project-settings",
+  "stop-morning-brief",
   "read-secret",
   "remove-secret",
   "remove-stale-secret",
@@ -2729,18 +2662,6 @@ export const ServerSettingsPatch = Schema.Struct({
   workflowsEnabled: Schema.optionalKey(Schema.Boolean),
   workflowSkippedRunsKept: Schema.optionalKey(WorkflowSkippedRunsKept),
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),
-  madohomuDesktopAppEnabled: Schema.optionalKey(Schema.Boolean),
-  madohomuDesktopOwnProcess: Schema.optionalKey(Schema.Boolean),
-  madohomuLauncherOpensNewWindow: Schema.optionalKey(Schema.Boolean),
-  madohomuEnabled: Schema.optionalKey(Schema.Boolean),
-  madohomuDestinationEnvironmentId: Schema.optionalKey(Schema.NullOr(EnvironmentId)),
-  madohomuProjectId: Schema.optionalKey(Schema.NullOr(ProjectId)),
-  madohomuThreads: Schema.optionalKey(Schema.Record(ThreadId, MadoHomuThreadSettings)),
-  madohomuSections: Schema.optionalKey(Schema.Array(MadoHomuSection)),
-  madohomuThreadOrder: Schema.optionalKey(Schema.Array(ThreadId)),
-  madohomuCodeVisibility: Schema.optionalKey(MadoHomuCodeVisibility),
-  madohomuWorkingPlacement: Schema.optionalKey(MadoHomuWorkingPlacement),
-  madohomuMorningBriefTaskId: Schema.optionalKey(Schema.NullOr(ScheduledTaskId)),
   featureOffersSeen: Schema.optionalKey(Schema.Array(Schema.String)),
   backgroundCompactionEnabled: Schema.optionalKey(Schema.Boolean),
   mcpGatewayEnabled: Schema.optionalKey(Schema.Boolean),

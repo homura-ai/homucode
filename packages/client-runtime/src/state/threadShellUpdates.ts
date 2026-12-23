@@ -13,25 +13,26 @@ import type { ThreadShellUpdate } from "./threadCommandQueue.ts";
 
 /** What each thread command does to the thread's shell row, shown before the server answers. */
 
-// Until accepted, a thread with work or a question in progress stays: the server may refuse it.
-export const settle: ThreadShellUpdate = (thread, now, accepted) =>
-  !accepted &&
-  (thread.pendingRuntimeRequest !== null ||
-    ["preparing", "queued", "starting", "running", "waiting"].includes(thread.status))
+// Until accepted, an idle thread with a question in progress stays: the server may refuse it.
+// A working thread files at once and keeps its question until its turn ends.
+export const settle: ThreadShellUpdate = (thread, now, accepted) => {
+  const running = ["preparing", "starting", "running", "waiting"].includes(
+    thread.activityRunStatus ?? thread.status,
+  );
+  return !accepted && thread.pendingRuntimeRequest !== null && !running
     ? thread
     : {
         ...thread,
-        pendingRuntimeRequest: null,
+        pendingRuntimeRequest: running ? thread.pendingRuntimeRequest : null,
         settledOverride: "settled",
         settledAt: thread.settledOverride === "settled" ? (thread.settledAt ?? now) : now,
         unsettledAt: thread.activeOrderKey == null ? thread.unsettledAt : null,
         activeOrderKey: null,
         activeOrderAt: null,
-        pinnedAt: null,
-        pinOrderKey: null,
         snoozedAt: null,
         snoozedUntil: null,
       };
+};
 
 export const unsettle =
   (input: Pick<UnsettleThreadInput, "reason" | "restoreUnsettledAt">): ThreadShellUpdate =>

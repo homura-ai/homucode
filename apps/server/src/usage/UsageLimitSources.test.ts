@@ -1,3 +1,4 @@
+import * as Ref from "effect/Ref";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
 import {
@@ -25,7 +26,6 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
-import * as Ref from "effect/Ref";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -316,9 +316,6 @@ it.effect.each([
   }),
 );
 
-it.effect("reads a management key from its secret provider", () => {
-  const authorizations: Array<string | undefined> = [];
-
 it.effect("publishes the provider route while polling the quota adapter with its own key", () => {
   const requests: Array<{ url: string; method: string; authorization: string | undefined }> = [];
   const keySource = (reference: string) => ({
@@ -485,6 +482,70 @@ it.effect("refreshes on a hub configuration edit and ignores the first smoothing
   }),
 );
 
+it.effect("reads a management key from its secret provider", () => {
+  const authorizations: Array<string | undefined> = [];
+  const keySource = (reference: string) => ({
+    provider: SecretProviderId.make("homelab"),
+    reference,
+  });
+  return Effect.gen(function* () {
+    const sources = yield* UsageLimitSources.make;
+    const snapshots = yield* sources.streamChanges.pipe(
+      Stream.filter((next) => next.length > 0),
+      Stream.runHead,
+      Effect.flatMap(Effect.fromOption),
+    );
+    expect(snapshots.map(({ id, error }) => ({ id, error }))).toEqual([
+      { id: "resolved-hub", error: undefined },
+      {
+        id: "unresolved-hub",
+        error: "Could not read the management key from its secret provider.",
+      },
+    ]);
+    expect(authorizations).toEqual(["Bearer resolved-key"]);
+  }).pipe(
+    Effect.provide(
+      layerUsageTestEnv(
+        {
+          usageLimitSources: {
+            [UsageLimitSourceId.make("resolved-hub")]: {
+              kind: "cliproxy",
+              url: "https://resolved.test",
+              managementKey: keySource("cliproxy#key"),
+              enabled: true,
+            },
+            [UsageLimitSourceId.make("unresolved-hub")]: {
+              kind: "cliproxy",
+              url: "https://unresolved.test",
+              managementKey: keySource("missing#key"),
+              enabled: true,
+            },
+          },
+        },
+        HttpClient.make((request) =>
+          Effect.sync(() => {
+            authorizations.push(request.headers.authorization);
+            return HttpClientResponse.fromWeb(request, Response.json({ files: [] }));
+          }),
+        ),
+        Layer.succeed(
+          SecretResolver.SecretResolver,
+          SecretResolver.SecretResolver.of({
+            label: (provider) => Effect.succeed(provider),
+            read: (references) =>
+              Effect.succeed(
+                references.map((reference) =>
+                  reference.reference === "cliproxy#key" ? "resolved-key" : undefined,
+                ),
+              ),
+            invalidate: () => Effect.void,
+          }),
+        ),
+      ),
+    ),
+  );
+});
+
 const NOW = Date.parse("2026-11-13T12:00:00.000Z");
 const at = (hours: number) => DateTime.formatIso(DateTime.makeUnsafe(NOW + hours * 3_600_000));
 const spent = (id: string, hours: number): ServerProviderUsageWindow => ({
@@ -608,6 +669,7 @@ it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold t
             Layer.succeed(
               UsageLimitSources.UsageLimitSources,
               UsageLimitSources.UsageLimitSources.of({
+                recheckCodexCooldown: () => Effect.succeed(null),
                 current: Effect.sync(() => current),
                 refresh: Effect.suspend(() => refresh),
                 streamChanges: Stream.empty,
@@ -986,4 +1048,3 @@ it.effect(
     });
   },
 );
-});

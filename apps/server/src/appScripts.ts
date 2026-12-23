@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Node's own TypeScript stripper keeps a compiler out of every bundle.
 import * as NodeModule from "node:module";
 
 import {

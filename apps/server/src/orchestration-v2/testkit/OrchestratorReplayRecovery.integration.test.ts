@@ -90,7 +90,10 @@ const readRawTranscript = Effect.fn("readRecoveryTranscript")(function* (file: U
 });
 const readCodexTranscript = Effect.fn("readCodexRecoveryTranscript")(function* (workspace: string) {
   const transcript = yield* readRawTranscript(
-    new URL("../../../testkit/fixtures/provider_thread_resume/codex_transcript.ndjson", import.meta.url),
+    new URL(
+      "../../../testkit/fixtures/provider_thread_resume/codex_transcript.ndjson",
+      import.meta.url,
+    ),
   );
   return yield* decodeCodexTranscript(materializeReplayTranscriptWorkspace(transcript, workspace));
 });
@@ -180,7 +183,10 @@ const readClaudeCancelledSubagentResumeTranscript = Effect.fn(
 });
 const readCursorTranscript = Effect.fn("readCursorRecoveryTranscript")(function* () {
   const transcript = yield* readRawTranscript(
-    new URL("../../../testkit/fixtures/provider_thread_resume/cursor_transcript.ndjson", import.meta.url),
+    new URL(
+      "../../../testkit/fixtures/provider_thread_resume/cursor_transcript.ndjson",
+      import.meta.url,
+    ),
   );
   return yield* CursorOrchestratorReplayHarness.decodeTranscript(
     materializeReplayTranscriptRuntimeInstructions(transcript, {
@@ -389,7 +395,9 @@ describe("orchestrator replay recovery", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)).pipe(
+            Layer.provideMerge(NodeCrypto.layer),
+          ),
         ),
       ),
   );
@@ -405,7 +413,9 @@ describe("orchestrator replay recovery", () => {
       }).pipe(
         provideDeterministicTestRuntime,
         Effect.provide(
-          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)).pipe(
+            Layer.provideMerge(NodeCrypto.layer),
+          ),
         ),
       ),
   );
@@ -515,7 +525,9 @@ describe("orchestrator replay recovery", () => {
     }).pipe(
       provideDeterministicTestRuntime,
       Effect.provide(
-        Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)).pipe(
+          Layer.provideMerge(NodeCrypto.layer),
+        ),
       ),
     ),
   );
@@ -636,7 +648,9 @@ describe("orchestrator replay recovery", () => {
     }).pipe(
       provideDeterministicTestRuntime,
       Effect.provide(
-        Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Layer.merge(IdAllocator.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)).pipe(
+          Layer.provideMerge(NodeCrypto.layer),
+        ),
       ),
     ),
   );

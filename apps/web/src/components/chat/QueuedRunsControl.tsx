@@ -77,12 +77,6 @@ import { FoldedMessageHeader, useScheduledTaskTitle } from "./TimelineUserMessag
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
 import { ModelCooldownCountdown } from "./ModelCooldownCountdown";
 
-/** Fresh sessions and one-turn models (`/q`) run as their own turn; they never steer in. */
-const startsOwnTurn = (run: {
-  readonly freshContext?: boolean | undefined;
-  readonly turnOnlyModelSelection?: boolean | undefined;
-}) => run.freshContext === true || run.turnOnlyModelSelection === true;
-
 export interface EditQueuedRunRequest {
   readonly runId: RunId;
   readonly messageId: MessageId;
@@ -331,7 +325,7 @@ export function QueuedRunsControl({
     steerAll() {
       if (activeRun === null || workflow?.canPromoteToSteer !== true) return false;
       const firstOwnTurn = queued.findIndex(
-        ({ run }) => startsOwnTurn(run) || run.modelCooldownUntil !== undefined,
+        ({ run, startsOwnTurn }) => startsOwnTurn || run.modelCooldownUntil !== undefined,
       );
       const steerable = (firstOwnTurn === -1 ? queued : queued.slice(0, firstOwnTurn)).map(
         ({ run }) => run.id,

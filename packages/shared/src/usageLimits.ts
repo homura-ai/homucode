@@ -515,6 +515,7 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
 
 export function collectLimitAccounts(presentations: LimitPresentations): readonly LimitAccount[] {
   const accounts = new Map<string, LimitAccount>();
+  const planSources = new Map<string, LimitAccount>();
   const creditSources = new Map<string, LimitAccount>();
   const hubRedeems = new Map<string, LimitAccount>();
   const configs = [...presentations.values()].map((presentation) => presentation.serverConfig);
@@ -543,6 +544,14 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         Date.parse(next.limits.checkedAt) > Date.parse(previousCredit.limits.checkedAt))
     ) {
       creditSources.set(key, next);
+    }
+    const previousPlan = planSources.get(key);
+    if (
+      next.plan &&
+      (!previousPlan ||
+        Date.parse(next.limits.checkedAt) > Date.parse(previousPlan.limits.checkedAt))
+    ) {
+      planSources.set(key, next);
     }
     const previous = accounts.get(key);
     if (!previous) {
@@ -1087,7 +1096,7 @@ function poolWindows(
     const clampedUsed = Math.max(0, Math.min(100, usedPercent));
     return {
       ...base,
-      usedPercent: Math.round(clampedUsed),
+      usedPercent: clampedUsed,
       remainingPercent: Math.round(100 - clampedUsed),
       pace: meanElapsed === null ? null : paceOfShares(timedUsed, meanElapsed),
       paceRemainingPercent: meanElapsed === null ? null : Math.round((1 - meanElapsed) * 100),

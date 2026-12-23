@@ -32,8 +32,8 @@ import * as EffectWorker from "./EffectWorker.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
-import { timestampedPrompt } from "./testkit/ReplayMessageTimestamps.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import { timestampedPrompt } from "../../testkit/ReplayMessageTimestamps.ts";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
@@ -70,7 +70,7 @@ const exclusiveCapabilities: OrchestrationV2ProviderCapabilities = {
 };
 
 interface ActiveTurn {
-  readonly input: ProviderAdapter.ProviderAdapterV2TurnInput;
+  readonly input: ProviderAdapter.ProviderAdapterTurnInput;
   readonly providerTurnId: ProviderTurnId;
 }
 
@@ -93,7 +93,7 @@ function makeRestartAdapter(
   state: Ref.Ref<RestartAdapterState>,
   sessionCapabilities: OrchestrationV2ProviderCapabilities = pooledCapabilities,
   providerInstanceId = initialSelection.instanceId,
-): ProviderAdapter.ProviderAdapterV2["Service"] {
+): ProviderAdapter.ProviderAdapter["Service"] {
   return {
     instanceId: providerInstanceId,
     driver,
@@ -133,7 +133,7 @@ function makeRestartAdapter(
           });
         }
 
-        const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+        const events = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
         const now = yield* DateTime.now;
         const providerSession: OrchestrationV2ProviderSession = {
           id: sessionInput.providerSessionId,
@@ -472,7 +472,7 @@ it.live.each(["pooled", "exclusive"] as const)(
       const handoffToolId = TurnItemId.make(`turn-item:workspace-handoff:${mode}:tool`);
       // A session that closes on detach is never asked to interrupt: Claude's cannot answer.
       // Its turn is inside the handoff's own tool call, which the closed session never ends.
-      const adapter: ProviderAdapter.ProviderAdapterV2["Service"] =
+      const adapter: ProviderAdapter.ProviderAdapter["Service"] =
         mode === "pooled"
           ? base
           : {
@@ -480,8 +480,7 @@ it.live.each(["pooled", "exclusive"] as const)(
               openSession: (input) =>
                 Effect.gen(function* () {
                   const session = yield* base.openSession(input);
-                  const toolEvents =
-                    yield* Queue.unbounded<ProviderAdapter.ProviderAdapterV2Event>();
+                  const toolEvents = yield* Queue.unbounded<ProviderAdapter.ProviderAdapterEvent>();
                   return {
                     ...session,
                     events: Stream.merge(session.events, Stream.fromQueue(toolEvents)),
@@ -693,7 +692,7 @@ it.live.each([
           }
         : pooledCapabilities,
     );
-    const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+    const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
       ...base,
       openSession: (input) =>
         base.openSession(input).pipe(
@@ -713,7 +712,7 @@ it.live.each([
                   },
                 }
               : {}),
-            startTurn: (turn: ProviderAdapter.ProviderAdapterV2TurnInput) =>
+            startTurn: (turn: ProviderAdapter.ProviderAdapterTurnInput) =>
               Effect.sync(() =>
                 turns.push({ selection: turn.modelSelection, text: turn.message.text }),
               ).pipe(Effect.andThen(session.startTurn(turn))),
@@ -843,7 +842,13 @@ it.live.each([
         ProviderReplayHarness.layerWithRegistry(
           { name },
           ProviderAdapterRegistry.layerSingle(adapter),
-          { serverSettings: { applyModelChangeNow }, runEffectWorker: mode !== "changed and back" },
+          {
+            serverSettings: {
+              applyModelChangeNow,
+              providerInstances: { [providerInstanceId]: { driver } },
+            },
+            runEffectWorker: mode !== "changed and back",
+          },
         ),
       ),
     );
@@ -928,13 +933,13 @@ it.live("Stop during a restart interrupts the turn the restart could not stop", 
     });
     const base = makeRestartAdapter(state);
     // A wedged provider ignores the restart's soft cancel; only Stop ends its turn.
-    const adapter: ProviderAdapter.ProviderAdapterV2["Service"] = {
+    const adapter: ProviderAdapter.ProviderAdapter["Service"] = {
       ...base,
       openSession: (input) =>
         base.openSession(input).pipe(
           Effect.map((session) => ({
             ...session,
-            interruptTurn: (interrupt: ProviderAdapter.ProviderAdapterV2InterruptInput) =>
+            interruptTurn: (interrupt: ProviderAdapter.ProviderAdapterInterruptInput) =>
               interrupt.requestRuntimeRestart === true
                 ? session.interruptTurn(interrupt)
                 : Effect.never,
@@ -1253,7 +1258,7 @@ it.live.each(accountSwitchModes)(
                   }),
               })),
             ),
-        } satisfies ProviderAdapter.ProviderAdapterV2["Service"];
+        } satisfies ProviderAdapter.ProviderAdapter["Service"];
       });
       const layerRegistry = Layer.succeed(ProviderAdapterRegistry.ProviderAdapterRegistryV2, {
         get: (instanceId) =>

@@ -1,8 +1,4 @@
-import {
-  scopedProjectKey,
-  scopeProjectRef,
-  scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   type DesktopBridge,
   type DesktopSnapShotEvent,
@@ -22,13 +18,7 @@ import {
   hydrateImagesFromPersisted,
   useComposerDraftStore,
 } from "../../composerDraftStore";
-import {
-  LAST_USED_PROJECT_STORAGE_KEY,
-  readLastUsedProjectKey,
-  useHandleNewThread,
-} from "../../hooks/useHandleNewThread";
-import { makeThreadFixture } from "../../test-fixtures";
-import * as imageCompression from "../../lib/imageCompression";
+import { LAST_USED_PROJECT_STORAGE_KEY, useHandleNewThread } from "../../hooks/useHandleNewThread";
 import { useThreadRouteTarget } from "../../hooks/useThreadRouteTarget";
 import {
   __resetClientSettingsPersistenceForTests,
@@ -44,6 +34,8 @@ import {
   deliverSnapShot,
   resolveSnapShotAttachmentTarget,
   resolveSnapShotDeliveryTarget,
+  resolveExistingSnapShotTarget,
+  dismissFailedSnapShot,
 } from "./SnapShotCoordinator";
 import {
   beginSnapShotAnimation,
@@ -77,6 +69,7 @@ const storage = vi.hoisted(() => {
 });
 
 const environmentId = EnvironmentId.make("snap-shot-environment");
+const projectRef = scopeProjectRef(environmentId, ProjectId.make("snap-shot-project"));
 
 // Tests stub globals and spy on module exports freely; disposing restores all of them.
 function setup(): Disposable {
@@ -97,36 +90,6 @@ function setup(): Disposable {
     },
   };
 }
-
-it("remembers the Code project when MadoHomu changes projects", async () => {
-  using _env = setup();
-  const codeProjectId = ProjectId.make("code-project");
-  const showThread = (projectId: ProjectId) => {
-    vi.mocked(useHandleNewThread).mockReturnValue({
-      activeThread: makeThreadFixture({ environmentId, projectId }),
-      activeDraftThread: null,
-      defaultProjectRef: null,
-      defaultProjectFallbackReady: false,
-      handleNewThread: vi.fn(),
-      routeDraftId: null,
-      routeThreadRef: null,
-    });
-    return createElement(SnapShotCoordinator);
-  };
-
-  {
-    await using _screen = await render(showThread(codeProjectId), { router: "/" });
-    expect(readLastUsedProjectKey()).toBe(
-      scopedProjectKey(scopeProjectRef(environmentId, codeProjectId)),
-    );
-  }
-
-  await using screen = await render(showThread(projectRef.projectId), { router: "/madohomu" });
-  await screen.rerender(showThread(ProjectId.make("another-madohomu-project")));
-  expect(readLastUsedProjectKey()).toBe(
-    scopedProjectKey(scopeProjectRef(environmentId, codeProjectId)),
-  );
-});
 
 describe("window capture failures", () => {
   it("does not resurrect a failed capture when its draft becomes ready later", async () => {

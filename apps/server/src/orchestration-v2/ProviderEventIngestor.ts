@@ -856,8 +856,8 @@ export const layer: Layer.Layer<
                   threadId: item.threadId,
                   payload: {
                     ...item,
+                    ...(item.type === "user_message" ? { canSendNow: input.event.canSendNow } : {}),
                     status: input.event.status,
-                    canSendNow: input.event.canSendNow,
                     completedAt: input.event.status === "pending" ? null : occurredAt,
                     updatedAt: occurredAt,
                   },
@@ -1165,7 +1165,8 @@ export const layer: Layer.Layer<
                 if (input.event.type === "thread_model_selection.updated") {
                   return threadCommands.withLock(input.event.threadId, effect);
                 }
-                if (opensLiveTurnQuestion(input.event)) return threadCommands.withLock(input.event.threadId ?? input.threadId, effect);
+                if (opensLiveTurnQuestion(input.event))
+                  return threadCommands.withLock(input.event.threadId ?? input.threadId, effect);
                 if (input.event.type !== "app_thread.created") return effect;
                 const child = input.event.appThread;
                 const locked = threadCommands.withLock(child.id, effect);

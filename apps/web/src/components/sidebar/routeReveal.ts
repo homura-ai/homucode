@@ -127,8 +127,12 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
   const widensScope =
     thread !== undefined &&
     scopedProjectKeys !== null &&
-    filterVisibleThreadListThreads([thread], { scopedProjectKeys, delegatedUnderParent }).length ===
-      0 &&
-    filterVisibleThreadListThreads([thread], { delegatedUnderParent }).length === 1;
+    filterVisibleThreadListThreads([thread], {
+      scopedProjectKeys,
+      delegatedUnderParent,
+      pinnedSubagentRows: true,
+    }).length === 0 &&
+    filterVisibleThreadListThreads([thread], { delegatedUnderParent, pinnedSubagentRows: true })
+      .length === 1;
   return { pendingKey, widensScope };
 }

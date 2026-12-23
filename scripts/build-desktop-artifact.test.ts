@@ -15,7 +15,6 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
 import * as Option from "effect/Option";
-import * as Exit from "effect/Exit";
 import * as Path from "effect/Path";
 import * as Sink from "effect/Sink";
 import * as Schema from "effect/Schema";
@@ -53,6 +52,7 @@ import {
   copyDirectoryPreservingSymlinks,
   findStorePackageDirectory,
   LinuxBrowserSecretHostError,
+  LINUX_REQUIRED_RESOURCE_EXECUTABLES,
   LinuxPackagedAppMissingError,
   MacPackagedAppMissingError,
   stageBrowserSecret,
@@ -259,6 +259,7 @@ const elfHeader = (machine: number) => {
   return header;
 };
 const ELF_MACHINE_AARCH64 = 0xb7;
+const ELF_MACHINE_X86_64 = 0x3e;
 
 const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture")(
   function* (input: { readonly nativeElfMachine: number }) {
@@ -1633,10 +1634,22 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        // The bundle is probed only when the app is built for this machine's architecture.
+        const isArm64 = (yield* HostProcess.Architecture) === "arm64";
+        const resourcesPath = `${isArm64 ? "linux-arm64-unpacked" : "linux-unpacked"}/resources`;
         const fixture = yield* makePackagedAppFixture({
-          resourcesPath: "linux-arm64-unpacked/resources",
+          resourcesPath,
           serverEntrySource: 'import "t3code-deliberately-missing-package";\n',
         });
+        for (const helper of LINUX_REQUIRED_RESOURCE_EXECUTABLES) {
+          const helperPath = path.join(fixture.stageDistDir, resourcesPath, helper);
+          yield* fs.makeDirectory(path.dirname(helperPath), { recursive: true });
+          yield* fs.writeFile(
+            helperPath,
+            elfHeader(isArm64 ? ELF_MACHINE_AARCH64 : ELF_MACHINE_X86_64),
+          );
+        }
         const error = yield* validateLinuxPackagedPayload({
           stageDistDir: fixture.stageDistDir,
         }).pipe(Effect.flip);

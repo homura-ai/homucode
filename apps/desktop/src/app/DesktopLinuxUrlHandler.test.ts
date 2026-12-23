@@ -15,6 +15,7 @@ import * as DesktopAssets from "./DesktopAssets.ts";
 import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 
 interface RecordedRegistration {
+  readonly removals: Array<string>;
   readonly directories: string[];
   readonly files: Array<{ readonly path: string; readonly content: string }>;
   readonly commands: Array<{ readonly command: string; readonly args: ReadonlyArray<string> }>;
@@ -134,6 +135,10 @@ const layerHandler = (
             Effect.sync(() => {
               recorded.renames.push({ from, to });
             }),
+          remove: (path) =>
+            Effect.sync(() => {
+              recorded.removals.push(path);
+            }),
           makeDirectory: (path) =>
             Effect.sync(() => {
               recorded.directories.push(path);
@@ -200,6 +205,7 @@ const emptyRecording = (): RecordedRegistration => ({
   copies: [],
   icons: [],
   renames: [],
+  removals: [],
 });
 
 describe("DesktopLinuxUrlHandler", () => {
@@ -259,7 +265,10 @@ describe("DesktopLinuxUrlHandler", () => {
           recorded.files[0]?.path,
           "/home/alice/.local/share/applications/com.t3tools.T3Code.desktop",
         );
-        assert.include(recorded.files[0]?.content, "Exec=/home/alice/Applications/T3-Code.AppImage %U");
+        assert.include(
+          recorded.files[0]?.content,
+          "Exec=/home/alice/Applications/T3-Code.AppImage %U",
+        );
         assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/t3code;");
         assert.deepEqual(recorded.commands, [
           {
@@ -278,8 +287,13 @@ describe("DesktopLinuxUrlHandler", () => {
   it.effect("uses the cached launcher and running AppImage for links", () => {
     const recorded = emptyRecording();
     return Effect.gen(function* () {
-      yield* runRegister(recorded, { environment: { desktopLauncherPath: Option.none() }, existingHandler: "" });
-      const launcher = recorded.files.find(({ content }) => content.includes("launches the desktop from its pinned AppImage cache"));
+      yield* runRegister(recorded, {
+        environment: { desktopLauncherPath: Option.none() },
+        existingHandler: "",
+      });
+      const launcher = recorded.files.find(({ content }) =>
+        content.includes("launches the desktop from its pinned AppImage cache"),
+      );
       const handler = recorded.files.find(({ path }) => path.startsWith(HANDLER_PATH));
       assert.include(launcher?.content, "unset ELECTRON_RUN_AS_NODE");
       assert.include(handler?.content, "app='/home/alice/Applications/T3-Code.AppImage'");
@@ -290,11 +304,28 @@ describe("DesktopLinuxUrlHandler", () => {
       const refreshed = emptyRecording();
       yield* runRegister(refreshed, {
         existingHandler: CURRENT_HANDLER,
-        environment: { desktopLauncherPath: Option.none(), configuredT3Home: Option.some("/home/alice/T3's $HOME") },
+        environment: {
+          desktopLauncherPath: Option.none(),
+          configuredT3Home: Option.some("/home/alice/T3's $HOME"),
+        },
       });
       const updated = refreshed.files.find(({ path }) => path.startsWith(HANDLER_PATH));
-      assert.include(updated?.content, `[ -n "$T3CODE_HOME" ] || export T3CODE_HOME='/home/alice/T3'"'"'s $HOME'`);
+      assert.include(
+        updated?.content,
+        `[ -n "$T3CODE_HOME" ] || export T3CODE_HOME='/home/alice/T3'"'"'s $HOME'`,
+      );
       assert.isTrue(refreshed.renames.some(({ to }) => to === HANDLER_PATH));
+    });
+  });
+
+  it.effect("removes the launchers earlier builds added", () => {
+    const recorded = emptyRecording();
+    return Effect.gen(function* () {
+      yield* runRegister(recorded);
+      assert.deepEqual(
+        recorded.removals.map((path) => path.split("/").at(-1)),
+        ["t3code-madohomu.desktop", "t3code-duet.desktop"],
+      );
     });
   });
 

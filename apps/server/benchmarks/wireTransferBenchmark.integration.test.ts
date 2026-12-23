@@ -1002,6 +1002,9 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
               Ws.layerOrchestrationDispatchWsRpc({
                 currentSession: connection.session,
                 clientAnalyticsProps: connection.clientAnalyticsProps,
+                rawSentFrom: undefined,
+                deviceNameRules: [],
+                clientDeviceName: undefined,
               }),
               Ws.layerVcsStatusAndWorkspaceWsRpc,
               Ws.layerTerminalWsRpc,

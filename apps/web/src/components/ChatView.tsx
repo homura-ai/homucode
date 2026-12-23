@@ -1,5 +1,4 @@
 import { AutoreviewerControls } from "./chat/AutoreviewerControls";
-import { m } from "../i18n/messages";
 import {
   composerRequiresModifier,
   composerShortcutEmpty,
@@ -30,7 +29,6 @@ import {
 } from "./ChatView.logic";
 import { usePullRequestDraftThread } from "./chat/usePullRequestDraftThread";
 import { usePullRequestLinking } from "../hooks/usePullRequestLinking";
-import type { ThreadActionMenuExtras } from "../hooks/useThreadActionMenu";
 import { environmentFileAttachmentBytes } from "./chat/composerAttachmentFiles";
 import { useComposerSelection } from "./chat/useComposerSelection";
 import { useComposerFocus } from "./chat/useComposerFocus";
@@ -181,11 +179,10 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   assistantCitationFromLocation,
   selectAssistantCitationHref,
@@ -493,7 +490,6 @@ import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransitio
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import { endKeyScrollsThread } from "./chat/threadEndKey";
-import { openThreadInMadoHomu } from "../madohomu";
 import {
   isCompactCommandMessage,
   type LocalThreadErrorEntry,
@@ -530,8 +526,6 @@ type ChatViewProps =
       onDiffPanelOpen?: () => void;
       reserveTitleBarControlInset?: boolean;
       forceExpandedMobileComposer?: boolean;
-      /** Header extras for a focused view such as MadoHomu: hides the project breadcrumb and adds trailing controls. */
-      focusedHeader?: { trailing?: ReactNode; menuExtras?: ThreadActionMenuExtras };
       /** A side chat in its parent's right panel; the parent keeps the keyboard and workspace UI. */
       embedded?: SideChatParentPanel;
       routeKind: "server";
@@ -629,7 +623,6 @@ export default function ChatView(props: ChatViewProps) {
     forceExpandedMobileComposer = false,
     embedded: parentPanel,
   } = props;
-  const focusedHeader = routeKind === "server" ? props.focusedHeader : undefined;
   const embedded = parentPanel !== undefined;
   const view = useOwnerWindow();
   // A thread pop-out draws the whole workspace in its own window. It is pinned to its thread:
@@ -817,7 +810,6 @@ export default function ChatView(props: ChatViewProps) {
   const clientSettingsHydrated = useClientSettingsHydrated();
   const timestampFormat = settings.timestampFormat;
   const navigate = useNavigate();
-  const router = useRouter();
   // Selects a quote link's location only: any other navigation would render the outgoing
   // thread once more before the route's params change.
   const routeCitationHref = useLocation({ select: selectAssistantCitationHref });
@@ -1188,10 +1180,6 @@ export default function ChatView(props: ChatViewProps) {
         title,
         sideChat: true,
         open: (): void => {
-          // A side chat's parent shares its project, so MadoHomu keeps it in view.
-          if (openThreadInMadoHomu(router, sideChatParentRef, activeThread?.projectId ?? null)) {
-            return;
-          }
           void navigate({
             to: "/$environmentId/$threadId",
             params: buildThreadRouteParams(sideChatParentRef),
@@ -1211,18 +1199,14 @@ export default function ChatView(props: ChatViewProps) {
       return {
         title,
         open: (): void => {
-          const route = resolveThreadOpenRoute(parentSubagentThreadRef, parentSubagentThread);
-          // A subagent's parent shares its project, so MadoHomu keeps it in view.
-          if (openThreadInMadoHomu(router, route, activeThread?.projectId ?? null)) return;
+          const route = resolveThreadOpenRoute(
+            parentSubagentThreadRef,
+            readThreadShell(parentSubagentThreadRef),
+            view !== window,
+          );
           void navigate({
             to: "/$environmentId/$threadId",
-            params: buildThreadRouteParams(
-              resolveThreadOpenRoute(
-                parentSubagentThreadRef,
-                readThreadShell(parentSubagentThreadRef),
-                view !== window,
-              ),
-            ),
+            params: buildThreadRouteParams(route),
           });
         },
       };
@@ -1251,7 +1235,6 @@ export default function ChatView(props: ChatViewProps) {
         ? {}
         : {
             open: (): void => {
-              if (openThreadInMadoHomu(router, parentRef)) return;
               void navigate({
                 to: "/$environmentId/$threadId",
                 params: buildThreadRouteParams(parentRef),
@@ -1487,7 +1470,10 @@ export default function ChatView(props: ChatViewProps) {
       ? {
           path: workspacePath,
           canLeaveProject: activeThreadShell?.lineage.sideChat !== true,
-          changeProject: !activeThread?.worktreePath && activeThreadShell?.workspaceRoot === undefined && activeProject?.isScratch !== true,
+          changeProject:
+            !activeThread?.worktreePath &&
+            activeThreadShell?.workspaceRoot === undefined &&
+            activeProject?.isScratch !== true,
           canMove:
             canMoveWorkspace &&
             canOperateThread &&
@@ -3511,6 +3497,16 @@ export default function ChatView(props: ChatViewProps) {
         ) {
           return false;
         }
+        // Plain Mod+Enter steers the whole queue; the Shift chord steers only its first message.
+        if (
+          event.key === "Enter" &&
+          (event.ctrlKey || event.metaKey) &&
+          !event.shiftKey &&
+          !event.altKey &&
+          steerAllQueuedStable()
+        ) {
+          return true;
+        }
         return steerNextQueuedMessage(event.repeat);
       },
       "thread.editQueuedMessage": ({ event }) =>
@@ -4194,8 +4190,7 @@ export default function ChatView(props: ChatViewProps) {
       issuesSupported={serverConfig?.environment.capabilities.issues === true}
       files={{
         projectId: activeProject?.id,
-        // A focused view (MadoHomu) shows no project name, so the root crumb reads "Files".
-        projectName: activeProject ? (focusedHeader ? "Files" : activeProject.title) : null,
+        projectName: activeProject?.title ?? null,
         workspaceRoot: activeWorkspaceRoot,
         availableEditors,
         pendingSurfaceIds: pendingFileSurfaceIds,
@@ -4333,13 +4328,6 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-              {...(focusedHeader
-                ? {
-                    hideProjectBreadcrumb: true,
-                    trailingControls: focusedHeader.trailing,
-                    menuExtras: focusedHeader.menuExtras,
-                  }
-                : {})}
             />
           </header>
         )}
@@ -4548,7 +4536,7 @@ export default function ChatView(props: ChatViewProps) {
                     <div className="absolute inset-x-0 bottom-full">
                       <div
                         // The dictation level pill floats in the same spot, so the headline steps up for it.
-                        className="pb-4 group-has-data-[composer-shoulder-tab]/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
+                        className="pb-4 group-data-shoulder-tab/composer-stack:pb-0 group-has-data-[chat-composer-dictation-pill]/composer-stack:pb-14"
                         style={
                           forceExpandedMobileComposer
                             ? { viewTransitionName: MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME }

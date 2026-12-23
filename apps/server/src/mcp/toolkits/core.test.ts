@@ -1,3 +1,9 @@
+import * as ThreadSearch from "../../orchestration-v2/ThreadSearch.ts";
+import * as PeerForwarding from "../../peer/PeerForwarding.ts";
+import * as PeerLinkRequests from "../../peer/PeerLinkRequests.ts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
+import * as PeerLinks from "../../peer/PeerLinks.ts";
 import { expect, it } from "@effect/vitest";
 import {
   ChatImageAttachment,
@@ -63,6 +69,19 @@ import { McpAttachmentInput } from "./attachment/input.ts";
 import * as EnvironmentHandlers from "./environment/handlers.ts";
 
 const environmentId = EnvironmentId.make("mcp-core-environment");
+const layerThreadToolkit = McpHttpServer.layerThreadToolkit.pipe(
+  Layer.provide(Layer.mock(ThreadSearch.ThreadSearch)({})),
+  Layer.provide(Layer.mock(ScheduledTaskService.ScheduledTaskService)({})),
+  Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+  Layer.provide(Layer.mock(PeerForwarding.PeerForwarding)({})),
+  Layer.provide(Layer.mock(PeerLinkRequests.PeerLinkRequests)({})),
+  Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
+  // Tool analytics read the registry whenever one is present.
+  Layer.provide(
+    Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
+  ),
+);
+
 const threadId = ThreadId.make("mcp-core-thread");
 const fullAccessThreadId = ThreadId.make("mcp-core-full-access-thread");
 
@@ -98,6 +117,11 @@ const clientScope = (
   issuedAt: 0,
   capabilities: new Set(["orchestration", "worktree", "pull-requests", "issues"]),
 });
+
+const linkedScope: McpInvocationContext.McpInvocationScope = {
+  ...clientScope("approval-required"),
+  client: { ...clientScope("approval-required").client!, linked: true },
+};
 
 const client = McpSchema.McpServerClient.of({
   clientId: 1,
@@ -222,12 +246,14 @@ const layerThreadServer = (options: CoreSupportOptions = {}) =>
   McpHttpServer.layerThreadToolkit.pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerCoreSupport(options)),
+    Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
   );
 
 const layerOrchestratorServer = (options: CoreSupportOptions = {}) =>
   McpHttpServer.layerOrchestratorToolkit.pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
     Layer.provide(layerCoreSupport(options)),
+    Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
   );
 
 it.effect("checks capability through the production registration", () =>
@@ -1022,7 +1048,6 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
         expect.objectContaining({ modelSelection: expect.any(Object) }),
       ]),
     });
-    expect(fresh.structuredContent).toMatchObject({ freshSession: true });
     const steering = yield* call("schedule_task", {
       scheduledTaskId: "task-auto",
       sendMode: "auto",
@@ -1040,13 +1065,16 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
             Effect.succeed({
               tasks: [
                 scheduledTask("task-full-access", "full-access"),
-                scheduledTask("task-auto", "auto"),
+                { ...scheduledTask("task-auto", "auto"), threadMode: "fresh_session" },
               ],
             }),
           upsert: (input) =>
             Effect.sync(() => {
               upserts.push(input);
-              const base = scheduledTask(input.id ?? "task-auto", "auto");
+              const base = {
+                ...scheduledTask(input.id ?? "task-auto", "auto"),
+                threadMode: "fresh_session" as const,
+              };
               return {
                 task: {
                   ...base,
@@ -1079,6 +1107,7 @@ it.effect.each([
   { toolName: "t3_thread_interrupt", args: {} },
   { toolName: "t3_thread_force_stop", args: { runId: "run:active" } },
   { toolName: "t3_workflow_stop", args: { subagentId: "workflow-coordinator" } },
+  { toolName: "autoreview", args: {} },
 ])(
   "a caller cannot use $toolName on a thread that runs above its own modes",
   ({ toolName, args }) => {

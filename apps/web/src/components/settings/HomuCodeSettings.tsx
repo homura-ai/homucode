@@ -15,7 +15,6 @@ import { AgentMemorySettings } from "./AgentMemorySettings";
 import { AppScriptsSettingsSection } from "./AppScriptsSettings";
 import { BehaviorSettingsSection, ExtraFeaturesSettings } from "./BehaviorSettings";
 import { BuildToolsSetup } from "./BuildToolsSettings";
-import { MadoHomuSettings } from "./MadoHomuSettings";
 import { LocalThreadsUseDefaultBranchRow, QuickModelRow } from "./ProjectDefaultsSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { ScratchEnvironmentSettings } from "./ScratchEnvironmentSettings";
@@ -70,14 +69,6 @@ export function HomuCodeSettingsPanel() {
   return (
     <SettingsPageContainer searchTargetFallbacks={{ homucode: "settings-sync" }}>
       <HomuCodeDeviceSettings />
-    </SettingsPageContainer>
-  );
-}
-
-export function MadoHomuSettingsPanel() {
-  return (
-    <SettingsPageContainer>
-      <MadoHomuSettings />
     </SettingsPageContainer>
   );
 }

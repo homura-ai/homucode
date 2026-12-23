@@ -1,10 +1,8 @@
 import { StackActions, useNavigation, useRoute, type Route } from "@react-navigation/native";
 import { use } from "react";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import { linkedThreadStep } from "../../lib/android-workspace-navigation";
-import { rootStackState } from "../../lib/root-stack-reset";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
 import { linkedThreadRouteParams } from "./linkedThreadRoute";
 import {
   ThreadInspectorNavigationContext,
@@ -17,14 +15,9 @@ export function useOpenLinkedThread() {
   const route = useRoute<Route<string, { environmentId?: string; threadId?: string }>>();
   const openInspector = useOpenThreadInspector();
   const openInInspector = use(ThreadInspectorNavigationContext);
-  return (
-    target: { readonly environmentId: string; readonly threadId: string },
-    localParentProjectId?: ProjectId,
-  ) => {
-    const routeFlag = madohomuLinkFlag(rootStackState(navigation), target, localParentProjectId);
-    const inspectorTarget = { type: "thread" as const, ...target, ...routeFlag };
+  return (target: { readonly environmentId: string; readonly threadId: string }) => {
     if (openInInspector) {
-      openInInspector(inspectorTarget);
+      openInInspector({ type: "thread", ...target });
       return;
     }
     const state = navigation.getState();
@@ -36,13 +29,12 @@ export function useOpenLinkedThread() {
       route.params.threadId &&
       openInspector(
         { environmentId: route.params.environmentId, threadId: route.params.threadId },
-        inspectorTarget,
+        { type: "thread", ...target },
       )
     )
       return;
     if (step === "pop") navigation.dispatch(StackActions.pop());
-    else if (step === "push")
-      navigation.dispatch(StackActions.push("Thread", { ...target, ...routeFlag }));
+    else if (step === "push") navigation.dispatch(StackActions.push("Thread", target));
   };
 }
 

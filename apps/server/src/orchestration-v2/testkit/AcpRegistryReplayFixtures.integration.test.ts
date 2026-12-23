@@ -25,7 +25,7 @@ import {
   readReplayFixtureTranscript,
   runReplayFixture,
 } from "../../../testkit/ProviderReplayFixtures.ts";
-import { layerProviderReplay } from "./ProviderReplayHarness.ts";
+import { layerProviderReplay } from "../../../testkit/ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
   UNKNOWN_DEVICE_HUMAN_LINE,
@@ -47,7 +47,7 @@ describe("ACP registry replay fixtures", () => {
         model: rejectedModel,
       };
       const recorded = yield* readReplayFixtureTranscript(
-        new URL("./fixtures/simple/registry_transcript.ndjson", import.meta.url),
+        new URL("../../../testkit/fixtures/simple/registry_transcript.ndjson", import.meta.url),
       );
       const sessionIndex = recorded.entries.findIndex(
         (entry) => "label" in entry && entry.label === "session.created",

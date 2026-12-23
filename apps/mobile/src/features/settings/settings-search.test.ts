@@ -6,7 +6,6 @@ import { filterSettingsSections } from "./settings-search";
 
 const HOMUCODE_ROWS = [
   { id: "SettingsHomuCode", label: "Interface" },
-  { id: "SettingsMadoHomu", label: "MadoHomu" },
   { id: "SettingsAgentBehavior", label: "Misc.+Agent behavior" },
   { id: "SettingsBuildingT3", label: "Building Homu" },
 ];
@@ -63,7 +62,6 @@ describe("filterSettingsSections", () => {
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
     { query: "settings sync", expected: [["HomuCode", ["Interface"]]] },
     { query: "building homu", expected: [["HomuCode", ["Building Homu"]]] },
-    { query: "morning brief", expected: [["HomuCode", ["MadoHomu"]]] },
     { query: "autoreviewers", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
     { query: "status line command", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
     {
@@ -84,7 +82,13 @@ describe("filterSettingsSections", () => {
       query: "accounts",
       expected: [["Server settings", ["Provider accounts"]]],
     },
-    { query: "usage", expected: [[null, ["Usage"]]] },
+    {
+      query: "usage",
+      expected: [
+        [null, ["Usage"]],
+        ["Interface", ["Appearance"]],
+      ],
+    },
     // HomuCode's "subagents inherit parent pin" switch matches pin searches too.
     {
       query: "pin",

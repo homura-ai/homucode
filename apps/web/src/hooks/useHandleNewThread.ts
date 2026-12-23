@@ -1,4 +1,3 @@
-import { readMadoHomuContext, startMadoHomuThread } from "../madohomu";
 import { useLocation } from "@tanstack/react-router";
 import {
   scopedProjectKey,
@@ -131,15 +130,6 @@ export function createNewThreadHandler(router: AnyRouter) {
       group?: ThreadGroup;
     },
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
-    const madohomu = readMadoHomuContext(router);
-    if (
-      madohomu &&
-      options === undefined &&
-      projectRef.environmentId === madohomu.environmentId &&
-      projectRef.projectId === madohomu.project.id
-    ) {
-      return startMadoHomuThread(router).then(() => null);
-    }
     const projects = readProjects();
     const projectGroupingSettings = selectProjectGroupingSettings(getClientSettings());
     // Read at call time; status pushes replace the config map and would recreate every sidebar handler.
@@ -527,10 +517,8 @@ export function useHandleNewThread() {
     defaultProjectFallbackReadyAtom(lastUsedProjectKey),
   );
   useLocation();
-  const madohomu = readMadoHomuContext(useRouter());
   const routeTarget = useThreadRouteTarget();
-  const routeThreadRef =
-    routeTarget?.kind === "server" ? routeTarget.threadRef : (madohomu?.threadRef ?? null);
+  const routeThreadRef = routeTarget?.kind === "server" ? routeTarget.threadRef : null;
   const routeDraftId = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
   const activeThread = useQuietThreadShell(routeThreadRef);
   const getDraftThread = useComposerDraftStore((store) => store.getDraftThread);
@@ -544,15 +532,13 @@ export function useHandleNewThread() {
   const projects = useProjects();
   const handleNewThread = useNewThreadHandler();
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const defaultProjectRef = madohomu
-    ? scopeProjectRef(madohomu.environmentId, madohomu.project.id)
-    : resolveDefaultProjectRef(
-        projects,
-        projectOrder,
-        lastUsedProjectKey,
-        defaultProjectFallbackReady,
-        groupingSettings,
-      );
+  const defaultProjectRef = resolveDefaultProjectRef(
+    projects,
+    projectOrder,
+    lastUsedProjectKey,
+    defaultProjectFallbackReady,
+    groupingSettings,
+  );
 
   return {
     activeDraftThread,

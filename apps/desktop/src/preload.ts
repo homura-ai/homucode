@@ -109,19 +109,6 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 let cachedLocalEnvironmentEnabled: boolean | undefined;
 
 contextBridge.exposeInMainWorld("desktopBridge", {
-  configureMadoHomu: (settings) =>
-    ipcRenderer.invoke(IpcChannels.CONFIGURE_MADOHOMU_CHANNEL, settings),
-  setMadoHomuWindowMode: (mode) =>
-    ipcRenderer.invoke(IpcChannels.MADOHOMU_WINDOW_MODE_CHANNEL, mode),
-  isMadoHomuWindow: () => process.argv.includes("--t3-madohomu-window"),
-  onMadoHomuNavigate: (listener) => {
-    const handler = (_event: Electron.IpcRendererEvent, target: Parameters<typeof listener>[0]) =>
-      listener(target);
-    ipcRenderer.on(IpcChannels.MADOHOMU_NAVIGATE_CHANNEL, handler);
-    return () => {
-      ipcRenderer.removeListener(IpcChannels.MADOHOMU_NAVIGATE_CHANNEL, handler);
-    };
-  },
   connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),

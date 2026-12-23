@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - FileSystem has no reflink copy, and cp clones a folder in one call.
+// oxlint-disable effecttsgo/node-builtin-import -- FileSystem has no reflink copy, and cp clones a folder in one call.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
 import * as NodeUtil from "node:util";

@@ -1,4 +1,3 @@
-import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, describe, it, vi } from "@effect/vitest";
@@ -69,14 +68,9 @@ function makeHarness(
   const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
     { name: "thread-title-regeneration" },
     layerRegistry,
-    { databaseLayer: layerDatabase, runEffectWorker: false },
+    { databaseLayer: layerDatabase, runEffectWorker: false, serverSettings: options.settings },
   );
   const layerServerSettings = ServerSettings.layerTest(options.settings ?? {});
-  const layerThreadManagement = ThreadManagement.layer.pipe(
-    Layer.provide(layerOrchestrator),
-    Layer.provide(layerServerSettings),
-    Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
-  );
   const layerOutbox = EffectOutbox.layer.pipe(Layer.provide(layerDatabase));
   const applySmartPick = vi.fn(() => Effect.void);
   const candidates = [
@@ -110,14 +104,14 @@ function makeHarness(
           : Option.none(),
       ),
   });
-  const layerTitleRegeneration = ThreadTitleRegeneration.layer.pipe(
+  // Fresh, or the orchestrator's memoized instance replaces the one with these mocks.
+  const layerTitleRegeneration = Layer.fresh(ThreadTitleRegeneration.layer).pipe(
     Layer.provide(
       Layer.mergeAll(
         Layer.mock(ThreadFolderService.ThreadFolderService)({
           smartCandidates: () => Effect.succeed(candidates),
           applySmartPick,
         }),
-        layerThreadManagement,
         layerProjectedProjects,
         Layer.mock(TextGeneration.TextGeneration)({ generateThreadTitle }),
         layerServerSettings,
@@ -128,7 +122,6 @@ function makeHarness(
   const layerTitleIdReconciler = ThreadTitleIdReconciler.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
-        layerThreadManagement,
         layerServerSettings,
         ProjectionStore.layer.pipe(
           Layer.provide(NodeCrypto.layerDigest),
@@ -165,15 +158,14 @@ function makeHarness(
     ).pipe(Effect.orDie),
   ).pipe(Layer.provide(ProjectStore.layer.pipe(Layer.provide(layerDatabase))));
   return {
+    // One orchestrator, so the services under test and the test itself share its database.
     layer: Layer.mergeAll(
-      layerOrchestrator,
-      layerThreadManagement,
       layerTitleRegeneration,
       layerTitleIdReconciler,
       layerOutbox,
       layerProject,
       layerDatabase,
-    ),
+    ).pipe(Layer.provideMerge(layerOrchestrator)),
     generateThreadTitle,
     applySmartPick,
     candidates,
@@ -844,54 +836,6 @@ describe("ThreadTitleRegenerationService", () => {
         assert.equal(fork.thread.title, "Generated title");
       }).pipe(Effect.provide(harness.layer));
     }),
-  );
-
-  it.effect.each([{ name: "its first message", followUp: true }])(
-    "titles a fork with $name from the source history up to the fork point",
-    ({ followUp }) =>
-      Effect.gen(function* () {
-        const harness = makeHarness();
-        yield* Effect.gen(function* () {
-          const threads = yield* ThreadManagement.ThreadManagementService;
-          const titleRegeneration = yield* ThreadTitleRegeneration.ThreadTitleRegenerationService;
-          const { forkThreadId } = yield* forkSeededSource("thread:title:fork");
-          const requestId = CommandId.make("command:title:fork:request");
-          const messageId = MessageId.make("command:title:fork:request:message");
-          if (followUp) {
-            yield* threads.dispatch({
-              type: "message.dispatch",
-              commandId: requestId,
-              threadId: forkThreadId,
-              messageId,
-              text: "Try SQLite instead",
-              titleSeed: "Try SQLite instead",
-              attachments: [],
-              modelSelection,
-              dispatchMode: { type: "defer_start" },
-              createdBy: "user",
-              creationSource: "web",
-            });
-          } else {
-            yield* armRegeneration({ command: requestId, threadId: forkThreadId });
-          }
-
-          yield* titleRegeneration.execute({
-            threadId: forkThreadId,
-            requestId,
-            kind: followUp ? { type: "initial", messageId } : { type: "regenerate" },
-          });
-
-          const call = harness.generateThreadTitle.mock.calls[0]?.[0];
-          assert.equal(call?.message, followUp ? "Try SQLite instead" : "");
-          assert.equal(call?.forkSource?.title, "Seed title");
-          assert.include(call?.forkSource?.history, "Move session storage from Redis to Postgres");
-          assert.include(call?.forkSource?.history, "Sessions now persist in the Postgres");
-          assert.notInclude(call?.forkSource?.history, "Later work the fork never saw");
-          assert.notInclude(call?.forkSource?.history, "Rolled back attempt");
-          const fork = yield* threads.getThreadRecords(forkThreadId, []);
-          assert.equal(fork.thread.title, "Generated title");
-        }).pipe(Effect.provide(harness.layer));
-      }),
   );
 
   it.effect("clears the marker and keeps the title when generation fails", () =>

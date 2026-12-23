@@ -1,3 +1,4 @@
+import * as ThreadFolderService from "../threadFolders/ThreadFolderService.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
@@ -53,7 +54,6 @@ import * as PeerLinks from "../peer/PeerLinks.ts";
 import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
 import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import * as ThreadFolderService from "../threadFolders/ThreadFolderService.ts";
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
@@ -285,7 +285,9 @@ const usersOwnThread = Effect.gen(function* () {
   return threadId;
 });
 
-it.layer(makeTestLayer())("work a link starts", (it) => {
+it.layer(
+  makeTestLayer().pipe(Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({}))),
+)("work a link starts", (it) => {
   it.effect("finds only the caller's accepted launch without starting or replaying work", () =>
     Effect.gen(function* () {
       const events = yield* EventStore.EventStoreV2;
@@ -536,6 +538,8 @@ it.layer(makeTestLayer())("work a link starts", (it) => {
       assert.isTrue(whileOff.some((tool) => tool.name === "t3_thread_organize"));
       assert.deepEqual(
         whileOff
+          // Sidebar folders are a separate feature that this setting does not control.
+          .filter((tool) => tool.name !== "t3_thread_folder")
           .filter((tool) =>
             /group/i.test(JSON.stringify([tool.name, tool.description, tool.inputSchema])),
           )

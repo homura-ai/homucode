@@ -266,6 +266,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
         interactionMode: "default",
         branch: thread.branch ?? null,
         worktreePath: thread.worktreePath ?? null,
+        ...(thread.workspaceRoot === undefined ? {} : { workspaceRoot: thread.workspaceRoot }),
         ...(thread.linkOrigin === undefined ? {} : { linkOrigin: thread.linkOrigin }),
         createdBy: "user",
         creationSource: "web",
@@ -597,6 +598,12 @@ describe("t3_worktree_handoff", () => {
     });
   });
 });
+
+const runStatus = (harness: ReturnType<typeof makeHarness>) =>
+  Effect.gen(function* () {
+    const service = yield* WorktreeMcpService.WorktreeMcpService;
+    return yield* service.status(harness.scope);
+  }).pipe(Effect.provide(harness.layer));
 
 describe("t3_worktree_status", () => {
   it.effect("reports the original workspace after a project move", () => {

@@ -1,3 +1,4 @@
+import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
 import { EnvironmentId, ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
 import type {
   RelayClientEnvironmentRecord,
@@ -390,7 +391,7 @@ describe("RelayEnvironmentDiscovery", () => {
           Effect.fail(
             new ManagedRelay.ManagedRelayRequestTimeoutError({
               activity: "Relay environment listing",
-              timeoutMs: ManagedRelay.MANAGED_RELAY_REQUEST_TIMEOUT_MS,
+              timeoutMs: 10_000,
               traceId: null,
             }),
           ),
@@ -407,6 +408,9 @@ describe("RelayEnvironmentDiscovery", () => {
         unregisterDevice: () => Effect.die("unused"),
         registerLiveActivity: () => Effect.die("unused"),
         getAgentActivitySnapshot: () => Effect.die("unused"),
+        listHostRequests: () => Effect.die("unused"),
+        approveHostRequest: () => Effect.die("unused"),
+        rejectHostRequest: () => Effect.die("unused"),
         resetTokenCache: Effect.void,
       } satisfies ManagedRelay.ManagedRelayClient["Service"]);
       const layer = RelayEnvironmentDiscovery.layer.pipe(

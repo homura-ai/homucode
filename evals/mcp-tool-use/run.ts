@@ -2572,9 +2572,12 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   if (
     name === "t3_theme_set" &&
     input.themeId === undefined &&
-    (input.theme !== undefined || (input.appearance === undefined && input.sidebarRowLayout === undefined))
+    (input.theme !== undefined ||
+      (input.appearance === undefined && input.sidebarRowLayout === undefined))
   ) {
-    return failed("Give `themeId`, `appearance`, `sidebarRowLayout`, or several. `theme` needs a `themeId`.");
+    return failed(
+      "Give `themeId`, `appearance`, `sidebarRowLayout`, or several. `theme` needs a `themeId`.",
+    );
   }
   const mock = nextMock(sample, name, testCase.setup.mocks?.[name], input);
   if (isT3Name(call.name) && PREVIEW_TOOLS.has(name)) {
@@ -2605,9 +2608,15 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     const layout = sample.sidebarRowLayout;
     const value = {
       ...result.value,
-      sidebarRowLayout: layout !== undefined && Object.keys(layout).length > 0 ? layout : DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
+      sidebarRowLayout:
+        layout !== undefined && Object.keys(layout).length > 0
+          ? layout
+          : DEFAULT_STORED_SIDEBAR_ROW_LAYOUT,
     };
-    return toolResult(call.id, withProductFields(name, value, testCase.setup.role === "delegated-child"));
+    return toolResult(
+      call.id,
+      withProductFields(name, value, testCase.setup.role === "delegated-child"),
+    );
   }
   // T3 refuses to bind a command that is not built in, before any mocked result.
   if (

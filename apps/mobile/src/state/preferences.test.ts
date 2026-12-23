@@ -34,7 +34,9 @@ import * as MobilePreferences from "../persistence/mobile-preferences";
 
 function deferred<A>() {
   let resolve!: (value: A) => void;
-  const promise = new Promise<A>((resume) => { resolve = resume; });
+  const promise = new Promise<A>((resume) => {
+    resolve = resume;
+  });
   return { promise, resolve } as const;
 }
 

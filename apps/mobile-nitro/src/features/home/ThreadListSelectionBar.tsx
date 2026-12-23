@@ -112,6 +112,12 @@ export function ThreadListSelectionBar(props: {
         )
       : [];
   const snoozeMenuItems: MenuItem[] = [
+    {
+      id: "snooze:custom",
+      title: m(msg({ context: "custom snooze time" })`Custom…`),
+      group: "",
+      on: false,
+    },
     ...displayedSnoozePresets.map((preset) => ({
       id: `snooze:${preset.id}`,
       title: preset.label,
@@ -119,12 +125,6 @@ export function ThreadListSelectionBar(props: {
       group: "",
       on: false,
     })),
-    {
-      id: "snooze:custom",
-      title: m(msg({ context: "custom snooze time" })`Custom…`),
-      group: "",
-      on: false,
-    },
   ];
 
   const handleSnoozeSelection = (id: string) => {

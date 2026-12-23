@@ -43,7 +43,6 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
-import { MadoHomuSidebar } from "./madohomu/MadoHomuSidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
@@ -71,18 +70,6 @@ import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
-
-// MadoHomu's sidebar header sits in the title bar strip like the thread sidebar's
-// brand row: as tall as the top bar, starting right of the floating "Toggle main
-// sidebar" button (and the macOS traffic lights, which move that button), and
-// moving the desktop window. Set here so it holds whatever the header contains.
-const MADOHOMU_SIDEBAR_CHROME_CLASS = cn(
-  "contents",
-  "[&>[data-slot=sidebar-header]]:min-h-(--workspace-topbar-height) [&>[data-slot=sidebar-header]]:shrink-0 [&>[data-slot=sidebar-header]]:justify-center",
-  "md:[&>[data-slot=sidebar-header]]:pl-(--workspace-titlebar-content-left)",
-  isElectron &&
-    "[&>[data-slot=sidebar-header]]:[-webkit-app-region:drag] [&>[data-slot=sidebar-header]_:is(a,button,input,select,textarea)]:[-webkit-app-region:no-drag]",
-);
 
 function subscribeToViewportWidth(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
@@ -335,9 +322,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const gt = useGT();
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
-  // MadoHomu has one sidebar, so "main" would name nothing.
-  const isMadoHomu = useLocation({ select: (location) => location.pathname === "/madohomu" });
-  const sidebarLabel = isMadoHomu ? gt`Toggle sidebar` : gt`Toggle main sidebar`;
+  const sidebarLabel = gt`Toggle main sidebar`;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
@@ -425,11 +410,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
             />
           }
           label={
-            shortcutLabel
-              ? isMadoHomu
-                ? gt`Toggle sidebar (${{ shortcut: shortcutLabel }})`
-                : gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})`
-              : sidebarLabel
+            shortcutLabel ? gt`Toggle main sidebar (${{ shortcut: shortcutLabel }})` : sidebarLabel
           }
           side="bottom"
         />
@@ -523,13 +504,7 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              {renderedPathname === "/madohomu" ? (
-                <div className={MADOHOMU_SIDEBAR_CHROME_CLASS}>
-                  <MadoHomuSidebar />
-                </div>
-              ) : (
-                <ThreadSidebar routeReveal={sidebarRouteReveal} />
-              )}
+              <ThreadSidebar routeReveal={sidebarRouteReveal} />
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>

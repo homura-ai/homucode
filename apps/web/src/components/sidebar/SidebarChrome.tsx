@@ -1,5 +1,4 @@
 import { HOMUCODE_WORDMARK_PREFIX, HOMUCODE_WORDMARK_SUFFIX } from "~/branding";
-import { canOpenMadoHomuAtom } from "../../madohomu";
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -245,7 +244,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const pullRequestsSupported = usePullRequestsSupported();
-  const canOpenMadoHomu = useAtomValue(canOpenMadoHomuAtom);
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
@@ -315,19 +313,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<PullRequestGlyph.pullRequest />}
               label={gt`Pull requests`}
               onClick={handlePullRequestsClick}
-            />
-          ) : null}
-          {canOpenMadoHomu ? (
-            <SidebarUtilityItem
-              icon={<span>✦</span>}
-              label={gt`Open MadoHomu`}
-              onClick={() => {
-                closeMobileSidebar();
-                void navigate({
-                  to: "/madohomu",
-                  search: {},
-                });
-              }}
             />
           ) : null}
           {issuesSupported && !hiddenEntries.includes("issues") ? (

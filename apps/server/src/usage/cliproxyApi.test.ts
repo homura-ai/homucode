@@ -382,17 +382,89 @@ describe("CLIProxyAPI built-in management API", () => {
               },
             },
           },
+          {
+            id: "rejected.json",
+            auth_index: "b",
+            provider: "claude",
+            quota: {
+              signals: {
+                "Anthropic-Ratelimit-Unified-5h-Status": "rejected",
+                "Anthropic-Ratelimit-Unified-5h-Reset": String(resetAt),
+              },
+            },
+          },
+          {
+            id: "unobserved.json",
+            auth_index: "c",
+            provider: "claude",
+            quota: { signals: { "Anthropic-Ratelimit-Unified-5h-Utilization": "" } },
+          },
         ],
+      });
+      const {
+        accounts: [observed, rejected, unobserved],
+      } = yield* (yield* test.api).readAccounts(config);
+      expect(observed?.usageLimits.checkedAt).toBe(checkedAt);
+      expect(observed?.usageLimits.windows).toEqual([
+        expect.objectContaining({
+          id: "five_hour",
+          usedPercent: 10,
+          resetsAt: resetAtIso,
+        }),
+        expect.objectContaining({ id: "seven_day", usedPercent: 50 }),
+        expect.objectContaining({ id: "seven_day_fable", usedPercent: 80 }),
+      ]);
+      expect(observed?.usageLimits.windows[1]?.resetsAt).toBeUndefined();
+      expect(rejected?.usageLimits.windows).toEqual([
+        expect.objectContaining({
+          id: "five_hour",
+          usedPercent: 100,
+          resetsAt: resetAtIso,
+        }),
+      ]);
+      expect(unobserved?.usageLimits.windows).toEqual([]);
+      expect(test.requests).toEqual([{ path: "/v0/management/auth-files" }]);
+    }),
+  );
+
+  it.effect("resolves a missing or unknown usage plan from current, then legacy, token plans", () =>
+    Effect.gen(function* () {
+      const test = fixture({
+        accounts: [
+          { ...accounts[0]!, id_token: { chatgpt_account_id: "account-a", plan_type: "free" } },
+          {
+            ...accounts[1]!,
+            id_token: {
+              chatgpt_account_id: "account-b",
+              plan_type: "go",
+              chatgpt_plan_type: "plus",
+            },
+          },
+          {
+            ...accounts[1]!,
+            id: "third.json",
+            auth_index: "c",
+            id_token: { chatgpt_account_id: "account-c", chatgpt_plan_type: "free" },
+          },
+        ],
+        upstream: (request) => ({
+          status: 200,
+          body: {
+            ...(request.auth_index === "a" ? { plan_type: "plus" } : {}),
+            ...(request.auth_index === "b" ? { plan_type: "unknown" } : {}),
+            rate_limit: { primary_window: { used_percent: 12 } },
+          },
+        }),
       });
       const api = yield* test.api;
       const { accounts: result } = yield* api.readAccounts(config);
-      expect(
-        result[0]?.usageLimits.windows.map((window) => [window.id, window.usedPercent]),
-      ).toEqual([
-        ["five_hour", 10],
-        ["seven_day", 50],
-        ["seven_day_fable", 80],
-      ]);
+      expect(result.map((account) => [account.plan, account.usageLimits.windows[0]?.kind])).toEqual(
+        [
+          ["ChatGPT Plus Subscription", "session"],
+          ["ChatGPT Go Subscription", "monthly"],
+          ["ChatGPT Free Subscription", "monthly"],
+        ],
+      );
     }),
   );
 

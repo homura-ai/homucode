@@ -448,24 +448,23 @@ export function WelcomePage({
                   />
                   {projectsOpen ? (
                     <div id={`projects:${environmentId}`}>
-                    {scanRequested ? (
-                      <ProjectsSection
-                        environmentId={environmentId}
-                        scan={scans[0]}
-                        projectImport={projectImport}
-                        isImporting={isImporting}
-                        initiallyReviewing={reviewProjects}
-                      />
-                    ) : (
-                      <FindProjectsSection
-                        environmentId={environmentId}
-                        disabled={isImporting}
-                        onFind={() => setScanRequested(true)}
-                      />
-                    )}
+                      {scanRequested ? (
+                        <ProjectsSection
+                          environmentId={environmentId}
+                          scan={scans[0]}
+                          projectImport={projectImport}
+                          isImporting={isImporting}
+                          initiallyReviewing={reviewProjects}
+                        />
+                      ) : (
+                        <FindProjectsSection
+                          environmentId={environmentId}
+                          disabled={isImporting}
+                          onFind={() => setScanRequested(true)}
+                        />
+                      )}
                     </div>
                   ) : null}
-                  {projectsOpen && showPhone ? <PhoneSection environmentId={environmentId} /> : null}
                   <WelcomeSection title={gt`HomuCode features`}>
                     <FeatureOfferChoices
                       selected={selectedOffers}
@@ -503,7 +502,9 @@ export function WelcomePage({
                   {canSaveOffers ? null : (
                     <WelcomeSection title={gt`Extra features`}>{statusLineChoice}</WelcomeSection>
                   )}
-                  {showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+                  {projectsOpen && showPhone ? (
+                    <PhoneSection environmentId={environmentId} />
+                  ) : null}
                 </>
               ) : (
                 <WelcomeSection
@@ -558,9 +559,9 @@ export function WelcomePage({
                   </InlineButton>
                 )}
                 {!agentReady && offerStep === 0 ? (
-                  <span className="text-xs text-muted-foreground">
-                    <T>Set up one agent to start.</T>
-                  </span>
+                  <InlineButton tone="muted" disabled={isImporting} onClick={start}>
+                    <T>Start without an agent</T>
+                  </InlineButton>
                 ) : null}
                 <Button disabled={(!agentReady && offerStep === 0) || isImporting} onClick={start}>
                   {offerStep < finalOfferStep

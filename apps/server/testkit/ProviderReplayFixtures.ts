@@ -190,7 +190,6 @@ const runFixtureProvider = Effect.fn("runOrchestratorReplayFixture")(function* <
   };
 
   const result = yield* runOrchestratorV2ProviderReplayScenario(scenario, input.harness, {
-    ...(input.driver.runContinuationWorker === true ? { runContinuationWorker: true } : {}),
     settings: {
       ...enabledInstanceSettings(input.driver),
       ...input.serverSettings,

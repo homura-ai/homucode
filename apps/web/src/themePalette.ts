@@ -9,7 +9,6 @@ import type { MessageResolver } from "./i18n/messages";
 import {
   canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
   isThemeColor,
-  parseThemeColor,
 } from "@t3tools/shared/themeColors";
 import {
   getThemeColorsForMode,
@@ -28,10 +27,7 @@ import {
 } from "@t3tools/shared/themeFile";
 import {
   BUILT_IN_THEMES,
-  EMBER_THEME,
   GROVE_THEME,
-  IRIS_THEME,
-  OCEAN_THEME,
   T3_CHAT_THEME,
   RESERVED_THEME_IDS,
   APP_THEME_VARIABLES,
@@ -45,12 +41,10 @@ import {
 } from "@t3tools/shared/themePalettes";
 import {
   contextChipVariables,
-  createVividThemeColors,
   getDefaultThemeColors,
   getStandardThemeColors,
   lenientThemeColorOverrides,
   publishedThemeDefinitions,
-  toCanonicalThemeColor,
 } from "@t3tools/shared/themeColors";
 
 export {

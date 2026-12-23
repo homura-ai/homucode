@@ -1,44 +1,19 @@
 import { useIsFocused } from "@react-navigation/native";
-import { createContext, use, useEffect, useEffectEvent } from "react";
+import { use, useEffect, useEffectEvent } from "react";
 import { BackHandler } from "react-native";
 
 import { usePaneRole } from "../components/ui/Pane";
 import { NativeWorkspaceTabActivityContext } from "../native/v5-workspace-context";
 
-export type AndroidTaskSurface = "main" | "madohomu";
-
-export const AndroidTaskSurfaceContext = createContext<AndroidTaskSurface | null>(null);
-
-const taskHandlers = {
-  main: new Set<() => boolean>(),
-  madohomu: new Set<() => boolean>(),
-};
-
-export function registerTaskHardwareBack(surface: AndroidTaskSurface, handler: () => boolean) {
-  taskHandlers[surface].add(handler);
-  return () => {
-    taskHandlers[surface].delete(handler);
-  };
-}
-
-export function dispatchTaskHardwareBack(surface: AndroidTaskSurface): boolean {
-  return [...taskHandlers[surface]].reverse().some((handler) => handler());
-}
-
-/** Registers a screen handler ahead of the navigator fallback in its own Android task. */
+/** Android hardware back while `active`, whether or not the owning screen is focused. */
 export function useTaskHardwareBack(active: boolean, onBack: () => boolean) {
-  const surface = use(AndroidTaskSurfaceContext);
   const handleBack = useEffectEvent(onBack);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- binds the active screen to its own task's Back event
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to BackHandler while active
   useEffect(() => {
     if (!active) return;
-    const handler = () => handleBack();
-    if (!surface) {
-      const subscription = BackHandler.addEventListener("hardwareBackPress", handler);
-      return () => subscription.remove();
-    }
-    return registerTaskHardwareBack(surface, handler);
-  }, [active, surface]);
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => handleBack());
+    return () => subscription.remove();
+  }, [active]);
 }
 
 /**

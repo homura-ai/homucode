@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Matches the cached launcher to the running executable before app readiness.
+// oxlint-disable effecttsgo/node-builtin-import -- Matches the cached launcher to the running executable before app readiness.
 import * as NodePath from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";

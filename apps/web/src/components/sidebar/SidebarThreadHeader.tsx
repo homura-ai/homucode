@@ -123,7 +123,10 @@ export function SidebarThreadHeader({
           dir={textDirection(searchQuery) ?? "auto"}
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
-          onFocus={() => { setEngaged(true); onSearchFocus(); }}
+          onFocus={() => {
+            setEngaged(true);
+            onSearchFocus();
+          }}
           // Picking a result keeps focus here, so a press must engage a field already focused.
           onPointerDown={() => setEngaged(true)}
           onKeyDown={(event) => {

@@ -118,7 +118,7 @@ export const THREAD_SHELL_WIRE_POLICY = {
   pinnedAt: "null",
   devicePins: "keep",
   legacyPin: "keep",
-  titleId: "null",
+  titleId: "keep",
   autoSettleDisabledAt: "null",
   pinOrderKey: "null",
   activeOrderKey: "keep",

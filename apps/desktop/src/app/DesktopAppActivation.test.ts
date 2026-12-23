@@ -60,8 +60,8 @@ function startOkServer(
   platform: NodeJS.Platform,
 ) {
   return startDesktopAppControlServer({
-    ...target,
     platform,
+    ...target,
     userId,
     handle: async (input) => ({
       version: 1,
@@ -108,6 +108,7 @@ describe("desktop app control server", () => {
           resolveCanceled = resolve;
         });
         const server = await startDesktopAppControlServer({
+          platform,
           ...target,
           userId,
           handle: () => new Promise(() => undefined),
@@ -306,6 +307,7 @@ describe("app script gate", () => {
         const target = makeTarget(NodePath.join(root, "userdata"), platform, userId);
         const handled: string[] = [];
         const server = await startDesktopAppControlServer({
+          platform,
           ...target,
           userId,
           handle: async (input) => {

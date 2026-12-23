@@ -1,3 +1,7 @@
+import { ComposerPickerFooter } from "./ComposerModelEffort";
+import type { ReactNode } from "react";
+import { ComposerHandleContext, type ComposerHandleRef } from "../../composerHandleContext";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { type RuntimeMode } from "@t3tools/contracts";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -14,7 +18,7 @@ import {
   markOpenToPermissions,
   useComposerMenuProps,
 } from "./composerEventScope";
-import { ComposerPermissionsSection } from "./ComposerFooterControls";
+import { ComposerPermissionsSection, ComposerFooterModeControls } from "./ComposerFooterControls";
 import { resolveRuntimeModeOption, runtimeModeOptions } from "./runtimeModeConfig";
 
 const options = runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode));

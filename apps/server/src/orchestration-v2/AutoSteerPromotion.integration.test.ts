@@ -33,13 +33,13 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as Projections from "./ProjectionStore.ts";
 import * as Registry from "./ProviderAdapterRegistry.ts";
 import * as Sessions from "./ProviderSessionManager.ts";
-import * as Replay from "./testkit/ProviderReplayHarness.ts";
+import * as Replay from "../../testkit/ProviderReplayHarness.ts";
 import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 
 const instanceId = ProviderInstanceId.make("codex"),
   driver = ProviderDriverKind.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.1-codex" };
-const adapter: Adapter.ProviderAdapterV2["Service"] = {
+const adapter: Adapter.ProviderAdapter["Service"] = {
   instanceId,
   driver,
   getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
@@ -75,7 +75,7 @@ const adapter: Adapter.ProviderAdapterV2["Service"] = {
         readThreadSnapshot: () => Effect.die("unused snapshot"),
         rollbackThread: () => Effect.die("unused rollback"),
         forkThread: () => Effect.die("unused fork"),
-      } satisfies Adapter.ProviderAdapterV2SessionRuntime;
+      } satisfies Adapter.ProviderAdapterSessionRuntime;
     }),
 };
 const database = Sqlite.layerMemory;
@@ -380,13 +380,15 @@ it.effect("auto-steer reads only queued and active runs, and still finds the pro
 );
 
 it.effect.each([
-  { scenario: "incoming", input: "text" },
-  { scenario: "previously queued", input: "text" },
-  { scenario: "incoming", input: "attachment" },
-  { scenario: "previously queued", input: "attachment" },
+  { scenario: "incoming", input: "text", ahead: "completion" },
+  { scenario: "previously queued", input: "text", ahead: "completion" },
+  { scenario: "incoming", input: "attachment", ahead: "completion" },
+  { scenario: "previously queued", input: "attachment", ahead: "completion" },
+  { scenario: "incoming", input: "text", ahead: "notification" },
+  { scenario: "previously queued", input: "text", ahead: "notification" },
 ] as const)(
-  "steers only plain text past a queued delegated completion ($scenario, $input)",
-  ({ scenario, input }) =>
+  "steers only plain text past a queued $ahead ($scenario, $input)",
+  ({ scenario, input, ahead }) =>
     Effect.gen(function* () {
       const f = yield* setup;
       const projection = yield* f.store.getThreadProjection(f.threadId);
@@ -403,11 +405,21 @@ it.effect.each([
               ...completion,
               createdBy: "agent",
               creationSource: "server",
-              delegatedCompletion: {
-                parentRunId: f.active.id,
-                generation: 1,
-                taskIds: [NodeId.make("delegated-task:auto-promotion")],
-              },
+              ...(ahead === "completion"
+                ? {
+                    delegatedCompletion: {
+                      parentRunId: f.active.id,
+                      generation: 1,
+                      taskIds: [NodeId.make("delegated-task:auto-promotion")],
+                    },
+                  }
+                : {
+                    notification: {
+                      source: { kind: "monitor" },
+                      outcome: "failed",
+                      summary: "Checks failed",
+                    },
+                  }),
             },
           }),
         ],

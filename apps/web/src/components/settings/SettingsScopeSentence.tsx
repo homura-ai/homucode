@@ -400,7 +400,8 @@ function ScopeMenu({
             renderItem={(choiceValue, index) => {
               const option = optionByValue.get(choiceValue);
               if (!option) return null;
-              const prevOption = index > 0 ? optionByValue.get(filteredValues[index - 1]!) : undefined;
+              const prevOption =
+                index > 0 ? optionByValue.get(filteredValues[index - 1]!) : undefined;
               return (
                 <Fragment key={option.value}>
                   {option.section && option.section !== prevOption?.section ? (

@@ -16,8 +16,6 @@ import {
   DEFAULT_SERVER_SETTINGS,
   PersistedClientSettingsSchema,
   globalIdleCompaction,
-  idleCompactionPatch,
-  PROJECT_SCOPED_SERVER_SETTING_KEYS,
   requiredScopesForProjectMutation,
   compactsOnReturn,
   resolveIdleCompaction,

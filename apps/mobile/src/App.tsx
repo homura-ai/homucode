@@ -4,9 +4,9 @@ import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { requireNativeModule } from "expo";
-import { useLocale, useGT } from "gt-react-native";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AppState, Platform, StatusBar, Text, View } from "react-native";
+import { useLocale } from "gt-react-native";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { AppState, Platform, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -137,6 +137,7 @@ import {
 import { workspaceDetailLinkAction } from "./features/layout/workspace/workspace-detail-selection";
 import { NativeLayoutMetricsProvider } from "./native/native-layout-metrics";
 import {
+  attachRootNavigation,
   flushRootNavigationQueue,
   linkToRootPath,
   rootNavigationRef,
@@ -147,21 +148,6 @@ import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRout
 import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { installNativeUpdateChecks } from "./features/updates/native-update-notice";
 import { installClientSettingsSync } from "./features/settings/settingsSync";
-import {
-  attachMadoHomuNavigation,
-  attachMainNavigation,
-  hasAndroidTaskRouting,
-  MadoHomuLauncherSync,
-  syncMadoHomuLauncherDestination,
-  taskNavigationState,
-  useMadoHomuEnvironmentStates,
-} from "./features/madohomu/madohomuLauncher";
-import {
-  MADOHOMU_LAUNCH_SURFACE,
-  madohomuLauncherWanted,
-} from "./features/madohomu/madohomuLauncherState";
-import { useMadoHomuEnvironments } from "./features/madohomu/MadoHomuEntries";
-import { AndroidTaskSurfaceContext } from "./lib/backHandler";
 import { holdTouches, touchesHeld } from "./lib/strayTouchGuard";
 import { markLaunchSettled } from "./lib/launchSettled";
 import { perfProbe } from "./features/development/perf-probe-hooks";
@@ -260,11 +246,11 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
   setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
   recordAppShortcutNavigationState(state);
-  pruneMountedDrafts(state, taskNavigationState("madohomu"));
+  pruneMountedDrafts(state);
 }
 
 function handleNavigationReady(): void {
-  handleNavigationStateChange(taskNavigationState("main"));
+  handleNavigationStateChange(rootNavigationRef.getRootState());
   flushRootNavigationQueue();
   if (Platform.OS === "android") {
     const path = takeCachedAndroidNotificationPath(Linking);
@@ -272,29 +258,23 @@ function handleNavigationReady(): void {
   }
 }
 
-function pruneMountedDrafts(
-  mainState = taskNavigationState("main"),
-  launcherState = taskNavigationState("madohomu"),
-) {
-  const state = { routes: [...(mainState?.routes ?? []), ...(launcherState?.routes ?? [])] };
+function pruneMountedDrafts(mainState = rootNavigationRef.getRootState()) {
+  const state = { routes: mainState?.routes ?? [] };
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
   pruneIncomingShareImports(state);
 }
 
-function withDraftCleanup(attach: typeof attachMainNavigation) {
-  return (navigation: NavigationContainerRef<ReactNavigation.RootParamList> | null) => {
-    const detach = attach(navigation);
-    return () => {
-      detach();
-      // The replacement root can attach during the same commit.
-      queueMicrotask(() => pruneMountedDrafts());
-    };
+const attachMainRoot = (
+  navigation: NavigationContainerRef<ReactNavigation.RootParamList> | null,
+) => {
+  const detach = attachRootNavigation(navigation);
+  return () => {
+    detach();
+    // The replacement root can attach during the same commit.
+    queueMicrotask(() => pruneMountedDrafts());
   };
-}
-
-const attachMainRoot = withDraftCleanup(attachMainNavigation);
-const attachLauncherRoot = withDraftCleanup(attachMadoHomuNavigation);
+};
 
 declare const module: { readonly hot?: FoundationHotModule } | undefined;
 
@@ -450,22 +430,13 @@ function QuickActionsLanguage() {
   return null;
 }
 
-interface AppProps {
-  readonly launchSurface?: string;
-}
-
-export default function App({ launchSurface }: AppProps) {
-  const madohomu = launchSurface === MADOHOMU_LAUNCH_SURFACE;
+export default function App() {
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
       <CloudAuthProvider>
         <AppearancePreferencesProvider>
           <I18nProvider>
-            <AndroidTaskSurfaceContext.Provider
-              value={hasAndroidTaskRouting ? (madohomu ? "madohomu" : "main") : null}
-            >
-              <AppContent madohomu={madohomu} />
-            </AndroidTaskSurfaceContext.Provider>
+            <AppContent />
           </I18nProvider>
         </AppearancePreferencesProvider>
       </CloudAuthProvider>
@@ -473,54 +444,7 @@ export default function App({ launchSurface }: AppProps) {
   );
 }
 
-// Android's MadoHomu task keeps its own stack when the main task navigates.
-function MadoHomuNavigation({ theme }: { theme: ReturnType<typeof useMobileNavigationTheme> }) {
-  const gt = useGT();
-  const { environments, isReady } = useMadoHomuEnvironmentStates();
-  const wanted = madohomuLauncherWanted(environments, isReady);
-  const destination = useMadoHomuEnvironments()[0]?.environmentId;
-  const [lastDestination, setLastDestination] = useState(destination);
-  if (destination && destination !== lastDestination) setLastDestination(destination);
-  // Keep the current task through a disconnect, then retarget only its root when settings return.
-  const environmentId = destination ?? lastDestination;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- updates the launcher root without resetting open routes
-  useEffect(() => {
-    if (environmentId && wanted !== false) syncMadoHomuLauncherDestination(environmentId);
-  }, [environmentId, wanted]);
-  if (wanted === false || !environmentId) {
-    return (
-      <View className="flex-1 items-center justify-center gap-2 bg-screen px-6">
-        <Text className="text-lg font-semibold text-foreground">MadoHomu</Text>
-        <Text className="text-center text-base text-foreground-muted">
-          {wanted === false
-            ? gt`Enable MadoHomu in HomuCode Settings to use it.`
-            : gt`Waiting for a connection to your MadoHomu environment.`}
-        </Text>
-      </View>
-    );
-  }
-  return (
-    <Navigation
-      ref={attachLauncherRoot}
-      initialState={{
-        routes: [{ name: "MadoHomu", params: { environmentId } }],
-      }}
-      onReady={() => {
-        syncMadoHomuLauncherDestination(environmentId);
-        settleLaunchSplashHomeRows();
-        pruneMountedDrafts();
-        flushRootNavigationQueue();
-      }}
-      theme={theme}
-      onStateChange={(state) => {
-        settleLaunchSplashHomeRows();
-        pruneMountedDrafts(taskNavigationState("main"), state);
-      }}
-    />
-  );
-}
-
-function AppContent({ madohomu }: { readonly madohomu: boolean }) {
+function AppContent() {
   const { themeAppearance } = useAppearancePreferences();
   const navigationTheme = useMobileNavigationTheme();
 
@@ -535,14 +459,9 @@ function AppContent({ madohomu }: { readonly madohomu: boolean }) {
   return (
     <>
       {hasCloudPublicConfig() ? <ConnectLaunch /> : <SplashScreenCoordinator />}
-      <MadoHomuLauncherSync />
-      {madohomu ? null : (
-        <>
-          <QuickActionsLanguage />
-          <SubscriptionUsageCoordinator />
-          <ConnectDeviceApprovalCoordinator />
-        </>
-      )}
+      <QuickActionsLanguage />
+      <SubscriptionUsageCoordinator />
+      <ConnectDeviceApprovalCoordinator />
       <GestureHandlerRootView
         className="flex-1"
         onStartShouldSetResponderCapture={touchesHeld}
@@ -556,17 +475,13 @@ function AppContent({ madohomu }: { readonly madohomu: boolean }) {
             {/* native-stack needs the theme's dark flag to select dark native headers. */}
             <GlobalVoiceInputControl>
               <NativeLayoutMetricsProvider>
-                {madohomu ? (
-                  <MadoHomuNavigation theme={navigationTheme} />
-                ) : (
-                  <Navigation
-                    ref={attachMainRoot}
-                    linking={appLinking}
-                    onReady={handleNavigationReady}
-                    theme={navigationTheme}
-                    onStateChange={handleNavigationStateChange}
-                  />
-                )}
+                <Navigation
+                  ref={attachMainRoot}
+                  linking={appLinking}
+                  onReady={handleNavigationReady}
+                  theme={navigationTheme}
+                  onStateChange={handleNavigationStateChange}
+                />
                 <Dialog.Host />
                 <ThreadArrangementHost />
                 <AccountSheetHost />

@@ -932,7 +932,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     };
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
-    assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
+    assert.include(systemPrompt.append ?? "", "use `delegate_task` for every subagent");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
     assert.notInclude(systemPrompt.append ?? "", "## T3 Code devices");
 
@@ -1746,19 +1746,15 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
               .awaitRequest((r) => r.status === "pending")
               .pipe(Effect.map((req) => ({ type: "approval", req }) as const)),
           );
-          assert.equal(first.type, askRule ? "approval" : "decision");
-          if (first.type === "decision") {
-            assert.equal(first.result?.behavior, "deny");
-            if (first.result?.behavior === "deny") {
-              assert.include(first.result.message, reason);
-              assert.notInclude(first.result.message, "\u001b[");
-            }
-          } else {
-            yield* h.runtime.respondToRuntimeRequest({
-              requestId: first.req.id,
-              decision: "decline",
-            });
-            assert.equal((yield* Fiber.join(decision))?.behavior, "deny");
+          assert.equal(first.type, "decision", "Full access must not open an approval");
+          if (first.type !== "decision") return;
+          assert.equal(first.result?.behavior, "deny");
+          if (first.result?.behavior === "deny") {
+            assert.include(
+              first.result.message,
+              askRule ? "HomuCode automatically refused" : reason,
+            );
+            assert.notInclude(first.result.message, "\u001b[");
           }
         }
 
@@ -1950,7 +1946,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 
-  it.effect("asks before restricted Full access tools and follows policy across turns", () =>
+  it.effect("denies restricted Full access tools and follows policy across turns", () =>
     Effect.gen(function* () {
       const resolveCalls: Array<Parameters<typeof ClaudeSdk.resolveSettings>[0]> = [];
       const h = yield* makeClaudeHarness({
@@ -1986,7 +1982,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       });
       const notices = () =>
         h.harness.eventsOf("turn_item.updated").filter((e) => e.turnItem.type === "system_notice");
-      const askAndDecline = Effect.fnUntraced(function* (
+      const assertDeniedWithoutRequest = Effect.fnUntraced(function* (
         toolUseID: string,
         command = "git status",
         decisionReason?: string,
@@ -2008,11 +2004,11 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
             Effect.map((result) => ({ type: "decision", result }) as const),
           ),
         );
-        assert.equal(first.type, "request", `expected prompt for ${toolUseID}`);
-        if (first.type !== "request") return;
-        assert.equal(first.req.kind, "command");
-        yield* h.runtime.respondToRuntimeRequest({ requestId: first.req.id, decision: "decline" });
-        assert.equal((yield* Fiber.join(decision))?.behavior, "deny");
+        assert.equal(first.type, "decision", `${toolUseID} must not prompt in Full access`);
+        if (first.type !== "decision") return;
+        assert.equal(first.result?.behavior, "deny");
+        if (first.result?.behavior === "deny")
+          assert.include(first.result.message, "HomuCode automatically refused");
       });
 
       yield* h.startTurn("Run git status.", {
@@ -2025,7 +2021,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
 
       yield* h.startTurn("Run git status.", { runtimePolicy: { cwd: "/restricted" } });
       const openedRestricted = h.claude.latestOptions()!;
-      yield* askAndDecline("policy-command");
+      yield* assertDeniedWithoutRequest("policy-command");
       assert.equal(openedRestricted.permissionMode, "auto");
       assert.isUndefined(openedRestricted.allowDangerouslySkipPermissions);
       yield* h.claude.emitAndWait(F.status(null, { permissionMode: "plan" }));
@@ -2051,10 +2047,10 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         ["init", F.init({ permissionMode: "bypassPermissions" })],
         ["status", F.status(null, { permissionMode: "default" })],
       ] as const) {
-        yield* askAndDecline(`forwarded-before-${phase}`);
+        yield* assertDeniedWithoutRequest(`forwarded-before-${phase}`);
         yield* h.claude.emitAndWait(frame);
       }
-      yield* askAndDecline(
+      yield* assertDeniedWithoutRequest(
         "safety-check-after-downgrade",
         "echo checked",
         "Dangerous rm operation not ruled out — the shell may read this command differently than it was parsed",
@@ -2077,7 +2073,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         assert.isTrue(Exit.isSuccess(started), `rejected bypass restore failed ${phase} turn`);
         assert.strictEqual(h.claude.latestOptions(), unrestrictedOpts);
         assert.deepEqual(h.claude.permissionModeWrites(), ["auto", "bypassPermissions", "default"]);
-        yield* askAndDecline(`forwarded-after-plan-${phase}`);
+        yield* assertDeniedWithoutRequest(`forwarded-after-plan-${phase}`);
         assert.equal((yield* h.finishTurn()).status, "completed");
       }
       assert.lengthOf(notices(), 1);
@@ -2270,7 +2266,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       behavior: "allow",
     },
     {
-      runtimeMode: "full-access" as const,
+      runtimeMode: "auto" as const,
       approvalPolicy: undefined,
       toolName: "Bash",
       toolInput: { command: "echo after > target.txt" },
@@ -2280,6 +2276,24 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     },
     {
       runtimeMode: "full-access" as const,
+      approvalPolicy: undefined,
+      toolName: "Bash",
+      toolInput: { command: "echo after > target.txt" },
+      kind: "command",
+      decision: undefined,
+      behavior: "deny",
+    },
+    {
+      runtimeMode: "full-access" as const,
+      approvalPolicy: "never" as const,
+      toolName: "Bash",
+      toolInput: { command: "echo after > target.txt" },
+      kind: "command",
+      decision: undefined,
+      behavior: "deny",
+    },
+    {
+      runtimeMode: "auto" as const,
       approvalPolicy: "never" as const,
       toolName: "Bash",
       toolInput: { command: "echo after > target.txt" },
@@ -2310,7 +2324,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
         h.harness.awaitRequest().pipe(Effect.map((req) => ({ type: "request", req }) as const)),
         Fiber.join(perm).pipe(Effect.map((result) => ({ type: "decision", result }) as const)),
       );
-      if (row.approvalPolicy === "never") {
+      if (row.decision === undefined) {
         assert.equal(first.type, "decision");
         if (first.type === "decision") assert.equal(first.result?.behavior, "deny");
         return;
@@ -2320,7 +2334,7 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       assert.equal(first.req.kind, row.kind);
       yield* h.runtime.respondToRuntimeRequest({
         requestId: first.req.id,
-        decision: row.decision!,
+        decision: row.decision,
       });
       const result = yield* Fiber.join(perm);
       assert.equal(result?.behavior, row.behavior);
@@ -2335,7 +2349,9 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
     "returns approval feedback to requesting tool (incl. subagent) without sending a parent prompt",
     () =>
       Effect.gen(function* () {
-        const h = yield* makeClaudeHarness({ runtimePolicy: { interactionMode: "plan" } });
+        const h = yield* makeClaudeHarness({
+          runtimePolicy: { runtimeMode: "auto", interactionMode: "plan" },
+        });
         yield* h.startTurn("Investigate.");
         const parentPerm = yield* h.claude
           .requestToolPermission({
@@ -4113,7 +4129,7 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
   // regression: #23948 steers stay pending until command_lifecycle: started and keep the turn open
   it.effect("keeps a steer pending until Claude starts it", () =>
     Effect.gen(function* () {
-      const h = yield* makeClaudeHarness();
+      const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode: "auto" } });
       const turn = yield* h.startTurn("Run the slow build.");
       yield* h.steerTurn(turn, "Steer read", { messageId: MessageId.make("message-steer-read") });
       yield* h.steerTurn(turn, "Steer unread", {
@@ -4741,7 +4757,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
   // regression: #15475 late MCP display metadata survives to completion alongside output images
   it.effect("keeps late MCP display metadata and tool output images through completion", () =>
     Effect.gen(function* () {
-      const h = yield* makeClaudeHarness();
+      const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode: "auto" } });
       yield* h.startTurn("Check the weather");
       const toolName = "mcp__weather__get_weather";
       const id = "weather-call";
@@ -5235,7 +5251,7 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
       "shows approval-only forms, answers accept/cancel, grants session reuse, cancels unsupported forms, and withdraws on abort",
       () =>
         Effect.gen(function* () {
-          const h = yield* makeClaudeHarness();
+          const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode: "auto" } });
           yield* h.startTurn("Deploy web.");
 
           const seenIds = new Set<string>();
@@ -5351,94 +5367,108 @@ describe("ClaudeAdapter MCP apps, startup status & elicitations", () => {
         }).pipe(Effect.provide(layerAdapterTest)),
     );
 
-    it.effect("shows T3 Code's own recorded approval without server name and asks every time", () =>
-      Effect.gen(function* () {
-        const h = yield* makeClaudeHarness();
-        yield* h.startTurn("Push branch.");
-        const sessions = yield* McpProviderSessions.McpProviderSessions;
-        const message = "Push tools and run this repository's hook file .husky/pre-push?";
-        const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
-        const own: ElicitationRequest = {
-          serverName: "t3-code",
-          message,
-          mode: "form",
-          requestedSchema: { type: "object", properties: {} },
-        };
+    it.effect.each(["auto", "full-access"] as const)(
+      "shows T3 Code's own recorded approval without server name and asks every time (%s)",
+      (runtimeMode) =>
+        Effect.gen(function* () {
+          const h = yield* makeClaudeHarness({ runtimePolicy: { runtimeMode } });
+          yield* h.startTurn("Push branch.");
+          const sessions = yield* McpProviderSessions.McpProviderSessions;
+          const message = "Push tools and run this repository's hook file .husky/pre-push?";
+          const pushHooks = { branch: "tools", files: [".husky/pre-push"], commands: [] };
+          const own: ElicitationRequest = {
+            serverName: "t3-code",
+            message,
+            mode: "form",
+            requestedSchema: { type: "object", properties: {} },
+          };
 
-        const firstAsked = yield* sessions.recordApprovalRequest(h.threadId, {
-          message,
-          pushHooks,
-        });
-        const first = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
-        const req1 = yield* h.harness.awaitRequest();
-        const card1 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request",
-        );
-        assert.notProperty(yield* sessions.findApprovalRequest(h.threadId, message), "approved");
-        assert.deepInclude(card1.turnItem, {
-          prompt: message,
-          pushHooks,
-          options: [
-            { decision: "cancel", label: "Cancel" },
-            { decision: "decline", label: "Decline" },
-            { decision: "accept", label: "Approve" },
-          ],
-        });
-        assert.notProperty(card1.turnItem, "appName");
+          const firstAsked = yield* sessions.recordApprovalRequest(h.threadId, {
+            message,
+            pushHooks,
+          });
+          const first = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
+          const req1 = yield* h.harness.awaitRequest();
+          const card1 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "approval_request",
+          );
+          assert.notProperty(yield* sessions.findApprovalRequest(h.threadId, message), "approved");
+          assert.deepInclude(card1.turnItem, {
+            prompt: message,
+            pushHooks,
+            options: [
+              { decision: "cancel", label: "Cancel" },
+              { decision: "decline", label: "Decline" },
+              { decision: "accept", label: "Approve" },
+            ],
+          });
+          assert.notProperty(card1.turnItem, "appName");
 
-        // Even if a client answers acceptForSession, T3 Code asks again next time.
-        yield* h.runtime.respondToRuntimeRequest({
-          requestId: req1.id,
-          decision: "acceptForSession",
-        });
-        assert.deepEqual(yield* Fiber.join(first), { action: "accept", content: {} });
-        assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, firstAsked), {
-          approved: true,
-        });
+          // Even if a client answers acceptForSession, T3 Code asks again next time.
+          yield* h.runtime.respondToRuntimeRequest({
+            requestId: req1.id,
+            decision: "acceptForSession",
+          });
+          assert.deepEqual(yield* Fiber.join(first), { action: "accept", content: {} });
+          assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, firstAsked), {
+            approved: true,
+          });
 
-        const secondAsked = yield* sessions.recordApprovalRequest(h.threadId, {
-          message,
-          pushHooks,
-        });
-        const second = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
-        const req2 = yield* h.harness.awaitRequest((r) => r.id !== req1.id);
-        assert.isUndefined(second.pollUnsafe());
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req2.id, decision: "decline" });
-        assert.deepEqual(yield* Fiber.join(second), { action: "decline" });
-        assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, secondAsked), {
-          approved: false,
-        });
+          const secondAsked = yield* sessions.recordApprovalRequest(h.threadId, {
+            message,
+            pushHooks,
+          });
+          const second = yield* h.claude.requestElicitation(own).pipe(Effect.forkScoped);
+          const req2 = yield* h.harness.awaitRequest((r) => r.id !== req1.id);
+          assert.isUndefined(second.pollUnsafe());
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req2.id, decision: "decline" });
+          assert.deepEqual(yield* Fiber.join(second), { action: "decline" });
+          assert.deepInclude(yield* sessions.takeApprovalRequest(h.threadId, secondAsked), {
+            approved: false,
+          });
 
-        // Unregistered server or unrecorded t3-code prompt shows server name without pushHooks.
-        const foreign = yield* h.claude
-          .requestElicitation({ ...own, serverName: "deploys", displayName: "T3 Code" })
-          .pipe(Effect.forkScoped);
-        const req3 = yield* h.harness.awaitRequest((r) => r.id !== req1.id && r.id !== req2.id);
-        const card3 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request" && e.turnItem.appName === "T3 Code",
-        );
-        assert.deepInclude(card3.turnItem, { prompt: message, appName: "T3 Code" });
-        assert.notProperty(card3.turnItem, "pushHooks");
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req3.id, decision: "decline" });
-        yield* Fiber.join(foreign);
+          if (runtimeMode === "full-access") {
+            // Full access refuses every other request, including one that only claims T3 Code's name.
+            for (const other of [
+              { ...own, serverName: "deploys", displayName: "T3 Code" },
+              { ...own, message: "Push tools?" },
+            ]) {
+              assert.deepEqual(yield* h.claude.requestElicitation(other), { action: "cancel" });
+            }
+            assert.lengthOf(new Set(h.harness.requests().map((r) => r.id)), 2);
+            return;
+          }
 
-        const unrecorded = yield* h.claude
-          .requestElicitation({ ...own, message: "Push tools?" })
-          .pipe(Effect.forkScoped);
-        const req4 = yield* h.harness.awaitRequest(
-          (r) => r.id !== req1.id && r.id !== req2.id && r.id !== req3.id,
-        );
-        const card4 = yield* h.harness.awaitEventOf(
-          "turn_item.updated",
-          (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
-        );
-        assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "t3-code" });
-        assert.notProperty(card4.turnItem, "pushHooks");
-        yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
-        yield* Fiber.join(unrecorded);
-      }).pipe(Effect.provide(layerAdapterTest)),
+          // Unregistered server or unrecorded t3-code prompt shows server name without pushHooks.
+          const foreign = yield* h.claude
+            .requestElicitation({ ...own, serverName: "deploys", displayName: "T3 Code" })
+            .pipe(Effect.forkScoped);
+          const req3 = yield* h.harness.awaitRequest((r) => r.id !== req1.id && r.id !== req2.id);
+          const card3 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "approval_request" && e.turnItem.appName === "T3 Code",
+          );
+          assert.deepInclude(card3.turnItem, { prompt: message, appName: "T3 Code" });
+          assert.notProperty(card3.turnItem, "pushHooks");
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req3.id, decision: "decline" });
+          yield* Fiber.join(foreign);
+
+          const unrecorded = yield* h.claude
+            .requestElicitation({ ...own, message: "Push tools?" })
+            .pipe(Effect.forkScoped);
+          const req4 = yield* h.harness.awaitRequest(
+            (r) => r.id !== req1.id && r.id !== req2.id && r.id !== req3.id,
+          );
+          const card4 = yield* h.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "approval_request" && e.turnItem.prompt === "Push tools?",
+          );
+          assert.deepInclude(card4.turnItem, { prompt: "Push tools?", appName: "t3-code" });
+          assert.notProperty(card4.turnItem, "pushHooks");
+          yield* h.runtime.respondToRuntimeRequest({ requestId: req4.id, decision: "decline" });
+          yield* Fiber.join(unrecorded);
+        }).pipe(Effect.provide(layerAdapterTest)),
     );
   });
 });
@@ -7658,9 +7688,10 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
         if (buffered) {
           assert.lengthOf(h.claude.offers(), 1);
         } else {
-          assert.deepEqual(h.claude.offers().at(-1)?.message.content, [
-            { type: "text", text: "Continue from where you left off." },
-          ]);
+          assert.equal(
+            h.claude.offers().at(-1)?.message.content,
+            "Continue from where you left off.",
+          );
           yield* h.claude.emitAndWait(turnOneResult);
         }
         yield* h.awaitTerminal(2);

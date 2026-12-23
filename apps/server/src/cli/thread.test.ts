@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Junction fixtures work without symlink privileges on Windows.
+import * as McpBridge from "../mcp/AcpMcpStdioBridge.ts";
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -35,6 +36,7 @@ import {
   ThreadToolSessionConnector,
   type ThreadTools,
   waitForRun,
+  titleFromMessage,
 } from "./thread.ts";
 
 const provideToolSession = (call: McpToolSession["call"]) =>
@@ -1097,6 +1099,9 @@ it.effect("send passes --mode to t3_thread_send and keeps queue as the default",
     using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
         call: (tool, args) => {
+          if (tool === "t3_pending_request") {
+            return Effect.succeed({ structuredContent: { requestIds: [] } });
+          }
           if (tool !== "t3_thread_send") return Effect.die(`unexpected ${tool} call`);
           modes.push(args.mode);
           return Effect.succeed({

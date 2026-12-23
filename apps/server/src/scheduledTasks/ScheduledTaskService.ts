@@ -1,6 +1,4 @@
-import * as ServerSettingsService from "../serverSettings.ts";
 import {
-  type ServerSettings,
   CommandId,
   MessageId,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
@@ -301,12 +299,6 @@ interface WebhookDeliveryRow extends WebhookDeliverySummaryRow {
 export class ScheduledTaskService extends Context.Service<
   ScheduledTaskService,
   {
-    readonly reconcileMadoHomu: (
-      settings: Pick<
-        ServerSettings,
-        "madohomuEnabled" | "madohomuProjectId" | "madohomuMorningBriefTaskId"
-      >,
-    ) => Effect.Effect<void, ScheduledTaskError>;
     readonly list: () => Effect.Effect<ScheduledTaskListResult, ScheduledTaskError>;
     readonly find: (id: ScheduledTaskId) => Effect.Effect<ScheduledTask | null, ScheduledTaskError>;
     /** Like `find`, but waits out a run in progress so `nextRunAt` reflects its completion. */
@@ -2393,22 +2385,6 @@ export const layer = Layer.effect(
       return { task: result.task };
     });
 
-    const reconcileMadoHomu = Effect.fn("ScheduledTaskService.reconcileMadoHomu")(function* (
-      settings: Pick<
-        ServerSettings,
-        "madohomuEnabled" | "madohomuProjectId" | "madohomuMorningBriefTaskId"
-      >,
-    ) {
-      if (!settings.madohomuMorningBriefTaskId) return;
-      const task = yield* findTask(settings.madohomuMorningBriefTaskId);
-      if (
-        task?.enabled &&
-        (!settings.madohomuEnabled || settings.madohomuProjectId !== task.projectId)
-      ) {
-        yield* setEnabled({ id: task.id, enabled: false });
-      }
-    });
-
     const forgetWebhookTask = (id: ScheduledTaskId) =>
       Effect.all(
         [
@@ -3467,7 +3443,6 @@ export const layer = Layer.effect(
     yield* scheduler.register("webhook-coalescing", dispatchPending());
 
     return ScheduledTaskService.of({
-      reconcileMadoHomu,
       list,
       find: findTask,
       findSettled,
@@ -3483,23 +3458,5 @@ export const layer = Layer.effect(
       getWebhookDelivery,
       triggerWebhook,
     });
-  }),
-);
-
-export const layerMadoHomuSettings = Layer.effectDiscard(
-  Effect.gen(function* () {
-    const settings = yield* ServerSettingsService.ServerSettingsService;
-    const tasks = yield* ScheduledTaskService;
-    const changes = yield* settings.subscribeChanges;
-    const reconcile = Effect.fn("ScheduledTaskService.reconcileMadoHomuSettings")(
-      function* () {
-        yield* tasks.reconcileMadoHomu(yield* settings.getSettings);
-      },
-      Effect.catchCause((cause) =>
-        Effect.logError("Could not reconcile MadoHomu morning brief", cause),
-      ),
-    );
-    yield* reconcile();
-    yield* Stream.runForEach(changes, () => reconcile()).pipe(Effect.forkScoped);
   }),
 );

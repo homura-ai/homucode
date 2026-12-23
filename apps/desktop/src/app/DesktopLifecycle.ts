@@ -325,11 +325,7 @@ const make = (quit: QuitState): DesktopLifecycle["Service"] => ({
         Effect.gen(function* () {
           const app = yield* ElectronApp.ElectronApp;
           const state = yield* DesktopState.DesktopState;
-          if (
-            environment.platform !== "darwin" &&
-            !(yield* Ref.get(state.quitting)) &&
-            !(yield* Ref.get(state.madohomuSatelliteRunning))
-          ) {
+          if (environment.platform !== "darwin" && !(yield* Ref.get(state.quitting))) {
             yield* app.quit;
           }
         }).pipe(Effect.withSpan("desktop.lifecycle.windowAllClosed")),

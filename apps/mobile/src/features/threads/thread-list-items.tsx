@@ -951,17 +951,17 @@ export const ThreadListGroupHeader = memo(function ThreadListGroupHeader(props: 
           attributes: { disabled: !props.canSnooze },
           // Native submenus do not inherit the parent's disabled state.
           subactions: [
+            {
+              id: "snooze:custom",
+              title: gt({ context: "custom snooze time" })`Custom…`,
+              attributes: { disabled: !props.canSnooze },
+            },
             ...(props.snoozePresets ?? []).map((preset) => ({
               id: `snooze:${preset.id}`,
               title: preset.label,
               subtitle: preset.whenLabel,
               attributes: { disabled: !props.canSnooze },
             })),
-            {
-              id: "snooze:custom",
-              title: gt({ context: "custom snooze time" })`Custom…`,
-              attributes: { disabled: !props.canSnooze },
-            },
           ],
         },
     {
@@ -1867,12 +1867,12 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
         );
   const snoozePresetActions = useMemo(
     () => [
+      { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…`, subtitle: "" },
       ...snoozePresets.map((preset) => ({
         id: `snooze:${preset.id}`,
         title: preset.label,
         subtitle: preset.whenLabel,
       })),
-      { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…`, subtitle: "" },
     ],
     [gt, snoozePresets],
   );
@@ -2264,6 +2264,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
     [
       gt,
       m,
+      onExtraMenuAction,
       onNewThreadOnBranch,
       onStartMultiSelect,
       thread,

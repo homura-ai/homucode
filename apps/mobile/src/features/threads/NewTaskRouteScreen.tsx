@@ -293,13 +293,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
       Dialog.alert(gt`Could not change project`, gt`Saved drafts could not be loaded. Try again.`);
       return;
     }
-    if (retargeted === "locked") {
-      Dialog.alert(
-        gt`MadoHomu draft kept`,
-        gt`This draft belongs to its original MadoHomu project.`,
-      );
-      return;
-    }
     const draftId = retargeted ? routeDraftId : undefined;
     selectDetail({
       name: "Thread",

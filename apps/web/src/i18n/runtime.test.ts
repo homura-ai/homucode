@@ -4,7 +4,9 @@ const state = vi.hoisted(() => ({ language: "system", locale: "en" }));
 
 vi.mock("gt-react", () => ({
   onLocaleChange: () => () => {},
-  setLocale: async (locale: string) => { state.locale = locale; },
+  setLocale: async (locale: string) => {
+    state.locale = locale;
+  },
   getMessages: async () => (message: string) => message,
 }));
 vi.mock("../hooks/useSettings", () => ({
@@ -20,12 +22,21 @@ describe("startI18n", () => {
     vi.resetModules();
     languages = ["en-US"];
     vi.stubGlobal("window", new EventTarget());
-    vi.stubGlobal("navigator", { get languages() { return languages; } });
+    vi.stubGlobal("navigator", {
+      get languages() {
+        return languages;
+      },
+    });
   });
 
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-  it.each([["system", "fr", undefined], ["en", "en", "en"]] as const)(
+  it.each([
+    ["system", "fr", undefined],
+    ["en", "en", "en"],
+  ] as const)(
     "with language %s, browser languagechange selects %s",
     async (language, locale, formatting) => {
       state.language = language;

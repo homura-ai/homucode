@@ -220,14 +220,16 @@ export const make = Effect.fn("ProjectRouterNotices.make")(function* (native: Na
     yield* Deferred.await(ready);
     // Capture remains active after first enable, even while delivery is disabled.
     // Restart replays only events after the durable cursor; each capture+advance is atomic.
-    yield* Effect.suspend(() =>
-      Effect.gen(function* () {
-        const afterSequence = yield* store.cursor;
-        if (afterSequence === null) return;
-        yield* native.events
-          .stream({ afterSequence, eventType: "thread.created" })
-          .pipe(Stream.runForEach((stored) => capture(stored).pipe(Effect.andThen(tick))));
-      }),
+    yield* Effect.suspend(
+      () =>
+        Effect.gen(function* () {
+          const afterSequence = yield* store.cursor;
+          if (afterSequence === null) return;
+          yield* native.events
+            .stream({ afterSequence, eventType: "thread.created" })
+            .pipe(Stream.runForEach((stored) => capture(stored).pipe(Effect.andThen(tick))));
+        }),
+      // oxlint-disable-next-line t3code/no-unbounded-retry -- capture must survive any outage for the server's lifetime
     ).pipe(Effect.retry(Schedule.spaced("2 seconds")));
   });
   return { capture, tick, run, ready: Deferred.await(ready) };

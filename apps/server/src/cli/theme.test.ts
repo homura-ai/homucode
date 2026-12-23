@@ -14,7 +14,6 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { vi } from "vite-plus/test";
 
 import { chmodDeniesAccess } from "../testUtils/filePermissions.ts";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import { runCliWith } from "../binCli.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";

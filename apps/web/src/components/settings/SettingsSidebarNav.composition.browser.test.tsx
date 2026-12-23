@@ -1,3 +1,5 @@
+import { dismissContextMenu, showContextMenuFallback } from "../../contextMenuFallback";
+import { settingsNavGroups, SETTINGS_SECTION_LABELS } from "./settingsSearch";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
@@ -162,6 +164,28 @@ it("navigates from a section label in the compact search overlay and closes on b
   await expect.element(searchButton).toHaveFocus();
   expect(documentEscapes).toBe(0);
 
+  await page.viewport(1280, 800);
+  await search.click();
+  await userEvent.keyboard("{Escape}");
+  expect(documentEscapes).toBe(1);
+});
+
+function renderNav() {
+  setup();
+  return render(
+    <SidebarProvider defaultOpen>
+      <SettingsSidebarNav pathname="/settings/general" />
+    </SidebarProvider>,
+    { router: "/settings/general" },
+  );
+}
+
+it("ignores / and Mod+F while a fallback context menu is open", async () => {
+  await using _screen = await renderNav();
+  using _menuCleanup = { [Symbol.dispose]: () => dismissContextMenu() };
+  const contextMenu = page.getByRole("menu", { name: "Context menu" });
+  const search = page.getByRole("combobox", { name: "Search settings" });
+
   void showContextMenuFallback([{ id: "unarchive", label: "Unarchive" }]);
   await expect.element(contextMenu).toHaveFocus();
 
@@ -181,7 +205,18 @@ it("navigates from a section label in the compact search overlay and closes on b
 
 it("moves Tab through settings sections", async () => {
   await page.viewport(1280, 800);
-  await search.click();
-  await userEvent.keyboard("{Escape}");
-  expect(documentEscapes).toBe(1);
+  await using _screen = await renderNav();
+  await userEvent.click(page.getByRole("combobox", { name: "Search settings" }));
+
+  const sections = settingsNavGroups(false, false)
+    .flatMap((group) => group.paths)
+    .map((to) => SETTINGS_SECTION_LABELS[to]);
+  const tabbed: string[] = [];
+  for (let step = 0; step < sections.length; step += 1) {
+    await userEvent.tab();
+    const section = document.activeElement?.closest("[data-settings-section]");
+    if (!section) break;
+    tabbed.push(section.textContent ?? "");
+  }
+  expect(tabbed).toEqual(sections);
 });

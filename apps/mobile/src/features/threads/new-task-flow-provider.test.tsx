@@ -135,6 +135,7 @@ function project(environment: string, id: string): EnvironmentProject {
     title: id,
     workspaceRoot: `/${id}`,
     repositoryIdentity: null,
+    trackedFolders: [{ path: "/repo", name: "repo" }],
     defaultModelSelection: null,
     defaultThreadEnvMode: "worktree",
     scripts: [],
@@ -273,7 +274,11 @@ function setup() {
     get current() {
       return current;
     },
-    async render(active: boolean, pickOrDraft?: EnvironmentProject | string, routeDraftId?: string) {
+    async render(
+      active: boolean,
+      pickOrDraft?: EnvironmentProject | string,
+      routeDraftId?: string,
+    ) {
       await act(async () =>
         root.render(
           <RegistryContext.Provider value={registry}>
@@ -288,7 +293,12 @@ function setup() {
         ),
       );
       // The draft screen applies a project whenever it shows without a draft.
-      if (active && routeDraftId === undefined && typeof pickOrDraft !== "string" && current.draftKey === null) {
+      if (
+        active &&
+        routeDraftId === undefined &&
+        typeof pickOrDraft !== "string" &&
+        current.draftKey === null
+      ) {
         await act(async () => current.setProject(projects[0]!));
       }
     },
@@ -518,7 +528,8 @@ it("re-reads tracked folders while a new worktree has no repository to offer", a
   expect(mocks.refreshRepositoryChoices).toHaveBeenCalledTimes(2);
 
   act(() => screen.current.setWorkspaceMode("local"));
-  expect(mocks.appActive.size).toBe(0);
+  // The answer still matters if the draft goes back to a worktree.
+  expect(mocks.appActive.size).toBe(1);
 });
 
 it("uses cached repository capability and branch defaults while offline", async () => {
@@ -612,42 +623,6 @@ it.each([
     expect(screen.current.selectedProject).toEqual(screen.projects[expectedProject]);
   },
 );
-
-it("keeps a reopened MadoHomu draft bound to its original project during catalog gaps", async () => {
-  using screen = setup();
-  const [otherProject, original, otherMachine] = screen.projects;
-  const draftKey = "new-task:restored-branch";
-  const stamp = {
-    environmentId: original!.environmentId,
-    projectId: original!.id,
-    createdAt: "2026-10-26T00:00:00Z",
-    madohomu: true as const,
-  };
-  screen.setDraft(draftKey, { text: "keep this branch draft", attachments: [], project: stamp });
-  mocks.projects.mockReturnValue([otherProject, otherMachine]);
-  await screen.render(true, draftKey);
-
-  expect(screen.current.selectedProject).toBeNull();
-  expect(screen.current.unopenableRouteDraft).toBeNull();
-  await act(async () => {
-    screen.current.setProject(otherProject!);
-    expect(await screen.current.switchEnvironment(otherMachine!.environmentId)).toBe(false);
-  });
-  expect(mocks.retargetDraft).not.toHaveBeenCalled();
-
-  mocks.projects.mockReturnValue(screen.projects);
-  await screen.render(true, draftKey);
-  expect(screen.current.selectedProject).toBe(original);
-  expect(screen.current.draftKey).toBe(draftKey);
-  expect(screen.current.prompt).toBe("keep this branch draft");
-
-  // Once the flow has written its route binding, another catalog gap also cannot retarget it.
-  act(() => screen.current.setSubmitting(true));
-  mocks.projects.mockReturnValue([otherProject, otherMachine]);
-  await screen.render(true, draftKey);
-  expect(screen.current.selectedProject).toBeNull();
-  expect(screen.snapshot(draftKey).project).toEqual(stamp);
-});
 
 it("saves the effort chosen in the picker over the previously remembered effort", async () => {
   using screen = setup();

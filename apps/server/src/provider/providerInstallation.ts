@@ -231,18 +231,14 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       const config = yield* decodeCodexSettings(entry?.config ?? {}).pipe(
         Effect.mapError(invalidConfig),
       );
-      if (config.setupMode !== "managed") {
-        return yield* new ProviderSetupError({
-          instanceId,
-          operation,
-          detail: "Choose managed setup to install Codex in HomuCode.",
-        });
-      }
       const binaryPath = config.binaryPath.trim();
       if (refuseCustomExecutable && binaryPath && binaryPath !== "codex") {
         return yield* customExecutable();
       }
-      return { driver, route: managedRoute(codexInstallation) };
+      // Managed setup keeps the private download; any other Codex uses OpenAI's script.
+      return config.setupMode === "managed"
+        ? { driver, route: managedRoute(codexInstallation) }
+        : { driver, route: vendorRoute("codex", env) };
     }
     if (driver === CLAUDE) {
       const config = yield* decodeClaudeSettings(entry?.config ?? {}).pipe(

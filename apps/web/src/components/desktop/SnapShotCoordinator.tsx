@@ -7,7 +7,6 @@ import {
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { useLocation } from "@tanstack/react-router";
 import { getMessages, useMessages, msg } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -59,7 +58,7 @@ function isSameCaptureTarget(a: CaptureTarget, b: CaptureTarget): boolean {
   return a.environmentId === b.environmentId && a.threadId === b.threadId;
 }
 
-function resolveExistingSnapShotTarget(
+export function resolveExistingSnapShotTarget(
   target: CaptureTarget,
   routeThreadRef: ScopedThreadRef | null,
 ): CaptureTarget | null {
@@ -94,7 +93,7 @@ export function resolveSnapShotAttachmentTarget(
 
 const NEXT_PAINT_FALLBACK_MS = 100;
 
-async function beginSnapShotAnimationWhenReady(
+export async function beginSnapShotAnimationWhenReady(
   id: string,
   target: Promise<CaptureTarget | null>,
   pendingStarts: Set<string>,
@@ -110,7 +109,7 @@ async function beginSnapShotAnimationWhenReady(
   }
 }
 
-function dismissFailedSnapShot(
+export function dismissFailedSnapShot(
   id: string | undefined,
   soundedIds: Set<string>,
   pendingStarts: Set<string>,
@@ -559,8 +558,7 @@ function Active({
 }
 
 function useRememberLastUsedProject(route: ThreadRouteTarget | null) {
-  const inMadoHomu = useLocation({ select: (location) => location.pathname === "/madohomu" });
-  const routeThreadRef = !inMadoHomu && route?.kind === "server" ? route.threadRef : null;
+  const routeThreadRef = route?.kind === "server" ? route.threadRef : null;
   const workspace = useThreadWorkspace(routeThreadRef);
   const draftProjectKey = useComposerDraftStore((store) => {
     const draft = route
@@ -568,9 +566,8 @@ function useRememberLastUsedProject(route: ThreadRouteTarget | null) {
       : null;
     return draft ? scopedProjectKey(draft) : null;
   });
-  const projectKey = inMadoHomu
-    ? null
-    : routeThreadRef && workspace
+  const projectKey =
+    routeThreadRef && workspace
       ? scopedProjectKey({
           environmentId: routeThreadRef.environmentId,
           projectId: workspace.projectId,

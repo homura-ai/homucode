@@ -1,4 +1,7 @@
-import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as UsageService from "../usage/UsageService.ts";
+import * as Keybindings from "../keybindings.ts";
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
+import * as CheckpointDiffQuery from "../checkpointing/CheckpointDiffQuery.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -33,7 +36,7 @@ import * as IssueService from "../issue/IssueService.ts";
 import * as IssueTrackerConnections from "../issue/IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
 import { ThreadBundleService } from "../project/ThreadBundleService.ts";
-import { ThreadEnvironmentMover } from "../orchestration-v2/ThreadEnvironmentMover.ts";
+import { ThreadEnvironmentMover } from "../peer/ThreadEnvironmentMover.ts";
 import { ThreadFolderService } from "../threadFolders/ThreadFolderService.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
@@ -315,6 +318,14 @@ const layerAdvertisedTools = McpHttpServer.layerTools.pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
   Layer.provide(PullRequestSyncReactor.layer),
   Layer.provide(layerPeersAndHandoff),
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mock(CheckpointDiffQuery.CheckpointDiffQuery)({}),
+      Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
+      Layer.mock(Keybindings.Keybindings)({}),
+      Layer.mock(UsageService.UsageService)({}),
+    ),
+  ),
 );
 
 const utf8Bytes = (text: string) => Buffer.byteLength(text, "utf8");

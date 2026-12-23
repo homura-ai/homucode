@@ -85,7 +85,7 @@ describe("buildThreadListItems", () => {
       { ...settledOther!, settledOverride: "settled" as const },
       working!,
       active!,
-      { ...settledOpen!, settledOverride: "settled" as const },
+      { ...settledOpen!, settledOverride: "settled" as const, runtime: null },
       { ...pinned!, pinnedAt: "2026-06-01T00:00:00.000Z" },
     ];
     const layout = buildThreadListItems({

@@ -44,9 +44,6 @@ import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command
 import { CommandCodeText } from "./thread-work-log";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
-import { rootStackState } from "../../lib/root-stack-reset";
-import { madohomuLinkFlag } from "../madohomu/madohomuLinkFlag";
-
 function AgentElapsed({ subagent }: { subagent: Parameters<typeof useSubagentElapsed>[0] }) {
   const elapsed = useSubagentElapsed(subagent, true);
   return elapsed ? (
@@ -128,11 +125,6 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
       StackActions.replace("Thread", {
         environmentId: child.environmentId,
         threadId: child.threadId,
-        ...madohomuLinkFlag(
-          rootStackState(navigation),
-          { environmentId: child.environmentId, threadId: child.threadId },
-          thread?.projectId,
-        ),
       }),
     );
   };

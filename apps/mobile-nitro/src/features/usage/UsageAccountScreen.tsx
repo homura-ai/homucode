@@ -257,7 +257,7 @@ export function UsageAccountScreen() {
                   : m(msg`Even pace: ${{ evenPace }}% left by now`)}
               </Text>
             )}
-            {reset && reset.restoresPercent > 0 ? (
+            {reset && reset.restoresPercent !== null && reset.restoresPercent > 0 ? (
               <Text fontSize={14} color={theme.secondary}>
                 {m(msg`Restores ${{ percent: reset.restoresPercent }}% of the pool`)}
               </Text>

@@ -24,7 +24,6 @@ import {
   MessageId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
-  type ServerConfig,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -36,7 +35,6 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { type M, getMessages, msg, select } from "gt-react-native";
 
-import { madohomuDraftSendBlockReason } from "../features/threads/new-task-project-selection";
 import { createDebugLogger } from "../lib/debugLog";
 import type { DraftComposerAttachment } from "../lib/composerImages";
 import { scopedThreadKey } from "../lib/scopedEntities";
@@ -210,22 +208,6 @@ function findCreationProject(
     (candidate) =>
       candidate.environmentId === message.environmentId &&
       candidate.id === message.creation?.projectId,
-  );
-}
-
-function queuedMadoHomuBlockReason(
-  message: QueuedThreadMessage,
-  config: ServerConfig,
-): string | null {
-  if (message.creation?.madohomu !== true) return null;
-  const project = findCreationProject(
-    appAtomRegistry.get(environmentProjects.projectsAtom),
-    message,
-  );
-  return madohomuDraftSendBlockReason(
-    { environmentId: message.environmentId, projectId: message.creation.projectId },
-    project,
-    config.settings,
   );
 }
 
@@ -1106,12 +1088,6 @@ export function createThreadOutboxDelivery(): {
       serverEnvironment.configValueAtom(queuedMessage.environmentId),
     );
     if (!serverConfig) return yield* retryDelivery;
-    const launched = launchedCreations.get(queuedMessage.messageId);
-    const resendingLaunch = launched?.revision === threadOutboxRevision(queuedMessage.messageId);
-    if (!resendingLaunch) {
-      const blockReason = queuedMadoHomuBlockReason(queuedMessage, serverConfig);
-      if (blockReason !== null) return yield* restoreQueuedMessage(queuedMessage, blockReason);
-    }
     if (projectCwd === null) return yield* retryDelivery;
     const settings = resolveQueuedThreadSettings(
       queuedMessage,
@@ -1236,15 +1212,6 @@ export function createThreadOutboxDelivery(): {
         worktreePath: checkout.value.worktreePath,
         startFromOrigin: false,
       };
-    }
-    // A retry of an already dispatched command still targets the same origin.
-    if (creation.madohomu && previousLaunch?.revision !== deliveryRevision) {
-      const latestConfig = appAtomRegistry.get(
-        serverEnvironment.configValueAtom(persistedMessage.environmentId),
-      );
-      if (!latestConfig) return yield* retryDelivery;
-      const reason = queuedMadoHomuBlockReason(persistedMessage, latestConfig);
-      if (reason !== null) return yield* restoreQueuedMessage(persistedMessage, reason);
     }
     launchedCreations.set(persistedMessage.messageId, { revision: deliveryRevision, workspace });
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
@@ -1519,7 +1486,7 @@ export function createThreadOutboxDelivery(): {
         );
       }
       if (creation !== undefined) {
-        return yield* creationProjectCwd !== null || creation.madohomu
+        return yield* creationProjectCwd !== null
           ? sendQueuedCreation(nextQueuedMessage, creation, creationProjectCwd)
           : removeQueuedMessage("[thread-outbox] dropped pending task for a missing project");
       }

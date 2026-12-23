@@ -520,8 +520,6 @@ export interface ComposerDraft {
 export interface ComposerDraftProject {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
-  /** This project stamp is the draft's original MadoHomu destination. */
-  readonly madohomu?: true;
   readonly createdAt: string;
 }
 
@@ -574,7 +572,6 @@ const ComposerDraftWorkspaceSelectionSchema = Schema.Struct({
 const ComposerDraftProjectSchema = Schema.Struct({
   environmentId: EnvironmentIdSchema,
   projectId: ProjectIdSchema,
-  madohomu: Schema.optional(Schema.Literal(true)),
   createdAt: Schema.String,
 });
 
@@ -2188,10 +2185,7 @@ export function retargetNewTaskDraft(
   updateComposerDrafts((current) => {
     const existing = current[draftKey];
     const stamp = existing?.project;
-    if (
-      stamp?.madohomu === true ||
-      (stamp?.environmentId === project.environmentId && stamp.projectId === project.projectId)
-    ) {
+    if (stamp?.environmentId === project.environmentId && stamp.projectId === project.projectId) {
       return current;
     }
     const { workspaceSelection, ...retained } = normalizeDraft(existing);
@@ -2234,16 +2228,15 @@ export function retargetNewTaskDraft(
   });
 }
 
-/** Retargets a saved draft once drafts load. MadoHomu drafts keep their original project. */
+/** Retargets a saved draft once drafts load. */
 export async function retargetSavedNewTaskDraft(
   draftKey: string,
   project: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId },
   signal?: AbortSignal,
-): Promise<boolean | "locked"> {
+): Promise<boolean> {
   await waitForComposerDraftsLoaded();
   const draft = appAtomRegistry.get(composerDraftsAtom)[draftKey];
   if (signal?.aborted || draft === undefined) return false;
-  if (draft.project?.madohomu === true) return "locked";
   retargetNewTaskDraft(draftKey, project);
   return true;
 }

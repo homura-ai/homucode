@@ -15,11 +15,13 @@ import {
   UsageLimitSourceId,
   type SettingsSecretValue,
   type SimlockDeviceHostConfig,
+  globalIdleCompaction,
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { assert, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -404,20 +406,43 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
-  it.effect("reads settings saved under Duet's old keys as MadoHomu settings", () =>
+  it.effect("turns off a saved morning brief once, and leaves other scheduled tasks on", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
       const fs = yield* FileSystem.FileSystem;
+      const sql = yield* SqlClient.SqlClient;
       const service = yield* ServerSettingsModule.ServerSettingsService;
+      for (const id of ["brief", "older-brief", "nightly"]) {
+        yield* sql`INSERT INTO scheduled_tasks (
+          task_id, title, prompt, enabled, schedule_json, project_id, workspace_strategy_json,
+          model_selection_json, runtime_mode, interaction_mode, created_by, creation_source,
+          created_at, updated_at, next_run_at, last_run_status, run_count
+        ) VALUES (
+          ${id}, ${id}, 'prompt', 1, '{}', 'project', '{}', '{}', 'full-access', 'default', 'user',
+          'web', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z',
+          '2026-12-02T00:00:00.000Z', 'never', 0
+        )`;
+      }
+      const tasks = sql`SELECT task_id AS id, enabled, next_run_at AS next FROM scheduled_tasks ORDER BY task_id`;
       yield* fs.writeFileString(
         config.settingsPath,
-        `{ "duetEnabled": true, "duetProjectId": "project-1", "featureOffersSeen": ["duet", "autoreview"] }`,
+        `{ "madohomuMorningBriefTaskId": "brief", "duetMorningBriefTaskId": "older-brief" }`,
       );
 
-      const settings = yield* service.getSettings;
-      assert.strictEqual(settings.madohomuEnabled, true);
-      assert.equal(settings.madohomuProjectId, "project-1");
-      assert.deepEqual(settings.featureOffersSeen, ["madohomu", "autoreview"]);
+      // A failed update keeps the ids on disk, so the next load tries again.
+      yield* sql`ALTER TABLE scheduled_tasks RENAME TO scheduled_tasks_away`;
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(service.getSettings)));
+      assert.include(yield* fs.readFileString(config.settingsPath), "MorningBrief");
+      yield* sql`ALTER TABLE scheduled_tasks_away RENAME TO scheduled_tasks`;
+
+      yield* service.getSettings;
+      assert.deepEqual(yield* tasks, [
+        { id: "brief", enabled: 0, next: null },
+        { id: "nightly", enabled: 1, next: "2026-12-02T00:00:00.000Z" },
+        { id: "older-brief", enabled: 0, next: null },
+      ]);
+      // The key is gone, so a task someone turns back on stays on.
+      assert.notInclude(yield* fs.readFileString(config.settingsPath), "MorningBrief");
     }).pipe(Effect.provide(layerServerSettings())),
   );
 

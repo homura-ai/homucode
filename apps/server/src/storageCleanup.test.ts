@@ -4111,4 +4111,3 @@ it.live("removes a worktree whose ignored folder holds a gitfile pointing nowher
     }),
   ),
 );
-

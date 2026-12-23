@@ -24,6 +24,7 @@ import { foldLatinDiacritics } from "@t3tools/shared/path";
 import { threadSearchPullRequests } from "@t3tools/shared/threadPullRequests";
 
 import type { EnvironmentThreadShell } from "./models.ts";
+import { isPinnedSubagentRow } from "./threadShell.ts";
 import { getThreadSortTimestamp } from "./threadSort.ts";
 
 /**
@@ -184,14 +185,15 @@ export function filterSearchableThreads<
   T extends Pick<EnvironmentThreadShell, "archivedAt" | "lineage"> & {
     readonly delegatedFrom?: EnvironmentThreadShell["delegatedFrom"] | undefined;
     readonly handoff?: EnvironmentThreadShell["handoff"] | undefined;
+    readonly pinnedAt?: EnvironmentThreadShell["pinnedAt"] | undefined;
   },
->(threads: ReadonlyArray<T>): T[] {
+>(threads: ReadonlyArray<T>, options: { readonly pinnedSubagentRows?: boolean } = {}): T[] {
   return threads.filter(
     (thread) =>
       thread.archivedAt === null &&
       thread.handoff?.state !== "departed" &&
-      thread.delegatedFrom == null &&
-      isListedThreadLineage(thread.lineage),
+      ((options.pinnedSubagentRows === true && isPinnedSubagentRow(thread)) ||
+        (thread.delegatedFrom == null && isListedThreadLineage(thread.lineage))),
   );
 }
 

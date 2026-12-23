@@ -5,7 +5,6 @@ import {
 import { SettingsBuildingT3RouteScreen } from "./features/settings/SetupBehaviorSettings";
 import {
   isDraftThreadRoute,
-  madohomuDraftRouteOrigin,
   type NewTaskDraftRouteParams,
 } from "./features/threads/thread-route-state";
 import { ComponentCatalogScreen } from "./features/development/ComponentCatalogScreen";
@@ -168,8 +167,6 @@ import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
 import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
 import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
-import { SettingsMadoHomuRouteScreen } from "./features/settings/SettingsMadoHomuRouteScreen";
-import { MadoHomuRouteScreen } from "./features/madohomu/MadoHomuRouteScreen";
 import { FeatureOffersSheet } from "./features/onboarding/FeatureOffersSheet";
 import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
 import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
@@ -197,7 +194,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsHomuCode: msg("Interface"),
   SettingsAgentBehavior: msg("Misc.+Agent behavior"),
   SettingsBuildingT3: msg("Building Homu"),
-  SettingsMadoHomu: "MadoHomu",
   SettingsEnvironments: msg("Environments"),
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsEnvironmentNewThreads: msg("Threads"),
@@ -392,11 +388,6 @@ const SETTINGS_SCREENS = {
     linking: "settings/organization",
     options: settingsPage(),
   }),
-  SettingsMadoHomu: createNativeStackScreen({
-    screen: SettingsMadoHomuRouteScreen,
-    linking: "settings/madohomu",
-    options: settingsPage(),
-  }),
   SettingsLanguage: createNativeStackScreen({
     screen: SettingsLanguageRouteScreen,
     linking: "settings/language",
@@ -559,7 +550,6 @@ function RootStackLayout(props: {
       active={draftRouteOnTop}
       flowKey={draftRoute === undefined ? undefined : newTaskFlowKey(draftRoute)}
       routeDraftId={routeDraftId}
-      routeMadoHomuOrigin={madohomuDraftRouteOrigin(draftParams)}
     >
       <HardwareKeyboardCommandProvider pathname={pathname}>
         <ShowcaseReadyMarker />
@@ -702,11 +692,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
     PullRequestEdit: createNativeStackScreen({
       screen: PullRequestEditScreen,
       options: sheetRoute({ detent: 0.75, androidFit: true }),
-    }),
-    MadoHomu: createNativeStackScreen({
-      screen: MadoHomuRouteScreen,
-      linking: "madohomu/:environmentId",
-      options: pageRoute({ title: "MadoHomu" }),
     }),
     Issue: createNativeStackScreen({
       screen: IssueRouteScreen,
