@@ -2919,11 +2919,13 @@ function renderFeedEntry(
               messageId={message.id}
             />
           ) : null}
-          <ResendSteerButton
-            environmentId={props.environmentId}
-            threadId={props.threadId}
-            projectedItem={message.projectedItem}
-          />
+          {message.projectedItem?.item.status === "cancelled" ? (
+            <ResendSteerButton
+              environmentId={props.environmentId}
+              threadId={props.threadId}
+              projectedItem={message.projectedItem}
+            />
+          ) : null}
         </>
       );
     }
@@ -3197,11 +3199,13 @@ function renderFeedEntry(
               messageId={message.id}
             />
           ) : null}
-          <ResendSteerButton
-            environmentId={props.environmentId}
-            threadId={props.threadId}
-            projectedItem={message.projectedItem}
-          />
+          {message.projectedItem?.item.status === "cancelled" ? (
+            <ResendSteerButton
+              environmentId={props.environmentId}
+              threadId={props.threadId}
+              projectedItem={message.projectedItem}
+            />
+          ) : null}
           {bubbleBodyVisible ? null : collapsedProblem}
           {modelSwitchNote}
           {bubbleBodyVisible ? (

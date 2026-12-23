@@ -688,7 +688,9 @@ const AutomationMessage = memo(function AutomationMessage(props: {
             modelSwitch={modelSwitch}
           />
         ) : null}
-        <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
+        {message.projectedItem?.item.status === "cancelled" ? (
+          <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
+        ) : null}
         {props.expanded ? (
           <View layout={AUTOMATION_META_LAYOUT}>
             {scheduledTaskId !== undefined ? (
@@ -882,7 +884,9 @@ const UserMessage = memo(function UserMessage(props: {
             modelSwitch={modelSwitch}
           />
         ) : null}
-        <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
+        {message.projectedItem?.item.status === "cancelled" ? (
+          <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
+        ) : null}
         <View layout={USER_META_LAYOUT}>
           <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
             {formatMessageTime(message.createdAt)}

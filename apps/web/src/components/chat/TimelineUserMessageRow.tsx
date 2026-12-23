@@ -549,7 +549,7 @@ function AutomationMessageRow({
       {ctx.threadRef && canSendSteerNow(row.projectedItem, ctx.threadRef.threadId) ? (
         <SendSteerNowButton threadRef={ctx.threadRef} messageId={row.message.id} />
       ) : null}
-      {ctx.threadRef ? (
+      {ctx.threadRef && row.projectedItem?.item.status === "cancelled" ? (
         <ResendSteerButton threadRef={ctx.threadRef} projectedItem={row.projectedItem} />
       ) : null}
       {row.message.waitingForPreviousSend ? (
@@ -1395,7 +1395,7 @@ function UserTimelineRow({
       {ctx.threadRef && canSendSteerNow(row.projectedItem, ctx.threadRef.threadId) ? (
         <SendSteerNowButton threadRef={ctx.threadRef} messageId={row.message.id} />
       ) : null}
-      {ctx.threadRef ? (
+      {ctx.threadRef && row.projectedItem?.item.status === "cancelled" ? (
         <ResendSteerButton threadRef={ctx.threadRef} projectedItem={row.projectedItem} />
       ) : null}
       {row.message.waitingForPreviousSend ? (
