@@ -14,6 +14,8 @@ import {
   threadWokeAt,
   isThreadWokeUnseen,
   type ThreadSnoozeShell,
+  snoozeWakeLabel,
+  pickSnoozePreset,
 } from "./threadSettled.ts";
 import { isExpiredSnoozeRestoreFailure, planThreadUndo } from "./threadUndo.ts";
 
@@ -406,6 +408,8 @@ describe("snoozeWakeLabel", () => {
 });
 
 describe("snooze DST", () => {
+  const formatTime = (date: Date) =>
+    `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
   it("keeps Tomorrow on the next calendar day across Nuuk's spring DST gap", () => {
     vi.stubEnv("TZ", "America/Nuuk");
     try {

@@ -1,3 +1,4 @@
+import { ExpandedImageDialog } from "./ExpandedImageDialog";
 import { useState } from "react";
 import { ToastProvider } from "../ui/toast";
 import { RegistryContext } from "@effect/atom-react";

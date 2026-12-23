@@ -1,3 +1,8 @@
+import * as Metric from "effect/Metric";
+import {
+  orchestrationCommandDuration,
+  orchestrationCommandsTotal,
+} from "../observability/Metrics.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as WorkAssistance from "./WorkAssistance.ts";
 import * as NodeSqlite from "node:sqlite";

@@ -360,7 +360,7 @@ export function normalizeCodexThreadLoadModelSelection(selection: ModelSelection
 }
 
 // Reasoning-effort changes preserve the tokenizer and context window; other changes need fresh telemetry.
-function canReuseCodexContextUsage(previous: ModelSelection, next: ModelSelection): boolean {
+export function canReuseCodexContextUsage(previous: ModelSelection, next: ModelSelection): boolean {
   return modelSelectionsEqual(
     {
       ...previous,

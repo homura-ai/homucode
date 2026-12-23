@@ -54,7 +54,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadDetails } from "../state/threads";
 
 import type { Thread } from "../types";
-import { useComposerDraftStore } from "../composerDraftStore";
+import { useComposerDraftStore, DraftId, hydrateImagesFromPersisted } from "../composerDraftStore";
 import { makeThreadFixture, makeThreadProjectionFixture } from "../test-fixtures";
 import {
   getAntigravitySendBlockReason,

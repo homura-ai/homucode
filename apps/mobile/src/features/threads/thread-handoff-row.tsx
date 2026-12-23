@@ -109,15 +109,15 @@ export function ThreadMovedDivider(props: {
   );
 }
 
-/** A same-harness model or effort change, under the message that made it. Shows only what changed. */
-export function ThreadModelSwitchNote(props: {
-  environmentId: EnvironmentId;
-  modelSwitch: OrchestrationV2ModelSwitch;
-}) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ?? [];
-  const change = resolveModelSwitchChange(props.modelSwitch, providers);
+/** Describes only what changed, or null when nothing visible did. */
+function useModelSwitchLabel(
+  environmentId: EnvironmentId,
+  modelSwitch: OrchestrationV2ModelSwitch,
+): string | null {
+  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? [];
+  const change = resolveModelSwitchChange(modelSwitch, providers);
   if (change === null) return null;
-  const { from, to } = props.modelSwitch;
+  const { from, to } = modelSwitch;
   const showProvider = from.instanceId !== to.instanceId && from.model === to.model;
   const describe = (selection: ModelSelection, effort: string | undefined) => {
     const provider = providers.find((candidate) => candidate.instanceId === selection.instanceId);
@@ -134,7 +134,27 @@ export function ThreadModelSwitchNote(props: {
       .filter(Boolean)
       .join(" ");
   };
-  const label = `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
+  return `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
+}
+
+/** A model or effort change with no message of its own, such as an automatic switch. */
+export function ThreadModelSwitchDivider(props: {
+  environmentId: EnvironmentId;
+  modelSwitch: OrchestrationV2ModelSwitch;
+  iconColor: ColorValue;
+}) {
+  const label = useModelSwitchLabel(props.environmentId, props.modelSwitch);
+  if (label === null) return null;
+  return <ThreadContextDivider label={label} iconColor={props.iconColor} />;
+}
+
+/** A same-harness model or effort change, under the message that made it. */
+export function ThreadModelSwitchNote(props: {
+  environmentId: EnvironmentId;
+  modelSwitch: OrchestrationV2ModelSwitch;
+}) {
+  const label = useModelSwitchLabel(props.environmentId, props.modelSwitch);
+  if (label === null) return null;
   return <Text className="mt-1 pr-0.5 text-right text-xs text-foreground-muted">{label}</Text>;
 }
 

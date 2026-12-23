@@ -6,7 +6,11 @@ import {
   androidWorkspaceTabNavigationState,
   type AndroidWorkspaceNavigationTab,
 } from "../features/layout/workspace/android-workspace-tabs";
-import { linkedThreadStep, returnToAndroidWorkspaceList } from "./android-workspace-navigation";
+import {
+  linkedThreadStep,
+  returnToAndroidWorkspaceList,
+  resetAndroidWorkspace,
+} from "./android-workspace-navigation";
 import type { RootStackResetAction } from "./root-stack-reset";
 
 const require = NodeModule.createRequire(import.meta.url);

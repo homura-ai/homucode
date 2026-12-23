@@ -1,3 +1,4 @@
+import { page, userEvent } from "vite-plus/test/browser";
 import { IssueFiltersMenu } from "./IssueListFilterPickers";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {

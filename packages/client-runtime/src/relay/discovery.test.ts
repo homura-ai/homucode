@@ -1,3 +1,4 @@
+import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
 import { EnvironmentId, ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
 import type {
   RelayClientEnvironmentRecord,

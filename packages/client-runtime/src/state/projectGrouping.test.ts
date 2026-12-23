@@ -15,6 +15,8 @@ import {
   sortGroupsByGroupOrder,
   sortProjectsByGroupOrder,
   type ProjectGroupingSettings,
+  pickableProjectGroups,
+  groupIconFallbacks,
 } from "./projectGrouping.ts";
 
 const environmentId = EnvironmentId.make("environment");

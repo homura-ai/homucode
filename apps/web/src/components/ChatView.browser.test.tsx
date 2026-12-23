@@ -1,3 +1,4 @@
+import { usePromptStashStore } from "~/promptStashStore";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   scopeProjectRef,

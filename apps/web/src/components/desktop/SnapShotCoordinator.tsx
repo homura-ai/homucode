@@ -59,7 +59,7 @@ function isSameCaptureTarget(a: CaptureTarget, b: CaptureTarget): boolean {
   return a.environmentId === b.environmentId && a.threadId === b.threadId;
 }
 
-function resolveExistingSnapShotTarget(
+export function resolveExistingSnapShotTarget(
   target: CaptureTarget,
   routeThreadRef: ScopedThreadRef | null,
 ): CaptureTarget | null {
@@ -110,7 +110,7 @@ export async function beginSnapShotAnimationWhenReady(
   }
 }
 
-function dismissFailedSnapShot(
+export function dismissFailedSnapShot(
   id: string | undefined,
   soundedIds: Set<string>,
   pendingStarts: Set<string>,

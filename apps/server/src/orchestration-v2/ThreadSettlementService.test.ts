@@ -1,5 +1,38 @@
+import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
+import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
+import * as ProjectionStore from "./ProjectionStore.ts";
+import * as Stream from "effect/Stream";
+import * as Logger from "effect/Logger";
+import * as Queue from "effect/Queue";
+import * as PubSub from "effect/PubSub";
+import { TestClock } from "effect/testing";
+import * as PlatformError from "effect/PlatformError";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as Effect from "effect/Effect";
+import * as Path from "effect/Path";
+import * as ServerActivation from "../serverActivation.ts";
+import * as TerminalManager from "../terminal/Manager.ts";
+import * as Layer from "effect/Layer";
+import * as Ref from "effect/Ref";
+import * as ProjectStore from "./ProjectStore.ts";
+import * as GitManager from "../git/GitManager.ts";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as ServerSettings from "../serverSettings.ts";
+import * as Orchestrator from "./Orchestrator.ts";
+import * as PendingSettleScripts from "./PendingSettleScripts.ts";
+import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as Deferred from "effect/Deferred";
 import { BackgroundGitEnabled } from "../vcs/BackgroundGit.ts";
-import { SourceControlProviderKind } from "@t3tools/contracts";
+import {
+  SourceControlProviderKind,
+  TurnItemId,
+  DEFAULT_SERVER_SETTINGS,
+  EventId,
+  EnvironmentId,
+  GitManagerError,
+  MessageId,
+} from "@t3tools/contracts";
 import { assert, describe, expect, it } from "@effect/vitest";
 import {
   ProjectId,

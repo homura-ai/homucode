@@ -1,3 +1,4 @@
+import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";

@@ -610,6 +610,22 @@ it.layer(probeServer())("local tool access", (it) => {
   );
 });
 
+const shells = new Map([
+  [
+    supervisedThreadId,
+    McpToolAccessTestkit.liveThreadShell(supervisedThreadId, { runtimeMode: "approval-required" }),
+  ],
+  [
+    planThreadId,
+    McpToolAccessTestkit.liveThreadShell(planThreadId, {
+      runtimeMode: "approval-required",
+      interactionMode: "plan",
+    }),
+  ],
+  [fullAccessThreadId, McpToolAccessTestkit.liveThreadShell(fullAccessThreadId)],
+  [endedThreadId, McpToolAccessTestkit.liveThreadShell(endedThreadId, { activeRunId: null })],
+]);
+
 // Below full access, a thread asks its user; clients keep the ceiling they were approved with.
 it.effect.each([
   ["writes_environment", supervised, "accept", "ran"],

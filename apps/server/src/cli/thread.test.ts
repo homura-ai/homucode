@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Junction fixtures work without symlink privileges on Windows.
+import * as McpBridge from "../mcp/AcpMcpStdioBridge.ts";
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -35,6 +36,7 @@ import {
   ThreadToolSessionConnector,
   type ThreadTools,
   waitForRun,
+  titleFromMessage,
 } from "./thread.ts";
 
 const provideToolSession = (call: McpToolSession["call"]) =>

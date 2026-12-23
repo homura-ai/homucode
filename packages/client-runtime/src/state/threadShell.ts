@@ -439,6 +439,7 @@ export function quietThreadShellList(
 export interface ThreadWorkspace {
   readonly projectId: OrchestrationV2ThreadShell["projectId"];
   readonly worktreePath: OrchestrationV2ThreadShell["worktreePath"];
+  readonly workspaceRoot: OrchestrationV2ThreadShell["workspaceRoot"];
 }
 
 const QUIET_IDLE_IGNORED_KEYS: ReadonlySet<string> = new Set(["opens"]);
@@ -953,10 +954,18 @@ export function createEnvironmentThreadShellAtoms(input: {
     return Atom.make((get) => {
       const shell = get(threadShellAtomFamily(key));
       if (shell === null) return (previous = null);
-      if (previous?.projectId === shell.projectId && previous.worktreePath === shell.worktreePath) {
+      if (
+        previous?.projectId === shell.projectId &&
+        previous.worktreePath === shell.worktreePath &&
+        previous.workspaceRoot === shell.workspaceRoot
+      ) {
         return previous;
       }
-      previous = { projectId: shell.projectId, worktreePath: shell.worktreePath };
+      previous = {
+        projectId: shell.projectId,
+        worktreePath: shell.worktreePath,
+        workspaceRoot: shell.workspaceRoot,
+      };
       return previous;
     }).pipe(Atom.withLabel(`environment-thread-workspace:${key}`));
   });

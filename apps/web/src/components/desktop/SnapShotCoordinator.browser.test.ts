@@ -44,6 +44,8 @@ import {
   deliverSnapShot,
   resolveSnapShotAttachmentTarget,
   resolveSnapShotDeliveryTarget,
+  resolveExistingSnapShotTarget,
+  dismissFailedSnapShot,
 } from "./SnapShotCoordinator";
 import {
   beginSnapShotAnimation,

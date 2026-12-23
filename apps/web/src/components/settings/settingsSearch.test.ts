@@ -526,27 +526,16 @@ describe("auto-settlement search availability", () => {
       hasCloudPublicConfig: false,
       hasEnvironment: true,
       hasProviderSettingsEnvironment: true,
-      canManageLocalBackend: true,
-      isWslSettingsRowVisible: true,
-      hasThreadAutoSettlement: true,
-      hasPrimaryEnvironment: true,
-      managedTunnelActive: true,
-      hasPeerLinkHost: true,
-      hasFastWorktreeCheckoutEnvironment: true,
-      hasAgentFeedbackEnvironment: true,
-      hasTextGeneratorsEnvironment: true,
-      hasSecretProvidersEnvironment: true,
-      hasMcpGatewayEnvironment: true,
-    }).filter((item) => item.to === "/settings/labs");
-
-    const blockedInAllScope = labsItems
-      .filter(
-        (item) =>
-          !isSettingsSearchScopeAvailable(getSettingsSearchTargetScope(item.id)!.scope, "all"),
-      )
-      .map((item) => item.id);
-
-    expect(blockedInAllScope).toEqual(["worktree-fast-checkout"]);
+      canManageLocalBackend: false,
+      isWslSettingsRowVisible: false,
+      hasThreadAutoSettlement: availability.eligibleEnvironmentIds.length > 0,
+    });
+    expect(searchSettings("auto-settle", items).map((item) => item.id)).toEqual([
+      "auto-settle-inactive-threads",
+      "auto-settle-merged-threads",
+      "days-before-auto-settle",
+      "keep-threads-with-pull-requests",
+    ]);
   });
 
   it.each([offline, loading])(

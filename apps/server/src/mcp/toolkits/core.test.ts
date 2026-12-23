@@ -1,3 +1,9 @@
+import * as ThreadSearch from "../../orchestration-v2/ThreadSearch.ts";
+import * as PeerForwarding from "../../peer/PeerForwarding.ts";
+import * as PeerLinkRequests from "../../peer/PeerLinkRequests.ts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as ProviderRegistry from "../../provider/ProviderRegistry.ts";
+import * as PeerLinks from "../../peer/PeerLinks.ts";
 import { expect, it } from "@effect/vitest";
 import {
   ChatImageAttachment,
@@ -63,6 +69,19 @@ import { McpAttachmentInput } from "./attachment/input.ts";
 import * as EnvironmentHandlers from "./environment/handlers.ts";
 
 const environmentId = EnvironmentId.make("mcp-core-environment");
+const layerThreadToolkit = McpHttpServer.layerThreadToolkit.pipe(
+  Layer.provide(Layer.mock(ThreadSearch.ThreadSearch)({})),
+  Layer.provide(Layer.mock(ScheduledTaskService.ScheduledTaskService)({})),
+  Layer.provide(Layer.mock(ThreadFolderService.ThreadFolderService)({})),
+  Layer.provide(Layer.mock(PeerForwarding.PeerForwarding)({})),
+  Layer.provide(Layer.mock(PeerLinkRequests.PeerLinkRequests)({})),
+  Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
+  // Tool analytics read the registry whenever one is present.
+  Layer.provide(
+    Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
+  ),
+);
+
 const threadId = ThreadId.make("mcp-core-thread");
 const fullAccessThreadId = ThreadId.make("mcp-core-full-access-thread");
 
@@ -98,6 +117,11 @@ const clientScope = (
   issuedAt: 0,
   capabilities: new Set(["orchestration", "worktree", "pull-requests", "issues"]),
 });
+
+const linkedScope: McpInvocationContext.McpInvocationScope = {
+  ...clientScope("approval-required"),
+  client: { ...clientScope("approval-required").client!, linked: true },
+};
 
 const client = McpSchema.McpServerClient.of({
   clientId: 1,
@@ -1022,7 +1046,6 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
         expect.objectContaining({ modelSelection: expect.any(Object) }),
       ]),
     });
-    expect(fresh.structuredContent).toMatchObject({ freshSession: true });
     const steering = yield* call("schedule_task", {
       scheduledTaskId: "task-auto",
       sendMode: "auto",

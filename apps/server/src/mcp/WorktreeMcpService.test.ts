@@ -598,6 +598,12 @@ describe("t3_worktree_handoff", () => {
   });
 });
 
+const runStatus = (harness: ReturnType<typeof makeHarness>) =>
+  Effect.gen(function* () {
+    const service = yield* WorktreeMcpService.WorktreeMcpService;
+    return yield* service.status(harness.scope);
+  }).pipe(Effect.provide(harness.layer));
+
 describe("t3_worktree_status", () => {
   it.effect("reports the original workspace after a project move", () => {
     const harness = makeHarness({ thread: { workspaceRoot: "/original-project" } });

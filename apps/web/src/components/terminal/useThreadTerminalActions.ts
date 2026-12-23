@@ -80,7 +80,9 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
           cwd: projectScriptCwd({
             project: {
               cwd:
-                serverThread?.workspaceRoot ?? draftThread?.workspaceRoot ?? project.workspaceRoot,
+                serverWorkspace?.workspaceRoot ??
+                draftThread?.workspaceRoot ??
+                project.workspaceRoot,
             },
             worktreePath: threadWorktreePath,
           }),
@@ -111,7 +113,8 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
         ...(location.worktreePath !== null ? { worktreePath: location.worktreePath } : {}),
         env: projectScriptRuntimeEnv({
           project: {
-            cwd: serverThread?.workspaceRoot ?? draftThread?.workspaceRoot ?? project.workspaceRoot,
+            cwd:
+              serverWorkspace?.workspaceRoot ?? draftThread?.workspaceRoot ?? project.workspaceRoot,
           },
           worktreePath: location.worktreePath,
           ...(input.extraEnv ? { extraEnv: input.extraEnv } : {}),

@@ -1,3 +1,4 @@
+import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -82,6 +83,7 @@ import {
 import {
   OrchestratorProjectionError,
   OrchestratorThreadAboveModeLimitError,
+  OrchestratorDispatchError,
 } from "../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
@@ -590,6 +592,33 @@ const layerIsolatedMcpEnvironment = (options: {
     Layer.fresh,
   );
 };
+
+const layerOrchestratorService = OrchestratorMcpService.layer.pipe(
+  Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
+  Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
+);
+
+const providerRegistryLayer = (providers: ReadonlyArray<ServerProvider>) =>
+  Layer.mock(ProviderRegistry.ProviderRegistry)({
+    getProviders: Effect.succeed(providers),
+    refreshInstance: () => Effect.succeed(providers),
+  });
+
+const adapterRegistryLayer = (instanceIds: ReadonlyArray<ProviderInstanceId>) =>
+  Layer.succeed(
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2,
+    ProviderAdapterRegistry.ProviderAdapterRegistryV2.of({
+      list: () => Effect.succeed(instanceIds),
+      get: (instanceId) =>
+        instanceIds.includes(instanceId)
+          ? Effect.succeed({
+              instanceId,
+            } as unknown as ProviderAdapter.ProviderAdapter["Service"])
+          : Effect.fail(
+              new ProviderAdapterRegistry.ProviderAdapterRegistryLookupError({ instanceId }),
+            ),
+    }),
+  );
 
 it.layer(layerMcpSupportBase)("OrchestratorMcpService", (it) => {
   it.effect("retries terminal acknowledgement with a fresh command id", () =>
