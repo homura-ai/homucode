@@ -270,7 +270,7 @@ function subscriptionUsageProps(
         );
         const fresh = Number.isFinite(expiresAt) && expiresAt > now;
         const sortedWindows = [...pool.windows].sort(
-          (a, b) => a.remainingPercent - b.remainingPercent,
+          (a, b) => (a.remainingPercent ?? 100) - (b.remainingPercent ?? 100),
         );
         const selectedWindows = [
           ...new Set([
@@ -281,7 +281,7 @@ function subscriptionUsageProps(
         ]
           .filter((window) => window !== undefined)
           .slice(0, maxWindowsPerProvider)
-          .sort((a, b) => a.remainingPercent - b.remainingPercent);
+          .sort((a, b) => (a.remainingPercent ?? 100) - (b.remainingPercent ?? 100));
         return {
           name,
           colors,
@@ -301,17 +301,38 @@ function subscriptionUsageProps(
           expiresAt: fresh ? expiresAt : 0,
           totalWindows: fresh ? pool.windows.length : 0,
           windows: fresh
-            ? selectedWindows.map((window) => ({
-                kind: window.kind,
-                label: window.label,
-                remaining: Math.round(window.remainingPercent),
-                reset: window.resets[0]
-                  ? isUpcoming(window.resets[0])
-                    ? resolve(msg`Next reset ${{ time: resetTime(window.resets[0].at) }}`)
-                    : resolve(msg`Reset ${{ time: resetTime(window.resets[0].at) }}`)
-                  : resolve(msg("Reset time unavailable")),
-                accounts: widgetAccounts(window, resolve),
-              }))
+            ? selectedWindows.flatMap((window) => {
+                const accounts = widgetAccounts(window, resolve);
+                // Accounts whose plans cannot be pooled are listed one by one.
+                if (window.remainingPercent === null) {
+                  return accounts.flatMap((account) =>
+                    account.remaining === undefined
+                      ? []
+                      : [
+                          {
+                            kind: window.kind,
+                            label: `${window.label} · ${account.name}`,
+                            remaining: account.remaining,
+                            reset: account.reset ?? resolve(msg("Reset time unavailable")),
+                            accounts: [account],
+                          },
+                        ],
+                  );
+                }
+                return [
+                  {
+                    kind: window.kind,
+                    label: window.label,
+                    remaining: Math.round(window.remainingPercent),
+                    reset: window.resets[0]
+                      ? isUpcoming(window.resets[0])
+                        ? resolve(msg`Next reset ${{ time: resetTime(window.resets[0].at) }}`)
+                        : resolve(msg`Reset ${{ time: resetTime(window.resets[0].at) }}`)
+                      : resolve(msg("Reset time unavailable")),
+                    accounts,
+                  },
+                ];
+              })
             : [],
         };
       }),

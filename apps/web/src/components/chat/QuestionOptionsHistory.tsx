@@ -65,6 +65,8 @@ export function QuestionOptionsHistory({
         <p className="ms-5 whitespace-pre-wrap text-sm text-foreground" dir="auto">
           {customText}
         </p>
+      ) : Array.isArray(answer) && answer.length === 0 ? (
+        <p className="text-sm text-secondary-label">{gt`None selected`}</p>
       ) : null}
     </div>
   );

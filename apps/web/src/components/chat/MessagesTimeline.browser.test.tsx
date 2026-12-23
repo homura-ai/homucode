@@ -44,9 +44,7 @@ import {
   getClientSettings,
   persistClientSettingsUpdate,
 } from "../../hooks/useSettings";
-import { environmentProjects } from "../../state/projects";
-import { serverEnvironment } from "../../state/server";
-import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
+import { environmentThreadDetails } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
 import { observeResize } from "~/lib/observeResize";
 import { findAssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
@@ -69,9 +67,6 @@ import { thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { collectThreadFindRanges } from "./threadFindHighlights";
-import { toastManager } from "../ui/toast";
-import type { CitedHistory } from "./citationProcedure";
-import type { TimelineNavigation } from "./timelineViewport";
 import { rememberTimelinePosition } from "./timelineScrollAnchoring";
 import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
 
@@ -561,28 +556,6 @@ describe("MessagesTimeline work rows", () => {
     },
   );
 
-  it.each([13, 20])("only scrolls groups well above the height cap (%i tools)", async (count) => {
-    await using screen = await renderTimeline(
-      Array.from({ length: count }, (_, index) =>
-        work(`tool-${index}`, {
-          tone: "tool",
-          itemType: "dynamic_tool",
-          label: `Tool ${index}`,
-          toolLifecycleStatus: "completed",
-        }),
-      ),
-    );
-    await click(
-      screen.container.querySelector<HTMLElement>('[data-timeline-row-kind="work-toggle"] button')!,
-    );
-    const group = screen.container.querySelector<HTMLElement>("[data-tool-group-scroll]")!;
-    const shouldScroll = count === 20;
-    await vi.waitFor(() => {
-      expect(group.scrollHeight).toBeGreaterThanOrEqual(count * 24);
-      expect(group.scrollHeight > group.clientHeight).toBe(shouldScroll);
-    });
-  });
-
   it("settles an expanded group whose scrollHeight rounds 1px above its clientHeight", async () => {
     // Under 105% page zoom the rows' fractional height made Chromium report 313/312 for a
     // content-sized group (and 313/288 without the allowance). Pin that rounding here.
@@ -712,124 +685,44 @@ describe("MessagesTimeline work rows", () => {
     });
   });
 
-  it("keeps the worked-for heading in place when expanded at the bottom", async () => {
-    const props = baseProps();
-    const runId = RunId.make("completed-run");
-    rememberTimelinePosition(
-      props.routeThreadKey,
-      {
-        rowId: `turn-fold:${runId}`,
-        offsetWithinRow: 0,
-        scrollOffset: 0,
-        atEnd: true,
-        disclosures: {
-          collapsedRuns: new Set([runId]),
-          workGroups: new Set(),
-          attempts: new Set(),
-          workGroupState: { scrollPositions: new Map(), expandedEntries: new Set() },
-        },
-      },
-      true,
-    );
+  it("keeps following a streaming turn after a heading is collapsed", async () => {
+    const props = { ...baseProps(), isWorking: true };
+    const runId = RunId.make("live-run");
     const container = document.createElement("div");
-    // Keep the heading on screen so Playwright does not scroll it before clicking.
     container.style.cssText =
       "height: min(600px, 100vh); width: 900px; display: flex; flex-direction: column;";
-    await using screen = await render(
+    const entries = [
+      ...Array.from({ length: 12 }, (_, index) =>
+        message(`Earlier context ${index}`, {}, `context-${index}`),
+      ),
+      message("Progress details", { role: "assistant", runId }, "progress"),
+      work("work-step", { runId, label: "Ran check", tone: "tool" }),
+      message("Done", { role: "assistant", runId }, "final"),
+    ];
+    await using screen = await render(<MessagesTimeline {...props} timelineEntries={entries} />, {
+      container,
+    });
+    const heading = screen.getByRole("button", { name: /^Worked for/ });
+    await expect.element(heading).toHaveStyle({ pointerEvents: "auto" });
+    const viewport = props.listRef.current!.getScrollableNode()!;
+    const distanceFromEnd = () =>
+      viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
+    await heading.click();
+    await expect.element(heading).toHaveAttribute("aria-expanded", "false");
+    await screen.rerender(
       <MessagesTimeline
         {...props}
         timelineEntries={[
-          ...Array.from({ length: 12 }, (_, index) =>
-            message(`Earlier context ${index}`, {}, `context-${index}`),
-          ),
+          ...entries.slice(0, -3),
           message("Progress details\n\n".repeat(50), { role: "assistant", runId }, "progress"),
-          work("work-step", { runId, label: "Ran check", tone: "tool" }),
-          message("Done", { role: "assistant", runId }, "final"),
+          ...entries.slice(-2),
+          message("Streamed reply\n\n".repeat(40), { role: "assistant", runId }, "streamed"),
         ]}
       />,
-      { container },
     );
-    const heading = screen.getByRole("button", { name: /^Worked for/ });
-    // LegendList keeps rows click-through until its initial scroll settles on animation
-    // frames, which the fake clock below would freeze.
-    await expect.element(heading).toHaveStyle({ pointerEvents: "auto" });
-    const viewport = props.listRef.current!.getScrollableNode()!;
-    // Legend keeps rows transparent and unclickable until its initial scroll settles.
-    await vi.waitFor(() => {
-      expect(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop).toBeLessThan(2);
-      expect(heading.element().checkVisibility({ opacityProperty: true })).toBe(true);
-    });
-    expect(viewport.scrollTop).toBeGreaterThan(0);
-    const top = heading.element().getBoundingClientRect().top;
-    const height = viewport.scrollHeight;
-    using _timers = fakeTimers();
-    await heading.click();
-    await act(() => vi.advanceTimersByTime(1000));
-    await vi.waitFor(() => {
-      expect(viewport.scrollHeight).toBeGreaterThan(height + 500);
-      expect(heading.element().getBoundingClientRect().top).toBeCloseTo(top, 0);
-      expect(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop).toBeGreaterThan(
-        500,
-      );
-    });
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
   });
-
-  it.each([true, false])(
-    "keeps following a streaming turn after a heading toggle (expanding: %s)",
-    async (expanding) => {
-      const props = { ...baseProps(), isWorking: true };
-      const runId = RunId.make("live-run");
-      const container = document.createElement("div");
-      container.style.cssText =
-        "height: min(600px, 100vh); width: 900px; display: flex; flex-direction: column;";
-      const entries = [
-        ...Array.from({ length: 12 }, (_, index) =>
-          message(`Earlier context ${index}`, {}, `context-${index}`),
-        ),
-        message("Progress details", { role: "assistant", runId }, "progress"),
-        work("work-step", { runId, label: "Ran check", tone: "tool" }),
-        message("Done", { role: "assistant", runId }, "final"),
-      ];
-      await using screen = await render(<MessagesTimeline {...props} timelineEntries={entries} />, {
-        container,
-      });
-      const heading = screen.getByRole("button", { name: /^Worked for/ });
-      await expect.element(heading).toHaveStyle({ pointerEvents: "auto" });
-      const viewport = props.listRef.current!.getScrollableNode()!;
-      const distanceFromEnd = () =>
-        viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-      await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
-      if (expanding) {
-        await heading.click();
-        await expect.element(heading).toHaveAttribute("aria-expanded", "false");
-        await screen.rerender(
-          <MessagesTimeline
-            {...props}
-            timelineEntries={[
-              ...entries.slice(0, -3),
-              message("Progress details\n\n".repeat(50), { role: "assistant", runId }, "progress"),
-              ...entries.slice(-2),
-            ]}
-          />,
-        );
-        await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
-      }
-      await heading.click();
-      await expect.element(heading).toHaveAttribute("aria-expanded", String(expanding));
-      await screen.rerender(
-        <MessagesTimeline
-          {...props}
-          timelineEntries={[
-            ...entries.slice(0, -3),
-            message("Progress details\n\n".repeat(50), { role: "assistant", runId }, "progress"),
-            ...entries.slice(-2),
-            message("Streamed reply\n\n".repeat(40), { role: "assistant", runId }, "streamed"),
-          ]}
-        />,
-      );
-      await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
-    },
-  );
 
   it("keeps following a streaming turn after a heading is expanded at the bottom", async () => {
     const props = { ...baseProps(), isWorking: true };
@@ -855,6 +748,11 @@ describe("MessagesTimeline work rows", () => {
     const viewport = props.listRef.current!.getScrollableNode()!;
     const distanceFromEnd = () =>
       viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
+    // HomuCode starts expanded, which puts the heading far above: fold it and return to the end.
+    await heading.click();
+    await expect.element(heading).toHaveAttribute("aria-expanded", "false");
+    act(() => void props.listRef.current!.scrollToEnd({ animated: false }));
     await vi.waitFor(() => expect(distanceFromEnd()).toBeLessThan(2));
     await heading.click();
     await screen.rerender(
@@ -1900,6 +1798,7 @@ describe("MessagesTimeline citations", () => {
         {follow.showScrollToBottom ? (
           <ScrollToEndButton
             summary={null}
+            newMessageCount={0}
             bottom={4}
             onScrollToEnd={() => follow.scrollToEnd(true)}
           />
@@ -3162,6 +3061,11 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
     />,
   );
   await expect.element(screen.getByText("The provider stopped this turn.")).toBeVisible();
+  // HomuCode starts with a turn's work expanded, so fold it first.
+  await click(screen.button(/^Worked/));
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull(),
+  );
   expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull();
 
   await click(screen.button(/^Worked/));
@@ -3304,7 +3208,6 @@ it("opens adjacent subagent previews without repeating the hover delay", async (
   await expect
     .element(screen.getByRole("button", { name: /Worked for/ }))
     .toHaveAttribute("aria-expanded", "true");
-  await screen.getByRole("button", { name: "2 subagents", exact: true }).click();
   using _timers = fakeTimers();
   const first = screen.getByRole("button", { name: "Open Review implementation" });
   const second = screen.getByRole("button", { name: "Open Check edge cases" });

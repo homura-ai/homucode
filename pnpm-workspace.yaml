@@ -303,6 +303,13 @@ packageExtensions:
   remark-parse@*:
     dependencies:
       vfile: "*"
+  nitro-ui-renderer@*: &types-react
+    dependencies:
+      "@types/react": ~19.3.0
+  nitro-ui-navigation@*: *types-react
+  nitro-ui-glass@*: *types-react
+  "@effect/atom-react@*": *types-react
+  "@react-navigation/core@*": *types-react
   uniwind@*:
     dependencies:
       "@react-native/virtualized-lists": "*"

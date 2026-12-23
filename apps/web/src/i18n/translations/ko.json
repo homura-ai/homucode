@@ -12437,6 +12437,7 @@
   ],
   "e91952ce5869d80c": "지금",
   "3ea437f214bc0c1d": "뒤로",
+  "216ab7514aea1d61": "에이전트 없이 시작",
   "b33f35083757b42c": [
     {
       "t": "a",
@@ -22783,7 +22784,6 @@
     " 설정 중."
   ],
   "20529ca475e73f99": "테마",
-  "501ce2d99da8bfd1": "시작하려면 에이전트를 하나 설정하세요.",
   "46ba0ee3f33d31fb": [
     "HomuCode collects pseudonymous product usage data to improve the app. To opt out, see the",
     " ",
