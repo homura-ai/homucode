@@ -23,6 +23,7 @@ import {
 } from "../state/threadFolders";
 import {
   buildMoveToFolderMenuItem,
+  buildMultiSelectFolderMenuItems,
   isThreadFolderMenuId,
   runThreadFolderMenuAction,
 } from "../hooks/threadFolderMenu";
@@ -3830,6 +3831,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 label: gt`Settle (${{ count: settlingThreads.length }})`,
                 disabled: settlingThreads.length === 0 || !canOperateThreads(settlingThreads, true),
               },
+              ...(sameFolderEnvironment
+                ? buildMultiSelectFolderMenuItems({
+                    environmentId: folderEnvironment,
+                    threadIds: selectedThreads.map((thread) => thread.id),
+                    canOperate: canOperateThreads(selectedThreads),
+                  })
+                : [{ id: "folder", label: gt`Move to folder`, disabled: true }]),
               ...(markUnreadThreads.length > 0
                 ? [
                     {

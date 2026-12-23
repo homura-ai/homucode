@@ -23618,7 +23618,6 @@
     ["organization"],
     " manages HomuCode updates. Only stable releases can be installed."
   ],
-  "08338fb532448dad": "A focused view for one project with your threads in sections, its own desktop app and an optional morning brief.",
   "bd163d37601c206d": "Quick model",
   "2f78bfcf63b4b175": "Pick the model a /q message runs one quick turn on.",
   "ac65c43f1318aea6": "Settings sync",
@@ -23668,30 +23667,6 @@
   "7179c96157432d98": "This connection is read-only for server settings.",
   "a00c05f9e37e9bcc": "This connection cannot change access settings.",
   "441130c46ae58714": "This connection cannot run build tools.",
-  "c99c18f5a812b8ef": "Scratch",
-  "0308bab3285da649": "Adiadas",
-  "8e4718c779c60cce": "Concluídas",
-  "415cba2fc46b71cd": "No threads yet. Choose New thread to start one.",
-  "a951e29f9c8eeb42": "Nothing pinned. Drag a thread here, or use Move to in its menu.",
-  "a0da7484a7466a91": "Nothing pinned. Use Move to in a thread's menu.",
-  "5e0e5367a9ef065d": ["Connect to ", ["label"], " to save the launch destination."],
-  "59337f6ad24b4c81": ["Connect to ", ["label"], " to change the project."],
-  "26c1269e429ffaba": [
-    "Wait for settings from ",
-    ["label"],
-    " to load to save the launch destination."
-  ],
-  "223d92ed45bb0363": ["Wait for settings from ", ["label"], " to load to change the project."],
-  "50fef6d0817a2cb8": [
-    "Settings write access on ",
-    ["label"],
-    " is required to save the launch destination."
-  ],
-  "aa6eb1ecd89b8fc0": [
-    "Settings write access on ",
-    ["label"],
-    " is required to change the project."
-  ],
   "22bd8eeebcf58bf2": [
     "This client requires a newer server. Update HomuCode on ",
     ["host"],
@@ -23739,7 +23714,6 @@
     ["environment"],
     " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Homu requests zero data retention; your OpenRouter account may allow safety retention."
   ],
-  "dd1b83ddc99d5efb": "Heart",
   "6ef25e324d83157d": "Version mismatch. Try syncing the client and server to the same HomuCode version.",
   "397e18233ce7761f": ["App script ", ["name"], " failed"],
   "86bdb00b651ccd74": [
@@ -23749,14 +23723,9 @@
     ["arch"],
     "."
   ],
-  "674a06a6b0479a5a": "Toggle sidebar",
-  "f87d09de300ed2c0": ["Toggle sidebar (", ["shortcut"], ")"],
   "d243df11aad125d7": "Update this environment's HomuCode server to use side chats.",
   "a4290cfe907b6dcd": "An agent investigates a HomuCode problem and helps file an issue",
   "8c4fd2d2fd138e60": "Use HomuCode in another app (MCP)",
-  "b14223ef1f1cdc11": "Open MadoHomu",
-  "94efb19731ebf1fd": "Cannot select a MadoHomu project on this machine",
-  "e968d9d769a26b30": "Choose a folder on a machine where you can change MadoHomu settings.",
   "405e7f10a0c35194": "HomuCode environment",
   "85be7504e6025fee": "Enjoying HomuCode?",
   "00dd2ca7a2fbfa45": "Give the upstream T3 Code project a star on GitHub.",
@@ -23970,7 +23939,6 @@
     },
     " locally."
   ],
-  "f9b4c5a1948ca7c0": "Could not update the MadoHomu desktop app",
   "1bdeca93f3b60fa0": [
     "Enter the password or verification code required by",
     " ",
@@ -23984,71 +23952,7 @@
     },
     ". HomuCode passes your response to the local SSH process and keeps it in memory to reuse for this host. HomuCode does not write it to disk."
   ],
-  "d7fd5405856262ab": "Inbox",
-  "e8ef52b784cb8699": "Leaf",
-  "65eb4a1b0a93afb7": "Livro",
-  "119e9fcf20fec824": "Sun",
-  "5b16696e69800f1e": "Custom emoji (in use)",
-  "0754e204b949b306": "Type an emoji to use it instead",
-  "fe798556efc2ddee": ["Icon color ", ["swatch"]],
-  "4caf766fe5fe4a94": "Connect to an environment to use MadoHomu.",
-  "fda6d4ab6b5366fa": "Could not move MadoHomu",
-  "20269359e69d2599": "Mesclar",
-  "1a6bb9a1c28338ba": "Lado a lado",
-  "40aaeeec608af322": ["Reconnect ", ["machine"], ", or choose a project on another machine."],
-  "616d00a93d578a1c": "the selected machine",
-  "bdd55311203bce6b": "Choose a project to enable MadoHomu on its machine.",
-  "7a45875c1cadaf11": "No threads yet.",
-  "aed763efb0a6d555": "Nova thread",
-  "b6b7b661122c2363": "No agent is set up yet, so MadoHomu cannot start a thread.",
-  "a39b3e2b6f397738": "Abrir configurações do provedor",
-  "aeaa63b7fef9496f": "Could not clear MadoHomu’s project",
-  "87380607e7094d6c": "Could not select MadoHomu’s project",
-  "19dc70c687029a4f": "MadoHomu project",
-  "09d2e3a0ab767204": "Make a new project for MadoHomu to focus on, or choose one you already have.",
-  "21420c3d90794df9": "New project…",
-  "9b234210c9b010b6": "Clear project",
-  "ada3e03ab4568fae": ["New HomuCode folder from selection (", ["count"], ")"],
-  "b7e516bfb83821e4": "Move to",
   "b5d9f3f8de2677ae": "Fixadas",
-  "d7c528feb327d83e": "New section…",
-  "3460345bfc34a457": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Delete ", ["count"], " thread?"],
-        "other": ["Delete ", ["count"], " threads?"]
-      }
-    ],
-    "\nThis permanently clears their conversation history."
-  ],
-  "51446d019c07b66a": "Rename section",
-  "3ae883447b83eebe": "Delete section",
-  "dc7bcdf2c8bcad01": ["Delete section \"", ["name"], "\"? Its threads move back to Pinned."],
-  "dc578ce2dd4f7f2c": ["Show more (", ["count"], ")"],
-  "3fc0b8903912e77b": "Mostrar mais",
-  "84ec3a4f442055df": ["Nova thread em ", ["name"]],
-  "86c739d3dfa940bc": "MadoHomu menu",
-  "aa5a693a39bc00d0": "MadoHomu threads",
-  "ac6f9b5a10304848": "Add section",
-  "6c9e5bc0b6d40821": [["attention"], " need you. Expand ", ["title"]],
-  "46e4885888ac187c": [["attention"], " need you"],
-  "8cf42ef95d7d5615": "New section",
-  "064031158ffb297d": "Section name",
-  "77c9f459370f5354": ["Section actions for ", ["name"]],
-  "9dcb4ef0bbd84ae5": "Reconnect to load older threads.",
-  "9cc6077922e471aa": "Change project…",
-  "87c445e879ed1292": "New section…",
-  "ffe7b5b5e8d3c17c": "MadoHomu settings",
-  "f58ddaf6642b6395": "Choose a project to see its threads.",
-  "3a75890b2c6c8b70": "Set up an agent in Settings to create threads.",
-  "63a9afe841035a25": "Open HomuCode",
-  "d5b30cb3b132f6a1": "Edit thread",
-  "3ac8ed47fe50bd34": "Title",
-  "d027600571b6ee8c": "Thread prompt",
-  "fe6410dff6a8b06e": "Standing instructions for this thread. The agent sees them on every turn.",
-  "9b6904b975f67cda": "Editar configuração da thread",
   "2f8fd8296a254a1f": ["Update HomuCode on ", ["environment"]],
   "081bc59d7d1d4d86": [
     "Restart HomuCode on ",
@@ -24454,35 +24358,6 @@
   "1a3c02e2c965e9d8": "Run agents on this computer. Turn off to use HomuCode only with remote environments.",
   "f872fb3f9c2e96db": "HomuCode will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
   "ad46f96e85997427": "HomuCode will restart and start running a server on this computer again.",
-  "7955278af5fd80dc": "MadoHomu environment",
-  "84cfecb500ed08f1": ["Reconnect ", ["label"], " to configure MadoHomu."],
-  "e5fe64f5d19fc1d6": "Connect an environment to configure MadoHomu.",
-  "30270d7289f09fe3": "A focused view for one project, with your threads in sections. Every MadoHomu thread starts pinned.",
-  "3dfd8b0e5e5dd02b": "Enable MadoHomu",
-  "2728930cfbbfba9a": [
-    "Which threads of the MadoHomu project HomuCode's thread list shows. ",
-    ["scratch"],
-    " threads are the ones not pinned in MadoHomu."
-  ],
-  "8a55f9ea28b0551c": "Show MadoHomu threads in HomuCode",
-  "b5346a49810dcb3d": [
-    "Where a ",
-    ["scratch"],
-    " thread shows in MadoHomu while it is working. Pinned threads keep their place."
-  ],
-  "999cb4c6ee9f4d68": "Working threads",
-  "b07cec17756d3eb8": "A daily summary of work in progress, decisions waiting on you, and proposed next steps. The agent plans and asks for approval before acting.",
-  "fe153fb8ceadd2f9": "Morning brief",
-  "6886f0d9844b79b9": "Server time",
-  "34d3b7d256553557": "Add MadoHomu to this desktop's app launcher. Opens a separate window.",
-  "1ae97558910fad83": "MadoHomu desktop app",
-  "10fcc0401dce014f": "Could not save the MadoHomu desktop preference",
-  "c20cb33455c7b8a9": "Abre o MadoHomu pelo seu lançador em um processo próprio, para que a dock o mostre como um app em execução com seu próprio ícone. Essa janela se conecta ao servidor HomuCode deste computador.",
-  "e98a887eb7fb38c6": "Ícone próprio na dock",
-  "341edeeb30dfc54d": "Sempre que você abrir o MadoHomu pelo lançador, abre uma nova janela em vez de mostrar a que já está aberta.",
-  "d044f527fdba9ab0": "Nova janela a cada abertura",
-  "33127ec989663d5e": "Open MadoHomu",
-  "e47c3a0cfa8841b4": "Daily time",
   "4c59b0978745cbd3": [
     "We do not recommend managing multiple ",
     {
@@ -24684,7 +24559,6 @@
       "v": "v"
     }
   ],
-  "0483f776b401ae27": "Selecionado",
   "6bf3499c98fc67f2": "Despertou",
   "7e0139ee39d49515": [
     "HomuCode is still on ",

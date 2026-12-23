@@ -346,7 +346,10 @@ describe("Regressions: Provider Event Ingestion", () => {
     return steerStory(
       Story.runningTurn(t1, "run the build"),
       Story.when(Thread.steer(t1, "Steer behind a command")),
-      Story.call(Provider.steerTurn, { threadId: t1, text: "Steer behind a command" }),
+      Story.call(Provider.steerTurn, {
+        threadId: t1,
+        text: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}: Steer behind a command/,
+      }),
       Story.projection(t1, (p) => assert.equal(steerOf(p)?.status, "pending")),
       Story.succeed(Provider.steerTurn),
       Story.emit(Provider.noWait(Provider.steerUpdated(t1, { status: "pending" }))),
