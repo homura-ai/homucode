@@ -612,6 +612,7 @@ function MadoHomuThreadList({ environmentId }: { environmentId: EnvironmentId })
             regenerateThreadTitle({ environmentId, input: { threadId: t.id } }),
           ),
         ),
+        messages,
       );
       if (toast) toastManager.add(toast);
     } else if (choice === "settle") {
@@ -999,11 +1000,6 @@ This permanently clears their conversation history.`,
         folderTintClassName={dragging === thread.id ? "opacity-40" : undefined}
         neverRecede={isManual(group)}
         sweepAction={sweep?.keys.has(key) ? sweep.action : null}
-        snoozeWakeLabelText={
-          group.kind === "snoozed" && thread.snoozedUntil != null
-            ? snoozeWakeLabel(thread.snoozedUntil, { now })
-            : null
-        }
         wokeAt={threadWokeAt(thread, { now })}
         isActive={isActive}
         isRouteThread={isActive}

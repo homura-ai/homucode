@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off - The satellite is a separate GUI process that outlives no Effect scope.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- The satellite is a separate GUI process that outlives no Effect scope.
 import * as NodeChildProcess from "node:child_process";
 import * as Electron from "electron";
 

@@ -280,14 +280,14 @@ export function madohomuFirstRowId(
 }
 
 /** A row whose status label asks for the user: an approval, a question or a waiting guest. */
-export function madohomuNeedsUser(thread: Parameters<typeof resolveSidebarThreadStatus>[0]) {
-  const status = resolveSidebarThreadStatus(thread);
+export function madohomuNeedsUser(thread: Parameters<typeof resolveThreadListStatus>[0]) {
+  const status = resolveThreadListStatus(thread);
   return status === "approval" || status === "input" || status === "request";
 }
 
 /** Busy and not waiting on the user: a waiting guest keeps a running thread out of Working. */
 const madohomuIsWorking = (
-  thread: Parameters<typeof resolveSidebarThreadStatus>[0] & Parameters<typeof isThreadWorking>[0],
+  thread: Parameters<typeof resolveThreadListStatus>[0] & Parameters<typeof isThreadWorking>[0],
 ) => !madohomuNeedsUser(thread) && isThreadWorking(thread);
 
 export function listWebMadoHomuThreads(
@@ -415,11 +415,7 @@ export async function createMadoHomuThread(
     (p) => p.environmentId === environmentId && p.id === config.settings.madohomuProjectId,
   );
   if (!project) return null;
-  const modelSelection = scheduledTaskDefaultModel(
-    config.settings,
-    project,
-    providerInstanceEntriesFor(config.providers, config.settings, project.id),
-  );
+  const modelSelection = scheduledTaskDefaultModel(config, project);
   if (!modelSelection) return null;
   const threadId = newThreadId();
   const ref = scopeThreadRef(environmentId, threadId);

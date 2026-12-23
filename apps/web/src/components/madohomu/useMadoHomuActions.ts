@@ -14,7 +14,6 @@ import {
 import { randomUUID } from "../../lib/utils";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { createMadoHomuThread } from "../../madohomu";
-import { providerInstanceEntriesFor } from "../../providerInstances";
 import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
@@ -31,11 +30,11 @@ export function useMadoHomuActions(environmentId: EnvironmentId) {
     ) ?? null;
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  const modelSelection = scheduledTaskDefaultModel(
-    settings,
-    project,
-    providerInstanceEntriesFor(providers, settings, project?.id ?? null),
+  const managedPolicy = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) => config?.managedPolicy,
   );
+  const modelSelection = scheduledTaskDefaultModel({ settings, providers, managedPolicy }, project);
   const taskQuery = useEnvironmentQuery(
     serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
   );

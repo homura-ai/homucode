@@ -26,7 +26,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { scheduledTaskDefaultModel } from "../settings/scheduledTaskDraft";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import { madohomuDropPatch, madohomuPlacePatch, type MadoHomuDrop } from "./madohomuList";
 
 /** Settings and filing only, for screens that must not subscribe to every thread or task. */
