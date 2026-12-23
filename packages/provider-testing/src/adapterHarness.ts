@@ -234,6 +234,7 @@ export interface TurnHandle {
   readonly interrupt: (options?: {
     readonly providerTurnId?: ProviderTurnId;
     readonly requestRuntimeRestart?: boolean;
+    readonly sendSteer?: ProviderAdapter.ProviderAdapterInterruptInput["sendSteer"];
   }) => Effect.Effect<void, ProviderAdapter.ProviderAdapterError | AdapterHarnessWaitError>;
   readonly steer: (
     text: string,
@@ -851,6 +852,9 @@ export const open = Effect.fn("AdapterHarness.open")(function* (
                   ...(interruptOptions.requestRuntimeRestart === undefined
                     ? {}
                     : { requestRuntimeRestart: interruptOptions.requestRuntimeRestart }),
+                  ...(interruptOptions.sendSteer === undefined
+                    ? {}
+                    : { sendSteer: interruptOptions.sendSteer }),
                 }),
               ),
             ),

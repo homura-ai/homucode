@@ -2560,6 +2560,218 @@ describe("AntigravityAdapter work after the prompt ends", () => {
         ]);
       }).pipe(Effect.provide(layerSession)),
     );
+
+    it.effect(
+      "cancels an in-flight reply to deliver a steer immediately when no tools or background work run",
+      () =>
+        Effect.gen(function* () {
+          const profile = yield* makeAgyProfile("t3-ag-cancel-reply-steer-");
+          const firstCancelled = yield* Deferred.make<void>();
+          const releaseSteer = yield* Deferred.make<void>();
+          const prompts: Array<string> = [];
+          const agy = yield* openAgyHarness({
+            profileDirectory: profile.dir,
+            agentVersion: "1.6.3",
+            flavorOverrides: { steersInterruptReplies: Effect.succeed(true) },
+            runtime: {
+              onCancel: () => Deferred.succeed(firstCancelled, undefined).pipe(Effect.asVoid),
+              onPrompt: Effect.fn("cancelReplySteer.onPrompt")(function* (payload, _opts, ctrl) {
+                const text = payload.prompt
+                  .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
+                  .map((b) => b.text)
+                  .join("\n");
+                prompts.push(text);
+                if (prompts.length === 1) {
+                  yield* ctrl.emitSessionUpdate(u.msg("Partial essay before steer."));
+                  yield* Deferred.await(firstCancelled);
+                  return { stopReason: "cancelled" as const };
+                }
+                yield* ctrl.emitSessionUpdate(u.msg("STEER_ACK"));
+                yield* ctrl.emitSessionUpdate(AGY_USAGE);
+                yield* Deferred.await(releaseSteer);
+                return END_TURN;
+              }),
+            },
+          });
+
+          const turn = yield* agy.thread.startTurn("Write a long essay");
+          yield* agy.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) =>
+              e.turnItem.type === "assistant_message" && e.turnItem.text.includes("Partial essay"),
+          );
+          const steerId = MessageId.make("message-antigravity-cancel-reply-steer");
+          yield* turn.steer("Stop and say STEER_ACK", { messageId: steerId });
+          yield* agy.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.type === "assistant_message" && e.turnItem.text.includes("STEER_ACK"),
+          );
+          assert.equal(agy.controller().cancels(), 1);
+          assert.equal(prompts.length, 2);
+          yield* Deferred.succeed(releaseSteer, undefined);
+          assert.equal((yield* turn.awaitTerminal()).status, "completed");
+          assert.include(finalAssistantTexts(agy.harness.events()), "Partial essay before steer.");
+          assert.include(finalAssistantTexts(agy.harness.events()), "STEER_ACK");
+        }).pipe(Effect.provide(layerSession)),
+    );
+
+    it.effect(
+      "keeps running tools alive on steer, advertises Send now, and resends on Send now without closing the turn",
+      () =>
+        Effect.gen(function* () {
+          const cancelled = yield* Deferred.make<void>();
+          const steerSent = yield* Deferred.make<void>();
+          const releaseResent = yield* Deferred.make<void>();
+          const prompts: Array<string> = [];
+          const agy = yield* openAgyHarness({
+            agentVersion: "1.6.3",
+            flavorOverrides: { steersInterruptReplies: Effect.succeed(true) },
+            runtime: {
+              onCancel: () => Deferred.succeed(cancelled, undefined).pipe(Effect.asVoid),
+              onPrompt: Effect.fn("sendNowSteer.onPrompt")(function* (payload, _opts, ctrl) {
+                const text = payload.prompt
+                  .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
+                  .map((b) => b.text)
+                  .join("\n");
+                prompts.push(text);
+                if (prompts.length === 1) {
+                  yield* ctrl.emitSessionUpdate(
+                    u.tc("call_sleep", "sleep 30", "execute", "in_progress", {
+                      CommandLine: "sleep 30",
+                      WaitMsBeforeAsync: 10000,
+                    }),
+                  );
+                  yield* Deferred.await(steerSent);
+                  return END_TURN;
+                }
+                if (prompts.length === 2) {
+                  yield* Deferred.succeed(steerSent, undefined);
+                  yield* Deferred.await(cancelled);
+                  yield* ctrl.emitSessionUpdate(u.tcu("call_sleep", "failed"));
+                  return { stopReason: "cancelled" as const };
+                }
+                yield* ctrl.emitSessionUpdate(u.msg("SENT_NOW_ACK"));
+                yield* ctrl.emitSessionUpdate(AGY_USAGE);
+                yield* Deferred.await(releaseResent);
+                return END_TURN;
+              }),
+            },
+          });
+
+          const turn = yield* agy.thread.startTurn("Run sleep 30");
+          yield* agy.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.nativeItemRef?.nativeId === "call_sleep",
+          );
+          const steerId = MessageId.make("message-antigravity-send-now-steer");
+          yield* turn.steer("Cancel sleep and say SENT_NOW_ACK", { messageId: steerId });
+          const pending = yield* agy.harness.awaitEventOf(
+            "steer.updated",
+            (e) => e.messageId === steerId && e.status === "pending",
+          );
+          assert.equal(agy.controller().cancels(), 0);
+          assert.equal(pending.canSendNow, true);
+
+          let keptOpen = false;
+          yield* turn.interrupt({
+            requestRuntimeRestart: false,
+            sendSteer: {
+              messageId: steerId,
+              onTurnKeptOpen: () => {
+                keptOpen = true;
+              },
+            },
+          });
+          assert.isTrue(keptOpen);
+          assert.equal(agy.controller().cancels(), 1);
+          yield* agy.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) =>
+              e.turnItem.type === "assistant_message" && e.turnItem.text.includes("SENT_NOW_ACK"),
+          );
+          yield* Deferred.succeed(releaseResent, undefined);
+          assert.equal((yield* turn.awaitTerminal()).status, "completed");
+          assert.equal(prompts.length, 3);
+          assert.include(prompts[2]!, "Cancel sleep and say SENT_NOW_ACK");
+          assert.deepEqual(steerEvents(agy.harness.events()), [
+            [steerId, "pending", false],
+            [steerId, "completed", true],
+          ]);
+        }).pipe(Effect.provide(layerSession)),
+    );
+
+    it.effect(
+      "confirms a Send now steer exactly once when the replacement prompt completes immediately",
+      () =>
+        Effect.gen(function* () {
+          const cancelled = yield* Deferred.make<void>();
+          const steerSent = yield* Deferred.make<void>();
+          const prompts: Array<string> = [];
+          const agy = yield* openAgyHarness({
+            agentVersion: "1.6.3",
+            flavorOverrides: { steersInterruptReplies: Effect.succeed(true) },
+            runtime: {
+              onCancel: () => Deferred.succeed(cancelled, undefined).pipe(Effect.asVoid),
+              onPrompt: Effect.fn("fastSendNowSteer.onPrompt")(function* (payload, _opts, ctrl) {
+                const text = payload.prompt
+                  .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
+                  .map((b) => b.text)
+                  .join("\n");
+                prompts.push(text);
+                if (prompts.length === 1) {
+                  yield* ctrl.emitSessionUpdate(
+                    u.tc("call_sleep", "sleep 30", "execute", "in_progress", {
+                      CommandLine: "sleep 30",
+                      WaitMsBeforeAsync: 10000,
+                    }),
+                  );
+                  yield* Deferred.await(steerSent);
+                  return END_TURN;
+                }
+                if (prompts.length === 2) {
+                  yield* Deferred.succeed(steerSent, undefined);
+                  yield* Deferred.await(cancelled);
+                  yield* ctrl.emitSessionUpdate(u.tcu("call_sleep", "failed"));
+                  return { stopReason: "cancelled" as const };
+                }
+                yield* ctrl.emitSessionUpdate(u.msg("FAST_ACK"));
+                yield* ctrl.emitSessionUpdate(AGY_USAGE);
+                return END_TURN;
+              }),
+            },
+          });
+
+          const turn = yield* agy.thread.startTurn("Run sleep 30");
+          yield* agy.harness.awaitEventOf(
+            "turn_item.updated",
+            (e) => e.turnItem.nativeItemRef?.nativeId === "call_sleep",
+          );
+          const steerId = MessageId.make("message-antigravity-fast-send-now-steer");
+          yield* turn.steer("Cancel sleep and say FAST_ACK", { messageId: steerId });
+          yield* agy.harness.awaitEventOf(
+            "steer.updated",
+            (e) => e.messageId === steerId && e.status === "pending",
+          );
+
+          yield* turn.interrupt({
+            requestRuntimeRestart: false,
+            sendSteer: {
+              messageId: steerId,
+              onTurnKeptOpen: () => {},
+            },
+          });
+          assert.equal((yield* turn.awaitTerminal()).status, "completed");
+          const events = agy.harness.events();
+          const completedSteers = events.filter(
+            (e) =>
+              e.type === "steer.updated" && e.messageId === steerId && e.status === "completed",
+          );
+          assert.equal(completedSteers.length, 1);
+          const completedIndex = events.indexOf(completedSteers[0]!);
+          const terminalIndex = events.findIndex((e) => e.type === "turn.terminal");
+          assert.isBelow(completedIndex, terminalIndex);
+        }).pipe(Effect.provide(layerSession)),
+    );
   });
 
   it.effect.each([

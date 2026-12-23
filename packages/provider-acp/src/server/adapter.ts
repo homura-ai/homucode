@@ -758,6 +758,17 @@ export interface AcpAdapterFlavor {
    */
   readonly promptSteerBoundary?: () => AcpPromptSteerBoundary;
   /**
+   * When true for a `steersWithPrompt` flavor, a steer sent while the turn's prompt is actively
+   * generating a reply (with no running tools, background commands, or subagents) cancels that
+   * in-flight prompt first so the agent reads the steer immediately.
+   */
+  readonly steersInterruptReplies?: Effect.Effect<boolean>;
+  /**
+   * When true for a `steersWithPrompt` flavor, deferred prompt steers advertise `canSendNow: true`
+   * so `interruptTurn` with `sendSteer` can cancel the active prompt and resend them immediately.
+   */
+  readonly canSendSteerNow?: true;
+  /**
    * Native fork from an earlier turn. `nativeTurnId` reads the agent's id for a running
    * turn's prompt, which the turn keeps as its native ref; forking from that turn sends
    * `forkMeta(id)` as the `session/fork` `_meta`.
@@ -2068,6 +2079,8 @@ export interface AcpPromptSteerBoundary {
   }) => "release_deferred" | "none";
   /** Called when the adapter learns another provider reply is pending or resuming. */
   readonly onReplyResumed?: () => void;
+  /** Called after the adapter cancels an in-flight reply to deliver a steer immediately. */
+  readonly onReplyCancelled?: () => void;
 }
 
 interface PendingPromptSteer {
@@ -2078,6 +2091,17 @@ interface PendingPromptSteer {
   attemptDispatched: Deferred.Deferred<void, never> | null;
   pendingEmitted: boolean;
   released: boolean;
+  /** Saved prompt payload so "Send now" can resend the steer after cancelling the active prompt. */
+  readonly prompt: ReadonlyArray<EffectAcpSchema.ContentBlock>;
+  readonly appContext:
+    | {
+        readonly entries: ReadonlyArray<AcpAppContextEntry>;
+        readonly offered: ReadonlyMap<string, string> | undefined;
+        readonly before: ReadonlyMap<string, string> | undefined;
+        readonly compactionMarker: symbol | undefined;
+        readonly sequence: number;
+      }
+    | undefined;
 }
 
 interface ActiveAcpTurn {
@@ -4710,6 +4734,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           messageId: MessageId,
           status: "pending" | "completed" | "cancelled",
           atPromptStart = false,
+          canSendNow = false,
         ) =>
           emitProviderEvent({
             type: "steer.updated",
@@ -4719,6 +4744,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             messageId,
             status,
             ...(atPromptStart ? { atPromptStart: true } : {}),
+            ...(canSendNow ? { canSendNow: true as const } : {}),
           });
 
         const emitPendingSteer = Effect.fnUntraced(function* (
@@ -4727,7 +4753,13 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
         ) {
           if (steer.pendingEmitted) return;
           steer.pendingEmitted = true;
-          yield* emitSteerStatus(context, steer.messageId, "pending");
+          yield* emitSteerStatus(
+            context,
+            steer.messageId,
+            "pending",
+            false,
+            flavor.canSendSteerNow === true,
+          );
         });
 
         const settlePendingPromptSteers = Effect.fnUntraced(function* (
@@ -13466,6 +13498,47 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           return yield* runtimeTransitionPermit.withPermit(startTurnUnlocked(turnInput));
         });
 
+        const turnHasActiveWorkThatCancelWouldStop = Effect.fnUntraced(function* (
+          context: ActiveAcpTurn,
+        ) {
+          for (const tool of context.tools.values()) {
+            const status = toolStatus(tool.status);
+            if (status === "pending" || status === "running" || status === "waiting") {
+              return true;
+            }
+          }
+          if ((yield* Ref.get(pendingRuntimeRequests)).size > 0 || agentRequests.size > 0) {
+            return true;
+          }
+          if ([...context.subagents.values()].some(acpSubagentHasPendingBackgroundWork)) {
+            return true;
+          }
+          const carryover = yield* Ref.get(carryoverSubagents);
+          if (carryover !== null && carryover.subagents.some(acpSubagentHasPendingBackgroundWork)) {
+            return true;
+          }
+          if ((yield* Ref.get(runningBackgroundTaskIds)).size > 0) {
+            return true;
+          }
+          if (yield* hasRunningDetachedOutlivingCommands(context.nativeThreadId)) {
+            return true;
+          }
+          if (
+            followsAgentWorkState &&
+            (hasWorkingDescendant(context.nativeThreadId) ||
+              liveAgentBackgroundWork(context.nativeThreadId).length > 0)
+          ) {
+            return true;
+          }
+          if (flavor.outlivingSubagentsAtWork !== undefined) {
+            const outliving = yield* flavor
+              .outlivingSubagentsAtWork({ sessionId: context.nativeThreadId })
+              .pipe(Effect.orElseSucceed(() => []));
+            if (outliving.some((child) => child.parked !== true)) return true;
+          }
+          return false;
+        });
+
         const steerWithPrompt = Effect.fn("AcpAdapter.steerWithPrompt")(function* (
           turnInput: ProviderAdapter.ProviderAdapterSteerInput,
           trackSteer = true,
@@ -13498,6 +13571,59 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 });
               }
               const generation = yield* Ref.get(runtimeCallbackGeneration);
+              const cancelBeforeSteer = yield* runRuntimeCallbackAtGeneration(
+                generation,
+                Effect.gen(function* () {
+                  if (context.finalized || context.interrupted) return "ended" as const;
+                  if (
+                    trackSteer &&
+                    ((yield* Ref.get(pendingRuntimeRequests)).size > 0 || agentRequests.size > 0)
+                  ) {
+                    return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
+                      driver,
+                      providerThreadId: turnInput.providerThread.id,
+                      providerTurnId: turnInput.providerTurnId,
+                    });
+                  }
+                  if (
+                    !trackSteer ||
+                    flavor.steersInterruptReplies === undefined ||
+                    context.promptSettled ||
+                    context.pendingPromptSteers.length > 0 ||
+                    (yield* Deferred.isDone(context.promptWireSettled)) ||
+                    !(yield* Deferred.isDone(context.promptDispatched))
+                  ) {
+                    return "normal" as const;
+                  }
+                  const interruptEnabled = yield* flavor.steersInterruptReplies.pipe(
+                    Effect.orElseSucceed(() => false),
+                  );
+                  if (!interruptEnabled || (yield* turnHasActiveWorkThatCancelWouldStop(context))) {
+                    return "normal" as const;
+                  }
+                  // Supersede the in-flight prompt before cancelling so its cancelled response
+                  // does not finalize the turn while we immediately dispatch the steer.
+                  context.promptSequence += 1;
+                  return "cancel" as const;
+                }),
+              );
+              if (Option.isNone(cancelBeforeSteer) || cancelBeforeSteer.value === "ended") {
+                return undefined;
+              }
+              const cancelledForSteer = cancelBeforeSteer.value === "cancel";
+              if (cancelledForSteer) {
+                // Run cancel outside runtimeCallbackPermit so AcpSessionRuntime.cancel can drain updates.
+                yield* runtime.cancel.pipe(
+                  Effect.mapError(
+                    (cause) =>
+                      new ProviderAdapter.ProviderAdapterProtocolError({
+                        driver,
+                        detail: "Failed to interrupt the active reply before steering.",
+                        cause,
+                      }),
+                  ),
+                );
+              }
               const checkPromptOutcome =
                 flavor.watchPromptOutcome === undefined
                   ? undefined
@@ -13568,8 +13694,21 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   context.backgroundFinalizeGeneration += 1;
                   yield* cancelUnsettledReplyVerification(context);
                   context.promptSentAt = yield* Clock.currentTimeMillis;
-                  const previousPromptSettled = yield* Deferred.isDone(context.promptWireSettled);
-                  if (trackSteer && context.steerBoundary !== undefined) {
+                  const previousPromptSettled =
+                    cancelledForSteer || (yield* Deferred.isDone(context.promptWireSettled));
+                  if (cancelledForSteer) {
+                    const existingReply = lastAssistantReply(context);
+                    if (
+                      existingReply !== null &&
+                      existingReply.finalAnswer !== true &&
+                      existingReply.text.trim().length > 0
+                    ) {
+                      yield* finalizePreSteerReply(context, existingReply);
+                    } else {
+                      yield* closeTextStreams(context);
+                    }
+                    context.steerBoundary?.onReplyCancelled?.();
+                  } else if (trackSteer && context.steerBoundary !== undefined) {
                     const existingReply = lastAssistantReply(context);
                     const decision = context.steerBoundary.onSteerQueued({
                       previousPromptSettled: previousPromptSettled || wasPromptSettled,
@@ -13590,6 +13729,8 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                         attemptDispatched: null,
                         pendingEmitted: false,
                         released: false,
+                        prompt: steerPrompt,
+                        appContext: steerAppContext,
                       };
                       context.pendingPromptSteers.push(pendingSteer);
                     }
@@ -14258,6 +14399,161 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   // a stalled hard teardown keeps its state and permit without holding the caller.
                   const transitionFiber = yield* Effect.gen(function* () {
                     const transition = yield* Effect.gen(function* () {
+                      const sendSteer = turnInput.sendSteer;
+                      if (sendSteer !== undefined && flavor.canSendSteerNow === true) {
+                        const generation = yield* Ref.get(runtimeCallbackGeneration);
+                        const prepared = yield* runRuntimeCallbackAtGeneration(
+                          generation,
+                          Effect.gen(function* () {
+                            const context = yield* Ref.get(activeTurn);
+                            if (
+                              context === null ||
+                              context.finalized ||
+                              context.interrupted ||
+                              context.providerTurnId !== turnInput.providerTurnId
+                            ) {
+                              return "keep_open" as const;
+                            }
+                            const hasTarget = context.pendingPromptSteers.some(
+                              (steer) => steer.messageId === sendSteer.messageId,
+                            );
+                            if (!hasTarget) {
+                              return "keep_open" as const;
+                            }
+                            // Supersede the in-flight prompt(s) before cancelling so their
+                            // cancelled responses do not finalize the turn.
+                            context.promptSequence += 1;
+                            const pendingSteers = context.pendingPromptSteers.splice(0);
+                            context.completedPreSteerStep = null;
+                            return { context, pendingSteers } as const;
+                          }),
+                        );
+                        if (Option.isNone(prepared) || prepared.value === "keep_open") {
+                          sendSteer.onTurnKeptOpen();
+                          return undefined;
+                        }
+                        const { context, pendingSteers } = prepared.value;
+                        yield* restore(runtime.cancel);
+                        const checkPromptOutcome =
+                          flavor.watchPromptOutcome === undefined
+                            ? undefined
+                            : yield* flavor.watchPromptOutcome(
+                                context.nativeThreadId,
+                                context.turnOutcomeCheck,
+                              );
+                        const resent = yield* runRuntimeCallbackAtGeneration(
+                          generation,
+                          Effect.gen(function* () {
+                            if (context.finalized || context.interrupted) return false;
+                            const existingReply = lastAssistantReply(context);
+                            if (
+                              existingReply !== null &&
+                              existingReply.finalAnswer !== true &&
+                              existingReply.text.trim().length > 0
+                            ) {
+                              yield* finalizePreSteerReply(context, existingReply);
+                            } else {
+                              yield* closeTextStreams(context);
+                            }
+                            context.steerBoundary?.onReplyCancelled?.();
+                            const combinedPrompt: Array<EffectAcpSchema.ContentBlock> = [];
+                            for (const steer of pendingSteers) {
+                              combinedPrompt.push(...steer.prompt);
+                            }
+                            const released = context.foregroundIdle;
+                            context.foregroundIdle = yield* Deferred.make<void>();
+                            context.promptSettled = false;
+                            context.promptSettledStatus = null;
+                            context.backgroundFinalizeGeneration += 1;
+                            yield* cancelUnsettledReplyVerification(context);
+                            context.promptSentAt = yield* Clock.currentTimeMillis;
+                            context.promptWireSettled = yield* Deferred.make<void, never>();
+                            context.promptDispatched = yield* Deferred.make<void, never>();
+                            context.inactivityOutcomeCheck = checkPromptOutcome;
+                            if (promptInactivityTimeoutMillis !== undefined) {
+                              if (context.inactivityWatchdog !== undefined) {
+                                yield* Fiber.interrupt(context.inactivityWatchdog).pipe(
+                                  Effect.forkDetach,
+                                  Effect.asVoid,
+                                );
+                              }
+                              context.lastBackgroundProgressTokens =
+                                (yield* readPromptBackgroundActivity(
+                                  context.nativeThreadId,
+                                ))?.progressTokens;
+                              context.inactivityWatchdog = yield* watchPromptInactivity(
+                                context,
+                                generation,
+                                promptInactivityTimeoutMillis,
+                                context.promptDispatched,
+                              ).pipe(Effect.forkIn(sessionScope));
+                            }
+                            const dispatched = yield* Deferred.make<void, never>();
+                            for (const steer of pendingSteers) {
+                              steer.attemptDispatched = dispatched;
+                              context.pendingPromptSteers.push(steer);
+                            }
+                            const releasedForSteer = context.foregroundIdle;
+                            const lastAppContext = pendingSteers.at(-1)?.appContext;
+                            yield* followPrompt(
+                              context,
+                              (superseded) =>
+                                sendPromptWhenIdle(
+                                  context,
+                                  () =>
+                                    runtime.prompt(
+                                      { prompt: combinedPrompt },
+                                      { dispatched, released: releasedForSteer },
+                                    ),
+                                  superseded,
+                                ),
+                              {
+                                generation,
+                                checkPromptOutcome,
+                                promptParts: null,
+                                appContext: lastAppContext,
+                                compactSession: undefined,
+                              },
+                            ).pipe(Effect.forkIn(sessionScope));
+                            yield* Deferred.succeed(released, undefined);
+                            return { dispatched, promptDispatched: context.promptDispatched };
+                          }),
+                        );
+                        if (Option.isSome(resent) && resent.value !== false) {
+                          const { dispatched, promptDispatched } = resent.value;
+                          const accepted = yield* restore(
+                            Effect.raceFirst(
+                              Deferred.await(dispatched).pipe(Effect.as(true)),
+                              Deferred.await(context.completed).pipe(
+                                Effect.andThen(Deferred.isDone(dispatched)),
+                              ),
+                            ),
+                          );
+                          if (accepted) {
+                            yield* Deferred.succeed(promptDispatched, undefined);
+                            yield* runRuntimeCallbackAtGeneration(
+                              generation,
+                              Effect.gen(function* () {
+                                if (context.finalized) return;
+                                for (const steer of pendingSteers) {
+                                  const idx = context.pendingPromptSteers.indexOf(steer);
+                                  if (idx === -1) continue;
+                                  context.pendingPromptSteers.splice(idx, 1);
+                                  steer.released = true;
+                                  yield* emitSteerStatus(
+                                    context,
+                                    steer.messageId,
+                                    "completed",
+                                    true,
+                                  );
+                                }
+                              }),
+                            );
+                            sendSteer.onTurnKeptOpen();
+                          }
+                        }
+                        return undefined;
+                      }
                       const interruptContext = yield* Ref.get(activeTurn);
                       if (
                         followsAgentWorkState &&

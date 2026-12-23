@@ -3990,6 +3990,81 @@ it.effect.each(["Stop", "Send now"] as const)("sends an unread steer again after
   }),
 );
 
+it.effect("dispatches Send now for a pending Antigravity steer and keeps the turn open", () =>
+  Effect.gen(function* () {
+    const messageId = MessageId.make("message:agy-send-now");
+    let sendSteerSeen: MessageId | undefined;
+    const { events, started, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
+      "agy-send-now-keeps-turn-open",
+      false,
+      true,
+      (input) =>
+        Effect.sync(() => {
+          sendSteerSeen = input.sendSteer?.messageId;
+          input.sendSteer?.onTurnKeptOpen();
+        }),
+      true,
+      undefined,
+      undefined,
+      [],
+      false,
+      "antigravity",
+      true,
+    );
+    yield* Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+      const threadId = yield* startFirstTurn;
+      const first = started[0]!;
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("agy-steer"),
+        threadId,
+        messageId,
+        text: "switch direction now",
+        attachments: [],
+        dispatchMode: { type: "steer_active", targetRunId: first.runId },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* worker.drain();
+      const pending = yield* orchestrator.streamDomainEvents.pipe(
+        Stream.filter(
+          (event) =>
+            event.type === "turn-item.updated" &&
+            event.payload.type === "user_message" &&
+            event.payload.messageId === messageId &&
+            event.payload.status === "pending",
+        ),
+        Stream.take(1),
+        Stream.runDrain,
+        Effect.forkScoped,
+      );
+      yield* Queue.offer(events, {
+        type: "steer.updated",
+        driver: ProviderDriverKind.make("antigravity"),
+        threadId,
+        runId: first.runId,
+        messageId,
+        status: "pending",
+        canSendNow: true as const,
+      });
+      yield* Fiber.join(pending);
+
+      yield* orchestrator.dispatch({
+        type: "steer.send-now",
+        commandId: CommandId.make("agy-force-send"),
+        threadId,
+        messageId,
+      });
+      yield* worker.drain();
+      assert.equal(sendSteerSeen, messageId);
+      const projection = yield* orchestrator.getThreadProjection(threadId);
+      assert.equal(projection.runs.find((run) => run.id === first.runId)?.status, "running");
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
 it.effect(
   "ends the run as interrupted when the provider finishes before an accepted Stop reaches it",
   () =>
