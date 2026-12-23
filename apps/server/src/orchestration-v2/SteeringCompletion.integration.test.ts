@@ -4065,6 +4065,132 @@ it.effect("dispatches Send now for a pending Antigravity steer and keeps the tur
   }),
 );
 
+it.effect.each(["starts a turn when idle", "steers a running turn"] as const)(
+  "resending a steer Stop cancelled %s",
+  (target) =>
+    Effect.gen(function* () {
+      const messageId = MessageId.make("message:cancelled-steer");
+      const { events, started, steered, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
+        `resend-cancelled-steer-${target.split(" ", 1)[0]}`,
+      );
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const manager = yield* ThreadManagementService.ThreadManagementService;
+        const threadId = yield* startFirstTurn;
+        const first = started[0]!;
+        const steerWith = (status: "pending" | "cancelled") =>
+          orchestrator.streamDomainEvents.pipe(
+            Stream.filter(
+              (event) =>
+                event.type === "turn-item.updated" &&
+                event.payload.type === "user_message" &&
+                event.payload.messageId === messageId &&
+                event.payload.status === status,
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped,
+          );
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("steer"),
+          threadId,
+          messageId,
+          text: "use the other emulator",
+          attachments: [],
+          dispatchMode: { type: "steer_active", targetRunId: first.runId },
+          createdBy: "user",
+          creationSource: "web",
+        });
+        yield* worker.drain();
+        const pending = yield* steerWith("pending");
+        yield* Queue.offer(events, {
+          type: "steer.updated",
+          driver: ProviderDriverKind.make("codex"),
+          threadId,
+          runId: first.runId,
+          messageId,
+          status: "pending",
+        });
+        yield* Fiber.join(pending);
+        const cancelled = yield* steerWith("cancelled");
+        yield* orchestrator.dispatch({
+          type: "run.interrupt",
+          commandId: CommandId.make("stop"),
+          threadId,
+          runId: first.runId,
+        });
+        yield* worker.drain();
+        yield* Fiber.join(cancelled);
+        if (target === "steers a running turn") {
+          const running = yield* orchestrator.streamDomainEvents.pipe(
+            Stream.filter(
+              (event) =>
+                event.type === "provider-turn.updated" && event.payload.status === "running",
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped,
+          );
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make("next"),
+            threadId,
+            messageId: MessageId.make("message:next"),
+            text: "next",
+            attachments: [],
+            dispatchMode: { type: "start_immediately" },
+            createdBy: "user",
+            creationSource: "web",
+          });
+          yield* worker.drain();
+          yield* Fiber.join(running);
+          yield* (yield* ThreadCommandExecutor.ThreadCommandExecutor).withLock(
+            threadId,
+            Effect.void,
+          );
+        }
+        const resend = (id: string) =>
+          manager.dispatch({
+            type: "steer.resend",
+            commandId: CommandId.make(id),
+            threadId,
+            messageId,
+          });
+        yield* resend("resend");
+        yield* worker.drain();
+
+        assert.equal(started.length, 2);
+        if (target === "steers a running turn") {
+          assert.equal(steered.length, 2);
+        } else {
+          assert.equal(started[1]?.message.messageId, messageId);
+        }
+        const { turnItems } = yield* orchestrator.getThreadProjection(threadId);
+        const steer = turnItems.filter(
+          (item) => item.type === "user_message" && item.messageId === messageId,
+        );
+        assert.deepEqual(
+          steer.map((item) => [item.runId, item.status]),
+          [[started[1]!.runId, "completed"]],
+        );
+        const repeated = yield* Effect.flip(resend("resend-again"));
+        assert.equal(repeated._tag, "OrchestratorDispatchError");
+      }).pipe(
+        Effect.provide(
+          ThreadManagementService.layer.pipe(
+            Layer.provideMerge(layer),
+            Layer.provide(ServerSettings.layerTest()),
+            Layer.provide(
+              CommandReceiptStore.layer.pipe(Layer.provide(SqlitePersistence.layerMemory)),
+            ),
+          ),
+        ),
+      );
+    }),
+);
+
 it.effect(
   "ends the run as interrupted when the provider finishes before an accepted Stop reaches it",
   () =>

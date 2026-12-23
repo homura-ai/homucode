@@ -870,6 +870,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "subagent.stop":
     case "run.interrupt":
     case "steer.send-now":
+    case "steer.resend":
     case "run.output.submit":
     case "queued-message.promote-to-steer":
     case "queued-run.start":

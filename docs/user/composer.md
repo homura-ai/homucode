@@ -60,6 +60,8 @@ Shortcuts while a turn is running:
 
 Slash commands (such as `/compact` or `/context`) wait for the current turn to finish rather than steering into it. [Goal](#goals) commands are the exception.
 
+If you stop a turn before the agent confirms reading a steer, the message is marked **Cancelled**. Select **Resend** below it to send it again with its attachments: it joins the running turn, or starts a new one if nothing is running. The agent may have read the first copy just before it stopped.
+
 **Settings → HomuCode → Misc.+Agent behavior → Extra features** has three related options. With **Stop or wait jumps
 the queue**, a message containing only “stop” or “wait” interrupts the current
 turn and goes ahead of queued messages. **Resend unread steers after Stop** covers a

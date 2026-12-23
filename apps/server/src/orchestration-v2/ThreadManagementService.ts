@@ -53,6 +53,7 @@ import { derivePendingBackgroundWork } from "@t3tools/shared/orchestrationV2Pend
 import { latestUnheldRun, runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 import { threadTranscriptHeader } from "@t3tools/shared/threadTranscript";
 import { AgentScope } from "@t3tools/shared/AgentScope";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -80,6 +81,7 @@ import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { DispatchModeLimit, exceededDispatchModeLimit } from "./DispatchModeLimit.ts";
 import { projectTurnItemForDetail } from "./WireProjection.ts";
+import { steerResendCommand } from "./SteerResend.ts";
 import { stoppedBy, type StopActor } from "./StopAttribution.ts";
 import {
   cancelledBeforeStart,
@@ -923,7 +925,30 @@ const make = Effect.gen(function* () {
     }
   };
 
+  // Two clients resending one steer must not both read it as cancelled.
+  const steerResends = yield* KeyedLock.make<ThreadId>();
+  const resendSteer = (
+    command: Extract<OrchestrationV2Command, { readonly type: "steer.resend" }>,
+  ) =>
+    steerResends.withLock(
+      command.threadId,
+      steerResendCommand(orchestrator, command).pipe(
+        Effect.flatMap((resend) =>
+          resend === undefined
+            ? Effect.fail(
+                new Orchestrator.OrchestratorDispatchError({
+                  commandId: command.commandId,
+                  commandType: command.type,
+                  cause: "This message is no longer cancelled.",
+                }),
+              )
+            : dispatch(resend),
+        ),
+      ),
+    );
+
   const dispatch: ThreadManagementServiceShape["dispatch"] = (command) => {
+    if (command.type === "steer.resend") return resendSteer(command);
     const result = ensureCommandTranscripts(command).pipe(
       Effect.andThen(assertDispatchTargetEnabled(command)),
       Effect.andThen(orchestrator.dispatch(command)),

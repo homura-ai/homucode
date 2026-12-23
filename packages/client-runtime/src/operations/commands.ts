@@ -1373,6 +1373,17 @@ export const sendSteerNow = Effect.fn("EnvironmentCommands.sendSteerNow")(functi
   });
 });
 
+export const resendSteer = Effect.fn("EnvironmentCommands.resendSteer")(function* (
+  input: ThreadCommandInput & { readonly messageId: MessageId },
+) {
+  return yield* dispatch({
+    type: "steer.resend",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    messageId: input.messageId,
+  });
+});
+
 export const promoteQueuedRun = Effect.fn("EnvironmentCommands.promoteQueuedRun")(function* (
   input: PromoteQueuedRunInput,
 ) {

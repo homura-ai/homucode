@@ -99,6 +99,7 @@ import {
   openQuoteAssistantMessageSheet,
 } from "./AssistantCitationSheet.tsx";
 import { ForkButton } from "./ForkButton.tsx";
+import { CancelledSteerRow } from "./CancelledSteerRow.tsx";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle.tsx";
 import { MessageMarkdown, useThreadLinkPress } from "./MessageMarkdown.tsx";
 import { useLinkedThreadReach } from "./ThreadAgentsScreen.tsx";
@@ -687,6 +688,9 @@ const AutomationMessage = memo(function AutomationMessage(props: {
             modelSwitch={modelSwitch}
           />
         ) : null}
+        {message.projectedItem?.item.status === "cancelled" ? (
+          <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
+        ) : null}
         {props.expanded ? (
           <View layout={AUTOMATION_META_LAYOUT}>
             {scheduledTaskId !== undefined ? (
@@ -879,6 +883,9 @@ const UserMessage = memo(function UserMessage(props: {
             environmentId={threadRef.environmentId}
             modelSwitch={modelSwitch}
           />
+        ) : null}
+        {message.projectedItem?.item.status === "cancelled" ? (
+          <CancelledSteerRow threadRef={threadRef} projectedItem={message.projectedItem} />
         ) : null}
         <View layout={USER_META_LAYOUT}>
           <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
