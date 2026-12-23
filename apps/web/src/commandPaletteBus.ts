@@ -18,9 +18,6 @@ export interface CommandPaletteOpenDetail {
   readonly draftId?: DraftId | null;
   readonly query?: string;
   readonly linkedThreads?: CommandPaletteLinkedThreads;
-  /** With `open: "add-project"`: called with the added project instead of opening a thread in it. */
-  /** With `open: "add-project"`: the machines available for the new project. */
-  readonly environmentIds?: ReadonlyArray<EnvironmentId>;
 }
 
 export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void {
@@ -33,7 +30,6 @@ export function openCommandPalette(detail: CommandPaletteOpenDetail = {}): void 
     dispatchCommandPalette({
       _tag: "OpenAddProject",
       ...(detail.draftId ? { draftId: detail.draftId } : {}),
-      ...(detail.environmentIds ? { environmentIds: detail.environmentIds } : {}),
     });
   } else if (detail.query !== undefined) {
     dispatchCommandPalette({

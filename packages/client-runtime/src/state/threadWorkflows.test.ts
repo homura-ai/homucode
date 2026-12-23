@@ -220,11 +220,19 @@ describe("thread workflows", () => {
         { id: "plain", status: "queued", userMessageId: "a", ordinal: 1 },
         { id: "fresh", status: "queued", userMessageId: "b", ordinal: 2, freshContext: true },
         { id: "result", status: "queued", userMessageId: "c", ordinal: 3, outputSchema: {} },
+        {
+          id: "quick",
+          status: "queued",
+          userMessageId: "d",
+          ordinal: 4,
+          turnOnlyModelSelection: true,
+        },
       ],
       messages: [
         { id: "a", text: "A" },
         { id: "b", text: "B" },
         { id: "c", text: "C" },
+        { id: "d", text: "D" },
       ],
       providerThreads: [],
       providerTurns: [],
@@ -235,6 +243,7 @@ describe("thread workflows", () => {
       ["plain", false],
       ["fresh", true],
       ["result", true],
+      ["quick", true],
     ]);
   });
 

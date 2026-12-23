@@ -44,7 +44,7 @@ import {
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { ThreadGroupIcon } from "../ProjectFavicon";
-import { projectIconTintClassName } from "../../projectIconColors";
+import { projectIconGroupTintClassName } from "../../projectIconColors";
 import {
   animateSidebarLayoutChanges,
   resolveThreadLastVisitedAt,
@@ -353,7 +353,7 @@ export function SidebarThreadGroup(props: {
           cn(
             "isolate before:absolute before:inset-x-0 before:top-1 before:bottom-0 before:-z-10 before:rounded-t-md",
             collapsed && "before:rounded-b-md",
-            projectIconTintClassName(props.tint),
+            projectIconGroupTintClassName(props.tint),
           ),
         dragging && "z-20 rounded-md bg-sidebar shadow-lg",
       )}
@@ -553,6 +553,15 @@ export function SidebarThreadGroup(props: {
                 <T>Snooze group</T>
               </MenuSubTrigger>
               <MenuSubPopup>
+                <MenuItem
+                  onClick={async () => {
+                    const choice = await requestCustomSnooze();
+                    if (choice) props.onSnooze(choice);
+                  }}
+                >
+                  <T>Custom…</T>
+                </MenuItem>
+                {presets.length ? <MenuSeparator /> : null}
                 {presets.map((preset) => (
                   <MenuItem
                     key={preset.id}
@@ -571,15 +580,6 @@ export function SidebarThreadGroup(props: {
                     <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
                   </MenuItem>
                 ))}
-                {presets.length ? <MenuSeparator /> : null}
-                <MenuItem
-                  onClick={async () => {
-                    const choice = await requestCustomSnooze();
-                    if (choice) props.onSnooze(choice);
-                  }}
-                >
-                  <T>Custom…</T>
-                </MenuItem>
               </MenuSubPopup>
             </MenuSub>
           )}

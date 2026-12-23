@@ -96,6 +96,11 @@ export function ThreadHeader(props: {
         title: gt`Snooze until`,
         icon: "clock",
         items: [
+          {
+            id: "custom",
+            title: gt({ context: "custom snooze time" })`Custom…`,
+            onPress: () => setCustomFor(snoozeKey),
+          },
           ...choices.map(({ pick, ...item }) => ({
             ...item,
             onPress: () => {
@@ -108,11 +113,6 @@ export function ThreadHeader(props: {
                 );
             },
           })),
-          {
-            id: "custom",
-            title: gt({ context: "custom snooze time" })`Custom…`,
-            onPress: () => setCustomFor(snoozeKey),
-          },
         ],
       });
     }

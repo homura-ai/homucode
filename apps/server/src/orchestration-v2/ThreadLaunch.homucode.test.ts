@@ -16,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 import * as Option from "effect/Option";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -378,3 +379,48 @@ it.effect("switches an opted-in project folder to its default branch only when i
     { discard: true },
   ).pipe(Effect.provide(NodeCrypto.layerSecureRandom)),
 );
+
+const preparationSettled = (threadId: ThreadId) =>
+  Effect.gen(function* () {
+    const threads = yield* ThreadManagement.ThreadManagementService;
+    yield* threads.streamStoredEventsFrom({ threadId }).pipe(
+      Stream.filter(
+        (stored) =>
+          stored.event.type === "run.updated" &&
+          (stored.commandId?.endsWith(":release") === true ||
+            stored.event.payload.status === "failed"),
+      ),
+      Stream.runHead,
+    );
+    return yield* threads.getThreadProjection(threadId);
+  });
+
+it.effect.each([
+  { type: "root", branch: "source-main" },
+  { type: "worktree", baseRef: "source-main", branch: "source-feature" },
+] as const)("launches a retained checkout in another project ($type)", (workspaceStrategy) => {
+  const harness = makeHarness();
+  return Effect.gen(function* () {
+    const launches = yield* ThreadLaunch.ThreadLaunchService;
+    const launched = yield* launches.launch({
+      ...launchInput({
+        command: "command:retained-checkout",
+        thread: "thread:retained-checkout",
+        message: "Continue here",
+      }),
+      projectId: otherProjectId,
+      workspaceRoot: project.workspaceRoot,
+      workspaceStrategy,
+    });
+    assert.equal(launched.projection.thread.projectId, otherProjectId);
+    assert.equal(launched.projection.thread.workspaceRoot, project.workspaceRoot);
+    if (workspaceStrategy.type === "worktree") {
+      const projection = yield* preparationSettled(launched.threadId);
+      assert.equal(projection.runs[0]?.status, "starting");
+      assert.equal(harness.createWorktree.mock.calls[0]?.[0]?.cwd, project.workspaceRoot);
+      assert.equal(projection.thread.workspaceRoot, project.workspaceRoot);
+    } else {
+      assert.isNull(launched.projection.thread.worktreePath);
+    }
+  }).pipe(Effect.provide(harness.layer.pipe(Layer.provideMerge(NodeCrypto.layerSecureRandom))));
+});

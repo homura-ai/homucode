@@ -100,6 +100,7 @@ import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindSto
 import {
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
+  threadCanChangeProjectDirectory,
 } from "@t3tools/client-runtime/state/models";
 import {
   parseScopedThreadKey,
@@ -200,6 +201,8 @@ import {
   useServerConfigEnvironmentIds,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
+  readQuietThreadShells,
+  readThreadShells,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -241,6 +244,9 @@ import {
   joinMenuGroups,
   isThreadTriageAction,
   threadActionRequiresOperate,
+  buildMoveEnvironmentOptions,
+  hasRunningSubagents,
+  resolveThreadMoveOptions,
 } from "./threadActionMenu.logic";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -2846,8 +2852,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       folderDropKeyRef.current = folderDrop;
       setFolderDropKey(folderDrop);
     }
-    // Search results cannot reorder, so their context preview starts inside the list.
-    const contextDrag = searchResultsListRef.current !== null || pointerOutsideThreadList(point);
+    const dragKey = contextDragKeyRef.current ?? "";
+    // Search results and folder members are not sortable, so their preview starts inside the list.
+    const contextDrag =
+      searchResultsListRef.current !== null ||
+      folderDrop !== null ||
+      threadFolderBlocksRef.current.some((block) =>
+        block.threads.some((member) => threadShellKey(member) === dragKey),
+      ) ||
+      pointerOutsideThreadList(point);
     const scroll = dragScrollRef.current;
     const updateDragState = () =>
       setDragState((current) =>
@@ -2877,7 +2890,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     restoreDragScroll();
     const threads = contextDragThreads();
-    const dragKey = contextDragKeyRef.current ?? "";
     const threadRef = parseScopedThreadKey(dragKey);
     const title =
       groupDragThreads(dragKey)[0]?.group?.name ||
@@ -3813,18 +3825,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       label: gt`Snooze (${{ count }})`,
                       disabled: !canOperateThreads(selectedThreads, true),
                       children: [
-                        ...snoozePresets.map((preset) => ({
-                          id: `snooze:${preset.id}`,
-                          label: preset.label,
-                          detail: preset.whenLabel,
-                          disabled: !canOperateThreads(selectedThreads, true),
-                        })),
                         {
                           id: "snooze:custom",
                           label: gt`Custom…`,
-                          separatorBefore: snoozePresets.length > 0,
                           disabled: !canOperateThreads(selectedThreads, true),
                         },
+                        ...snoozePresets.map((preset, index) => ({
+                          id: `snooze:${preset.id}`,
+                          label: preset.label,
+                          detail: preset.whenLabel,
+                          separatorBefore: index === 0,
+                          disabled: !canOperateThreads(selectedThreads, true),
+                        })),
                       ],
                     },
                   ]
@@ -4143,6 +4155,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.environmentId,
           messages,
         );
+        const threadProjects = [...projectByKey.values()]
+          .filter(
+            (project) => project.environmentId === threadRef.environmentId && !project.archivedAt,
+          )
+          .map((project) => ({ id: project.id, title: project.title }));
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
@@ -4181,6 +4198,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   threadCanStartHandoff(thread.handoff) &&
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+                projectDirectoryChangeBlocked: !threadCanChangeProjectDirectory(thread),
+                moveProjectOptions: threadProjects.filter(
+                  (project) => project.id !== thread.projectId,
+                ),
+                copyProjectOptions: {
+                  environmentId: threadRef.environmentId,
+                  projects: threadProjects,
+                },
+                moveEnvironmentOptions: buildMoveEnvironmentOptions({
+                  sourceEnvironmentId: threadRef.environmentId,
+                  projects: [...projectByKey.values()],
+                  environmentLabel: (environmentId) =>
+                    environmentLabelById.get(environmentId) ?? null,
+                  canOperate: (environmentId) =>
+                    readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+                }),
+                move: configLoaded
+                  ? resolveThreadMoveOptions(thread, readQuietThreadShells())
+                  : null,
+                hasRunningSubagents: hasRunningSubagents(
+                  thread.id,
+                  readThreadShells().filter(
+                    (shell) => shell.environmentId === threadRef.environmentId,
+                  ),
+                  (shell) => !threadRuntimeCanArchive(shell.runtime),
+                ),
                 canRename: !fromSearch,
                 // With Labs off, an open window still offers its way back.
                 canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),

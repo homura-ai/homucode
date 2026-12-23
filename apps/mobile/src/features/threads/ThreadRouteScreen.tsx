@@ -68,6 +68,7 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 import { scopedThreadKey } from "../../lib/scopedEntities";
+import { openThreadFind } from "./threadFindState";
 import { useDelayedStatus } from "../../lib/useDelayedStatus";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
@@ -1657,6 +1658,14 @@ function ThreadRouteContent(
               inspectorMode={inspectorMode}
               onOpenFilesInspector={handleOpenFilesInspector}
               onReturnToThread={props.onReturnToThread}
+              onFindInThread={
+                serverConfig?.threadFind === true
+                  ? () =>
+                      openThreadFind(
+                        scopedThreadKey(selectedThread.environmentId, selectedThread.id),
+                      )
+                  : undefined
+              }
             />
           )
         }

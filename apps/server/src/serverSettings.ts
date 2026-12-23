@@ -637,6 +637,8 @@ const LegacyProviderSettingsJson = fromLenientJson(
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     bitbucket: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     github: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    madohomuMorningBriefTaskId: Schema.optionalKey(Schema.Unknown),
+    duetMorningBriefTaskId: Schema.optionalKey(Schema.Unknown),
   }),
 );
 const decodeLegacyProviderSettingsJsonExit = Schema.decodeUnknownExit(LegacyProviderSettingsJson);
@@ -1199,6 +1201,7 @@ const make = Effect.gen(function* () {
     let settings = managed.defaults;
     let legacyProviders: Readonly<Record<string, unknown>> | undefined;
     let legacySourceControl: Parameters<typeof migrateLegacySourceControlSettings>[1] = {};
+    let morningBriefTaskIds: ReadonlyArray<string> = [];
     let parseFailure = Option.none<unknown>();
 
     if (yield* readConfigExists) {
@@ -1206,6 +1209,10 @@ const make = Effect.gen(function* () {
       if (file.legacy !== undefined) {
         legacyProviders = file.legacy.providers;
         legacySourceControl = { bitbucket: file.legacy.bitbucket, github: file.legacy.github };
+        morningBriefTaskIds = [
+          file.legacy.madohomuMorningBriefTaskId,
+          file.legacy.duetMorningBriefTaskId,
+        ].filter(Predicate.isString);
       }
       settings = file.settings;
       if (file.failure !== undefined) {
@@ -1250,6 +1257,20 @@ const make = Effect.gen(function* () {
           }),
       ),
     );
+
+    // These tasks ran in Plan mode because of who created them, which their own row does not say.
+    // Unattended, they would now run with the thread's full permissions, so they stop here.
+    const morningBriefStopped =
+      morningBriefTaskIds.length > 0 &&
+      (yield* sql`
+        UPDATE scheduled_tasks SET enabled = 0, next_run_at = NULL
+        WHERE ${sql.in("task_id", morningBriefTaskIds)}
+      `.pipe(
+        Effect.as(true),
+        Effect.catch((cause) =>
+          Effect.logWarning("failed to turn off a morning brief", { cause }).pipe(Effect.as(false)),
+        ),
+      ));
 
     const legacyProjectRows =
       settings.projectSettingsFolded || !settingsFileTrusted
@@ -1315,7 +1336,7 @@ const make = Effect.gen(function* () {
       : folded;
     if (
       migrated !== loaded ||
-      (settingsFileTrusted && legacyProviders !== undefined) ||
+      (settingsFileTrusted && (legacyProviders !== undefined || morningBriefStopped)) ||
       hasLegacySourceControl
     ) {
       yield* writeSettingsAtomically(migrated);

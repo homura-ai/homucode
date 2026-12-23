@@ -405,6 +405,40 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("turns off a saved morning brief once, and leaves other scheduled tasks on", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const sql = yield* SqlClient.SqlClient;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      for (const id of ["brief", "older-brief", "nightly"]) {
+        yield* sql`INSERT INTO scheduled_tasks (
+          task_id, title, prompt, enabled, schedule_json, project_id, workspace_strategy_json,
+          model_selection_json, runtime_mode, interaction_mode, created_by, creation_source,
+          created_at, updated_at, next_run_at, last_run_status, run_count
+        ) VALUES (
+          ${id}, ${id}, 'prompt', 1, '{}', 'project', '{}', '{}', 'full-access', 'default', 'user',
+          'web', '2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z',
+          '2026-12-02T00:00:00.000Z', 'never', 0
+        )`;
+      }
+      const tasks = sql`SELECT task_id AS id, enabled, next_run_at AS next FROM scheduled_tasks ORDER BY task_id`;
+      yield* fs.writeFileString(
+        config.settingsPath,
+        `{ "madohomuMorningBriefTaskId": "brief", "duetMorningBriefTaskId": "older-brief" }`,
+      );
+
+      yield* service.getSettings;
+      assert.deepEqual(yield* tasks, [
+        { id: "brief", enabled: 0, next: null },
+        { id: "nightly", enabled: 1, next: "2026-12-02T00:00:00.000Z" },
+        { id: "older-brief", enabled: 0, next: null },
+      ]);
+      // The key is gone, so a task someone turns back on stays on.
+      assert.notInclude(yield* fs.readFileString(config.settingsPath), "MorningBrief");
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("tells clients it reads idle compaction modes before any settings are saved", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;

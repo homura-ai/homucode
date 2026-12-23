@@ -17,7 +17,6 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
-  type ContextMenuItem,
   type EnvironmentId,
   type ProjectId,
   type ScopedThreadRef,
@@ -38,9 +37,6 @@ import {
   canMarkLatestRunUnread,
   isThreadTriageAction,
   threadActionRequiresOperate,
-  arrangeThreadActionMenu,
-  threadActionMenuAddedItems,
-  type ThreadActionMenuAdditions,
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
@@ -76,9 +72,16 @@ import {
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
-import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
+import {
+  threadCanChangeProjectDirectory,
+  threadRuntimeCanArchive,
+} from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
-import { isThreadFolderMenuId, runThreadFolderMenuAction } from "./threadFolderMenu";
+import {
+  buildMoveToFolderMenuItem,
+  isThreadFolderMenuId,
+  runThreadFolderMenuAction,
+} from "./threadFolderMenu";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
@@ -91,19 +94,6 @@ function failureToast(title: string, error: unknown, m: M) {
       description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
     }),
   );
-}
-
-function menuItemIds(items: ReadonlyArray<ContextMenuItem>, ids = new Set<string>()) {
-  for (const item of items) {
-    ids.add(item.id);
-    if (item.children) menuItemIds(item.children, ids);
-  }
-  return ids;
-}
-
-/** Items a caller adds to the thread actions, and what to do when one is chosen. */
-export interface ThreadActionMenuExtras extends ThreadActionMenuAdditions {
-  readonly onSelect: (id: string) => void;
 }
 
 export function useThreadActionMenu(input: {
@@ -204,6 +194,11 @@ export function useThreadActionMenu(input: {
         isPoppedOut: wasPoppedOut,
         canRename: onStartRename !== undefined,
         ...(groups ? { grouped: !!thread.group, groups } : {}),
+        folderMenu: buildMoveToFolderMenuItem({
+          environmentId: threadRef.environmentId,
+          threadIds: [threadRef.threadId],
+          canOperate,
+        }),
         branch: thread.branch ?? null,
         isPinned: thread.pinnedAt != null,
         isSettled:
@@ -222,7 +217,7 @@ export function useThreadActionMenu(input: {
         canContinueElsewhere:
           threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
         canTurnIntoProject: canTurnThreadIntoProject(threadRef),
-        projectDirectoryChangeBlocked: thread.branch != null && thread.worktreePath != null,
+        projectDirectoryChangeBlocked: !threadCanChangeProjectDirectory(thread),
         moveProjectOptions: projects
           .filter(
             (project) =>
@@ -575,13 +570,11 @@ export function useThreadActionMenu(input: {
     position: { x: number; y: number },
     target: {
       readonly threadRef: ScopedThreadRef;
-      readonly extras?: ThreadActionMenuExtras;
       /** The list's own settled state; a running thread stays unsettled there until its run ends. */
       readonly isSettled?: boolean | undefined;
     } | null = null,
     source?: ContextMenuSource,
   ) => {
-    const extras = target?.extras;
     void (async () => {
       const api = readLocalApi();
       if (!api || (target?.threadRef ?? input.threadRef) === null) return;
@@ -594,14 +587,9 @@ export function useThreadActionMenu(input: {
         );
         return;
       }
-      const shown = arrangeThreadActionMenu(menu.items, extras);
-      const clicked = await settlePromise(() => api.contextMenu.show(shown, position, source));
+      const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      if (extras && menuItemIds(threadActionMenuAddedItems(extras)).has(clicked.value)) {
-        extras.onSelect(clicked.value);
-        return;
-      }
-      await menu.run(clicked.value as ThreadActionMenuId);
+      await menu.run(clicked.value);
     })();
   };
 

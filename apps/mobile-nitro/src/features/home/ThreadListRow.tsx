@@ -448,15 +448,14 @@ function rowSnoozeMenu(
     { secondary: "snooze", now: minute, presets: settings },
     resolve,
   );
-  const entries: MenuEntry[] = presets.map((preset) => ({
-    id: `snooze:${preset.id}`,
-    title: preset.label,
-    subtitle: preset.whenLabel,
-  }));
-  entries.push({
-    id: "snooze:custom",
-    title: resolve(msg({ context: "custom snooze time" })`Custom…`),
-  });
+  const entries: MenuEntry[] = [
+    { id: "snooze:custom", title: resolve(msg({ context: "custom snooze time" })`Custom…`) },
+    ...presets.map((preset) => ({
+      id: `snooze:${preset.id}`,
+      title: preset.label,
+      subtitle: preset.whenLabel,
+    })),
+  ];
   const result = { minute, resolve, presets, entries };
   snoozePresetsBySettings.set(key, result);
   return result;

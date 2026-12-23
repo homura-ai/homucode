@@ -1355,6 +1355,7 @@ export function resolveSidebarFolderDot(
   const statuses = new Set(threads.map(resolveThreadListRowStatus));
   if (
     statuses.has("input") ||
+    statuses.has("action") ||
     statuses.has("approval") ||
     statuses.has("request") ||
     statuses.has("limited")
@@ -1571,7 +1572,12 @@ function matchesSidebarSearchStatus(
     case "working":
       return rowStatus === "working" || rowStatus === "preparing" || rowStatus === "waiting";
     case "needs-you":
-      return rowStatus === "approval" || rowStatus === "input" || rowStatus === "request";
+      return (
+        rowStatus === "approval" ||
+        rowStatus === "input" ||
+        rowStatus === "action" ||
+        rowStatus === "request"
+      );
     case "failed":
       return rowStatus === "failed" || rowStatus === "limited";
   }

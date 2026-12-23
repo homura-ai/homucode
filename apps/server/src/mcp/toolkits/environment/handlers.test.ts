@@ -309,6 +309,27 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
   );
 });
 
+it.effect("applies allowlisted settings and refuses invalid or other ones", () =>
+  Effect.gen(function* () {
+    const toolkit = yield* EnvironmentToolkit;
+    const settings = yield* Settings.ServerSettingsService;
+    const update = (params: Record<string, unknown>) =>
+      toolkit
+        .handle("t3_environment_preferences_update", params as never)
+        .pipe(Stream.unwrap, Stream.runCollect, Effect.result);
+
+    yield* update({ settings: { branchNamePrefix: "homu", sidebarAutoSettleOnMerge: false } });
+    const saved = yield* settings.getSettings;
+    expect(saved).toMatchObject({ branchNamePrefix: "homu", sidebarAutoSettleOnMerge: false });
+
+    const invalid = yield* update({ settings: { sidebarAutoSettleOnMerge: "yes" } });
+    expect(JSON.stringify(invalid)).toContain("Invalid settings");
+    const outside = yield* update({ settings: { secretProviders: [] } });
+    expect(JSON.stringify(outside)).toContain("Agents cannot change secretProviders");
+    expect(yield* settings.getSettings).toEqual(saved);
+  }).pipe(Effect.provide(layerEnvironment())),
+);
+
 it("preferences cuts writing-style instructions at a whole grapheme", () => {
   const view = (customInstructions: string) =>
     EnvironmentHandlers.preferences({

@@ -428,6 +428,15 @@ export const make = Effect.gen(function* () {
     if (environment.platform !== "linux") {
       return;
     }
+    // Earlier builds could add these launchers, and nothing opens them anymore.
+    yield* Effect.forEach(
+      ["t3code-madohomu.desktop", "t3code-duet.desktop"],
+      (name) =>
+        fileSystem
+          .remove(environment.path.join(environment.linuxApplicationsDir, name), { force: true })
+          .pipe(Effect.ignore),
+      { discard: true },
+    );
     yield* writeDesktopEntry;
     if (!environment.isPackaged) return;
 

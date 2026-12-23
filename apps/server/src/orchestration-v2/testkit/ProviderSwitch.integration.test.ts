@@ -834,4 +834,126 @@ describe("orchestration v2 provider switching", () => {
       }),
     ),
   );
+
+  it.live.each(["completed", "failed", "interrupted"] as const)(
+    "runs one %s turn on another model of the same provider, then returns without a handoff",
+    (outcome) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const cwd = yield* checkpointWorkspace("quick-model-turn");
+          const capturedTurns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+          // What a composer `/q` sends: the thread's provider with its quick model, for one message.
+          const quick: ModelSelection = {
+            ...CODEX_MODEL_SELECTION,
+            model: `${CODEX_MODEL_SELECTION.model}-quick`,
+          };
+          const layerRegistry = ProviderAdapterRegistry.layerFromAdapters([
+            makeTestAdapter({
+              instanceId: CODEX_MODEL_SELECTION.instanceId,
+              driver: CODEX_DRIVER,
+              capabilities: CodexProviderCapabilities,
+              modelSelection: CODEX_MODEL_SELECTION,
+              responseByRunOrdinal: { 1: "Normal answer", 2: "Quick answer", 3: "Normal again" },
+              capturedTurns,
+              failedRunOrdinals: new Set(outcome === "failed" ? [2] : []),
+              interruptedRunOrdinals: new Set(outcome === "interrupted" ? [2] : []),
+            }),
+          ]);
+          yield* Effect.gen(function* () {
+            const orchestrator = yield* Orchestrator.OrchestratorV2;
+            const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+            // The quick turn names its model for this turn only; the others name none.
+            const dispatch = (ordinal: number, text: string, quickTurn?: ModelSelection) =>
+              orchestrator.dispatch({
+                type: "message.dispatch",
+                commandId: CommandId.make(`quick:${ordinal}`),
+                threadId,
+                messageId: MessageId.make(`quick:${ordinal}`),
+                createdBy: "user",
+                creationSource: "web",
+                text,
+                attachments: [],
+                ...(quickTurn === undefined
+                  ? {}
+                  : { modelSelection: quickTurn, turnOnlyModelSelection: true }),
+                dispatchMode: { type: "start_immediately" },
+              });
+            const wait = (ordinal: number) =>
+              orchestrator.streamStoredEvents.pipe(
+                Stream.filter(
+                  ({ event }) =>
+                    event.type === "run.updated" &&
+                    event.payload.ordinal === ordinal &&
+                    (event.payload.status === "completed" ||
+                      event.payload.status === "failed" ||
+                      event.payload.status === "interrupted"),
+                ),
+                Stream.runHead,
+                Effect.andThen(worker.drain()),
+              );
+            yield* orchestrator.dispatch({
+              type: "thread.create",
+              commandId: CommandId.make("quick:create"),
+              threadId,
+              projectId,
+              createdBy: "user",
+              creationSource: "web",
+              title: "Quick model turn",
+              modelSelection: CODEX_MODEL_SELECTION,
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              branch: null,
+              worktreePath: null,
+            });
+            yield* dispatch(1, "First question");
+            yield* wait(1);
+            yield* dispatch(2, "Quick question", quick);
+            yield* wait(2);
+            assert.deepEqual(
+              (yield* orchestrator.getThreadProjection(threadId)).thread.modelSelection,
+              CODEX_MODEL_SELECTION,
+            );
+            yield* dispatch(3, "Back to work");
+            yield* wait(3);
+
+            const projection = yield* orchestrator.getThreadProjection(threadId);
+            const turns = yield* Ref.get(capturedTurns);
+            assert.deepEqual(
+              turns.map((turn) => [turn.text, turn.modelSelection.model]),
+              [
+                [timestamped("First question", projection), CODEX_MODEL_SELECTION.model],
+                [timestamped("Quick question", projection), quick.model],
+                [timestamped("Back to work", projection), CODEX_MODEL_SELECTION.model],
+              ],
+            );
+            // One native conversation throughout, so nothing is summarized or handed off.
+            assert.equal(new Set(turns.map((turn) => turn.providerThreadId)).size, 1);
+            assert.lengthOf(projection.contextHandoffs, 0);
+            assert.deepEqual(projection.thread.modelSelection, CODEX_MODEL_SELECTION);
+            assert.deepEqual(
+              projection.runs.map((run) => [run.status, run.modelSelection.model]),
+              [
+                ["completed", CODEX_MODEL_SELECTION.model],
+                [outcome, quick.model],
+                ["completed", CODEX_MODEL_SELECTION.model],
+              ],
+            );
+          }).pipe(
+            Effect.provide(
+              ProviderReplayHarness.layerWithRegistry(
+                {
+                  name: "quick-model-turn",
+                  runtimePolicyOverride: {
+                    cwd,
+                    approvalPolicy: "never",
+                    sandboxPolicy: { type: "readOnly" },
+                  },
+                },
+                layerRegistry,
+              ),
+            ),
+          );
+        }),
+      ),
+  );
 });

@@ -2292,6 +2292,15 @@ describe("ClaudeAdapter approvals, permissions, settings restrictions & plan mod
       decision: undefined,
       behavior: "deny",
     },
+    {
+      runtimeMode: "auto" as const,
+      approvalPolicy: "never" as const,
+      toolName: "Bash",
+      toolInput: { command: "echo after > target.txt" },
+      kind: "command",
+      decision: undefined,
+      behavior: "deny",
+    },
   ])("Plan-mode tool approval: $toolName in $runtimeMode (policy=$approvalPolicy)", (row) =>
     Effect.gen(function* () {
       const h = yield* makeClaudeHarness({

@@ -4,13 +4,16 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CodexSettings,
+  EnvironmentId,
   MessageId,
   type ModelSelection,
   NodeId,
   type OrchestrationV2AppThread,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2RuntimeRequest,
+  type OrchestrationV2TurnItem,
   ProjectId,
+  ProviderInstanceId,
   ProviderSessionId,
   RunAttemptId,
   RunId,
@@ -31,6 +34,7 @@ import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import packageJson from "../../../package.json" with { type: "json" };
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -812,5 +816,567 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         ),
       ),
     ),
+  );
+
+  it.effect.each(["notLoaded", "notSubscribed"] as const)(
+    "transfers a native writer already absent from the old runtime (%s)",
+    (status) =>
+      Effect.gen(function* () {
+        const nativeThreadId = "already-unloaded-thread";
+        const harness = yield* makeCodexReplayHarness(
+          makeCodexReplayTranscript({
+            scenario: `already-unloaded-${status}`,
+            entries: [
+              ...codexReplayPreamble({
+                nativeThreadId,
+                nativeTurnId: "unused-turn",
+                prompt: "unused-prompt",
+              }).slice(0, 5),
+              {
+                type: "expect_outbound",
+                label: "unsubscribe",
+                frame: {
+                  id: 3,
+                  method: "thread/unsubscribe",
+                  params: { threadId: nativeThreadId },
+                },
+              },
+              {
+                type: "emit_inbound",
+                label: "unsubscribe result",
+                frame: { id: 3, result: { status } },
+              },
+              ...(status === "notSubscribed"
+                ? [
+                    {
+                      type: "expect_outbound" as const,
+                      label: "verify writer absent",
+                      frame: {
+                        id: 4,
+                        method: "thread/read",
+                        params: { threadId: nativeThreadId, includeTurns: false },
+                      },
+                    },
+                    {
+                      type: "emit_inbound" as const,
+                      label: "writer absent",
+                      frame: { id: 4, result: { thread: { status: { type: "notLoaded" } } } },
+                    },
+                  ]
+                : []),
+            ],
+          }),
+        );
+        yield* harness.runtime.unloadThread!({
+          providerThread: harness.providerThread,
+          awaitClosed: true,
+        });
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer).pipe(
+            Layer.provideMerge(ServerSettings.layerTest()),
+            Layer.provideMerge(NodeCrypto.layer),
+          ),
+        ),
+      ),
+  );
+
+  it.effect.each(["codex", "fable", "empty", "malformed"] as const)(
+    "correlates native modelNotFound only with observed matching local latch (%s)",
+    (category) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const nativeThreadId = "native-unlisted-error-info";
+          const nativeTurnId = "turn-unlisted-error-info";
+          const message = "unknown provider for model gpt-6.1-terra";
+          const error = { message, codexErrorInfo: "modelNotFound", additionalDetails: null };
+          const usage = {
+            totalTokens: 1,
+            inputTokens: 1,
+            cachedInputTokens: 0,
+            outputTokens: 0,
+            reasoningOutputTokens: 0,
+          };
+          const transcript = makeCodexReplayTranscript({
+            scenario: "codex-unlisted-error-info",
+            entries: [
+              ...codexReplayPreamble({ nativeThreadId, nativeTurnId, prompt: "say hi" }),
+              {
+                type: "emit_inbound",
+                label: "error",
+                frame: {
+                  method: "error",
+                  params: {
+                    threadId: nativeThreadId,
+                    turnId: nativeTurnId,
+                    willRetry: false,
+                    error,
+                  },
+                },
+              },
+              {
+                type: "emit_inbound",
+                label: "turn/completed",
+                frame: {
+                  method: "turn/completed",
+                  params: {
+                    threadId: nativeThreadId,
+                    turn: { ...makeCodexReplayTurn({ id: nativeTurnId, status: "failed" }), error },
+                  },
+                },
+              },
+              // Notifications dispatch in order, so this marks turn/completed as handled.
+              {
+                type: "emit_inbound",
+                label: "usage",
+                frame: {
+                  method: "thread/tokenUsage/updated",
+                  params: {
+                    threadId: nativeThreadId,
+                    turnId: nativeTurnId,
+                    tokenUsage: { total: usage, last: usage, modelContextWindow: 200_000 },
+                  },
+                },
+              },
+            ],
+          });
+          const fs = yield* FileSystem.FileSystem;
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "codex-local-guard-" });
+          const guardPath = `${root}/hard-stops.json`;
+          const at = DateTime.toEpochMillis(yield* DateTime.now) / 1000;
+          const raw =
+            category === "malformed"
+              ? "{"
+              : JSON.stringify({
+                  latches:
+                    category === "empty"
+                      ? {}
+                      : {
+                          test: {
+                            category,
+                            box: "Preparation: 30-minute rate",
+                            reason: "allowance reached",
+                            at,
+                            end: at - 1,
+                          },
+                        },
+                });
+          yield* fs.writeFileString(guardPath, raw);
+          const harness = yield* makeCodexReplayHarness(
+            transcript,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            Effect.succeed(false),
+            guardPath,
+          );
+          yield* harness.runtime.startTurn(
+            makeCodexTestTurnInput({
+              threadId: harness.threadId,
+              providerThread: harness.providerThread,
+              now: yield* DateTime.now,
+              text: "say hi",
+              attemptId: RunAttemptId.make("attempt-unlisted-error-info"),
+            }),
+          );
+          yield* harness.until(
+            () =>
+              harness.terminalEvents().length > 0 ||
+              harness.events.some(
+                (event) =>
+                  event.type === "provider_turn.updated" && event.providerTurn.tokenUsage != null,
+              ),
+          );
+          const terminal = harness.terminalEvents()[0];
+          assert.equal(terminal?.status, "failed");
+          if (terminal?.status !== "failed") return;
+          assert.equal(
+            terminal.failure.message,
+            category === "codex"
+              ? "The local Codex category is paused by its usage limit. Retry after the category becomes available."
+              : message,
+          );
+          assert.equal(
+            terminal.failure.class,
+            category === "codex" ? "usage_limit" : "provider_error",
+          );
+          assert.equal(
+            terminal.failure.code,
+            category === "codex" ? "local_category_usage_stop" : "modelNotFound",
+          );
+          if (category === "codex") assert.equal(terminal.failure.resetAt, null);
+          // Adapter never edits the file or invents release from its already-past end.
+          assert.equal(yield* fs.readFileString(guardPath), raw);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer).pipe(
+              Layer.provideMerge(ServerSettings.layerTest()),
+              Layer.provideMerge(NodeCrypto.layer),
+            ),
+          ),
+        ),
+      ),
+  );
+
+  it.effect.each(["completed", "interrupted"] as const)(
+    "projects native collab wait start and %s for assistance continuity",
+    (terminalStatus) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const nativeThreadId = "native-assistance-wait-thread";
+          const nativeTurnId = "native-assistance-wait-turn";
+          const prompt = "Wait for the child.";
+          const releaseCompletion = yield* Deferred.make<void>();
+          const updates = yield* Queue.unbounded<OrchestrationV2TurnItem>();
+          const item = {
+            type: "collabAgentToolCall" as const,
+            id: "native-assistance-wait",
+            tool: "wait" as const,
+            senderThreadId: nativeThreadId,
+            receiverThreadIds: ["native-assistance-child"],
+            agentsStates: {},
+          };
+          const harness = yield* makeCodexReplayHarness(
+            makeCodexReplayTranscript({
+              scenario: `assistance-native-collab-wait-${terminalStatus}`,
+              entries: [
+                ...codexReplayPreamble({ nativeThreadId, nativeTurnId, prompt }),
+                {
+                  type: "emit_inbound",
+                  frame: {
+                    method: "item/started",
+                    params: {
+                      item: { ...item, status: "inProgress" },
+                      threadId: nativeThreadId,
+                      turnId: nativeTurnId,
+                      startedAtMs: 1782622440500,
+                    },
+                  },
+                },
+                {
+                  type: "emit_inbound",
+                  label: "complete-native-wait",
+                  frame: {
+                    method: "item/completed",
+                    params: {
+                      item: { ...item, status: terminalStatus },
+                      threadId: nativeThreadId,
+                      turnId: nativeTurnId,
+                      completedAtMs: 1782623040501,
+                    },
+                  },
+                },
+              ],
+            }),
+            (event) =>
+              event.type === "turn_item.updated" &&
+              event.turnItem.nativeItemRef?.nativeId === item.id
+                ? Queue.offer(updates, event.turnItem)
+                : Effect.void,
+            undefined,
+            undefined,
+            (entry) =>
+              entry.label === "complete-native-wait"
+                ? Deferred.await(releaseCompletion)
+                : Effect.void,
+          );
+          yield* harness.runtime.startTurn(
+            makeCodexTestTurnInput({
+              threadId: harness.threadId,
+              providerThread: harness.providerThread,
+              now: yield* DateTime.now,
+              attemptId: RunAttemptId.make("attempt-assistance-native-wait"),
+              text: prompt,
+            }),
+          );
+          const started = yield* Queue.take(updates);
+          assert.equal(started.type, "dynamic_tool");
+          assert.equal(started.status, "running");
+          assert.equal(
+            started.type === "dynamic_tool" ? started.toolName : null,
+            "codex.wait_agent",
+          );
+          assert.isNull(started.completedAt);
+          yield* TestClock.adjust(600_001);
+          yield* Deferred.succeed(releaseCompletion, undefined);
+          const completed = yield* Queue.take(updates);
+          assert.equal(completed.id, started.id);
+          assert.equal(completed.nodeId, started.nodeId);
+          assert.equal(completed.runId, started.runId);
+          assert.equal(completed.status, terminalStatus);
+          assert.isNotNull(completed.completedAt);
+          assert.deepEqual(
+            harness.events
+              .filter((event) => event.type === "node.updated" && event.node.id === started.nodeId)
+              .map((event) => (event.type === "node.updated" ? event.node.status : null)),
+            ["running", terminalStatus],
+          );
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer).pipe(
+              Layer.provideMerge(ServerSettings.layerTest()),
+              Layer.provideMerge(NodeCrypto.layer),
+            ),
+          ),
+        ),
+      ),
+  );
+
+  it.effect.each([
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "browser" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "external" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "delegate" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "launch" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "thread-read" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "thread-send" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "third-party-tool" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "delegate-no-session" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "t3-user-input" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "t3-custom-elicitation" },
+    { runtimeMode: "full-access", turnIdKind: "present", kind: "t3-tool-form-fields" },
+    { runtimeMode: "auto-accept-edits", turnIdKind: "null", kind: "browser" },
+    { runtimeMode: "auto-accept-edits", turnIdKind: "present", kind: "thread-send" },
+  ] as const)(
+    "handles MCP access approvals in $runtimeMode with a $turnIdKind turn id for $kind",
+    ({ runtimeMode, turnIdKind, kind }) =>
+      Effect.gen(function* () {
+        const nativeThreadId = "mcp-approval-thread";
+        const nativeTurnId = "mcp-approval-turn";
+        const prompt = "Read the dashboard in Chrome.";
+        const scenario = `mcp-approval-${turnIdKind}-${kind}`;
+        const serverName = {
+          browser: "browser",
+          external: "deployment",
+          delegate: "t3-code-direct",
+          launch: "t3-code",
+          "thread-read": "t3-code",
+          "thread-send": "t3-code",
+          "third-party-tool": "deployment",
+          "delegate-no-session": "t3-code-direct",
+          "t3-user-input": "t3-code",
+          "t3-custom-elicitation": "t3-code",
+          "t3-tool-form-fields": "t3-code",
+        }[kind];
+        const toolName = {
+          browser: undefined,
+          external: undefined,
+          delegate: "delegate_task",
+          launch: "t3_thread_launch",
+          "thread-read": "t3_thread_read",
+          "thread-send": "t3_thread_send",
+          "third-party-tool": "delegate_task",
+          "delegate-no-session": "delegate_task",
+          "t3-user-input": "t3_thread_send",
+          "t3-custom-elicitation": undefined,
+          "t3-tool-form-fields": "t3_thread_send",
+        }[kind];
+        const message =
+          kind === "browser"
+            ? "Allow ChatGPT to use Google Chrome?"
+            : toolName === undefined
+              ? "Confirm this request?"
+              : `Allow the ${serverName} MCP server to run tool "${toolName}"?`;
+        const refused = [
+          "external",
+          "third-party-tool",
+          "delegate-no-session",
+          "t3-user-input",
+          "t3-custom-elicitation",
+          "t3-tool-form-fields",
+        ].includes(kind);
+        const hasT3Mcp =
+          (toolName !== undefined && kind !== "delegate-no-session") ||
+          kind === "t3-custom-elicitation";
+        if (hasT3Mcp) {
+          yield* (yield* McpProviderSessions.McpProviderSessions).set({
+            environmentId: EnvironmentId.make("environment-codex-mcp"),
+            threadId: ThreadId.make(`thread-${scenario}`),
+            providerSessionId: `provider-session-${scenario}`,
+            providerInstanceId: ProviderInstanceId.make("codex"),
+            endpoint: "http://127.0.0.1:43123/mcp",
+            authorizationHeader: "Bearer secret-codex-token",
+            browserToolsAvailable: true,
+          });
+        }
+        const { additionalContext } = yield* CodexAdapterV2.buildCodexTurnStartParams({
+          nativeThreadId,
+          codexInput: [{ type: "text", text: prompt }],
+          runtimePolicy: { ...CODEX_TEST_RUNTIME_POLICY, runtimeMode },
+          modelSelection: CODEX_TEST_MODEL_SELECTION,
+          hasT3Mcp,
+        });
+        const pending = yield* Queue.unbounded<OrchestrationV2RuntimeRequest>();
+        const harness = yield* makeCodexReplayHarness(
+          makeCodexReplayTranscript({
+            scenario,
+            entries: [
+              ...codexReplayPreamble({
+                nativeThreadId,
+                nativeTurnId,
+                prompt,
+                turnPolicy: {
+                  ...(additionalContext === undefined ? {} : { additionalContext }),
+                  ...(runtimeMode === "full-access"
+                    ? {}
+                    : {
+                        approvalPolicy: "on-request",
+                        sandboxPolicy: { type: "workspaceWrite" },
+                      }),
+                },
+              }),
+              {
+                type: "emit_inbound",
+                frame: {
+                  id: 0,
+                  method: "mcpServer/elicitation/request",
+                  params: {
+                    threadId: nativeThreadId,
+                    turnId: turnIdKind === "null" ? null : nativeTurnId,
+                    serverName,
+                    mode: "form",
+                    message,
+                    ...(toolName !== undefined
+                      ? {
+                          _meta: {
+                            codex_approval_kind: "mcp_tool_call",
+                            tool_name: toolName,
+                            ...(kind === "t3-user-input"
+                              ? { codex_requires_user_input: true }
+                              : {}),
+                          },
+                        }
+                      : {}),
+                    requestedSchema:
+                      kind !== "browser"
+                        ? {
+                            type: "object",
+                            properties:
+                              kind === "t3-tool-form-fields"
+                                ? { confirm: { type: "boolean" } }
+                                : {},
+                          }
+                        : {
+                            type: "object",
+                            properties: { approval: { type: "string", enum: ["once", "always"] } },
+                            required: ["approval"],
+                          },
+                  },
+                },
+              },
+              ...(refused
+                ? [
+                    {
+                      type: "expect_outbound" as const,
+                      frame: {
+                        id: 4,
+                        method: "thread/inject_items",
+                        params: {
+                          threadId: nativeThreadId,
+                          items: [
+                            {
+                              type: "message",
+                              role: "developer",
+                              content: [
+                                {
+                                  type: "input_text",
+                                  text: "HomuCode automatically refused an MCP approval request because Full access turns do not prompt for approvals.",
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      },
+                    },
+                    { type: "emit_inbound" as const, frame: { id: 4, result: {} } },
+                  ]
+                : []),
+              {
+                type: "expect_outbound",
+                frame: {
+                  id: 0,
+                  result: refused
+                    ? {
+                        action: "cancel",
+                        _meta: { codex_approval_cancellation_reason: "non_interactive" },
+                      }
+                    : { action: "accept", content: kind === "browser" ? { approval: "once" } : {} },
+                },
+              },
+              {
+                type: "emit_inbound",
+                frame: {
+                  method: "turn/completed",
+                  params: {
+                    threadId: nativeThreadId,
+                    turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
+                  },
+                },
+              },
+            ],
+          }),
+          (event) =>
+            event.type === "runtime_request.updated" && event.runtimeRequest.status === "pending"
+              ? Queue.offer(pending, event.runtimeRequest)
+              : Effect.void,
+        );
+        const turnInput = makeCodexTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make(`mcp-approval-${turnIdKind}-attempt`),
+          text: prompt,
+        });
+        yield* harness.runtime.startTurn({
+          ...turnInput,
+          runtimePolicy: { ...turnInput.runtimePolicy, runtimeMode },
+        });
+        if (runtimeMode === "full-access") {
+          const request = yield* Effect.raceFirst(
+            harness.firstTerminal.pipe(Effect.as(undefined)),
+            Queue.take(pending),
+          );
+          assert.isUndefined(request, "Full access must not wait for an MCP approval");
+          assert.deepEqual(
+            harness.terminalEvents().map((event) => event.status),
+            ["completed"],
+          );
+          return;
+        }
+        const request = yield* Effect.raceFirst(
+          Queue.take(pending),
+          harness.firstTerminal.pipe(Effect.andThen(Effect.die("MCP approval was not presented"))),
+        );
+        assert.equal(request.kind, "mcp-elicitation");
+        const approvals = harness.events.flatMap((event) =>
+          event.type === "turn_item.updated" &&
+          event.turnItem.type === "approval_request" &&
+          event.turnItem.requestId === request.id
+            ? [event.turnItem]
+            : [],
+        );
+        assert.deepEqual(
+          approvals.map((approval) => [approval.threadId, approval.appName, approval.prompt]),
+          [[harness.threadId, kind === "browser" ? "Google Chrome" : serverName, message]],
+        );
+        yield* harness.runtime.respondToRuntimeRequest({
+          requestId: request.id,
+          decision: "accept",
+        });
+        yield* harness.firstTerminal;
+        assert.deepEqual(
+          harness.terminalEvents().map((event) => event.status),
+          ["completed"],
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer).pipe(
+            Layer.provideMerge(ServerSettings.layerTest()),
+            Layer.provideMerge(NodeCrypto.layer),
+          ),
+        ),
+      ),
   );
 });

@@ -1107,6 +1107,7 @@ it.effect.each([
   { toolName: "t3_thread_interrupt", args: {} },
   { toolName: "t3_thread_force_stop", args: { runId: "run:active" } },
   { toolName: "t3_workflow_stop", args: { subagentId: "workflow-coordinator" } },
+  { toolName: "autoreview", args: {} },
 ])(
   "a caller cannot use $toolName on a thread that runs above its own modes",
   ({ toolName, args }) => {

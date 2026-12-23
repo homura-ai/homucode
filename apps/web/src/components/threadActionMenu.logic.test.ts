@@ -4,7 +4,6 @@ import { type ContextMenuItem, ThreadId } from "@t3tools/contracts";
 
 import {
   buildSidebarThreadMenuItems,
-  arrangeThreadActionMenu,
   buildMoveEnvironmentOptions,
   buildThreadActionMenuItems,
   hasRunningSubagents,
@@ -186,6 +185,40 @@ describe("buildThreadActionMenuItems", () => {
 });
 
 describe("buildSidebarThreadMenuItems", () => {
+  it("offers folders, project moves, the thread tree and a new wake time from the row", () => {
+    const projects = [{ id: "other", title: "Other" }];
+    const items = buildSidebarThreadMenuItems({
+      ...baseState,
+      isSnoozed: true,
+      confirmsDelete: true,
+      folderMenu: { id: "folder", label: "Move to folder", icon: "folder", children: [] },
+      moveProjectOptions: projects,
+      copyProjectOptions: { environmentId: "environment", projects },
+      move: {
+        canMoveToRoot: true,
+        candidates: [{ threadId: ThreadId.make("parent"), title: "Parent" }],
+      },
+      hasRunningSubagents: true,
+    });
+    const ids = items.map((item) => item.id);
+    for (const id of [
+      "folder",
+      "move-to-project",
+      "copy-to-project",
+      "move-to-root",
+      "move-under",
+      "stop-with-subagents",
+      "unsnooze",
+    ] as const) {
+      expect(ids).toContain(id);
+    }
+    expect(items.find((item) => item.id === "snooze")?.children?.map((child) => child.id)).toEqual([
+      "snooze:custom",
+      "snooze:hour",
+    ]);
+    expect(items.some((item) => item.icon !== undefined)).toBe(false);
+  });
+
   it("keeps guest sharing, copying and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({
       ...baseState,
@@ -327,23 +360,5 @@ describe("Stop with subagents", () => {
         (item) => item.id === "stop-with-subagents",
       )?.label,
     ).toBe("Stop with subagents");
-  });
-});
-
-describe("arrangeThreadActionMenu", () => {
-  it("puts additions and moved thread actions above, and relabels top-level items", () => {
-    const base = buildThreadActionMenuItems(baseState);
-    const shown = arrangeThreadActionMenu(base, {
-      items: [{ id: "x:edit", label: "Edit" }, "rename", { id: "x:move", label: "Move to" }],
-      labels: { pin: "Pin in T3 Code", folder: "Move to T3 Code folder" },
-    });
-    const ids = shown.map((item) => item.id);
-    expect(ids.slice(0, 3)).toEqual(["x:edit", "rename", "x:move"]);
-    expect(shown[1]?.separatorBefore).toBe(false);
-    expect(shown[3]?.separatorBefore).toBe(true);
-    expect(ids.filter((id) => id === "rename")).toHaveLength(1);
-    expect(shown[ids.indexOf("regenerate-title")]?.separatorBefore).toBe(true);
-    expect(shown.find((item) => item.id === "pin")?.label).toBe("Pin in T3 Code");
-    expect(arrangeThreadActionMenu(base, undefined)).toBe(base);
   });
 });

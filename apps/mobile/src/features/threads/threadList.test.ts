@@ -1297,6 +1297,24 @@ describe("Working section beta", () => {
   const ids = (layout: ReturnType<typeof buildThreadListItems>) =>
     layout.items.map((item) => item.thread.id);
 
+  it("keeps a thread settled mid-turn with working threads until its turn ends", () => {
+    const settling = makeThread({
+      id: ThreadId.make("settling"),
+      title: "settling",
+      settledOverride: "settled",
+      runtime: running,
+    });
+    const working = build({ threads: [settling] });
+    expect(working.workingCount).toBe(1);
+    expect(working.settledCount).toBe(0);
+
+    const done = build({
+      threads: [{ ...settling, runtime: { ...running, status: "completed" } }],
+    });
+    expect(done.workingCount).toBe(0);
+    expect(done.settledCount).toBe(1);
+  });
+
   it("keeps a group and its rows in place while a member works and new members join", () => {
     const group = { id: "g", name: "Group" };
     const modelSelection = makeRawThreadShell({}).modelSelection;

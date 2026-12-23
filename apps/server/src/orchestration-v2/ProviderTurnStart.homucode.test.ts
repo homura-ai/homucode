@@ -1317,3 +1317,75 @@ effectIt.effect(
       ),
     ),
 );
+
+effectIt.effect.each([
+  {
+    driver: "codex",
+    createdBy: "user",
+    line: "\n\n[T3] Sent from: T3 mobile (iOS, iPhone 16 Pro). A human sent this message.",
+  },
+  {
+    driver: "claudeAgent",
+    createdBy: "user",
+    line: "\n\n[T3] Sent from: T3 mobile (iOS, iPhone 16 Pro). A human sent this message.",
+  },
+  {
+    driver: "claudeAgent",
+    createdBy: "agent",
+    line: "\n\n[T3] Automatic message from T3 Code. No human sent this message.",
+  },
+  {
+    driver: "codex",
+    createdBy: "agent",
+    line: "\n\n[T3] Automatic message from T3 Code. No human sent this message.",
+  },
+  {
+    driver: "cursor",
+    createdBy: "user",
+    line: "\n\n[T3] Sent from: T3 mobile (iOS, iPhone 16 Pro). A human sent this message.",
+  },
+] as const)(
+  "tells $driver who sent a $createdBy message, from which device, and when",
+  ({ driver, createdBy, line }) =>
+    Effect.gen(function* () {
+      const harness = makeLocalCommandHarness({
+        text: "Status?",
+        driver,
+        message: {
+          createdBy,
+          createdAt: DateTime.makeUnsafe("2026-11-10T22:49:34.987Z"),
+          context: {
+            version: 1,
+            records: [],
+            sentFrom: { surface: "mobile", os: "iOS", deviceModel: "iPhone 16 Pro" },
+          },
+        },
+      });
+
+      yield* harness.start;
+
+      const local = DateTime.toDateUtc(DateTime.makeUnsafe("2026-11-10T22:49:34.987Z"));
+      const offset = local.getTimezoneOffset() * 60_000;
+      const timestamp = DateTime.formatIso(DateTime.makeUnsafe(local.getTime() - offset)).slice(
+        0,
+        19,
+      );
+      expect(harness.startTurn.mock.calls.map(([turn]) => turn.message.text)).toEqual([
+        `${timestamp}: Status?${line}`,
+      ]);
+      // The transcript keeps what the user typed.
+      expect(harness.projection().messages.find((row) => row.role === "user")?.text).toBe(
+        "Status?",
+      );
+    }).pipe(
+      Effect.provide(
+        NodeCrypto.layerSecureRandom.pipe(
+          Layer.provideMerge(BackgroundCompactionService.layer),
+          Layer.provideMerge(
+            Layer.mock(ProjectStore.ProjectStoreV2)({ get: () => Effect.succeedNone }),
+          ),
+          Layer.provideMerge(Layer.mock(DelegateLaunches.DelegateLaunches)({})),
+        ),
+      ),
+    ),
+);

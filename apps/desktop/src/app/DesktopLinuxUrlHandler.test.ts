@@ -15,6 +15,7 @@ import * as DesktopAssets from "./DesktopAssets.ts";
 import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 
 interface RecordedRegistration {
+  readonly removals: Array<string>;
   readonly directories: string[];
   readonly files: Array<{ readonly path: string; readonly content: string }>;
   readonly commands: Array<{ readonly command: string; readonly args: ReadonlyArray<string> }>;
@@ -134,6 +135,10 @@ const layerHandler = (
             Effect.sync(() => {
               recorded.renames.push({ from, to });
             }),
+          remove: (path) =>
+            Effect.sync(() => {
+              recorded.removals.push(path);
+            }),
           makeDirectory: (path) =>
             Effect.sync(() => {
               recorded.directories.push(path);
@@ -200,6 +205,7 @@ const emptyRecording = (): RecordedRegistration => ({
   copies: [],
   icons: [],
   renames: [],
+  removals: [],
 });
 
 describe("DesktopLinuxUrlHandler", () => {
@@ -309,6 +315,17 @@ describe("DesktopLinuxUrlHandler", () => {
         `[ -n "$T3CODE_HOME" ] || export T3CODE_HOME='/home/alice/T3'"'"'s $HOME'`,
       );
       assert.isTrue(refreshed.renames.some(({ to }) => to === HANDLER_PATH));
+    });
+  });
+
+  it.effect("removes the launchers earlier builds added", () => {
+    const recorded = emptyRecording();
+    return Effect.gen(function* () {
+      yield* runRegister(recorded);
+      assert.deepEqual(
+        recorded.removals.map((path) => path.split("/").at(-1)),
+        ["t3code-madohomu.desktop", "t3code-duet.desktop"],
+      );
     });
   });
 

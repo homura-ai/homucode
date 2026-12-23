@@ -54,14 +54,14 @@ export function useThreadTitleMenu(
       if (id !== snooze.id || !menu.snooze) return;
       const choices = threadTitleSnoozes(new Date(), config.settings.snoozePresets, m);
       const index = await chooseOption(snooze.title, [
+        { title: m(msg({ context: "custom snooze time" })`Custom…`), selected: false },
         ...choices.map(({ title, subtitle }) => ({
           title: [title, subtitle].filter(Boolean).join(" · "),
           selected: false,
         })),
-        { title: m(msg({ context: "custom snooze time" })`Custom…`), selected: false },
       ]);
-      const preset = choices[index];
-      const until = index === choices.length ? await Actions.chooseCustomSnooze() : preset?.pick();
+      const preset = choices[index - 1];
+      const until = index === 0 ? await Actions.chooseCustomSnooze() : preset?.pick();
       if (!until) {
         if (preset)
           alert(

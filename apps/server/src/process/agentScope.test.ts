@@ -379,6 +379,77 @@ describe("AgentScope service", () => {
     ),
   );
 
+  it.effect("leaves agent memory and tasks uncapped by default and yields CPU and disk", () =>
+    withFakeSystemd(
+      ({ scope, calls }) =>
+        Effect.gen(function* () {
+          const agent = yield* scope.wrap({ command: "agent", args: [], name: "t", threadId: "a" });
+          expect(agent.args.some((arg) => arg.startsWith("--property=MemoryMax="))).toBe(false);
+          const setProperties = calls.filter(([, verb]) => verb === "set-property");
+          expect(setProperties).toEqual([
+            [
+              "--user",
+              "set-property",
+              "--runtime",
+              "app-t3code-agents.slice",
+              "MemoryHigh=infinity",
+              "MemoryMax=infinity",
+            ],
+            [
+              "--user",
+              "set-property",
+              "--runtime",
+              "app-t3code.slice",
+              "CPUWeight=10",
+              "IOWeight=10",
+              "TasksMax=infinity",
+            ],
+          ]);
+        }),
+      { memorySettings: DEFAULT_AGENT_MEMORY_SETTINGS },
+    ),
+  );
+
+  it.effect("caps the agents slice when the memory guard is on", () =>
+    withFakeSystemd(
+      ({ scope, calls }) =>
+        Effect.gen(function* () {
+          yield* scope.wrap({ command: "agent", args: [], name: "t", threadId: "a" });
+          expect(calls.find(([, verb]) => verb === "set-property")).toEqual([
+            "--user",
+            "set-property",
+            "--runtime",
+            "app-t3code-agents.slice",
+            expect.stringMatching(/^MemoryHigh=\d+$/),
+            expect.stringMatching(/^MemoryMax=\d+$/),
+          ]);
+        }),
+      { memorySettings: { ...DEFAULT_AGENT_MEMORY_SETTINGS, enabled: true } },
+    ),
+  );
+
+  it.effect("registers the cached limit updater for admission before another scope launches", () =>
+    withFakeSystemd(
+      ({ calls, updateLimits, memory }) =>
+        Effect.gen(function* () {
+          memory.total = 22 * GiB;
+          yield* updateLimits;
+          expect(calls.at(-1)).toEqual([
+            "--user",
+            "set-property",
+            "--runtime",
+            "app-t3code-agents.slice",
+            `MemoryHigh=${16 * GiB}`,
+            `MemoryMax=${18 * GiB}`,
+          ]);
+          const count = calls.length;
+          yield* updateLimits;
+          expect(calls).toHaveLength(count);
+        }),
+      { memorySettings: { ...DEFAULT_AGENT_MEMORY_SETTINGS, enabled: true } },
+    ),
+  );
+
   it.effect("stops agents a killed server left before startup completes", () =>
     withFakeSystemd(
       ({ scope, calls, stateDir }) =>

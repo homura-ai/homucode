@@ -519,6 +519,20 @@ describe("sidebar search filters and sort", () => {
     expect(filter({ features: ["worktree", "pull-request"] })).toEqual([]);
   });
 
+  it("finds a thread whose background work waits on the user under Needs you", () => {
+    const thread = shell("sign-in", {
+      hasPendingUserInput: true,
+      pendingBackgroundTasks: [{ taskId: "sign-in", kind: "command", needsUserAction: true }],
+    });
+    expect(
+      filterSidebarSearchThreads(
+        [thread],
+        { ...NO_SIDEBAR_SEARCH_FILTERS, statuses: ["needs-you"] },
+        { now, shelves: [["active", [thread]]], lastVisitedAtOf: () => undefined },
+      ),
+    ).toEqual([thread]);
+  });
+
   it("orders all results by the chosen sort, keeping ranked groups only for best match", () => {
     const [b, c, a] = [
       shell("b", {
@@ -1615,6 +1629,14 @@ describe("resolveSidebarFolderDot", () => {
     expect(resolveSidebarFolderDot([idle, working])).toBe("working");
     expect(resolveSidebarFolderDot([working, unread])).toBe("unread");
     expect(resolveSidebarFolderDot([unread, limited])).toBe("attention");
+    const waitsOnUser = {
+      ...idle,
+      hasPendingUserInput: true,
+      pendingBackgroundTasks: [
+        { taskId: "sign-in", kind: "command" as const, needsUserAction: true },
+      ],
+    };
+    expect(resolveSidebarFolderDot([unread, waitsOnUser])).toBe("attention");
   });
 });
 
