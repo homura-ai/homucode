@@ -394,6 +394,7 @@ export function resolveSnoozePreset(
     wake < weekOut
       ? { weekday: "short" }
       : {
+          weekday: "short",
           month: "short",
           day: "numeric",
           year: wake.getFullYear() === now.getFullYear() ? undefined : "numeric",

@@ -216,7 +216,7 @@ describe("presentConnectionDiagnosis", () => {
       "direct",
     );
     expect(proofRejected?.headline).toBe(
-      "T3 Code on Mac mini rejected this device's sign-in proof",
+      "HomuCode on Mac mini rejected this device's sign-in proof",
     );
     expect(proofRejected?.steps.join(" ")).not.toContain("expired or was revoked");
     expect(proofRejected?.steps.join(" ")).toContain("pair this device again");
@@ -236,7 +236,7 @@ describe("presentConnectionDiagnosis", () => {
       "relay",
     );
     expect(proofRejectedViaRelay?.headline).toBe(
-      "T3 Code on Mac mini rejected this device's sign-in proof",
+      "HomuCode on Mac mini rejected this device's sign-in proof",
     );
     expect(proofRejectedViaRelay?.steps.join(" ")).toContain(
       "sign out of T3 Connect and sign in again",
@@ -273,7 +273,7 @@ describe("presentConnectionDiagnosis", () => {
       ),
       "direct",
     );
-    expect(legacy?.headline).toBe("T3 Code on Mac mini did not accept this device");
+    expect(legacy?.headline).toBe("HomuCode on Mac mini did not accept this device");
     expect(legacy?.steps.join(" ")).toContain("expired or was revoked");
   });
 });

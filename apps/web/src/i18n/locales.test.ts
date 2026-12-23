@@ -40,7 +40,7 @@ describe("ru catalog", () => {
     initializeGT({ defaultLocale: "en", locales: ["en", "ru"], loadTranslations: async () => ru });
     await setLocale("ru");
   });
-  afterAll(() => initializeGT());
+  afterAll(() => initializeGT({ defaultLocale: "en" }));
 
   it.each([
     [
