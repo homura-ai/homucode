@@ -380,13 +380,15 @@ it.effect("auto-steer reads only queued and active runs, and still finds the pro
 );
 
 it.effect.each([
-  { scenario: "incoming", input: "text" },
-  { scenario: "previously queued", input: "text" },
-  { scenario: "incoming", input: "attachment" },
-  { scenario: "previously queued", input: "attachment" },
+  { scenario: "incoming", input: "text", ahead: "completion" },
+  { scenario: "previously queued", input: "text", ahead: "completion" },
+  { scenario: "incoming", input: "attachment", ahead: "completion" },
+  { scenario: "previously queued", input: "attachment", ahead: "completion" },
+  { scenario: "incoming", input: "text", ahead: "notification" },
+  { scenario: "previously queued", input: "text", ahead: "notification" },
 ] as const)(
-  "steers only plain text past a queued delegated completion ($scenario, $input)",
-  ({ scenario, input }) =>
+  "steers only plain text past a queued $ahead ($scenario, $input)",
+  ({ scenario, input, ahead }) =>
     Effect.gen(function* () {
       const f = yield* setup;
       const projection = yield* f.store.getThreadProjection(f.threadId);
@@ -403,11 +405,21 @@ it.effect.each([
               ...completion,
               createdBy: "agent",
               creationSource: "server",
-              delegatedCompletion: {
-                parentRunId: f.active.id,
-                generation: 1,
-                taskIds: [NodeId.make("delegated-task:auto-promotion")],
-              },
+              ...(ahead === "completion"
+                ? {
+                    delegatedCompletion: {
+                      parentRunId: f.active.id,
+                      generation: 1,
+                      taskIds: [NodeId.make("delegated-task:auto-promotion")],
+                    },
+                  }
+                : {
+                    notification: {
+                      source: { kind: "monitor" },
+                      outcome: "failed",
+                      summary: "Checks failed",
+                    },
+                  }),
             },
           }),
         ],

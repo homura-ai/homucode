@@ -391,7 +391,7 @@ describe("RelayEnvironmentDiscovery", () => {
           Effect.fail(
             new ManagedRelay.ManagedRelayRequestTimeoutError({
               activity: "Relay environment listing",
-              timeoutMs: ManagedRelay.MANAGED_RELAY_REQUEST_TIMEOUT_MS,
+              timeoutMs: 10_000,
               traceId: null,
             }),
           ),

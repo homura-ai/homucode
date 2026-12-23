@@ -1,8 +1,4 @@
 import * as Metric from "effect/Metric";
-import {
-  orchestrationCommandDuration,
-  orchestrationCommandsTotal,
-} from "../observability/Metrics.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as WorkAssistance from "./WorkAssistance.ts";
 import * as NodeSqlite from "node:sqlite";
@@ -2747,6 +2743,15 @@ it.effect("keeps a snooze when a live question is cancelled or an approval is an
     }
   }).pipe(Effect.provide(layerTest)),
 );
+
+// Metrics are looked up by name and description, so these read the service's own values.
+const orchestrationCommandsTotal = Metric.counter("t3_orchestration_commands_total", {
+  description: "Total orchestration commands dispatched, by outcome.",
+  incremental: true,
+});
+const orchestrationCommandDuration = Metric.timer("t3_orchestration_command_duration", {
+  description: "Orchestration command handling duration, excluding thread dispatch lock wait.",
+});
 
 it.effect("dispatch records the command outcome and its duration", () =>
   Effect.gen(function* () {

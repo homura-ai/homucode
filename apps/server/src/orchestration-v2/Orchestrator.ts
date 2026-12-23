@@ -6307,8 +6307,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             // A settled group origin keeps anchoring its group by its reopen time, unless a later
             // drag placed it instead: then the reopen time would lift the group above that drop.
             unsettledAt: thread.activeOrderKey == null ? (thread.unsettledAt ?? null) : null,
-            pinnedAt: null,
-            pinOrderKey: null,
             activeOrderKey: null,
             activeOrderAt: null,
             snoozedUntil: null,
@@ -9905,7 +9903,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           .pipe(mapDispatchError(command));
         const targetRunId = dispatchMode.targetRunId;
         const target = projection.runs.find((run) => run.id === targetRunId);
-        const canSteerPastCompletion =
+        const canSteerPastAutomaticRun =
           dispatchMode.type === "steer_active" &&
           target !== undefined &&
           command.attachments.length === 0 &&
@@ -9916,7 +9914,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           modelSelectionsEqual(target.modelSelection, modelSelection);
         if (
           [...queuedMessages.values()].some((message) => {
-            if (canSteerPastCompletion && message.delegatedCompletion !== undefined) return false;
+            if (
+              canSteerPastAutomaticRun &&
+              (message.delegatedCompletion !== undefined || message.notification !== undefined)
+            ) {
+              return false;
+            }
             if (message.createdBy !== "agent") return false;
             if (command.linkedSender !== undefined) {
               return (

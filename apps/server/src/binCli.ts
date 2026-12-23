@@ -231,15 +231,25 @@ function makeSubcommandEntries(
       description: "Manage projects.",
       load: () => import("./cli/project.ts").then((m) => m.projectCommand),
     },
-    { name: "provider", load: () => import("./cli/provider.ts").then((m) => m.providerCommand) },
-    { name: "rpc", load: () => import("./cli/rpc.ts").then((m) => m.rpcCommand) },
+    {
+      name: "provider",
+      description: "Manage providers on the running server.",
+      load: () => import("./cli/provider.ts").then((m) => m.providerCommand),
+    },
+    {
+      name: "rpc",
+      description:
+        "Call any server RPC method the app's windows can call, as an agent. Settings decide what agents may not do.",
+      load: () => import("./cli/rpc.ts").then((m) => m.rpcCommand),
+    },
     {
       name: "pending-request",
+      description: "Read and answer pending user questions. Secret cards and approvals stay in T3.",
       load: () => import("./cli/thread.ts").then((m) => m.pendingRequestCommand),
     },
     {
       name: "thread",
-      description: "Start, message, and read threads on the running server.",
+      description: "Start, stop, message, and read threads on the running server.",
       load: () => import("./cli/thread.ts").then((m) => m.threadCommand),
     },
     {
