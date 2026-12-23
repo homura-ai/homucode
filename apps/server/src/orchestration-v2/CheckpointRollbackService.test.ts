@@ -36,10 +36,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import { withTurnStartReservation, withWorkspaceLease } from "../workspace/workspaceLease.ts";
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
-import {
-  CodexProviderCapabilitiesV2,
-  resolveCodexRollbackTurnCount,
-} from "./Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
@@ -682,7 +679,7 @@ const seedRollbackHistory = Effect.gen(function* () {
       status: "ready",
       cwd: process.cwd(),
       model: modelSelection.model,
-      capabilities: CodexProviderCapabilitiesV2,
+      capabilities: CodexProviderCapabilities,
       createdAt: now,
       updatedAt: now,
       lastError: null,

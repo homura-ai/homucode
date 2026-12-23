@@ -523,7 +523,7 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              {pathname === "/madohomu" ? (
+              {renderedPathname === "/madohomu" ? (
                 <div className={MADOHOMU_SIDEBAR_CHROME_CLASS}>
                   <MadoHomuSidebar />
                 </div>

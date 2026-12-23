@@ -1,4 +1,5 @@
 import type { DeepPartial } from "@t3tools/shared/Struct";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import type {
@@ -10,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -155,7 +157,10 @@ const runFixtureProvider = Effect.fn("runOrchestratorReplayFixture")(function* <
     fixtureInput,
     driver: input.driver.driver,
     modelSelection: input.driver.modelSelection,
-  }).pipe(Effect.provide(IdAllocator.layer), provideDeterministicTestRuntime);
+  }).pipe(
+    Effect.provide(IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layerSecureRandom))),
+    provideDeterministicTestRuntime,
+  );
   const sourceThreadId = materialized.projectionThreadIds[0];
   for (const step of fixtureInput.steps) {
     if (step.type === "fork" && sourceThreadId !== undefined)

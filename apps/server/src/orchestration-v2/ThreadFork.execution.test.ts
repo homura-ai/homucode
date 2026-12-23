@@ -28,7 +28,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import { ClaudeProviderCapabilitiesV2 } from "./Adapters/ClaudeAdapter.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EffectWorker from "./EffectWorker.ts";
@@ -52,7 +52,7 @@ const forkCases = (
     driver,
     getCapabilities: () =>
       Effect.succeed(
-        driver === "codex" ? CodexProviderCapabilitiesV2 : ClaudeProviderCapabilitiesV2,
+        driver === "codex" ? CodexProviderCapabilities : ClaudeProviderCapabilitiesV2,
       ),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
     openSession: () => Effect.die("Execution is paused after dispatch for handoff inspection"),
@@ -455,7 +455,7 @@ it.effect.each([
         driver,
         getCapabilities: () =>
           Effect.succeed(
-            driver === "codex" ? CodexProviderCapabilitiesV2 : ClaudeProviderCapabilitiesV2,
+            driver === "codex" ? CodexProviderCapabilities : ClaudeProviderCapabilitiesV2,
           ),
         planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
         openSession: (input) =>
@@ -1506,7 +1506,7 @@ it.effect(
                 status: "running",
                 cwd: "/workspace",
                 model: "test-model",
-                capabilities: CodexProviderCapabilitiesV2,
+                capabilities: CodexProviderCapabilities,
                 createdAt: now,
                 updatedAt: now,
                 lastError: null,

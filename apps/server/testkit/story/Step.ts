@@ -99,7 +99,7 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\
 
 const normalizeCallArgs = (op: ProviderOp, args: unknown): unknown => {
   if (
-    op.name === "startTurn" &&
+    op.op === "startTurn" &&
     args !== null &&
     typeof args === "object" &&
     "text" in args &&

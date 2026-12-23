@@ -25,7 +25,7 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { ModelCooldowns } from "../usage/UsageLimitSources.ts";
 import * as Sqlite from "../persistence/Sqlite.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapter.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import { nextAutoSteerPromotion, readAutoSteerRecords } from "./AutoSteerQueuedService.ts";
 import * as Events from "./EventSink.ts";
 import * as Outbox from "./EffectOutbox.ts";
@@ -42,7 +42,7 @@ const modelSelection = { instanceId, model: "gpt-5.1-codex" };
 const adapter: Adapter.ProviderAdapterV2["Service"] = {
   instanceId,
   driver,
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: (input) =>
     Effect.gen(function* () {
@@ -60,7 +60,7 @@ const adapter: Adapter.ProviderAdapterV2["Service"] = {
           status: "ready",
           cwd: input.runtimePolicy.cwd ?? "/tmp",
           model: input.modelSelection.model,
-          capabilities: CodexProviderCapabilitiesV2,
+          capabilities: CodexProviderCapabilities,
           createdAt: now,
           updatedAt: now,
           lastError: null,
@@ -270,9 +270,9 @@ it.effect.each(["reordered", "head-held", "tail-held", "no-opt-in", "compacting"
                 payload: {
                   ...f.session,
                   capabilities: {
-                    ...CodexProviderCapabilitiesV2,
+                    ...CodexProviderCapabilities,
                     turns: {
-                      ...CodexProviderCapabilitiesV2.turns,
+                      ...CodexProviderCapabilities.turns,
                       activeSteeringDuringCompaction: false,
                     },
                   },

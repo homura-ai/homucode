@@ -483,12 +483,16 @@ export function layerWithRegistry<Error>(
     Layer.provide(layerProvidedRegistry),
     Layer.provide(layerProviderInstanceRegistry),
   );
+  const layerDelegateLaunches = DelegateLaunches.layer.pipe(
+    Layer.provide(layerProviderInstanceRegistry),
+  );
   const layerRunExecutionServiceProvided = RunExecutionService.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         McpAppModelContext.layerEmpty,
         PreviewAgentActivity.layer,
         layerCheckpointServiceProvided,
+        layerDelegateLaunches,
         layerEventSinkProvided,
         IdAllocator.layer,
         layerProviderEventIngestorProvided,
@@ -502,6 +506,7 @@ export function layerWithRegistry<Error>(
     Layer.provide(
       Layer.mergeAll(
         layerContextHandoffServiceProvided,
+        layerDelegateLaunches,
         layerEventSinkProvided,
         IdAllocator.layer,
         layerStores,
@@ -589,7 +594,7 @@ export function layerWithRegistry<Error>(
         TaskFolderStore.layer.pipe(Layer.provide(layerDatabase)),
         ThreadCommandExecutor.layer,
         ThreadViewers.layer,
-        DelegateLaunches.layer.pipe(Layer.provide(layerProviderInstanceRegistry)),
+        layerDelegateLaunches,
         ThreadForkService.layer,
       ),
     ),
@@ -652,6 +657,7 @@ export function layerWithRegistry<Error>(
     layerEventSinkProvided,
     layerContinuationWorkerProvided,
     layerCommandOutputHubProvided,
+    layerDelegateLaunches,
     ThreadCommandExecutor.layer,
   ).pipe(
     Layer.provide(ProviderTurnStartServiceTestkit.layer),
