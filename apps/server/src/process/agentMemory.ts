@@ -1,4 +1,3 @@
-// oxlint-disable effecttsgo/node-builtin-import -- automatic limits follow the host's RAM.
 import * as NodeOS from "node:os";
 
 import { type AgentMemorySettings } from "@t3tools/contracts";

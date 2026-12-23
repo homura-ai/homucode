@@ -135,6 +135,7 @@ function project(environment: string, id: string): EnvironmentProject {
     title: id,
     workspaceRoot: `/${id}`,
     repositoryIdentity: null,
+    trackedFolders: [{ path: "/repo", name: "repo" }],
     defaultModelSelection: null,
     defaultThreadEnvMode: "worktree",
     scripts: [],
@@ -527,7 +528,8 @@ it("re-reads tracked folders while a new worktree has no repository to offer", a
   expect(mocks.refreshRepositoryChoices).toHaveBeenCalledTimes(2);
 
   act(() => screen.current.setWorkspaceMode("local"));
-  expect(mocks.appActive.size).toBe(0);
+  // The answer still matters if the draft goes back to a worktree.
+  expect(mocks.appActive.size).toBe(1);
 });
 
 it("uses cached repository capability and branch defaults while offline", async () => {

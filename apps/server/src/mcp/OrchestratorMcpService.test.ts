@@ -4126,7 +4126,17 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                 Effect.andThen(
                   inputs === undefined ? Effect.void : Ref.update(inputs, (all) => [...all, input]),
                 ),
-                Effect.as({ task: existing }),
+                Effect.andThen(
+                  modes === undefined
+                    ? Effect.void
+                    : Ref.update(modes, (all) => [...all, input.threadMode]),
+                ),
+                Effect.andThen(
+                  selections === undefined
+                    ? Effect.void
+                    : Ref.update(selections, (all) => [...all, input.modelSelection]),
+                ),
+                Effect.as({ task: { ...existing, modelSelection: input.modelSelection } }),
               ),
           }),
       });

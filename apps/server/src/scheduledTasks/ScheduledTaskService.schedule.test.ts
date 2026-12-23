@@ -424,6 +424,8 @@ it.effect("a fixed-time slot missed while the server was off shows on the task",
             title: "Morning bookkeeping",
             prompt: "Update yesterday's notes.",
             enabled: true,
+            // The stub launches no real thread to continue in.
+            threadMode: "new_thread",
             schedule: { type: "fixed_time", timeOfDay: "09:00" },
             projectId: "project-missed-slot",
             workspaceStrategy: { type: "root" },

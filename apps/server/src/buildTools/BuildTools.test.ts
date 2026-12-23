@@ -15,7 +15,7 @@ import { BuildToolsRequest as RequestSchema } from "@t3tools/contracts";
 import * as Config from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { makeReplayServerConfig } from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
+import { makeReplayServerConfig } from "../../testkit/ProviderReplayHarness.ts";
 import * as BuildTools from "./BuildTools.ts";
 
 const decodeRequest = Schema.decodeSync(RequestSchema);

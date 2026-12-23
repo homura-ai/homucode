@@ -25,7 +25,7 @@ import {
   readReplayFixtureTranscript,
   runReplayFixture,
 } from "../../../testkit/ProviderReplayFixtures.ts";
-import { layerProviderReplay } from "./ProviderReplayHarness.ts";
+import { layerProviderReplay } from "../../../testkit/ProviderReplayHarness.ts";
 import {
   materializeReplayPromptTimestamps,
   UNKNOWN_DEVICE_HUMAN_LINE,

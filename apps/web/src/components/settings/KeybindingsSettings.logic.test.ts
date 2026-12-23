@@ -13,7 +13,6 @@ import {
   buildKeybindingRows,
   groupKeybindingRows,
   buildWhenVariableOptions,
-  commandLabel,
   filterKeybindingCommandOptions,
   filterKeybindingRows,
   keybindingConflictLabels,

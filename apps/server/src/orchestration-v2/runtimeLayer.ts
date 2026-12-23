@@ -296,9 +296,9 @@ const layerThreadBundleServiceProvided = ThreadBundleService.layer.pipe(
       layerEventSink,
       IdAllocator.layer,
       ProviderSessionRuntime.layer,
-      ProviderAdapterRegistry.layerFromProviderInstanceRegistry,
     ),
   ),
+  Layer.provide(ProviderAdapterRegistry.layerFromProviderInstanceRegistry),
 );
 export const layerProjectSetupScriptRunner = ProjectSetupScriptRunner.layer.pipe(
   Layer.provide(layerProjectService),

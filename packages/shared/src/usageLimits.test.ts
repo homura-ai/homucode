@@ -11,7 +11,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   type LimitAccount,
-  collectHttpQuotaSources,
   usageLimitDisplayPercent,
   unshownFailedHubAccounts,
   displayLimitWindows,

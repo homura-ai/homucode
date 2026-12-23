@@ -33,7 +33,7 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as Projections from "./ProjectionStore.ts";
 import * as Registry from "./ProviderAdapterRegistry.ts";
 import * as Sessions from "./ProviderSessionManager.ts";
-import * as Replay from "./testkit/ProviderReplayHarness.ts";
+import * as Replay from "../../testkit/ProviderReplayHarness.ts";
 import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 
 const instanceId = ProviderInstanceId.make("codex"),

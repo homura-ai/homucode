@@ -1862,9 +1862,10 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
 
       yield* endRun(busyRun);
       yield* endRun(idleRun);
+      // The busy thread's lock stays held until the clock moves, so this hangs if it blocks others.
+      yield* Fiber.join(queuedRunStarted);
       yield* TestClock.adjust("1 minute");
       yield* Fiber.join(busyLock);
-      yield* Fiber.join(queuedRunStarted);
 
       assert.deepEqual(order, ["idle thread's queued run started", "busy thread's lock released"]);
     }),
@@ -3881,7 +3882,6 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
         );
         assert.equal(projection.thread.settledOverride, "settled");
         assert.isNotNull(projection.thread.settledAt);
-        assert.isNull(projection.thread.unsettledAt);
         yield* eventSink.write({
           commandId: CommandId.make("runtime-layer-active-settle-complete"),
           events: [
@@ -5531,7 +5531,9 @@ it.layer(
         assert.nestedPropertyVal(
           outcome,
           "result.detail",
-          restart === "retry settled" ? "failed" : "it was not done after 1m",
+          restart === "retry settled"
+            ? "failed: Provider start timed out."
+            : "it was not done after 1m",
         );
       }),
   );

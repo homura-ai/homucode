@@ -842,7 +842,7 @@ describe("CodexAdapter session lifecycle & initialize", () => {
       assert.instanceOf(failure.cause, ProviderSetupError);
       assert.equal(
         failure.cause.message,
-        "Codex 0.144.3 does not work with this T3 Code release. Update Codex to >=0.159.0, then retry.",
+        "Codex 0.144.3 does not work with this HomuCode release. Update Codex to >=0.159.0, then retry.",
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
@@ -1268,28 +1268,32 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  // HomuCode never asks in Full access: it refuses, and tells the agent why.
   it.effect.each([
-    { name: "dangerous command", networkApprovalContext: undefined, asks: false },
+    { name: "dangerous command", networkApprovalContext: undefined },
     {
       name: "managed-network command",
       networkApprovalContext: { host: "example.com", protocol: "https" },
-      asks: true,
     },
-  ] as const)("full access asks about a $name: $asks", ({ networkApprovalContext, asks }) =>
+  ] as const)("full access refuses a $name without asking", ({ name, networkApprovalContext }) =>
     Effect.gen(function* () {
+      const refusals: Array<string> = [];
       const { harness, thread } = yield* openCodexHarness({
-        scenario: `full-access-command-${asks}`,
+        scenario: `full-access-${name}`,
         client: {
           onTurnStart: ({ threadId, turnId, controller }) =>
             Effect.gen(function* () {
-              yield* controller.sendServerRequest("item/commandExecution/requestApproval", {
-                threadId,
-                turnId,
-                itemId: "exec-rm",
-                command: "/bin/bash -lc 'rm -rf ./node_modules'",
-                startedAtMs: 0,
-                ...(networkApprovalContext === undefined ? {} : { networkApprovalContext }),
-              });
+              const refusal = yield* controller
+                .sendServerRequest("item/commandExecution/requestApproval", {
+                  threadId,
+                  turnId,
+                  itemId: "exec-rm",
+                  command: "/bin/bash -lc 'rm -rf ./node_modules'",
+                  startedAtMs: 0,
+                  ...(networkApprovalContext === undefined ? {} : { networkApprovalContext }),
+                })
+                .pipe(Effect.flip, Effect.orDie);
+              refusals.push(String(refusal));
               yield* controller.completeTurn({ threadId, turnId, status: "completed" });
             }),
         },
@@ -1297,15 +1301,10 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       const turn = yield* thread.startTurn("Clean node_modules.", {
         runtimePolicy: { runtimeMode: "full-access" },
       });
-      if (!asks) {
-        assert.equal((yield* turn.awaitTerminal()).status, "completed");
-        assert.isEmpty(harness.requests());
-        return;
-      }
-      const request = yield* turn.awaitRequest();
-      assert.equal(request.kind, "command");
-      yield* turn.respond({ requestId: request.id, decision: "accept" });
       assert.equal((yield* turn.awaitTerminal()).status, "completed");
+      assert.isEmpty(harness.requests());
+      assert.lengthOf(refusals, 1);
+      assert.include(refusals[0], "automatically refused");
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
@@ -7514,7 +7513,9 @@ describe("CodexAdapter file-change approval paths", () => {
               }),
           },
         });
-        const turn = yield* thread.startTurn("Edit files.");
+        const turn = yield* thread.startTurn("Edit files.", {
+          runtimePolicy: { runtimeMode: "approval-required" },
+        });
         const seen: Array<OrchestrationV2RuntimeRequest> = [];
         for (let i = 0; i < 3; i++) {
           const req = yield* turn.awaitRequest((r) => !seen.some((s) => s.id === r.id));
@@ -7700,7 +7701,9 @@ describe("CodexAdapter file-change approval paths", () => {
               }),
           },
         });
-        const turn = yield* thread.startTurn("Approve.");
+        const turn = yield* thread.startTurn("Approve.", {
+          runtimePolicy: { runtimeMode: "approval-required" },
+        });
         const seen: Array<OrchestrationV2RuntimeRequest> = [];
         for (let i = 0; i < 5; i++) {
           const req = yield* turn.awaitRequest((r) => !seen.some((s) => s.id === r.id));

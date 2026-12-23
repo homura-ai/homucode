@@ -52,7 +52,6 @@ import {
   groupSidebarThreadsByProject,
   resolveSidebarFolderDot,
   resolveThreadFolderNewThreadProjectId,
-  sidebarFolderExpansionKeys,
   threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
@@ -62,7 +61,6 @@ import {
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
-import { resolveProjectExpanded } from "../uiStateStore";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import {
   EnvironmentId,

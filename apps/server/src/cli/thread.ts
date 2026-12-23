@@ -28,6 +28,7 @@ import {
   type OrchestratorMcpThreadRun,
   type OrchestratorMcpThreadStatus,
   type OrchestratorMcpThreadTimelineItem,
+  ModelSelection,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";
@@ -275,7 +276,7 @@ export type ThreadTools = ReturnType<typeof makeThreadTools>;
 export const ThreadToolSessionConnector = Context.Reference<typeof mcpToolSession>(
   "@t3tools/server/cli/thread/ThreadToolSessionConnector",
   {
-    defaultValue: () => mcpToolSession,
+    defaultValue: () => (options) => mcpToolSession(options),
   },
 );
 
@@ -1615,6 +1616,7 @@ const ThreadModes = Schema.Struct({
   threadId: ThreadId,
   runtimeMode: Schema.String,
   interactionMode: Schema.String,
+  modelSelection: Schema.optional(ModelSelection),
 });
 
 const threadConfigureCommand = Command.make("configure", {
@@ -1636,7 +1638,7 @@ const threadConfigureCommand = Command.make("configure", {
   json: jsonFlag,
 }).pipe(
   Command.withDescription(
-    "Show a thread's permission and interaction modes, or set them with --runtime-mode and --interaction-mode.",
+    "Show a thread's modes, provider, model, and options, or change them with the matching flags.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -1660,9 +1662,16 @@ const threadConfigureCommand = Command.make("configure", {
             );
           }
           const modes = yield* tools.call("t3_thread_configure", { threadId }, ThreadModes);
-          yield* flags.json
-            ? printJson(modes)
-            : Console.log(`${modes.runtimeMode} ${modes.interactionMode}`);
+          if (flags.json) return yield* printJson(modes);
+          yield* Console.log(`${modes.runtimeMode} ${modes.interactionMode}`);
+          if (modes.modelSelection === undefined) return;
+          const { instanceId, model, options = [] } = modes.modelSelection;
+          yield* Console.log(
+            [
+              `${instanceId}/${model}`,
+              ...options.map((option) => `${option.id}=${option.value}`),
+            ].join("  "),
+          );
         }),
       );
     }).pipe(reportThreadErrors),

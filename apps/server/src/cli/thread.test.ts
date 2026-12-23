@@ -1099,6 +1099,9 @@ it.effect("send passes --mode to t3_thread_send and keeps queue as the default",
     using _session = vi.spyOn(McpBridge, "mcpToolSession").mockReturnValue(
       Effect.succeed({
         call: (tool, args) => {
+          if (tool === "t3_pending_request") {
+            return Effect.succeed({ structuredContent: { requestIds: [] } });
+          }
           if (tool !== "t3_thread_send") return Effect.die(`unexpected ${tool} call`);
           modes.push(args.mode);
           return Effect.succeed({

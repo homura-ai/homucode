@@ -27,7 +27,7 @@ import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as Registry from "./ProviderAdapterRegistry.ts";
 import * as Threads from "./ThreadManagementService.ts";
-import * as Harness from "./testkit/ProviderReplayHarness.ts";
+import * as Harness from "../../testkit/ProviderReplayHarness.ts";
 import * as Config from "./ProjectRouterNoticeConfig.ts";
 import * as Notices from "./ProjectRouterNoticeService.ts";
 import * as Store from "./ProjectRouterNoticeStore.ts";
