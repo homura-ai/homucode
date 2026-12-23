@@ -23,9 +23,23 @@ const show = (value: unknown): string =>
     field instanceof RegExp ? String(field) : field,
   );
 
+/**
+ * A message as its sender typed it: HomuCode stamps the time before it and names the sending
+ * device after it, and stories compare the words between unless they spell those out.
+ */
+const asTyped = (text: string): string =>
+  text
+    .replace(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}: /, "")
+    .replace(/\n\n\[T3\] (?:Sent from:|Automatic message) [^\n]+$/, "");
+
 /** Object fields match partially, arrays element-wise, regexes test strings, the rest by value. */
 export const partial = (expected: unknown, actual: unknown): boolean => {
-  if (expected instanceof RegExp) return typeof actual === "string" && expected.test(actual);
+  if (typeof actual === "string" && (typeof expected === "string" || expected instanceof RegExp)) {
+    return [actual, asTyped(actual)].some((text) =>
+      expected instanceof RegExp ? expected.test(text) : expected === text,
+    );
+  }
+  if (expected instanceof RegExp) return false;
   const e = normalize(expected);
   const a = normalize(actual);
   if (Array.isArray(e)) {

@@ -13,30 +13,31 @@ import { threadShellFromProjection } from "../src/orchestration-v2/ProjectionSto
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
 
 describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
-  it.effect("rejects settling and expectedEmpty metadata claims while a run is active", () => {
-    const story = Story.make({ name: "lifecycle-active-settle" });
-    const t1 = Thread.ref("active-settle");
-    return story(
-      Story.when(Thread.create(t1)),
-      Story.when(Thread.settle(t1)),
-      Story.when(Thread.send(t1, "keep running")),
-      Story.turnStarts(t1, "keep running"),
+  it.effect(
+    "settles a working thread without stopping its run, and rejects expectedEmpty metadata claims",
+    () => {
+      const story = Story.make({ name: "lifecycle-active-settle" });
+      const t1 = Thread.ref("active-settle");
+      return story(
+        Story.when(Thread.create(t1)),
+        Story.when(Thread.settle(t1)),
+        Story.when(Thread.send(t1, "keep running")),
+        Story.turnStarts(t1, "keep running"),
 
-      Story.when(
-        Thread.updateMetadata(t1, { worktreePath: "/tmp/reassigned", expectedEmpty: true }),
-      ),
-      Story.rejected("OrchestratorDispatchError", /is no longer empty/),
+        Story.when(
+          Thread.updateMetadata(t1, { worktreePath: "/tmp/reassigned", expectedEmpty: true }),
+        ),
+        Story.rejected("OrchestratorDispatchError", /is no longer empty/),
 
-      Story.when(Thread.settle(t1)),
-      Story.rejected("OrchestratorDispatchError", /is still running\. Stop it before settling/),
-      Story.projection(t1, (p) => {
-        assert.isNull(p.thread.settledOverride);
-        assert.isNull(p.thread.settledAt);
-        assert.isNotNull(p.thread.unsettledAt);
-      }),
-      Story.emit(Provider.turnCompleted(t1)),
-    );
-  });
+        Story.when(Thread.settle(t1)),
+        Story.projection(t1, (p) => {
+          assert.equal(p.thread.settledOverride, "settled");
+          assert.equal(p.runs[0]?.status, "running");
+        }),
+        Story.emit(Provider.turnCompleted(t1)),
+      );
+    },
+  );
 
   it.effect.each([
     { name: "a native subagent", work: "subagent" as const, settles: false },

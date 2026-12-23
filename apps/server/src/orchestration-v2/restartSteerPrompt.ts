@@ -8,6 +8,7 @@ import { projectComposerContextForProvider } from "@t3tools/shared/composerConte
 import * as Effect from "effect/Effect";
 
 import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
+import { withSentFromLine } from "./MessageSentFrom.ts";
 import { withMessageReferences } from "./NotificationMailbox.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isProviderCommand } from "./runOutput.ts";
@@ -16,9 +17,12 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
   function* (input: {
     readonly attempt: OrchestrationV2RunAttempt;
     readonly attempts: ReadonlyArray<OrchestrationV2RunAttempt>;
+    /** Its text already names its sender. */
     readonly providerMessage: OrchestrationV2ConversationMessage;
     readonly manualResume: boolean;
     readonly session: ProviderAdapterSessionRuntime;
+    /** Names each sender in a line after the text instead of a note before it. */
+    readonly senderLines: boolean;
   }) {
     const { attempt, providerMessage } = input;
     const store = yield* ProjectionStore.ProjectionStoreV2;
@@ -56,13 +60,17 @@ export const restartSteerPrompt = Effect.fn("ProviderTurnStartService.restartSte
     const promptMessages = [...carriedSteers, providerMessage];
     const promptText = promptMessages
       .map((part, index) => {
-        const text = withMessageSenderNote(
-          part,
+        const composed = () =>
           projectComposerContextForProvider({
             text: part.text,
             records: part.context?.records ?? [],
-          }),
-        );
+          });
+        const text =
+          part === providerMessage
+            ? part.text
+            : input.senderLines
+              ? withSentFromLine(composed(), part)
+              : withMessageSenderNote(part, composed());
         return part.createdBy === "user" && promptMessages[index - 1]?.createdBy === "agent"
           ? `User message:\n${text}`
           : text;

@@ -973,7 +973,7 @@ it.effect("does not cancel or resume a run that completes while shutdown intent 
             dispatch: () =>
               Effect.sync(() => {
                 dispatched = true;
-                return {} as never;
+                return { storedEvents: [], replayed: false } as never;
               }),
           }),
         ),
@@ -1271,7 +1271,7 @@ it.effect.each([
               dispatch: () =>
                 Effect.sync(() => {
                   dispatched += 1;
-                  return {} as never;
+                  return { storedEvents: [], replayed: false } as never;
                 }),
             }),
             ServerSettings.layerTest({ continueThreadsAfterServerUpdate: true }),
