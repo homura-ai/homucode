@@ -241,6 +241,8 @@ const KEYBINDING_SEARCH_ITEMS = STATIC_KEYBINDING_COMMANDS.toSorted((left, right
     keybindingCommand: command,
     searchTerms: [command, ...defaultKeys],
     secondary: true,
+    // A command without a default key has no row of its own until the user binds it.
+    ...(defaultKeys.length === 0 ? { targetId: "keybindings" } : {}),
   };
 });
 

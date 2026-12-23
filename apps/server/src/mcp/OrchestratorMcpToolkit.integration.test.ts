@@ -197,8 +197,6 @@ const layerMemorySecretStore = Layer.sync(ServerSecretStore.ServerSecretStore, (
 const layerUnusedScheduledTaskStub = Layer.succeed(
   ScheduledTaskService.ScheduledTaskService,
   ScheduledTaskService.ScheduledTaskService.of({
-    reconcileMadoHomu: () =>
-      Effect.die("ScheduledTaskService.reconcileMadoHomu is unused in this test"),
     list: () => Effect.succeed({ tasks: [] }),
     subscribeList: () => Stream.succeed({ tasks: [] }),
     upsert: () => Effect.die("ScheduledTaskService.upsert is unused in this test"),

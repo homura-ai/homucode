@@ -123,7 +123,6 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
     returnToThread,
     environmentId,
     threadId,
-    navigation,
   ]);
 
   return (

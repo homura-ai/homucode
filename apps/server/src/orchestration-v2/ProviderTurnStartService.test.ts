@@ -665,7 +665,6 @@ it.each([
 });
 
 function makeLocalCommandHarness(input: {
-  readonly madohomu?: boolean;
   readonly text: string;
   /** The provider the new provider thread runs on. */
   readonly driver?: string;
@@ -806,7 +805,6 @@ function makeLocalCommandHarness(input: {
       branch: input.worktreePath === undefined ? null : "feature/restore",
       worktreePath: input.worktreePath ?? null,
       lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-      ...(input.madohomu ? { runtimeMode: "full-access" as const } : {}),
     } as OrchestrationV2ThreadProjection["thread"],
     runs: [
       ...(input.previousNativeSession
@@ -1600,19 +1598,7 @@ function makeLocalCommandHarness(input: {
               };
             }),
         }),
-        layerWorktreeLocation(
-          input.worktreesDir,
-          input.madohomu
-            ? {
-                madohomuEnabled: true,
-                madohomuProjectId: projection.thread.projectId,
-                madohomuMorningBriefTaskId: ScheduledTaskId.make("madohomu-brief"),
-                madohomuThreads: {
-                  [threadId]: { icon: "lucide:leaf", prompt: "Keep the garden healthy" },
-                },
-              }
-            : {},
-        ),
+        layerWorktreeLocation(input.worktreesDir, {}),
         layerNoTaskFolders,
         input.fileSystem === undefined
           ? FileSystem.layerNoop({ exists: () => Effect.succeed(true) })
@@ -4259,33 +4245,6 @@ for (const previousMessages of [[], ["/compact", " /COMPACT "]]) {
       }),
   );
 }
-
-effectIt.effect(
-  "adds MadoHomu title, thread ID and prompt only to provider context, leaving the transcript untouched",
-  () =>
-    Effect.gen(function* () {
-      const harness = makeLocalCommandHarness({
-        text: "Continue",
-        madohomu: true,
-        driver: "codex",
-        message: { scheduledTaskId: ScheduledTaskId.make("madohomu-brief") },
-      });
-      yield* harness.start;
-      const delivered = harness.startTurn.mock.calls[0]?.[0];
-      expect(delivered?.message.text).toContain(
-        `MadoHomu thread ${JSON.stringify(harness.projection().thread.title)}`,
-      );
-      expect(delivered?.message.text).toContain(`T3 thread ID: ${harness.projection().thread.id}`);
-      expect(delivered?.message.text).toContain("Keep the garden healthy");
-      expect(delivered?.message.text).toContain("Icon: lucide:leaf");
-      expect(delivered?.inlineContextLength).toBeGreaterThan(0);
-      expect(harness.resolveRuntimePolicy.mock.calls[0]?.[0].thread).toMatchObject({
-        runtimeMode: "full-access",
-        interactionMode: "plan",
-      });
-      expect(harness.projection().messages.map((message) => message.text)).toEqual(["Continue"]);
-    }),
-);
 
 effectIt.effect("rejects citation expansion before opening a provider session", () =>
   Effect.gen(function* () {

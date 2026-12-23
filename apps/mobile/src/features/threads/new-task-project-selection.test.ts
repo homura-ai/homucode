@@ -7,7 +7,6 @@ import {
   filterProjectScopes,
   getProjectScopeSelectionTarget,
   isSameRepository,
-  madohomuDraftSendBlockReason,
   newTaskDestination,
   newTaskListEnvironmentId,
   newTaskFilteredProject,
@@ -90,31 +89,6 @@ describe("filterProjectScopes", () => {
     ]);
     expect(filterProjectScopes([composed], "resume")).toEqual([composed]);
     expect(filterProjectScopes([decomposed], "résumé")).toEqual([decomposed]);
-  });
-});
-
-describe("madohomuDraftSendBlockReason", () => {
-  it("requires the original machine and project to still be the configured MadoHomu project", () => {
-    const original = makeProject("madohomu", "mac");
-    const origin = { environmentId: original.environmentId, projectId: original.id };
-    const settings = { madohomuEnabled: true, madohomuProjectId: original.id };
-
-    expect(madohomuDraftSendBlockReason(origin, original, settings)).toBeNull();
-    expect(
-      madohomuDraftSendBlockReason(origin, makeProject("madohomu", "server"), settings),
-    ).toContain("Switch this draft back");
-    expect(madohomuDraftSendBlockReason(origin, makeProject("other", "mac"), settings)).toContain(
-      "Switch this draft back",
-    );
-    expect(madohomuDraftSendBlockReason(origin, original, undefined)).toContain("Reconnect");
-    for (const changed of [
-      { ...settings, madohomuEnabled: false },
-      { ...settings, madohomuProjectId: ProjectId.make("other") },
-    ]) {
-      expect(madohomuDraftSendBlockReason(origin, original, changed)).toContain(
-        "MadoHomu settings",
-      );
-    }
   });
 });
 

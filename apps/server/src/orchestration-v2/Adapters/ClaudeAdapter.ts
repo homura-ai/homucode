@@ -2895,8 +2895,7 @@ export function makeClaudeQueryOptions(input: {
         }) +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
             ? ""
-            : t3CodeOrchestrationInstructions({
-                preferNativeSubagents: input.preferNativeSubagents,
+            : t3CodeOrchestrationInstructions(input.preferNativeSubagents, {
                 widgetRouting: input.homeWidgetsAvailable === true,
               }) +
               CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS +

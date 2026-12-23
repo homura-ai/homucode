@@ -365,7 +365,7 @@ export function featureOfferPages(
 function enabledFeatureOffers(
   settings: Pick<ServerSettings, "quickModelSelection">,
 ): ReadonlySet<string> {
-  return new Set([...(settings.quickModelSelection ? ["quick-model"] : [])]);
+  return new Set(settings.quickModelSelection ? ["quick-model"] : []);
 }
 
 export function selectedFeatureOffers(

@@ -394,7 +394,7 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
       );
     }
     if (layout === "stacked") {
-      const arrow = paceArrow(line.window.accounts ?? []);
+      const arrow = paceArrow(line.window);
       const suffix = showStackedLeft ? `${text.left}${arrow}` : arrow.trim();
       const metricWidth = `${line.window.remaining}%`.length * 10 + 8 + estimateSuffixWidth(suffix);
       const stackedLabelWidth = Math.max(0, contentWidth - metricWidth - stackedHeaderGap);

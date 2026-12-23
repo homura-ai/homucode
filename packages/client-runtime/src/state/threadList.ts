@@ -131,6 +131,7 @@ export function resolveThreadListSection(input: {
 
 export type PartitionableThread = Pick<
   EnvironmentThreadShell,
+  | "pendingBackgroundTasks"
   | "archivedAt"
   | "createdAt"
   | "environmentId"

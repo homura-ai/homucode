@@ -142,7 +142,6 @@ describe("searchSettings", () => {
       ["Ask again after a restart", "/settings/agent-behavior"],
       ["Update when agents are idle", "/settings/agent-behavior"],
       ["Show Building Homu settings", "/settings/building-homu"],
-      ["Morning brief", "/settings/madohomu"],
     ] as const) {
       expect(searchSettings(query)[0]?.to, query).toBe(to);
     }
@@ -380,8 +379,8 @@ describe("searchSettings", () => {
   });
 
   it("sends commands without a default binding to the section", () => {
-    expect(searchSettings("thread.stop")[0]).toMatchObject({
-      id: "keybinding-thread.stop",
+    expect(searchSettings("thread.regenerateTitle")[0]).toMatchObject({
+      id: "keybinding-thread.regenerateTitle",
       targetId: "keybindings",
     });
     expect(searchSettings("sidebar.toggle")[0]?.targetId).toBeUndefined();
@@ -419,9 +418,7 @@ describe("searchSettings", () => {
       expect(searchSettings(mSource(offer.title))).toContainEqual(
         expect.objectContaining({
           id: row,
-          to: expect.stringMatching(
-            /^\/settings\/(homucode|madohomu|agent-behavior|building-homu)$/,
-          ),
+          to: expect.stringMatching(/^\/settings\/(homucode|agent-behavior|building-homu)$/),
         }),
       );
     },
@@ -623,8 +620,6 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/beta", "")).toBe("/settings/labs");
     expect(movedSettingsPath("/settings/building-t3", "")).toBe("/settings/building-homu");
     expect(movedSettingsPath("/settings/chat", "status-line")).toBe("/settings/agent-behavior");
-    expect(movedSettingsPath("/settings/general", "madohomu-enabled")).toBe("/settings/madohomu");
-    expect(movedSettingsPath("/settings/general", "madohomu")).toBe("/settings/madohomu");
     expect(movedSettingsPath("/settings/homucode", "subagents")).toBe("/settings/agent-behavior");
     expect(movedSettingsPath("/settings/homucode", "settings-sync")).toBeNull();
     expect(movedSettingsPath("/settings/threads", "thread-title-instructions")).toBeNull();

@@ -190,7 +190,7 @@ function LucideIconPane({
             )
           ) : (
             PROJECT_ICON_CATEGORIES.map((category) => (
-              <section key={category.label} aria-label={m(category.label)}>
+              <section key={m(category.label)} aria-label={m(category.label)}>
                 <PickerSectionLabel>{m(category.label)}</PickerSectionLabel>
                 <IconGrid
                   names={category.icons}
@@ -230,7 +230,7 @@ function EmojiPane({
       <ScrollArea scrollFade className="h-56">
         <div className="space-y-3 p-0.5" onKeyDown={moveGridFocus}>
           {PROJECT_EMOJI_CATEGORIES.map((category) => (
-            <section key={category.label} aria-label={m(category.label)}>
+            <section key={m(category.label)} aria-label={m(category.label)}>
               <PickerSectionLabel>{m(category.label)}</PickerSectionLabel>
               <div className={GRID_CLASS_NAME}>
                 {category.emojis.map((option) => (

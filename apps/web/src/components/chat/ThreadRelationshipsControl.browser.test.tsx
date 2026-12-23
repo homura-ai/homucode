@@ -2,7 +2,6 @@ import "~/index.css";
 import {
   EnvironmentId,
   NodeId,
-  ProjectId,
   ThreadId,
   type OrchestrationV2ThreadFamily,
   type ServerProvider,
@@ -27,13 +26,9 @@ const state = vi.hoisted(() => ({
   threadTitles: {} as Record<string, string>,
   threadTitlesLookup: "settled" as "settled" | "pending" | "failed",
   archivedThreads: [] as unknown[],
-  openThreadInMadoHomu: vi.fn<typeof import("../../madohomu").openThreadInMadoHomu>(),
   readActiveFamily: vi.fn(),
 }));
 
-vi.mock(import("../../madohomu"), () => ({
-  openThreadInMadoHomu: state.openThreadInMadoHomu,
-}));
 vi.mock(import("../../state/use-atom-query-runner"), () => ({
   useAtomQueryRunner: () => state.readActiveFamily,
 }));
@@ -135,7 +130,6 @@ const environmentId = EnvironmentId.make("environment");
 const threadId = ThreadId.make("fork");
 
 function setup() {
-  state.openThreadInMadoHomu.mockReset().mockReturnValue(null);
   state.readActiveFamily.mockReset();
   useRightPanelStore.setState(useRightPanelStore.getInitialState());
   state.commandSucceeds = false;
@@ -241,41 +235,6 @@ it("waits for the title lookup before showing a transfer whose thread has no she
   await using failed = await render(panel);
   await expect.element(failed.getByText(deletedSideChat, { exact: true })).toBeVisible();
 });
-
-it.each([false, true])(
-  "routes a cold merge destination to the correct view (archived: %s)",
-  async (archived) => {
-    setup();
-    const projectId = ProjectId.make("focused-project");
-    state.commandSucceeds = true;
-    state.readActiveFamily.mockResolvedValue({
-      _tag: "Success",
-      value: { threads: archived ? [] : [{ id: "source", projectId }] },
-    });
-    state.openThreadInMadoHomu.mockImplementation((router, ref, knownProjectId) =>
-      knownProjectId === projectId
-        ? router.navigate({ to: "/madohomu", search: { threadId: ref.threadId } })
-        : null,
-    );
-    await using screen = await render(
-      <ThreadRelationshipsPanel
-        environmentId={environmentId}
-        threadId={threadId}
-        showLineage
-        showSideChats
-      />,
-      { router: "/madohomu" },
-    );
-
-    await screen.getByRole("button", { name: "Merge back to source conversation" }).click();
-    await vi.waitFor(() => {
-      expect(screen.router?.state.location.pathname).toBe(
-        archived ? "/environment/source" : "/madohomu",
-      );
-      if (!archived) expect(screen.router?.state.location.search).toEqual({ threadId: "source" });
-    });
-  },
-);
 
 it("opens an idle child beside the thread, and in its place with the modifier", async () => {
   setup();

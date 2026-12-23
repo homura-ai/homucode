@@ -22,7 +22,6 @@ vi.mock("@react-navigation/native", () => ({
     getState: () => undefined,
   }),
 }));
-vi.mock("../../madohomu/madohomuLinkFlag", () => ({ madohomuRouteFlag: () => ({}) }));
 vi.mock("../../../components/ui/SheetHeader", () => ({ SheetHeader: () => null }));
 vi.mock("../../../components/ui/FitSheet", () => ({
   FitSheet: ({ children }: { children: ReactNode }) => children,

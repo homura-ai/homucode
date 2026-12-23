@@ -5980,7 +5980,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             .pipe(mapDispatchError(command))).runs;
     const providerSwitchPlan =
       command.type === "thread.model-selection.set" || command.type === "provider.switch"
-        ? yield* Effect.gen(function* () {
+        ? // oxlint-disable-next-line effecttsgo/nested-effect-gen-yield -- only these commands plan a provider switch
+          yield* Effect.gen(function* () {
             yield* providerAdapters.get(command.modelSelection.instanceId).pipe(
               Effect.mapError(
                 (cause) =>
@@ -7476,7 +7477,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       const directoryChange = command.changeDirectory === true;
       const rootSessions = directoryChange
-        ? yield* Effect.gen(function* () {
+        ? // oxlint-disable-next-line effecttsgo/nested-effect-gen-yield -- only a directory change reads the family's sessions
+          yield* Effect.gen(function* () {
             const records = yield* projectionStore
               .getThreadRecords(root.id, ["runs", "runtimeRequests", "providerSessions"], {
                 turnItemTypes: [],
@@ -9850,6 +9852,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // holds the newest run (still stopping, interrupted, or completed as the Stop arrived),
     // they wait in the held queue for the user's next send. Checked here, in the serialized
     // dispatch, so a Stop that lands after the reviewer service looked still counts.
+    // oxlint-disable-next-line effecttsgo/nested-effect-gen-yield -- early returns decide the held run
     const stoppedRunHoldingFindings = yield* Effect.gen(function* () {
       if (!isAutoreviewFindingsMessageId(command.messageId) || command.createdBy !== "agent") {
         return undefined;

@@ -502,6 +502,7 @@ export const make = Effect.gen(function* () {
         // startup is recovering a crash or a stale quit and a user prompt still needs explicit review.
         if (
           trigger === "startup" &&
+          run.memoryWaiting !== true &&
           retryableMessageIds.has(run.userMessageId) &&
           !earlierResends.some(
             (effect) =>

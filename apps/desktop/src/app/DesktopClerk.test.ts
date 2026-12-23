@@ -1,5 +1,4 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch-in-effect -- Hosted handoff test uses a real localhost listener without an OpenAI account.
-import * as DesktopMadoHomu from "../window/DesktopMadoHomu.ts";
 import * as NodeFS from "node:fs";
 import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
@@ -202,14 +201,9 @@ describe("DesktopClerk", () => {
     );
   });
 
-  it.effect.each([
-    ["before configure", false],
-    ["after configure", false],
-    ["before configure", true],
-    ["after configure", true],
-  ] as const)(
-    "reveals the requested window when a second instance launches %s (MadoHomu: %s)",
-    ([entry, isMadoHomu]) => {
+  it.effect.each(["before configure", "after configure"] as const)(
+    "reveals the requested window when a second instance launches %s",
+    (entry) => {
       storageMock.mockReturnValue(storageAdapter);
       createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
       const quit = vi.fn();
@@ -230,23 +224,12 @@ describe("DesktopClerk", () => {
 
       return Effect.gen(function* () {
         const clerk = yield* DesktopClerk.DesktopClerk;
-        if (entry === "before configure")
-          listeners.get("second-instance")?.({}, isMadoHomu ? ["t3", "--madohomu"] : ["t3"]);
-        yield* clerk.configure().pipe(
-          Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-            open: Effect.sync(() => revealed.resolve("madohomu")),
-            configure: () => Effect.void,
-            setWindowMode: () => Effect.void,
-          }),
-        );
+        if (entry === "before configure") listeners.get("second-instance")?.({}, ["t3"]);
+        yield* clerk.configure();
 
         assert.equal(quit.mock.calls.length, 0);
-        if (entry === "after configure")
-          listeners.get("second-instance")!({}, isMadoHomu ? ["t3", "--madohomu"] : ["t3"]);
-        assert.strictEqual(
-          yield* Effect.promise(() => revealed.promise),
-          isMadoHomu ? "madohomu" : window,
-        );
+        if (entry === "after configure") listeners.get("second-instance")!({}, ["t3"]);
+        assert.strictEqual(yield* Effect.promise(() => revealed.promise), window);
       }).pipe(
         Effect.scoped,
         Effect.provide(layerDesktopClerk(true, [], "darwin", undefined, undefined, listeners)),
@@ -286,13 +269,7 @@ describe("DesktopClerk", () => {
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
       const state = yield* DesktopState.DesktopState;
-      yield* clerk.configure().pipe(
-        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-          open: Effect.void,
-          configure: () => Effect.void,
-          setWindowMode: () => Effect.void,
-        }),
-      );
+      yield* clerk.configure();
       // A restart or update install also sets quitting, but keeps the window and owns the exit.
       yield* Ref.set(state.quitting, true);
       listeners.get("second-instance")!({}, ["t3code"], "/tmp", launcher);
@@ -341,13 +318,7 @@ describe("DesktopClerk", () => {
       listeners.get("open-url")?.({ preventDefault: () => undefined }, launchPair);
       assert.deepEqual(received, []);
 
-      yield* clerk.configure().pipe(
-        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-          open: Effect.void,
-          configure: () => Effect.void,
-          setWindowMode: () => Effect.void,
-        }),
-      );
+      yield* clerk.configure();
       listeners.get("second-instance")!({}, ["t3", later]);
       yield* Effect.promise(() => delivered.promise);
 
@@ -444,13 +415,7 @@ describe("DesktopClerk", () => {
       assert.deepEqual(requestSingleInstanceLockMock.mock.calls, [
         [{ stageLabel: "Beta", execPath: "/opt/T3-Beta.AppImage" }],
       ]);
-      yield* clerk.configure({ relaunch }).pipe(
-        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-          open: Effect.void,
-          configure: () => Effect.void,
-          setWindowMode: () => Effect.void,
-        }),
-      );
+      yield* clerk.configure({ relaunch });
 
       // Clerk OAuth callbacks on the app scheme never trigger a channel-switch prompt.
       listeners.get("second-instance")!(
@@ -528,13 +493,7 @@ it.effect(
     } as unknown as ElectronWindow.ElectronWindow["Service"];
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
-      yield* clerk.configure().pipe(
-        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-          open: Effect.void,
-          configure: () => Effect.void,
-          setWindowMode: () => Effect.void,
-        }),
-      );
+      yield* clerk.configure();
       const event = { preventDefault: vi.fn() };
       listeners.get("open-url")!(event, "t3code-dev://app/auth/callback?code=clerk-code");
       listeners.get("open-url")!(event, "t3code://app/welcome");
@@ -625,13 +584,7 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
         if (entry === "early-second-instance") {
           listeners.get("second-instance")?.({}, ["t3", link]);
         }
-        yield* clerk.configure().pipe(
-          Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-            open: Effect.void,
-            configure: () => Effect.void,
-            setWindowMode: () => Effect.void,
-          }),
-        );
+        yield* clerk.configure();
         if (entry === "open-url") {
           const event = { preventDefault: vi.fn() };
           listeners.get("open-url")!(event, link);
@@ -673,13 +626,7 @@ it.effect("hands web and app links to the renderer and leaves other links alone"
     const pairLink = "t3code://pair?pairingUrl=https%3A%2F%2Fvps.example.com%2F%23token%3Dabc";
     yield* Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
-      yield* clerk.configure().pipe(
-        Effect.provideService(DesktopMadoHomu.DesktopMadoHomu, {
-          open: Effect.void,
-          configure: () => Effect.void,
-          setWindowMode: () => Effect.void,
-        }),
-      );
+      yield* clerk.configure();
       const open = (url: string) => {
         const event = { preventDefault: vi.fn() };
         listeners.get("open-url")!(event, url);

@@ -963,6 +963,7 @@ export const layerWithOptions = (
                   ...credential.config,
                   subagent,
                   mcpProject,
+                  preferNativeSubagents,
                   ...gatewaySignInRequiredFor(threadId),
                   tools: yield* routeThroughGateway(
                     threadId,
@@ -4365,6 +4366,8 @@ export const layerWithOptions = (
                     }
                     // Detaching cancels the idle unload, so archive a delivered child here instead.
                     const archive = (yield* delegatedChildArchive(ownerThreadId)) === "ready";
+                    if (archive && entry.runtime.isThreadArchived?.(providerThread) === true)
+                      return;
                     const unload = (archiveThread: boolean) =>
                       unloadThread({
                         providerThread,

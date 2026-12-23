@@ -856,8 +856,8 @@ export const layer: Layer.Layer<
                   threadId: item.threadId,
                   payload: {
                     ...item,
+                    ...(item.type === "user_message" ? { canSendNow: input.event.canSendNow } : {}),
                     status: input.event.status,
-                    canSendNow: input.event.canSendNow,
                     completedAt: input.event.status === "pending" ? null : occurredAt,
                     updatedAt: occurredAt,
                   },

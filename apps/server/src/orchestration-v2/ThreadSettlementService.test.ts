@@ -1,3 +1,4 @@
+import * as FileSystem from "effect/FileSystem";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -137,36 +138,6 @@ function persistedLink(
 }
 
 describe("isAutoSettlementCandidate", () => {
-  it("keeps threads MadoHomu keeps, only while MadoHomu is on for their project", () => {
-    const kept = {
-      ...DEFAULT_SERVER_SETTINGS,
-      madohomuEnabled: true,
-      madohomuProjectId: ProjectId.make("project-1"),
-      madohomuThreads: { [ThreadId.make("thread-1")]: { icon: null, prompt: "" } },
-    };
-    expect(ThreadSettlementService.isMadoHomuKeptThread(kept, shell())).toBe(true);
-    expect(
-      ThreadSettlementService.isMadoHomuKeptThread(
-        {
-          ...kept,
-          madohomuThreads: {
-            [ThreadId.make("thread-1")]: { icon: null, prompt: "", pinned: false },
-          },
-        },
-        shell(),
-      ),
-    ).toBe(false);
-    expect(
-      ThreadSettlementService.isMadoHomuKeptThread({ ...kept, madohomuEnabled: false }, shell()),
-    ).toBe(false);
-    expect(
-      ThreadSettlementService.isMadoHomuKeptThread(
-        kept,
-        shell({ projectId: ProjectId.make("project-2") }),
-      ),
-    ).toBe(false);
-  });
-
   it("settles a thread whose only background work is a command left running", () => {
     expect(
       ThreadSettlementService.isAutoSettlementCandidate(

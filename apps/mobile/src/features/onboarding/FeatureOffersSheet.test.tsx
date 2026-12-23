@@ -481,8 +481,7 @@ it("fills in choices another server already saved and lets enabled features be t
         settings: {
           ...DEFAULT_SERVER_SETTINGS,
           featureOffersSeen: FEATURE_OFFERS.map((offer) => offer.id),
-          statusLineEnabled: false,
-          madohomuEnabled: true,
+          statusLineEnabled: true,
         },
         environment: mocks.descriptor,
       },
@@ -494,10 +493,9 @@ it("fills in choices another server already saved and lets enabled features be t
     [...screen.container.querySelectorAll('[role="switch"]')]
       .find((button) => button.textContent === label)
       ?.getAttribute("aria-checked");
+  expect(value("Status line")).toBe("true");
+  await screen.click("Status line");
   expect(value("Status line")).toBe("false");
-  expect(value("MadoHomu")).toBe("true");
-  await screen.click("MadoHomu");
-  expect(value("MadoHomu")).toBe("false");
 });
 
 it.each(["Save", "Dismiss sheet", "In 1 hour"])(

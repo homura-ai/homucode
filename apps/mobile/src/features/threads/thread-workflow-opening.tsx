@@ -107,10 +107,7 @@ export function ThreadWorkflowOpening(props: {
         disabled={threadId === null}
         onPress={() => {
           if (threadId !== null)
-            openLinkedThread(
-              { environmentId: String(props.environmentId), threadId },
-              opening.projectId,
-            );
+            openLinkedThread({ environmentId: String(props.environmentId), threadId });
         }}
         className="rounded-lg px-3 py-3 active:bg-subtle"
       >

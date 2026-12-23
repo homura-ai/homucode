@@ -35,8 +35,9 @@ function recordEffect(action: string) {
   state.completed.resolve();
 }
 
-vi.mock("../madohomu", () => ({ startMadoHomuBranchThread: async () => null }));
-vi.mock("../components/CustomSnoozeDialog", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../components/CustomSnoozeDialog", () => ({
+  requestCustomSnooze: vi.fn(async () => ({ snoozedUntil: "2099-01-02T00:00:00Z" })),
+}));
 vi.mock("gt-react", async (importOriginal) => {
   const gt = await importOriginal<typeof import("gt-react")>();
   return { ...gt, useMessages: () => gt.mSource };
@@ -280,8 +281,6 @@ describe("thread menu extras", () => {
     expect(onStartRename).toHaveBeenCalledExactlyOnceWith(row);
   });
 });
-
-describe("thread menu mark unread", () => {});
 
 describe("thread menu snooze", () => {
   it.each([

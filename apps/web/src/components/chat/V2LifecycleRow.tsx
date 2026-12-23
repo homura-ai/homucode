@@ -31,7 +31,6 @@ import {
   resolveHandoffEndpoints,
   type HandoffEndpoints,
   type HandoffTimelineRun,
-  resolveModelSwitchChange,
   resolveModelSwitchLabel,
 } from "@t3tools/client-runtime/handoff";
 import {

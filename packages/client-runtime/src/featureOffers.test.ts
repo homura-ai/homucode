@@ -14,34 +14,44 @@ import {
 
 it("marks every displayed offer seen while applying only opt-ins and preserving future offers", () => {
   const settings = { ...DEFAULT_SERVER_SETTINGS, featureOffersSeen: ["previous-feature"] };
-  const offered = FEATURE_OFFERS.slice(0, 2);
-  const declined = featureOfferSettingsPatch(settings, offered, new Set());
-  expect(declined).toEqual({ featureOffersSeen: ["previous-feature", "madohomu", "quick-model"] });
-  expect(unseenFeatureOffers({ ...settings, ...declined }).map((offer) => offer.id)).toEqual(
-    FEATURE_OFFERS.slice(2)
-      .filter((offer) => !offer.platform)
-      .map((offer) => offer.id),
+  const offered = FEATURE_OFFERS.filter((offer) =>
+    ["quick-model", "apply-model-change-now"].includes(offer.id),
   );
-  expect(featureOfferSettingsPatch(settings, offered, new Set(["madohomu"]))).toMatchObject({
-    madohomuEnabled: true,
+  const declined = featureOfferSettingsPatch(settings, offered, new Set());
+  expect(declined).toEqual({
+    applyModelChangeNow: false,
+    featureOffersSeen: ["previous-feature", "quick-model", "apply-model-change-now"],
+  });
+  expect(unseenFeatureOffers({ ...settings, ...declined }).map((offer) => offer.id)).toEqual(
+    FEATURE_OFFERS.filter((offer) => !offered.includes(offer) && !offer.platform).map(
+      (offer) => offer.id,
+    ),
+  );
+  expect(
+    featureOfferSettingsPatch(settings, offered, new Set(["apply-model-change-now"])),
+  ).toMatchObject({
+    applyModelChangeNow: true,
   });
   expect(
     featureOfferSettingsPatch(settings, FEATURE_OFFERS, new Set(["quick-model"])),
   ).not.toHaveProperty("quickModelSelection");
   const instanceId = ProviderInstanceId.make("codex");
   const quickModelSelection = { instanceId, model: "gpt-6.2-sol" };
-  const enabled = { ...settings, madohomuEnabled: true, quickModelSelection };
+  const enabled = { ...settings, applyModelChangeNow: true, quickModelSelection };
   expect(featureOfferSettingsPatch(enabled, offered, new Set())).toMatchObject({
-    madohomuEnabled: false,
+    applyModelChangeNow: false,
     quickModelSelection: null,
   });
   expect(
     featureOfferSettingsPatch(
       { ...enabled, defaultModelSelection: { instanceId, model: "gpt-6.2-astra" } },
       offered,
-      new Set(["madohomu", "quick-model"]),
+      new Set(["apply-model-change-now", "quick-model"]),
     ),
-  ).toEqual({ featureOffersSeen: ["previous-feature", "madohomu", "quick-model"] });
+  ).toEqual({
+    applyModelChangeNow: true,
+    featureOffersSeen: ["previous-feature", "quick-model", "apply-model-change-now"],
+  });
   const phoneOffer = FEATURE_OFFERS.filter((offer) => offer.platform === "mobile");
   expect(unseenFeatureOffers({ featureOffersSeen: ["faster-phone-launch"] }, "mobile")).toEqual(
     expect.arrayContaining(phoneOffer),
@@ -201,7 +211,7 @@ it("starts from another server's answers only for offers this server has not see
   const done = {
     ...DEFAULT_SERVER_SETTINGS,
     featureOffersSeen: FEATURE_OFFERS.map((offer) => offer.id),
-    madohomuEnabled: true,
+    applyModelChangeNow: true,
     statusLineEnabled: false,
     messageSentFromEnabled: false,
   };
@@ -214,7 +224,7 @@ it("starts from another server's answers only for offers this server has not see
     { label: "msi", settings: done },
   ]);
   expect(prefilled.sourceLabel).toBe("msi");
-  expect(prefilled.selected.has("madohomu")).toBe(true);
+  expect(prefilled.selected.has("apply-model-change-now")).toBe(true);
   expect(prefilled.selected.has("status-line")).toBe(false);
   expect(prefilled.selected.has("sent-from")).toBe(true);
   expect(prefilled.selected.has("settings-sync")).toBe(true);
