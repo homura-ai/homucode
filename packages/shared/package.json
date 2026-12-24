@@ -142,6 +142,10 @@
       "types": "./src/logging.ts",
       "import": "./src/logging.ts"
     },
+    "./errorLog": {
+      "types": "./src/errorLog.ts",
+      "import": "./src/errorLog.ts"
+    },
     "./releaseResource": {
       "types": "./src/releaseResource.ts",
       "import": "./src/releaseResource.ts"

@@ -19,8 +19,10 @@ const redactingCredentials = <Output>(logger: Logger.Logger<unknown, Output>) =>
   );
 
 // consolePretty collapses Cause fields via util.inspect; render them with Cause.pretty like standalone arguments.
-const consolePretty = (): Logger.Logger<unknown, void> => {
-  const pretty = redactingCredentials(Logger.consolePretty());
+const consolePretty = () => prettyCauses(Logger.consolePretty());
+
+const prettyCauses = (logger: Logger.Logger<unknown, void>): Logger.Logger<unknown, void> => {
+  const pretty = redactingCredentials(logger);
   return Logger.make((options) =>
     pretty.log({
       ...options,
@@ -49,7 +51,7 @@ function prettyCauseFields(value: unknown): unknown {
   return changed ? Object.create(prototype, descriptors) : value;
 }
 
-export const layer = Effect.gen(function* () {
+export const layer = Effect.fnUntraced(function* (errorLogger: Logger.Logger<unknown, void>) {
   const config = yield* ServerConfig.ServerConfig;
   const hostName = yield* HostProcess.Hostname;
   const layerMinimumLogLevel = Layer.succeed(References.MinimumLogLevel, config.logLevel);
@@ -68,9 +70,7 @@ export const layer = Effect.gen(function* () {
   // Logger.layer replaces the whole set; name every logger here.
   // OTLP includes traced messages as log records, so also using tracerLogger would duplicate in-span exports.
   const layerLogger = Logger.layer(
-    otlpLogger === undefined
-      ? [consolePretty(), Logger.tracerLogger]
-      : [consolePretty(), otlpLogger],
+    [consolePretty(), prettyCauses(errorLogger), otlpLogger ?? Logger.tracerLogger],
     { mergeWithExisting: false },
   ).pipe(
     Layer.provide(OtlpExporter.layerFlusher),
@@ -79,4 +79,4 @@ export const layer = Effect.gen(function* () {
   );
 
   return Layer.mergeAll(layerLogger, layerMinimumLogLevel);
-}).pipe(Layer.unwrap);
+}, Layer.unwrap);

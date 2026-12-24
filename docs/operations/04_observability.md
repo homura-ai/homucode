@@ -1,6 +1,6 @@
 # Observability
 
-Server observability has three outputs: pretty stdout logs (not persisted locally, except SSH-managed launches at `~/.t3/ssh-launch/<state>/server.log`), a local NDJSON trace file (always on), and optional OTLP export (traces, metrics, logs).
+Server observability has four outputs: pretty stdout logs (not persisted locally, except SSH-managed launches at `~/.t3/ssh-launch/<state>/server.log`), a local NDJSON trace file (always on), a local NDJSON error log (always on), and optional OTLP export (traces, metrics, logs).
 
 ## Local traces and event-loop stalls
 
@@ -18,6 +18,8 @@ t3 trace summary --since 30m --limit 40
 ```
 
 Logs emitted inside an active span (`Effect.log*`) attach as span events unless `T3CODE_OTLP_LOGS_URL` is configured (which exports all log records directly to avoid duplicates).
+
+`server.errors.ndjson` beside the trace file keeps warnings, errors and failed spans long after a busy trace has rotated: 10 backups of 10 MB, owner-only. A failed span (`"level":"FAILURE"`) is written once an hour per span name and first cause line, so counts come from the trace, not this file. The desktop app writes `desktop.errors.ndjson` the same way.
 
 Event-loop stalls (>2 s) write `server.eventLoop.stall` spans and append to `event-loop-stalls.ndjson` beside the trace file. SQLite spans carry `db.connection` (`writer`/`reader`) and `db.lock_wait_ms` (queue wait off the event loop—subtract it before blaming query speed). Metrics live only in-process unless OTLP export is enabled.
 

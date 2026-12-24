@@ -6,6 +6,7 @@ import {
   processServiceInstanceId,
   type SignalExport,
 } from "@t3tools/shared/observability";
+import { makeErrorLog } from "@t3tools/shared/errorLog";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as SharedObservability from "@t3tools/shared/observability";
 import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
@@ -648,6 +649,9 @@ const layerTelemetry = Layer.unwrap(
   Effect.gen(function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
     const endpoints = yield* resolveOtlpEndpoints;
+    const errorLog = yield* makeErrorLog(
+      environment.path.join(environment.logDir, "desktop.errors.ndjson"),
+    );
     // Unpackaged runs launch a script, so Electron reports its own version.
     const serviceVersion = environment.isPackaged
       ? environment.appVersion
@@ -672,9 +676,10 @@ const layerTelemetry = Layer.unwrap(
     // Logger.layer replaces the logger set. tracerLogger would duplicate OTLP in-span messages.
     const layerLogger = Logger.layer(
       endpoints.logs === undefined
-        ? [Logger.consolePretty(), Logger.tracerLogger]
+        ? [Logger.consolePretty(), errorLog.logger, Logger.tracerLogger]
         : [
             Logger.consolePretty(),
+            errorLog.logger,
             OtlpLogger.make({
               url: endpoints.logs.url,
               exportInterval: `${endpoints.logs.export.exportIntervalMs} millis`,
@@ -721,7 +726,7 @@ const layerTelemetry = Layer.unwrap(
           maxBytes: DESKTOP_LOG_FILE_MAX_BYTES,
           maxFiles: DESKTOP_LOG_FILE_MAX_FILES,
           batchWindowMs: DESKTOP_TRACE_BATCH_WINDOW_MS,
-          sink,
+          sink: errorLog.recordFailures(sink),
           ...(delegate ? { delegate } : {}),
         });
 

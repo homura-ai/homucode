@@ -1,3 +1,4 @@
+import { makeErrorLog } from "@t3tools/shared/errorLog";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as HttpObservability from "@t3tools/shared/httpObservability";
 import { makeLocalFileTracer, makeTraceSink } from "@t3tools/shared/observability";
@@ -5,6 +6,7 @@ import * as SharedObservability from "@t3tools/shared/observability";
 import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as References from "effect/References";
 import * as Tracer from "effect/Tracer";
 import * as OtlpExporter from "effect/observability/OtlpExporter";
@@ -22,6 +24,10 @@ import * as OtlpExportFailures from "./OtlpExportFailures.ts";
 export const layer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
+    const path = yield* Path.Path;
+    const errorLog = yield* makeErrorLog(
+      path.join(path.dirname(config.serverTracePath), "server.errors.ndjson"),
+    );
 
     const traces = config.otlpTracesExport;
     const metrics = config.otlpMetricsExport;
@@ -70,7 +76,7 @@ export const layer = Layer.unwrap(
           maxBytes: config.traceMaxBytes,
           maxFiles: config.traceMaxFiles,
           batchWindowMs: config.traceBatchWindowMs,
-          sink,
+          sink: errorLog.recordFailures(sink),
           sampleRoutineSpans,
           ...(delegate ? { delegate } : {}),
         });
@@ -104,7 +110,12 @@ export const layer = Layer.unwrap(
 
     return layerOtelWarnings.pipe(
       Layer.provideMerge(
-        Layer.mergeAll(ServerLogger.layer, layerTraceReferences, layerTracer, metricsLayer),
+        Layer.mergeAll(
+          ServerLogger.layer(errorLog.logger),
+          layerTraceReferences,
+          layerTracer,
+          metricsLayer,
+        ),
       ),
       Layer.provide(
         OtelEnvironment.layerResourceAttributes(config.otelEnvironment.resourceAttributes),

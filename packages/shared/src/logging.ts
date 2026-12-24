@@ -12,6 +12,8 @@ export interface RotatingFileSinkOptions {
   readonly maxBytes: number;
   readonly maxFiles: number;
   readonly throwOnError?: boolean;
+  /** Permissions for new files; the process umask decides when unset. */
+  readonly mode?: number;
 }
 
 export class RotatingFileSinkConfigurationError extends Schema.TaggedError<RotatingFileSinkConfigurationError>()(
@@ -150,6 +152,7 @@ export class RotatingFileSink {
   private readonly maxBytes: number;
   private readonly maxFiles: number;
   private readonly throwOnError: boolean;
+  private readonly mode: number | undefined;
   private readonly rotation: ReturnType<typeof makeRotation<RotatingFileSinkError>>;
   private needsRecovery: boolean;
   private currentSize = 0;
@@ -174,6 +177,7 @@ export class RotatingFileSink {
     this.maxBytes = options.maxBytes;
     this.maxFiles = options.maxFiles;
     this.throwOnError = options.throwOnError ?? false;
+    this.mode = options.mode;
 
     try {
       NodeFS.mkdirSync(NodePath.dirname(this.filePath), { recursive: true });
@@ -230,7 +234,7 @@ export class RotatingFileSink {
         this.currentSize = this.readCurrentSize();
       }
 
-      NodeFS.appendFileSync(this.filePath, buffer);
+      NodeFS.appendFileSync(this.filePath, buffer, { mode: this.mode });
       this.currentSize += buffer.length;
     } catch (cause) {
       if (isRotatingFileSinkError(cause)) {
@@ -306,7 +310,7 @@ export class RotatingFileSink {
 }
 
 export const makeAsyncRotatingFileSink = Effect.fnUntraced(function* (
-  options: Omit<RotatingFileSinkOptions, "throwOnError">,
+  options: Omit<RotatingFileSinkOptions, "throwOnError" | "mode">,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
