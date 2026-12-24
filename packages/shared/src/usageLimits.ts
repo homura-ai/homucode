@@ -1122,18 +1122,24 @@ export function statusLineWindowModels(window: Pick<ServerProviderUsageWindow, "
   return window.modelIds ?? (window.id === "seven_day_fable" ? ["claude-fable"] : undefined);
 }
 
-// API-equivalent dollars per full weekly allowance, measured on pbox in November 2026.
+// API-equivalent dollars per full weekly allowance, measured on pbox through December 2026.
+// Provider quota meters diverge from API token prices: cached input burns less quota per API dollar
+// than output on both Codex (~0.1–0.4x) and Claude (~0.04–0.6x), and gpt-6.3-astra burns ~1.7x more
+// Codex quota per API dollar than gpt-6.2-sol.
 export function weeklyAllowanceUsd(
   provider: "codex" | "claude",
   plan: string | undefined,
   model: string,
 ) {
   if (provider === "codex") {
-    if (plan === "ChatGPT Pro 100 Subscription") return 489;
-    if (plan === "ChatGPT Edu Plus Subscription") return 64;
+    const isAstra63 = /(?:^|[-/])gpt-6\.3-astra(?:-|$)/i.test(model);
+    if (plan === "ChatGPT Pro 100 Subscription") return isAstra63 ? 334 : 573;
+    if (plan === "ChatGPT Plus Subscription" || plan === "ChatGPT Edu Plus Subscription") {
+      return isAstra63 ? 35 : 60;
+    }
   } else if (plan === "Ultra" || plan === "Claude Ultra Subscription") {
-    if (/(?:^|[-/])fable(?:-|$)/i.test(model)) return 811;
-    if (/(?:^|[-/])(?:opus|sonnet|haiku)(?:-|$)/i.test(model)) return 1447;
+    if (/(?:^|[-/])fable(?:-|$)/i.test(model)) return 900;
+    if (/(?:^|[-/])(?:opus|sonnet|haiku)(?:-|$)/i.test(model)) return 1612;
   }
   return null;
 }

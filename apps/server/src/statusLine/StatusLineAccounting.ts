@@ -41,21 +41,32 @@ export class StatusLineAccounting extends Context.Reference<{
   defaultValue: () => ({ read: () => Effect.succeed(null) }),
 }) {}
 
-// Measured plan/API shares from 01-1's subsidy README, November 2026. CLIProxyAPI reports
-// every Claude account as "Claude Subscription", so an untiered one takes Ultra's share.
+// Measured plan/API shares derived from weeklyAllowanceUsd and monthly plan price (4.35 weeks/mo).
+// CLIProxyAPI reports every Claude account as "Claude Subscription", so an untiered one takes Ultra's share.
 const CLAUDE_SUBSCRIPTION_PLANS = new Set([
   "Ultra",
   "Claude Ultra Subscription",
   "Claude Subscription",
 ]);
 
+const WEEKS_PER_MONTH = 4.35;
+
 function subscriptionShare(provider: "codex" | "claude", plan: string | undefined, model: string) {
-  if (provider === "codex" && plan === "ChatGPT Pro 100 Subscription") return 0.047;
-  if (provider === "claude" && plan !== undefined && CLAUDE_SUBSCRIPTION_PLANS.has(plan)) {
-    if (/(?:^|[-/])fable(?:-|$)/i.test(model)) return 0.057;
-    if (/(?:^|[-/])(?:opus|sonnet|haiku)(?:-|$)/i.test(model)) return 0.032;
+  if (plan === undefined) return null;
+  let monthlyPrice: number | null = null;
+  let resolvedPlan = plan;
+  if (provider === "codex") {
+    if (plan === "ChatGPT Pro 100 Subscription") monthlyPrice = 100;
+    else if (plan === "ChatGPT Plus Subscription" || plan === "ChatGPT Edu Plus Subscription") {
+      monthlyPrice = 20;
+    }
+  } else if (CLAUDE_SUBSCRIPTION_PLANS.has(plan)) {
+    monthlyPrice = 200;
+    resolvedPlan = "Claude Ultra Subscription";
   }
-  return null;
+  if (monthlyPrice === null) return null;
+  const allowance = weeklyAllowanceUsd(provider, resolvedPlan, model);
+  return allowance === null ? null : monthlyPrice / (allowance * WEEKS_PER_MONTH);
 }
 
 interface StatusLinePlans {

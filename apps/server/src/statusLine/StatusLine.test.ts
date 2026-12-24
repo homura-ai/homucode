@@ -191,8 +191,8 @@ it.effect("prices each routed account separately", () =>
     );
     assert.deepStrictEqual(result, {
       weeklyUsageByAccount: [
-        { id: "pro", label: "Work", percent: 200 / 489 },
-        { id: "edu", label: null, percent: 100 / 64 },
+        { id: "pro", label: "Work", percent: 200 / 573 },
+        { id: "edu", label: null, percent: 100 / 60 },
       ],
       partial: false,
     });
@@ -313,7 +313,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
       false,
     );
     assert.strictEqual(ultra.apiCostUsd, 20);
-    const claudePercent = 1000 / 1447 + 1000 / 811;
+    const claudePercent = 1000 / 1612 + 1000 / 900;
     assert.deepStrictEqual(ultra.weeklyUsagePercent, [claudePercent, claudePercent]);
     for (const plan of ["Claude Subscription", "Claude Pro Subscription"]) {
       assert.isUndefined(
@@ -338,8 +338,20 @@ it.effect("converts measured weekly allowances per account and model", () =>
         [priced],
         false,
       ).weeklyUsagePercent,
-      [1000 / 489, 1000 / 64],
+      [1000 / 573, 1000 / 60],
     );
+    const codexPlusAstra = summarizeStatusLineCost(
+      "codex",
+      {
+        weekly: ["ChatGPT Plus Subscription"],
+        legacy: "ChatGPT Plus Subscription",
+      },
+      [record("gpt-6.3-astra")],
+      [priced],
+      false,
+    );
+    assert.deepStrictEqual(codexPlusAstra.weeklyUsagePercent, [1000 / 35, 1000 / 35]);
+    assert.strictEqual(codexPlusAstra.subscriptionCostUsd, 10 * (20 / (35 * 4.35)));
     assert.strictEqual(
       summarizeStatusLineCost(
         "codex",
