@@ -28,6 +28,7 @@ export class BackgroundPolicy extends Context.Service<
       sessionId: AuthSessionId,
       rpcClientId: RpcClientId,
       input: ClientActivityReportInput,
+      options?: { readonly remote?: boolean },
     ) => Effect.Effect<void>;
     readonly removeRpcClient: (
       sessionId: AuthSessionId,
@@ -68,19 +69,24 @@ function leaseKey(lease: Pick<ClientActivityLease, "sessionId" | "rpcClientId" |
   return JSON.stringify([lease.sessionId, lease.rpcClientId, lease.clientId]);
 }
 
+interface StoredClientActivityLease {
+  readonly lease: ClientActivityLease;
+  readonly remote: boolean;
+}
+
 function upsertClientActivityLease(
-  leases: ReadonlyMap<string, ClientActivityLease>,
-  lease: ClientActivityLease,
+  leases: ReadonlyMap<string, StoredClientActivityLease>,
+  entry: StoredClientActivityLease,
   now: DateTime.Utc,
-): Map<string, ClientActivityLease> {
+): Map<string, StoredClientActivityLease> {
   const next = new Map(leases);
   for (const [key, current] of next) {
-    if (!isLeaseActive(current, now)) {
+    if (!isLeaseActive(current.lease, now)) {
       next.delete(key);
     }
   }
 
-  const key = leaseKey(lease);
+  const key = leaseKey(entry.lease);
   if (!next.has(key)) {
     let connectionLeaseCount = 0;
     let oldestConnectionLease:
@@ -90,11 +96,14 @@ function upsertClientActivityLease(
         }
       | undefined;
     for (const [currentKey, current] of next) {
-      if (current.sessionId !== lease.sessionId || current.rpcClientId !== lease.rpcClientId) {
+      if (
+        current.lease.sessionId !== entry.lease.sessionId ||
+        current.lease.rpcClientId !== entry.lease.rpcClientId
+      ) {
         continue;
       }
       connectionLeaseCount += 1;
-      const updatedAtMs = DateTime.toEpochMillis(current.updatedAt);
+      const updatedAtMs = DateTime.toEpochMillis(current.lease.updatedAt);
       if (oldestConnectionLease === undefined || updatedAtMs < oldestConnectionLease.updatedAtMs) {
         oldestConnectionLease = { key: currentKey, updatedAtMs };
       }
@@ -107,7 +116,7 @@ function upsertClientActivityLease(
     }
   }
 
-  next.set(key, lease);
+  next.set(key, entry);
   return next;
 }
 
@@ -124,20 +133,30 @@ function hasThermalPressure(hostPower: HostPowerSnapshot): boolean {
   return hostPower.thermalState === "serious" || hostPower.thermalState === "critical";
 }
 
-function isHostConstrained(
+function isHostPowerConstrained(
   hostPower: HostPowerSnapshot,
   settings: ResolvedBackgroundActivitySettings,
 ): boolean {
   if (hostPower.stale) return false;
-  if (
-    hostPower.suspended ||
-    (settings.pauseWhenHostLocked && hostPower.locked === "true") ||
-    hasThermalPressure(hostPower)
-  ) {
+  if (hostPower.suspended || hasThermalPressure(hostPower)) {
     return true;
   }
   if (settings.pauseWhenHostLowPower && hostPower.lowPowerMode === "true") return true;
   return settings.pauseWhenOnBattery && hostPower.onBattery === "true";
+}
+
+function isHostLocked(
+  hostPower: HostPowerSnapshot,
+  settings: ResolvedBackgroundActivitySettings,
+): boolean {
+  return !hostPower.stale && settings.pauseWhenHostLocked && hostPower.locked === "true";
+}
+
+function isHostConstrained(
+  hostPower: HostPowerSnapshot,
+  settings: ResolvedBackgroundActivitySettings,
+): boolean {
+  return isHostPowerConstrained(hostPower, settings) || isHostLocked(hostPower, settings);
 }
 
 function isClientConstrained(
@@ -165,30 +184,36 @@ function leaseMayRunScopedWork(
 
 function computeSnapshot(input: {
   readonly hostPower: HostPowerSnapshot;
-  readonly leases: ReadonlyMap<string, ClientActivityLease>;
+  readonly leases: ReadonlyMap<string, StoredClientActivityLease>;
   readonly now: DateTime.Utc;
   readonly settings: ResolvedBackgroundActivitySettings;
   readonly updatedAt: DateTime.Utc;
 }): BackgroundPolicySnapshot {
-  const activeLeases = [...input.leases.values()].filter((lease) =>
-    isLeaseActive(lease, input.now),
+  const activeEntries = [...input.leases.values()].filter((entry) =>
+    isLeaseActive(entry.lease, input.now),
   );
-  const foregroundLeases = activeLeases.filter((lease) => isForegroundLease(lease, input.now));
+  const foregroundEntries = activeEntries.filter((entry) =>
+    isForegroundLease(entry.lease, input.now),
+  );
   const activeScopeKeys = new Set<string>();
-  for (const lease of activeLeases) {
-    for (const scope of lease.scopes) {
+  for (const entry of activeEntries) {
+    for (const scope of entry.lease.scopes) {
       activeScopeKeys.add(scopeKey(scope));
     }
   }
+  const hostLocked = isHostLocked(input.hostPower, input.settings);
 
   return {
     hostPower: input.hostPower,
-    leases: activeLeases,
-    activeForegroundLeaseCount: foregroundLeases.length,
+    leases: activeEntries.map((entry) => entry.lease),
+    activeForegroundLeaseCount: foregroundEntries.length,
     activeScopeKeys: [...activeScopeKeys].toSorted(),
     shouldRunOpportunisticWork:
-      foregroundLeases.some((lease) => !isClientConstrained(lease, input.settings)) &&
-      !isHostConstrained(input.hostPower, input.settings),
+      !isHostPowerConstrained(input.hostPower, input.settings) &&
+      foregroundEntries.some(
+        (entry) =>
+          (!hostLocked || entry.remote) && !isClientConstrained(entry.lease, input.settings),
+      ),
     updatedAt: input.updatedAt,
   };
 }
@@ -197,7 +222,7 @@ function computeSnapshot(input: {
 export const make = Effect.fn("background.policy.make")(function* () {
   const hostPowerMonitor = yield* HostPowerMonitor.HostPowerMonitor;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
-  const leasesRef = yield* Ref.make(new Map<string, ClientActivityLease>());
+  const leasesRef = yield* Ref.make(new Map<string, StoredClientActivityLease>());
 
   const backgroundActivitySettings = serverSettings.getSettings.pipe(
     Effect.map(resolveServerBackgroundActivitySettings),
@@ -216,7 +241,7 @@ export const make = Effect.fn("background.policy.make")(function* () {
 
   const reportClientActivity: BackgroundPolicy["Service"]["reportClientActivity"] = Effect.fn(
     "BackgroundPolicy.reportClientActivity",
-  )(function* (sessionId, rpcClientId, input) {
+  )(function* (sessionId, rpcClientId, input, options) {
     const ttlMs = Math.min(Math.max(input.ttlMs ?? DEFAULT_LEASE_TTL_MS, 1_000), MAX_LEASE_TTL_MS);
     const now = yield* DateTime.now;
     const expiresAt = DateTime.add(now, { milliseconds: ttlMs });
@@ -234,7 +259,10 @@ export const make = Effect.fn("background.policy.make")(function* () {
       updatedAt: now,
       expiresAt,
     };
-    yield* Ref.update(leasesRef, (leases) => upsertClientActivityLease(leases, lease, now));
+    const remote = options?.remote === true || input.clientKind === "mobile";
+    yield* Ref.update(leasesRef, (leases) =>
+      upsertClientActivityLease(leases, { lease, remote }, now),
+    );
   });
 
   const removeRpcClient: BackgroundPolicy["Service"]["removeRpcClient"] = (
@@ -243,8 +271,8 @@ export const make = Effect.fn("background.policy.make")(function* () {
   ) =>
     Ref.update(leasesRef, (leases) => {
       const next = new Map(leases);
-      for (const [key, lease] of next) {
-        if (lease.sessionId === sessionId && lease.rpcClientId === rpcClientId) {
+      for (const [key, entry] of next) {
+        if (entry.lease.sessionId === sessionId && entry.lease.rpcClientId === rpcClientId) {
           next.delete(key);
         }
       }
@@ -254,13 +282,25 @@ export const make = Effect.fn("background.policy.make")(function* () {
   const shouldRunScopeWork: BackgroundPolicy["Service"]["shouldRunScopeWork"] = Effect.fn(
     "BackgroundPolicy.shouldRunScopeWork",
   )(function* (scope) {
-    const [current, settings] = yield* Effect.all([snapshot, backgroundActivitySettings]);
-    if (isHostConstrained(current.hostPower, settings)) {
+    const [hostPower, leases, now, settings] = yield* Effect.all([
+      hostPowerMonitor.snapshot,
+      Ref.get(leasesRef),
+      DateTime.now,
+      backgroundActivitySettings,
+    ]);
+    if (isHostPowerConstrained(hostPower, settings)) {
       return false;
     }
-    return current.leases.some((lease) =>
-      leaseMayRunScopedWork(lease, scope, current.updatedAt, settings),
-    );
+    const hostLocked = isHostLocked(hostPower, settings);
+    for (const entry of leases.values()) {
+      if (
+        (!hostLocked || entry.remote) &&
+        leaseMayRunScopedWork(entry.lease, scope, now, settings)
+      ) {
+        return true;
+      }
+    }
+    return false;
   });
 
   const shouldRunHostWork = Effect.all([
@@ -280,8 +320,8 @@ export const make = Effect.fn("background.policy.make")(function* () {
           const now = yield* DateTime.now;
           yield* Ref.update(leasesRef, (leases) => {
             const next = new Map(leases);
-            for (const [key, lease] of next) {
-              if (!isLeaseActive(lease, now)) {
+            for (const [key, entry] of next) {
+              if (!isLeaseActive(entry.lease, now)) {
                 next.delete(key);
               }
             }

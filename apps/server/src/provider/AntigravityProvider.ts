@@ -61,7 +61,9 @@ const SIGN_IN_MESSAGE = "Sign in with Google to use Antigravity.";
 const AUTH_UNCHECKED_MESSAGE =
   "Antigravity is installed. Google account access is not checked yet.";
 // Each read launches agy, which unpacks about 1 GB, so minute-long health checks read less often.
+// Slack prevents startup or probe-duration jitter from skipping a 5-minute periodic refresh to 10 minutes.
 const USAGE_REFRESH_INTERVAL_MS = 5 * 60_000;
+const USAGE_REFRESH_SLACK_MS = 15_000;
 // Never relabel existing windows when the profile gains or loses an address.
 const isOtherAccount = (draft: ServerProviderDraft, email: string | undefined) =>
   draft.auth.email?.toLowerCase() !== email?.toLowerCase() &&
@@ -398,7 +400,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
     if (
       throttled &&
       lastUsageReadAt !== undefined &&
-      now - lastUsageReadAt < USAGE_REFRESH_INTERVAL_MS
+      now - lastUsageReadAt < USAGE_REFRESH_INTERVAL_MS - USAGE_REFRESH_SLACK_MS
     ) {
       return;
     }

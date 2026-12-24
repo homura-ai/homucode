@@ -192,6 +192,12 @@ function isForwarded(request: HttpServerRequest.HttpServerRequest): boolean {
   );
 }
 
+export function isLoopbackClientRequest(request: HttpServerRequest.HttpServerRequest): boolean {
+  if (request.headers["cf-ray"] !== undefined || isForwarded(request)) return false;
+  const peer = readRemoteAddressFromSource(request.source);
+  return peer !== undefined && isLoopbackIpAddress(peer);
+}
+
 export function isDirectRouteRequest(request: HttpServerRequest.HttpServerRequest): boolean {
   // Cloudflare tunnels can look like loopback even with no forwarded address.
   if (request.headers["cf-ray"] !== undefined) return false;
