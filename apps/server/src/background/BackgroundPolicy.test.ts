@@ -195,6 +195,67 @@ describe("BackgroundPolicy", () => {
     }).pipe(Effect.provide(layerFor(nominalHostPower))),
   );
 
+  it.effect("keeps remote and mobile leases active when the host screen is locked", () =>
+    Effect.gen(function* () {
+      const policy = yield* BackgroundPolicy.BackgroundPolicy;
+      const scope = { type: "provider-status" } as const;
+
+      // Local desktop and local web leases pause when the host screen is locked.
+      yield* policy.reportClientActivity(
+        AuthSessionId.make("local-session"),
+        RpcClientId.make(1),
+        makeReport({
+          clientId: "local-desktop",
+          clientKind: "desktop-renderer",
+          scopes: [scope],
+        }),
+      );
+      assert.equal(yield* policy.shouldRunScopeWork(scope), false);
+      assert.equal((yield* policy.snapshot).shouldRunOpportunisticWork, false);
+      assert.equal(yield* policy.shouldRunHostWork, false);
+
+      // A remote web client keeps scoped and opportunistic work active.
+      yield* policy.reportClientActivity(
+        AuthSessionId.make("remote-web"),
+        RpcClientId.make(2),
+        makeReport({
+          clientId: "omen-browser",
+          clientKind: "web",
+          scopes: [scope],
+        }),
+        { remote: true },
+      );
+      assert.equal(yield* policy.shouldRunScopeWork(scope), true);
+      assert.equal((yield* policy.snapshot).shouldRunOpportunisticWork, true);
+      assert.equal(yield* policy.shouldRunHostWork, false);
+
+      // Removing the remote web lease falls back to paused while only local remains.
+      yield* policy.removeRpcClient(AuthSessionId.make("remote-web"), RpcClientId.make(2));
+      assert.equal(yield* policy.shouldRunScopeWork(scope), false);
+
+      // A mobile client is always treated as remote even without the explicit option.
+      yield* policy.reportClientActivity(
+        AuthSessionId.make("mobile-session"),
+        RpcClientId.make(3),
+        makeReport({
+          clientId: "phone",
+          clientKind: "mobile",
+          scopes: [scope],
+        }),
+      );
+      assert.equal(yield* policy.shouldRunScopeWork(scope), true);
+      assert.equal((yield* policy.snapshot).shouldRunOpportunisticWork, true);
+    }).pipe(
+      Effect.provide(
+        layerFor({
+          ...nominalHostPower,
+          locked: "true",
+          stale: false,
+        }),
+      ),
+    ),
+  );
+
   it.effect("battery saver profile pauses scoped work on battery", () =>
     Effect.gen(function* () {
       const policy = yield* BackgroundPolicy.BackgroundPolicy;

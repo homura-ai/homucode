@@ -2,6 +2,8 @@
 
 Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pingdotgg/t3code). The [README](./README.md#changes-compared-to-t3-code) has a short summary.
 
+- **Remote quota refreshes on locked hosts.** Active remote web and mobile clients keep background provider and hub quota refreshes running even when the host machine's screen is locked, and 5-minute periodic quota checks for CLIProxyAPI hubs and Antigravity tolerate startup and probe timing jitter instead of skipping to 10 minutes.
+
 - **Antigravity status line.** The five-hour and weekly limits follow the selected model’s subscription pool. Gemini models such as Neon use the Gemini pool. Claude and GPT share a separate pool.
 
 - **Fast worktree checkout on Linux.** Settings → Labs → Fast worktree checkout also works on Linux when the T3 home is on a filesystem with reflinks (Btrfs, XFS, bcachefs): new worktrees are reflink clones of a cached checkout, so they take almost no extra disk until files change. Upstream offers it on macOS only. Other filesystems keep Git's normal checkout and don't show the setting. See [Fast worktree checkout](./docs/user/project-settings.md#fast-worktree-checkout).

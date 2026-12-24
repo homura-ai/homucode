@@ -203,7 +203,9 @@ function missingManagementKey(config: UsageLimitSourceConfig): string {
 }
 
 // Each hub read makes management calls for every account, so minute-long health checks read it less often.
+// Slack prevents startup or timer jitter from skipping a 5-minute periodic refresh to 10 minutes.
 const HUB_AUTOMATIC_READ_INTERVAL_MS = 5 * 60_000;
+const HUB_AUTOMATIC_READ_SLACK_MS = 15_000;
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -444,7 +446,9 @@ export const make = Effect.gen(function* () {
             automatic && config.kind === "cliproxy"
               ? previous.find((source) => source.id === id)
               : undefined;
-          return last && now - Date.parse(last.checkedAt) < HUB_AUTOMATIC_READ_INTERVAL_MS
+          return last &&
+            now - Date.parse(last.checkedAt) <
+              HUB_AUTOMATIC_READ_INTERVAL_MS - HUB_AUTOMATIC_READ_SLACK_MS
             ? Effect.succeed(last)
             : readSource(id as UsageLimitSourceId, config);
         },

@@ -358,7 +358,11 @@ import * as VcsProjectConfig from "./vcs/VcsProjectConfig.ts";
 import * as PairingGrantStore from "./auth/PairingGrantStore.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";
-import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
+import {
+  isDirectRouteRequest,
+  isLoopbackClientRequest,
+  isTailscalePeerRequest,
+} from "./auth/utils.ts";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import { isNetworkPath } from "@t3tools/shared/path";
 import * as RelayClient from "@t3tools/shared/relayClient";
@@ -2874,7 +2878,10 @@ export const layerServerConfigWsRpc = (options: {
     }),
   );
 
-export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSessionId) =>
+export const layerServerLifecycleAndTelemetryWsRpc = (
+  currentSessionId: AuthSessionId,
+  remoteClient = false,
+) =>
   ServerLifecycleAndTelemetryWsRpcGroup.toLayer(
     Effect.gen(function* () {
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
@@ -2910,6 +2917,7 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
                 currentSessionId,
                 RpcClientId.make(metadata.client.id),
                 input,
+                { remote: remoteClient },
               ),
             ),
           ),
@@ -3408,6 +3416,7 @@ const layerWsRpc = (
   /** A direct connection can upload files above the usual limit. */
   directFileAttachments?: ExecutionEnvironmentCapabilities["fileAttachments"],
   clientDeviceName?: string,
+  remoteClient?: boolean,
 ) =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -3430,7 +3439,7 @@ const layerWsRpc = (
           settingsClient,
           directFileAttachments,
         }),
-        layerServerLifecycleAndTelemetryWsRpc(currentSession.sessionId),
+        layerServerLifecycleAndTelemetryWsRpc(currentSession.sessionId, remoteClient),
         layerAuthAccessWsRpc(currentSession.sessionId),
         layerOrchestrationReadWsRpc,
         layerOrchestrationDispatchWsRpc({
@@ -5264,6 +5273,7 @@ export interface WsConnectionContext {
   readonly settingsClient: ServerSettings.SettingsClient;
   readonly directFileAttachments?: ExecutionEnvironmentCapabilities["fileAttachments"] | undefined;
   readonly clientDeviceName?: string | undefined;
+  readonly remoteClient?: boolean | undefined;
   readonly middleware: Layer.Layer<RpcScopeAuthorization | RpcInstrumentation.RpcInstrumentation>;
 }
 
@@ -5360,6 +5370,10 @@ export const makeWsRoute = <E, R>(
             }
           : undefined,
         clientDeviceName: readClientDeviceName(request),
+        remoteClient:
+          !isLoopbackClientRequest(request) ||
+          clientAnalyticsProps.connectionMethod === "relay" ||
+          clientAnalyticsProps.connectionMethod === "ssh",
         middleware,
       };
       const rpcWebSocketHttpEffect = yield* Effect.gen(function* () {
@@ -5446,6 +5460,7 @@ export const layer = Layer.unwrap(
                     connection.settingsClient,
                     connection.directFileAttachments,
                     connection.clientDeviceName,
+                    connection.remoteClient,
                   ),
                 ),
               ),

@@ -1048,3 +1048,63 @@ it.effect(
     });
   },
 );
+
+it.effect(
+  "does not skip the 5-minute cliproxy refresh when startup checked slightly after t=0",
+  () => {
+    let authFileCalls = 0;
+    const client = HttpClient.make((request, url) =>
+      Effect.sync(() => {
+        if (url.pathname.endsWith("/auth-files")) {
+          authFileCalls += 1;
+          return HttpClientResponse.fromWeb(request, Response.json({ files: [] }));
+        }
+        return HttpClientResponse.fromWeb(request, Response.json({}));
+      }),
+    );
+    return Effect.gen(function* () {
+      const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
+      const sources = yield* UsageLimitSources.make;
+      // Simulate a read landing 1 second after the 5-minute periodic timer armed at t=0.
+      yield* TestClock.adjust("1 second");
+      yield* sources.refresh;
+      expect(authFileCalls).toBe(2);
+
+      // Advance to the 5-minute tick (299s after last read) with an active provider-status lease;
+      // must refresh rather than skipping to 10m.
+      yield* TestClock.adjust("4 minutes");
+      yield* backgroundPolicy.reportClientActivity(
+        AuthSessionId.make("session-1"),
+        RpcClientId.make(1),
+        {
+          clientId: "test-client",
+          clientKind: "web",
+          visible: true,
+          focused: true,
+          recentlyInteracted: true,
+          scopes: [{ type: "provider-status" }],
+          ttlMs: 120_000,
+          observedAt: yield* DateTime.now,
+        },
+      );
+      yield* TestClock.adjust("59 seconds");
+      expect(authFileCalls).toBe(3);
+    }).pipe(
+      Effect.provide(
+        layerUsageTestEnv(
+          {
+            usageLimitSources: {
+              [UsageLimitSourceId.make("hub")]: {
+                kind: "cliproxy",
+                url: "http://127.0.0.1:8317",
+                managementKey: "test-key",
+                enabled: true,
+              },
+            },
+          },
+          client,
+        ),
+      ),
+    );
+  },
+);
