@@ -1188,7 +1188,7 @@ describe("buildStatusLineInput", () => {
         },
       ],
     });
-    expect(grouped.customBars?.[0]?.usedPercent).toBeCloseTo((20 * 489 + 80 * 64) / (489 + 64));
+    expect(grouped.customBars?.[0]?.usedPercent).toBeCloseTo((20 * 573 + 80 * 60) / (573 + 60));
   });
 
   it("builds custom bars from tracked quota and reported metric values", () => {
