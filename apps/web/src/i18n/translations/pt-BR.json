@@ -23912,6 +23912,8 @@
   "ffc38102d2a1db5e": "Configurações da linha de status",
   "00f51a6430e3c5cd": "window ended",
   "7783246c7e690305": ["resets in ", ["time"]],
+  "222febaf80bd2401": "Desatualizado",
+  "de683cfe1bc46dce": ["Desatualizado, última atualização há ", ["time"]],
   "a442d81d9c50941e": [["percent"], "% restante"],
   "f6e6b2393adb4f79": ["Previsão de ", ["percent"], "% restante na redefinição"],
   "bdf8551a845bee99": ["Ritmo de consumo da cota: ", ["percent"], "%"],

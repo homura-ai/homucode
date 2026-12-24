@@ -24015,6 +24015,8 @@
   "ffc38102d2a1db5e": "Paramètres de la ligne d’état",
   "00f51a6430e3c5cd": "window ended",
   "7783246c7e690305": ["resets in ", ["time"]],
+  "222febaf80bd2401": "Obsolète",
+  "de683cfe1bc46dce": ["Obsolète, dernière mise à jour il y a ", ["time"]],
   "a442d81d9c50941e": [["percent"], " % restants"],
   "f6e6b2393adb4f79": ["Il devrait rester ", ["percent"], " % à la réinitialisation"],
   "bdf8551a845bee99": ["Rythme de consommation du quota : ", ["percent"], " %"],

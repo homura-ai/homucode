@@ -23609,6 +23609,8 @@
   "ffc38102d2a1db5e": "Status line settings",
   "00f51a6430e3c5cd": "window ended",
   "7783246c7e690305": ["resets in ", ["time"]],
+  "222febaf80bd2401": "Out of date",
+  "de683cfe1bc46dce": ["Out of date, last updated ", ["time"], " ago"],
   "a442d81d9c50941e": [["percent"], "% remaining"],
   "f6e6b2393adb4f79": [["percent"], "% projected remaining at reset"],
   "bdf8551a845bee99": ["Quota pace ", ["percent"], "%"],

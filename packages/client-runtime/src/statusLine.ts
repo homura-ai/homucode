@@ -7,6 +7,7 @@ import type {
   StatusLineCustomBar,
   StatusLineMetricValues,
   StatusLineRateEstimator,
+  StatusLineRenderResult,
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import {
@@ -27,6 +28,7 @@ import {
   usageWindowForForecast,
   weeklyAllowanceUsd,
 } from "@t3tools/shared/usageLimits";
+import { Atom } from "effect/reactivity";
 
 import type { ContextWindowSnapshot } from "./state/contextWindow.ts";
 import { resolveProviderInstanceDisplayName } from "./state/providerInstanceDisplay.ts";
@@ -50,13 +52,43 @@ export interface StatusLineInputSource {
   readonly statusLineWeeklyBurnTauMinutes?: number | undefined;
   readonly statusLineSessionRateEstimator?: StatusLineRateEstimator | undefined;
   readonly statusLineWeeklyRateEstimator?: StatusLineRateEstimator | undefined;
-  readonly customStarts?: Readonly<Record<string, string>> | undefined;
   readonly statusLineSessionTargetPercentPerHour?: number | null | undefined;
   readonly statusLineWeeklyTargetPercentPerHour?: number | null | undefined;
   readonly statusLineAccountNames?: Readonly<Record<string, string>> | undefined;
   readonly statusLineBarOrder?: readonly string[] | undefined;
   readonly statusLineCustomBars?: readonly StatusLineCustomBar[] | undefined;
-  readonly statusLineMetrics?: StatusLineMetricValues | undefined;
+  readonly statusLineMetricsSample?: StatusLineMetricsSample | null | undefined;
+}
+
+const METRICS_STALE_MS = 10 * 60_000;
+
+/** The last good output of an environment's metrics and start-time commands. */
+export interface StatusLineMetricsSample {
+  readonly metrics: StatusLineMetricValues | undefined;
+  readonly metricsAtMs: number;
+  readonly customStarts: Readonly<Record<string, string>> | undefined;
+}
+
+/** Kept per environment and command, so thread switches and remounts still have the last reading. */
+export const statusLineMetricsSampleAtom = Atom.family((_key: string) =>
+  Atom.make<StatusLineMetricsSample | null>(null).pipe(Atom.keepAlive),
+);
+
+/** A result without metrics, or without one bar's start time, is a failed reading: keep the last. */
+export function nextStatusLineMetricsSample(
+  previous: StatusLineMetricsSample | null,
+  result: Pick<StatusLineRenderResult, "metrics" | "customStarts">,
+  requestedAtMs: number,
+): StatusLineMetricsSample {
+  // Threads poll independently, so a slow poll can land after a newer one.
+  if (previous !== null && requestedAtMs < previous.metricsAtMs) return previous;
+  return {
+    metrics: result.metrics ?? previous?.metrics,
+    metricsAtMs: result.metrics ? requestedAtMs : (previous?.metricsAtMs ?? 0),
+    customStarts: result.customStarts
+      ? { ...previous?.customStarts, ...result.customStarts }
+      : previous?.customStarts,
+  };
 }
 
 export type StatusLineUsageSource = Pick<
@@ -424,7 +456,10 @@ export function statusLineInputModelName(
 }
 
 export interface StatusLineLimit {
-  readonly remainingPercent: number;
+  /** null when the source has not reported a value. */
+  readonly remainingPercent: number | null;
+  /** Set when the value may be out of date, with when it was last updated if known. */
+  readonly stale?: { readonly updatedAtMs: number | null };
   readonly projectedRemainingPercent: number | null;
   readonly depletionRatioPercent?: number;
   readonly resetsAtMs: number | null;
@@ -654,7 +689,7 @@ function groupedStatusLineUsage(
     mode.kind === "sliding"
       ? source.nowMs - mode.minutes * 60_000
       : mode.kind === "command"
-        ? Date.parse(source.customStarts?.[id] ?? "")
+        ? Date.parse(source.statusLineMetricsSample?.customStarts?.[id] ?? "")
         : reset
           ? quotaResetStart(reset)
           : Number.NaN;
@@ -753,7 +788,7 @@ function customStatusLineBars(
           ?.limits.find((limit) => limit.id === bar.limitId);
         if (limit === undefined) return [];
         const { depletionRatioPercent: _pace, ...reading } = limit;
-        const remaining = 100 - (reading.usedPercent ?? 100 - reading.remainingPercent);
+        const remaining = 100 - limitUsedPercent(reading);
         const burn = smoothedBurnToReset(
           reading.burnRatePercentPerSecond,
           reading.resetsAtMs,
@@ -771,9 +806,28 @@ function customStatusLineBars(
           },
         ];
       }
-      const metrics = source.statusLineMetrics;
+      const sample = source.statusLineMetricsSample;
+      const metrics = sample?.metrics;
       const metric = metrics && Object.hasOwn(metrics, bar.key) ? metrics[bar.key] : undefined;
-      if (metric === undefined) return [];
+      if (!sample || metric === undefined) {
+        return [
+          {
+            id,
+            label,
+            remainingPercent: null,
+            projectedRemainingPercent: null,
+            resetsAtMs: null,
+            targetPercentPerHour,
+          },
+        ];
+      }
+      const sampleStale = source.nowMs - sample.metricsAtMs > METRICS_STALE_MS;
+      const observedAtMs = Date.parse(metric.observedAt ?? "");
+      const updatedAtMs = Number.isFinite(observedAtMs)
+        ? observedAtMs
+        : metric.stale
+          ? null
+          : sample.metricsAtMs;
       return [
         {
           ...limitFromWindow(
@@ -794,6 +848,7 @@ function customStatusLineBars(
           id,
           label,
           targetPercentPerHour,
+          ...(metric.stale || sampleStale ? { stale: { updatedAtMs } } : {}),
         },
       ];
     },
@@ -899,8 +954,12 @@ export function statusLineCacheRisk(percent: number): number {
   return clampPercent(miss <= 2 ? 25 * miss : 50 + (50 * (miss - 2)) / 8);
 }
 
+function limitUsedPercent(limit: StatusLineLimit): number {
+  return limit.usedPercent ?? 100 - (limit.remainingPercent ?? 100);
+}
+
 export function statusLineBurnRisk(limit: StatusLineLimit, nowMs: number): number {
-  const used = limit.usedPercent ?? 100 - limit.remainingPercent;
+  const used = limitUsedPercent(limit);
   if (used >= 100) return 100;
   const burn = smoothedBurnToReset(limit.burnRatePercentPerSecond, limit.resetsAtMs, nowMs);
   if (burn === null) return 0;
@@ -918,7 +977,9 @@ export function statusLineQuotaColorPercent(limit: StatusLineLimit, nowMs: numbe
   const target = limit.targetPercentPerHour;
   const rate = limit.burnRatePercentPerSecond;
   if (target != null && rate !== undefined) {
-    return limit.remainingPercent <= 0 ? 100 : burnRiskAtRatio((rate * 3_600) / target);
+    return limit.remainingPercent !== null && limit.remainingPercent <= 0
+      ? 100
+      : burnRiskAtRatio((rate * 3_600) / target);
   }
   if (
     target === undefined &&
@@ -928,7 +989,7 @@ export function statusLineQuotaColorPercent(limit: StatusLineLimit, nowMs: numbe
   ) {
     return statusLineBurnRisk(limit, nowMs);
   }
-  return clampPercent(limit.usedPercent ?? 100 - limit.remainingPercent);
+  return clampPercent(limitUsedPercent(limit));
 }
 
 export function statusLineUsageHue(percent: number): number {

@@ -15053,6 +15053,7 @@
   "6e29e5c4f5cc2da1": "Paramètres de HomuCode",
   "00f51a6430e3c5cd": "période terminée",
   "7783246c7e690305": ["réinitialisation dans ", ["time"]],
+  "de683cfe1bc46dce": ["Obsolète, dernière mise à jour il y a ", ["time"]],
   "a442d81d9c50941e": [["percent"], " % restants"],
   "f6e6b2393adb4f79": ["Il devrait rester ", ["percent"], " % à la réinitialisation"],
   "bdf8551a845bee99": ["Rythme de consommation du quota : ", ["percent"], " %"],

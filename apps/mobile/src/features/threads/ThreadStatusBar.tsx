@@ -11,10 +11,12 @@ import {
   type AnsiSegment,
   buildStatusLineInput,
   buildStatusLineStats,
+  nextStatusLineMetricsSample,
   parseAnsiLines,
   stampStatusLineInput,
   type StatusLineColorRole,
   statusLineColorRole,
+  statusLineMetricsSampleAtom,
   type StatusLineInputSource,
 } from "@t3tools/client-runtime/status-line";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -136,6 +138,8 @@ function useStatusLineCommand(
     readonly response: StatusLineRenderResult | null;
   }>({ sessionKey, response: null });
   if (result.sessionKey !== sessionKey) setResult({ sessionKey, response: null });
+  const sampleAtom = statusLineMetricsSampleAtom(JSON.stringify([environmentId, commandKey]));
+  const sample = useAtomValue(sampleAtom);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- runs the server's custom status line command
   useEffect(() => {
     if (!commandKey) return;
@@ -143,15 +147,22 @@ function useStatusLineCommand(
     let timer: ReturnType<typeof setTimeout>;
     const draw = async () => {
       if (AppState.currentState === "active") {
-        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, Date.now());
+        const requestedAtMs = Date.now();
+        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, requestedAtMs);
         const response = await runAtomCommand(
           registry,
           serverEnvironment.renderStatusLine,
           { environmentId, input: mode === "metrics" ? { input, mode } : { input } },
           { reportFailure: false },
         );
+        // Another thread's reading counts too, so one that lands after a switch is kept.
+        if (mode === "metrics" && response._tag === "Success") {
+          registry.update(sampleAtom, (previous) =>
+            nextStatusLineMetricsSample(previous, response.value, requestedAtMs),
+          );
+        }
         if (cancelled) return;
-        if (response._tag === "Success") {
+        if (mode === "text" && response._tag === "Success") {
           setResult((current) =>
             current.sessionKey === sessionKey ? { sessionKey, response: response.value } : current,
           );
@@ -164,9 +175,12 @@ function useStatusLineCommand(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [commandKey, inputKey, createdAt, environmentId, mode, sessionKey, registry]);
+  }, [commandKey, inputKey, createdAt, environmentId, mode, sessionKey, sampleAtom, registry]);
 
-  return commandKey && result.sessionKey === sessionKey ? result.response : null;
+  return {
+    result: commandKey && result.sessionKey === sessionKey ? result.response : null,
+    sample,
+  };
 }
 
 export function ThreadStatusBar(
@@ -242,13 +256,17 @@ export function ThreadStatusBar(
     statusLineBarOrder: config?.settings.statusLineBarOrder,
     statusLineCustomBars: customBars,
   };
-  const result = useStatusLineCommand(props, source, commandKey, custom ? "text" : "metrics");
+  const { result, sample } = useStatusLineCommand(
+    props,
+    source,
+    commandKey,
+    custom ? "text" : "metrics",
+  );
   const stats =
     enabled && !custom
       ? buildStatusLineStats({
           ...source,
-          statusLineMetrics: result?.metrics,
-          customStarts: result?.customStarts,
+          statusLineMetricsSample: sample,
         })
       : null;
   const lines = custom && result !== null ? parseAnsiLines(result.text) : [];

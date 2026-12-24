@@ -15034,6 +15034,7 @@
   "6e29e5c4f5cc2da1": "HomuCode-Einstellungen",
   "00f51a6430e3c5cd": "Zeitraum beendet",
   "7783246c7e690305": ["wird in ", ["time"], " zurückgesetzt"],
+  "de683cfe1bc46dce": ["Veraltet, zuletzt vor ", ["time"], " aktualisiert"],
   "a442d81d9c50941e": [["percent"], " % verbleibend"],
   "f6e6b2393adb4f79": ["Voraussichtlich ", ["percent"], " % beim Zurücksetzen übrig"],
   "bdf8551a845bee99": ["Kontingenttempo ", ["percent"], " %"],

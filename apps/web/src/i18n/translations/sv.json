@@ -23753,6 +23753,8 @@
   "ffc38102d2a1db5e": "Inställningar för statusraden",
   "00f51a6430e3c5cd": "window ended",
   "7783246c7e690305": ["resets in ", ["time"]],
+  "222febaf80bd2401": "Inaktuell",
+  "de683cfe1bc46dce": ["Inaktuell, senast uppdaterad för ", ["time"], " sedan"],
   "a442d81d9c50941e": [["percent"], " % kvar"],
   "f6e6b2393adb4f79": ["Beräknat att ", ["percent"], " % återstår vid återställning"],
   "bdf8551a845bee99": ["Kvotens förbrukningstakt: ", ["percent"], " %"],

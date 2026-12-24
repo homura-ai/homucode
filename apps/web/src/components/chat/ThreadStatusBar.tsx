@@ -1,26 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { createPresenceFlag } from "./presenceFlag";
-import {
-  isManagedSettingPath,
-  ThreadId,
-  type EnvironmentId,
-  type StatusLineRenderResult,
-} from "@t3tools/contracts";
+import { isManagedSettingPath, ThreadId, type EnvironmentId } from "@t3tools/contracts";
 import {
   type AnsiSegment,
   buildStatusLineInput,
   buildStatusLineStats,
   expandStatusLineLabel,
+  nextStatusLineMetricsSample,
   parseAnsiLines,
   reserveStatusLineText,
   splitStatusLineItems,
   stampStatusLineInput,
   statusLineInputModelName,
+  statusLineMetricsSampleAtom,
   type StatusLineColorRole,
   statusLineColorRole,
   type StatusLineInputSource,
   type StatusLineItem,
+  type StatusLineMetricsSample,
   type StatusLineStats,
   type StatusLineUsageSource,
 } from "@t3tools/client-runtime/status-line";
@@ -472,7 +470,7 @@ export function ThreadStatusLineRunner(props: {
   };
   // Only the mode in use reads the thread's state; the other key stays empty.
   const inputKey = custom ? JSON.stringify(buildStatusLineInput(source)) : "";
-  const metricsResult = useStatusLineMetrics(
+  const statusLineMetricsSample = useStatusLineMetrics(
     enabled && !custom ? metricsKey : "",
     source,
     environmentId,
@@ -485,8 +483,7 @@ export function ThreadStatusLineRunner(props: {
           ...source,
           statusLineCustomBars,
           statusLineBarOrder,
-          statusLineMetrics: metricsResult?.metrics,
-          customStarts: metricsResult?.customStarts,
+          statusLineMetricsSample,
         }),
       );
   const modelName = statusLineInputModelName(props.source);
@@ -561,16 +558,11 @@ function useStatusLineMetrics(
   source: StatusLineInputSource,
   environmentId: EnvironmentId,
   createdAt: string | null,
-): Pick<StatusLineRenderResult, "metrics" | "customStarts"> | undefined {
+): StatusLineMetricsSample | null {
   const registry = useContext(RegistryContext);
-  const { threadId } = source;
   const inputKey = command === "" ? "" : JSON.stringify(buildStatusLineInput(source));
-  const [sample, setSample] = useState<{
-    readonly command: string;
-    readonly environmentId: EnvironmentId;
-    readonly threadId: string;
-    readonly result: Pick<StatusLineRenderResult, "metrics" | "customStarts"> | undefined;
-  } | null>(null);
+  const sampleAtom = statusLineMetricsSampleAtom(JSON.stringify([environmentId, command]));
+  const sample = useAtomValue(sampleAtom);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the configured metric command while the tab is visible
   useEffect(() => {
     if (command === "") return;
@@ -578,20 +570,21 @@ function useStatusLineMetrics(
     let timer: number;
     const draw = async () => {
       if (document.visibilityState !== "hidden") {
-        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, Date.now());
+        const requestedAtMs = Date.now();
+        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, requestedAtMs);
         const response = await runAtomCommand(
           registry,
           serverEnvironment.renderStatusLine,
           { environmentId, input: { input, mode: "metrics" } },
           { reportFailure: false },
         );
+        // Another thread's reading counts too, so one that lands after a switch is kept.
+        if (response._tag === "Success") {
+          registry.update(sampleAtom, (previous) =>
+            nextStatusLineMetricsSample(previous, response.value, requestedAtMs),
+          );
+        }
         if (cancelled) return;
-        setSample({
-          command,
-          environmentId,
-          threadId,
-          result: response._tag === "Success" ? response.value : undefined,
-        });
       }
       timer = window.setTimeout(() => void draw(), REFRESH_MS);
     };
@@ -600,13 +593,8 @@ function useStatusLineMetrics(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [command, inputKey, createdAt, environmentId, registry, threadId]);
-  return command !== "" &&
-    sample?.command === command &&
-    sample.environmentId === environmentId &&
-    sample.threadId === threadId
-    ? sample.result
-    : undefined;
+  }, [command, inputKey, createdAt, environmentId, registry, sampleAtom]);
+  return sample;
 }
 
 // Under the top bar, which is the positioned ancestor. The strip before it bridges the gap above,

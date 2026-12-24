@@ -98,11 +98,16 @@ it.live.skipIf(windowsHost)("runs the configured metrics command and validates i
       statusLineCommand: "echo text",
       statusLineMetricsCommand: "cat",
     };
-    const metric = { remainingPercent: 40, burnRatePercentPerHour: 2 };
-    assert.deepStrictEqual(yield* render(settings, { build: metric }, "metrics"), {
-      text: "",
-      metrics: { build: metric },
-    });
+    const metric = {
+      remainingPercent: 40,
+      burnRatePercentPerHour: 2,
+      observedAt: "2026-12-24T06:00:00.000Z",
+      stale: true,
+    };
+    assert.deepStrictEqual(
+      yield* render(settings, { build: metric, broken: { remainingPercent: "x" } }, "metrics"),
+      { text: "", metrics: { build: metric } },
+    );
     assert.deepStrictEqual(yield* render(settings, {}, undefined), { text: "text" });
     assert.deepStrictEqual(
       yield* render(settings, { build: { remainingPercent: 101 } }, "metrics"),
