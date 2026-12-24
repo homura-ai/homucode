@@ -14988,6 +14988,7 @@
   "6e29e5c4f5cc2da1": "Configurações do HomuCode",
   "00f51a6430e3c5cd": "período encerrado",
   "7783246c7e690305": ["reinicia em ", ["time"]],
+  "de683cfe1bc46dce": ["Desatualizado, última atualização há ", ["time"]],
   "a442d81d9c50941e": [["percent"], "% restante"],
   "f6e6b2393adb4f79": ["Previsão de ", ["percent"], "% restante na redefinição"],
   "bdf8551a845bee99": ["Ritmo de consumo da cota: ", ["percent"], "%"],

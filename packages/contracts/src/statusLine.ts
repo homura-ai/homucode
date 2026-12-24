@@ -57,16 +57,16 @@ export const StatusLineCustomBar = Schema.Struct({
 });
 export type StatusLineCustomBar = typeof StatusLineCustomBar.Type;
 
-export const StatusLineMetricValues = Schema.Record(
-  Schema.String,
-  Schema.Struct({
-    remainingPercent: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
-    resetsAt: Schema.optionalKey(IsoDateTime),
-    burnRatePercentPerHour: Schema.optionalKey(
-      Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
-    ),
-  }),
-);
+export const StatusLineMetricValue = Schema.Struct({
+  remainingPercent: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+  resetsAt: Schema.optionalKey(IsoDateTime),
+  burnRatePercentPerHour: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
+  /** When the command's source last reported this value. */
+  observedAt: Schema.optionalKey(IsoDateTime),
+  /** The source has gone silent, so the value may be out of date. */
+  stale: Schema.optionalKey(Schema.Boolean),
+});
+export const StatusLineMetricValues = Schema.Record(Schema.String, StatusLineMetricValue);
 export type StatusLineMetricValues = typeof StatusLineMetricValues.Type;
 
 /** Claude Code's status line input: https://code.claude.com/docs/en/statusline */

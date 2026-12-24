@@ -1,5 +1,5 @@
 import {
-  StatusLineMetricValues,
+  StatusLineMetricValue,
   type StatusLineRenderInput,
   type StatusLineRenderResult,
 } from "@t3tools/contracts";
@@ -9,6 +9,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import * as ProcessRunner from "../processRunner.ts";
@@ -51,7 +52,24 @@ function lastLines(text: string): string {
 }
 
 const encodeInput = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-const decodeMetrics = Schema.decodeEffect(Schema.fromJsonString(StatusLineMetricValues));
+const decodeEntries = Schema.decodeEffect(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+const decodeMetric = Schema.decodeUnknownOption(StatusLineMetricValue);
+
+/** Drops only the malformed entries, and fails when that leaves none. */
+const decodeMetrics = Effect.fnUntraced(function* (text: string) {
+  const entries = Object.entries(yield* decodeEntries(text));
+  const valid = entries.flatMap(([key, value]) =>
+    Option.match(decodeMetric(value), {
+      onNone: () => [],
+      onSome: (metric) => [[key, metric] as const],
+    }),
+  );
+  return entries.length > 0 && valid.length === 0
+    ? yield* Effect.fail("noValidMetrics" as const)
+    : Object.fromEntries(valid);
+});
 
 const make = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService;

@@ -2,6 +2,7 @@ import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
 import { msg, useGT, useMessages } from "gt-react";
 import {
   buildStatusLineModelUsage,
+  formatStatusLineSpan,
   formatStatusLineTokens,
   statusLineCacheRisk,
   statusLineQuotaColorPercent,
@@ -22,6 +23,7 @@ import {
   FolderIcon,
   RotateCwIcon,
   TimerIcon,
+  TriangleAlertIcon,
   ClockIcon,
 } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -39,8 +41,18 @@ function limitNote(limit: StatusLineLimit, nowMs: number, resolve: MessageResolv
   return left === null ? "" : resolve(msg`resets in ${{ time: left }}`);
 }
 
+function staleNote(limit: StatusLineLimit, nowMs: number, resolve: MessageResolver): string {
+  if (limit.stale === undefined) return "";
+  const { updatedAtMs } = limit.stale;
+  return updatedAtMs === null
+    ? resolve(msg("Out of date"))
+    : resolve(
+        msg`Out of date, last updated ${{ time: formatStatusLineSpan(nowMs - updatedAtMs) }} ago`,
+      );
+}
+
 function Ring(props: {
-  readonly percent: number;
+  readonly percent: number | null;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
 }) {
@@ -55,7 +67,7 @@ function Ring(props: {
         strokeOpacity="0.22"
         strokeWidth="3"
       />
-      {props.percent === 0 ? null : (
+      {!props.percent ? null : (
         <circle
           cx="13"
           cy="13"
@@ -86,10 +98,10 @@ function Ring(props: {
         y="13.4"
         textAnchor="middle"
         dominantBaseline="central"
-        fill={statusDialColor(props.colorPercent, "text")}
+        fill={props.percent === null ? "currentColor" : statusDialColor(props.colorPercent, "text")}
         className={`font-semibold ${props.percent === 100 ? "text-4xs" : "text-3xs"}`}
       >
-        {props.percent}
+        {props.percent ?? "–"}
       </text>
     </svg>
   );
@@ -97,7 +109,7 @@ function Ring(props: {
 
 /** A ring filled to `percent` with the number inside, then what it measures and a detail. */
 function Dial(props: {
-  readonly percent: number;
+  readonly percent: number | null;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
   readonly name: ReactNode;
@@ -105,13 +117,13 @@ function Dial(props: {
   readonly label: string;
   readonly dimmed?: boolean;
 }) {
-  const percent = statusLineGaugePercent(props.percent);
+  const percent = props.percent === null ? null : statusLineGaugePercent(props.percent);
   return (
     <span
       role="img"
       aria-label={props.label}
       className={`flex shrink-0 items-center gap-1.5 ${props.dimmed ? "opacity-50" : ""}`}
-      style={{ color: statusDialColor(props.colorPercent, "ring") }}
+      style={percent === null ? undefined : { color: statusDialColor(props.colorPercent, "ring") }}
     >
       <Ring
         percent={percent}
@@ -141,7 +153,9 @@ function LimitDial(props: {
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
   const note = limitNote(props.limit, props.nowMs, useMessages());
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
-  const remaining = gt`${{ percent: remainingPercent }}% remaining`;
+  const remaining =
+    remainingPercent === null ? gt`Not reported` : gt`${{ percent: remainingPercent }}% remaining`;
+  const stale = staleNote(props.limit, props.nowMs, useMessages());
   const projected =
     projectedRemainingPercent === null
       ? ""
@@ -161,6 +175,9 @@ function LimitDial(props: {
           {left !== null && depletionRatioPercent !== undefined ? (
             <span className="ms-1 text-3xs text-muted-foreground">{depletionRatioPercent}%</span>
           ) : null}
+          {stale === "" ? null : (
+            <TriangleAlertIcon className="ms-1 inline size-3 text-warning-foreground" />
+          )}
         </>
       }
       detail={
@@ -171,7 +188,9 @@ function LimitDial(props: {
           </>
         )
       }
-      label={[props.title, remaining, note, projected, depletionRatio].filter(Boolean).join(", ")}
+      label={[props.title, remaining, stale, note, projected, depletionRatio]
+        .filter(Boolean)
+        .join(", ")}
       dimmed={statusLineLimitEnded(props.limit, props.nowMs)}
     />
   );
@@ -468,6 +487,8 @@ function LimitFact(props: {
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
   const textColor = statusDialColor(risk, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
+  const stale = staleNote(props.limit, props.nowMs, useMessages());
+  if (remainingPercent === null) return <Fact name={props.name}>{gt`Not reported`}</Fact>;
   return (
     <Fact
       name={props.name}
@@ -475,6 +496,7 @@ function LimitFact(props: {
       dimmed={statusLineLimitEnded(props.limit, props.nowMs)}
       note={note === "" ? undefined : <span style={{ color: textColor }}>{note}</span>}
       details={[
+        ...(stale === "" ? [] : [stale]),
         ...(projectedRemainingPercent === null
           ? []
           : [gt`${{ percent: projectedRemainingPercent }}% projected remaining at reset`]),

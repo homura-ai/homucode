@@ -10,6 +10,7 @@ import {
   expandStatusLineLabel,
   formatStatusLineSpan,
   formatStatusLineTokens,
+  nextStatusLineMetricsSample,
   parseAnsiLines,
   stampStatusLineInput,
   statusLineColorRole,
@@ -1224,13 +1225,58 @@ describe("buildStatusLineInput", () => {
           source: { type: "metric", key: "toString" },
         },
       ],
-      statusLineMetrics: { build: { remainingPercent: 32, burnRatePercentPerHour: 4 } },
+      statusLineMetricsSample: {
+        metrics: { build: { remainingPercent: 32, burnRatePercentPerHour: 4 } },
+        metricsAtMs: source.nowMs,
+        customStarts: undefined,
+      },
     });
     expect(stats.customBars).toMatchObject([
       { id: "quota", label: "Fable", remainingPercent: 10 },
       { id: "metric", label: "Build minutes", remainingPercent: 32, resetsAtMs: null },
+      { id: "missing", label: "Missing", remainingPercent: null },
     ]);
     expect(statusLineQuotaColorPercent(stats.customBars![1]!, source.nowMs)).toBe(50);
+  });
+
+  it("keeps the last good metrics through failed polls and marks them stale", () => {
+    const good = nextStatusLineMetricsSample(
+      null,
+      {
+        metrics: {
+          live: { remainingPercent: 32 },
+          silent: { remainingPercent: 8, stale: true, observedAt: "2026-11-15T20:00:00.000Z" },
+        },
+        customStarts: { group: "2026-11-15T00:00:00.000Z" },
+      },
+      source.nowMs,
+    );
+    const failed = nextStatusLineMetricsSample(good, {}, source.nowMs + 60_000);
+    expect(failed).toEqual(good);
+    const bars = (nowMs: number) =>
+      buildStatusLineStats({
+        ...source,
+        nowMs,
+        statusLineCustomBars: ["live", "silent"].map((key) => ({
+          id: key,
+          visible: true,
+          showQuotaPace: true,
+          label: key,
+          targetPercentPerHour: null,
+          source: { type: "metric", key },
+        })),
+        statusLineMetricsSample: failed,
+      }).customBars;
+    const silent = {
+      remainingPercent: 8,
+      stale: { updatedAtMs: Date.parse("2026-11-15T20:00:00.000Z") },
+    };
+    expect(bars(source.nowMs + 60_000)?.[0]).not.toHaveProperty("stale");
+    expect(bars(source.nowMs + 60_000)?.[1]).toMatchObject(silent);
+    expect(bars(source.nowMs + 11 * 60_000)).toMatchObject([
+      { remainingPercent: 32, stale: { updatedAtMs: source.nowMs } },
+      silent,
+    ]);
   });
 
   it("gives a client the same facts to draw itself", () => {

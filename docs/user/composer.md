@@ -159,8 +159,12 @@ need quota readings or ledger entries for their selected interval.
 If you choose a custom metric, set **Metrics command** to a command that reads
 the status-line JSON on stdin and prints a JSON object keyed by metric name. For example,
 `{"build":{"remainingPercent":64,"burnRatePercentPerHour":2.5}}` supplies the metric
-`build`. The burn rate and an ISO `resetsAt` timestamp are optional. A bar appears when
-its source reports a value.
+`build`. The burn rate and an ISO `resetsAt` timestamp are optional. A bar for a metric the
+command does not report shows a dash. If the command fails, its bars keep their last values.
+After 10 minutes without a new reading they show a warning, and the details say when they
+were last updated. The command can report this itself with an optional ISO `observedAt`
+timestamp and `"stale": true` on a metric. Tracked quota and grouped usage bars appear when
+their source reports a value.
 
 On desktop and web, **All models** shows the environment's provider quotas. Turn on
 **Show model names** in the section to see each provider's model list. Both preferences

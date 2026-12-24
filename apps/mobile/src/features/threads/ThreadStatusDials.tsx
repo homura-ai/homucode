@@ -1,5 +1,6 @@
 import IconDatabase from "@tabler/icons-react-native/IconDatabase";
 import {
+  formatStatusLineSpan,
   formatStatusLineTokens,
   STATUS_LINE_EFFORT_COLORS,
   statusLineCacheRisk,
@@ -40,18 +41,21 @@ function cacheTextColor(percent: number, themeAppearance: "light" | "dark") {
 }
 
 function Dial(props: {
-  readonly percent: number;
+  readonly percent: number | null;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
   readonly label: string;
   readonly caption?: string | undefined;
   readonly detail?: ReactNode;
   readonly dimmed?: boolean;
+  readonly stale?: boolean;
 }) {
   const interLoaded = useContext(StatusLineInterLoaded);
   const { themeAppearance, themeVariables } = useAppearancePreferences();
-  const percent = statusLineGaugePercent(props.percent);
-  const color = statusLineUsageColor(props.colorPercent, themeAppearance, "ring");
+  const percent = props.percent === null ? null : statusLineGaugePercent(props.percent);
+  const muted = themeVariables["--color-foreground-muted"];
+  const color =
+    percent === null ? muted : statusLineUsageColor(props.colorPercent, themeAppearance, "ring");
   const foreground = themeVariables["--color-foreground"];
   return (
     <View
@@ -70,7 +74,7 @@ function Dial(props: {
           strokeOpacity={0.22}
           strokeWidth={3}
         />
-        {percent > 0 ? (
+        {percent !== null && percent > 0 ? (
           <Circle
             cx={13}
             cy={13}
@@ -103,22 +107,35 @@ function Dial(props: {
         <SvgText
           x={13}
           y={13}
-          fill={statusLineUsageColor(props.colorPercent, themeAppearance, "text")}
+          fill={
+            percent === null
+              ? muted
+              : statusLineUsageColor(props.colorPercent, themeAppearance, "text")
+          }
           fontSize={percent === 100 ? 8 : 9}
           fontFamily={interLoaded ? "Inter-SemiBold" : undefined}
           fontWeight={interLoaded ? "normal" : "600"}
           textAnchor="middle"
           alignmentBaseline="central"
         >
-          {percent}
+          {percent ?? "–"}
         </SvgText>
       </Svg>
       {props.caption === undefined && props.detail == null ? null : (
         <View>
           {props.caption === undefined ? null : (
-            <Text medium numberOfLines={1} className="text-2xs font-medium">
-              {props.caption}
-            </Text>
+            <View className="flex-row items-center gap-0.5">
+              <Text medium numberOfLines={1} className="text-2xs font-medium">
+                {props.caption}
+              </Text>
+              {props.stale ? (
+                <SymbolView
+                  name="exclamationmark.triangle"
+                  size={10}
+                  tintColorClassName="accent-warning-foreground"
+                />
+              ) : null}
+            </View>
           )}
           {props.detail}
         </View>
@@ -172,6 +189,15 @@ function useLimitNote(limit: StatusLineLimit, nowMs: number) {
   return time === null ? null : gt`resets in ${{ time }}`;
 }
 
+function useStaleNote(limit: StatusLineLimit, nowMs: number) {
+  const gt = useGT();
+  if (limit.stale === undefined) return null;
+  const { updatedAtMs } = limit.stale;
+  return updatedAtMs === null
+    ? gt`Out of date`
+    : gt`Out of date, last updated ${{ time: formatStatusLineSpan(nowMs - updatedAtMs) }} ago`;
+}
+
 function LimitDial(props: {
   readonly limit: StatusLineLimit;
   readonly nowMs: number;
@@ -186,7 +212,9 @@ function LimitDial(props: {
   const { themeAppearance } = useAppearancePreferences();
   const resetColor = statusLineUsageColor(risk, themeAppearance, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
-  const remainingLabel = gt`${{ percent: remainingPercent }}% remaining`;
+  const stale = useStaleNote(props.limit, props.nowMs);
+  const remainingLabel =
+    remainingPercent === null ? gt`Not reported` : gt`${{ percent: remainingPercent }}% remaining`;
   const projectedLabel =
     projectedRemainingPercent === null
       ? null
@@ -218,7 +246,8 @@ function LimitDial(props: {
         ) : null
       }
       dimmed={statusLineLimitEnded(props.limit, props.nowMs)}
-      label={[props.title, remainingLabel, note, projectedLabel, depletionRatio]
+      stale={stale !== null}
+      label={[props.title, remainingLabel, stale, note, projectedLabel, depletionRatio]
         .filter(Boolean)
         .join(", ")}
     />
@@ -304,7 +333,7 @@ export function ThreadStatusDialStrip(props: {
   const limitWidth = (limit: StatusLineLimit, caption: string) => {
     const countdown = statusLineLimitRemaining(limit, nowMs);
     const content = Math.max(
-      textWidth(caption),
+      textWidth(caption) + (limit.stale === undefined ? 0 : 12),
       countdown === null ? 0 : 12 + textWidth(countdown),
     );
     return {
@@ -580,6 +609,8 @@ function LimitFact(props: {
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
   const textColor = statusLineUsageColor(risk, themeAppearance, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
+  const stale = useStaleNote(props.limit, props.nowMs);
+  if (remainingPercent === null) return <Fact name={props.name}>{gt`Not reported`}</Fact>;
   return (
     <Fact
       name={props.name}
@@ -596,6 +627,7 @@ function LimitFact(props: {
         )
       }
       details={[
+        ...(stale === null ? [] : [stale]),
         ...(projectedRemainingPercent === null
           ? []
           : [gt`${{ percent: projectedRemainingPercent }}% projected remaining at reset`]),
