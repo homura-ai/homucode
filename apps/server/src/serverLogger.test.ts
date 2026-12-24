@@ -7,6 +7,7 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Tracer from "effect/Tracer";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -103,7 +104,7 @@ const logInSpanThrough = (
       Effect.withSpan("server-logger-test"),
       Effect.provide(
         Layer.mergeAll(
-          ServerLogger.layer.pipe(
+          ServerLogger.layer(Logger.make(() => {})).pipe(
             Layer.provide(layerConfig(overrides)),
             Layer.provide(layerCollector(bodies)),
           ),
