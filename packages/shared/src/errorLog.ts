@@ -1,3 +1,4 @@
+import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as LogLevel from "effect/LogLevel";
@@ -39,10 +40,11 @@ export const makeErrorLog = Effect.fn("makeErrorLog")(function* (
     ),
   );
   if (sink === undefined) return disabled;
+  const clock = yield* Clock.Clock;
 
-  const write = (line: string) => {
+  const write = (format: () => string) => {
     try {
-      sink.write(`${redactUrlCredentials(line)}\n`);
+      sink.write(`${redactUrlCredentials(format())}\n`);
     } catch {
       return;
     }
@@ -64,7 +66,7 @@ export const makeErrorLog = Effect.fn("makeErrorLog")(function* (
   return {
     logger: Logger.make((options) => {
       if (LogLevel.isLessThan(options.logLevel, "Warn")) return;
-      write(Logger.formatJson.log(options));
+      write(() => Logger.formatJson.log(options));
     }),
     recordFailures: (traceSink) => ({
       ...traceSink,
@@ -72,9 +74,10 @@ export const makeErrorLog = Effect.fn("makeErrorLog")(function* (
         traceSink.push(record);
         if (record.type !== "effect-span" || record.exit._tag !== "Failure") return;
         const { cause } = record.exit;
-        const endedAt = Number(BigInt(record.endTimeUnixNano) / 1_000_000n);
+        // Span times are zero when trace timing is off.
+        const endedAt = clock.currentTimeMillisUnsafe();
         if (isRepeat(`${record.name}\n${cause.split("\n", 1)[0]}`, endedAt)) return;
-        write(
+        write(() =>
           JSON.stringify({
             level: "FAILURE",
             timestamp: DateTime.formatIso(DateTime.makeUnsafe(endedAt)),
