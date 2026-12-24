@@ -570,7 +570,8 @@ function useStatusLineMetrics(
     let timer: number;
     const draw = async () => {
       if (document.visibilityState !== "hidden") {
-        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, Date.now());
+        const requestedAtMs = Date.now();
+        const input = stampStatusLineInput(JSON.parse(inputKey), createdAt, requestedAtMs);
         const response = await runAtomCommand(
           registry,
           serverEnvironment.renderStatusLine,
@@ -580,7 +581,7 @@ function useStatusLineMetrics(
         // Another thread's reading counts too, so one that lands after a switch is kept.
         if (response._tag === "Success") {
           registry.update(sampleAtom, (previous) =>
-            nextStatusLineMetricsSample(previous, response.value, Date.now()),
+            nextStatusLineMetricsSample(previous, response.value, requestedAtMs),
           );
         }
         if (cancelled) return;

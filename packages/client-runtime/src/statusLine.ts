@@ -78,11 +78,13 @@ export const statusLineMetricsSampleAtom = Atom.family((_key: string) =>
 export function nextStatusLineMetricsSample(
   previous: StatusLineMetricsSample | null,
   result: Pick<StatusLineRenderResult, "metrics" | "customStarts">,
-  nowMs: number,
+  requestedAtMs: number,
 ): StatusLineMetricsSample {
+  // Threads poll independently, so a slow poll can land after a newer one.
+  if (previous !== null && requestedAtMs < previous.metricsAtMs) return previous;
   return {
     metrics: result.metrics ?? previous?.metrics,
-    metricsAtMs: result.metrics ? nowMs : (previous?.metricsAtMs ?? nowMs),
+    metricsAtMs: result.metrics ? requestedAtMs : (previous?.metricsAtMs ?? requestedAtMs),
     customStarts: result.customStarts
       ? { ...previous?.customStarts, ...result.customStarts }
       : previous?.customStarts,
