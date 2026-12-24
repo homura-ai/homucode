@@ -44,6 +44,8 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Claude context after Resume.** Stopping a resumed Claude turn before it answers preserves the conversation for the next turn.
 
+- **Antigravity continues after mid-turn invalid-argument errors.** When Antigravity stops mid-turn with a `400 INVALID_ARGUMENT` error after the model has already responded, HomuCode feeds the error back to the session once so the model can adjust and continue instead of aborting the turn.
+
 - **Full access command approvals.** Codex and Claude threads, including delegated threads, no longer pause for native tool approvals in Full access. If a provider still requires confirmation for a command, HomuCode refuses it automatically and gives the agent the reason.
 
 - **Pinned threads stay pinned when settled.** Settling a pinned thread keeps its pin on every device. Pinned threads sit at the top of the Settled section, before older pages load, and un-settling one returns it to the pinned section. Web, desktop and mobile.

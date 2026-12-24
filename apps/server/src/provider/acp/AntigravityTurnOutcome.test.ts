@@ -36,6 +36,13 @@ const RETIRED_QUOTA_ERROR = errorPayload(
 const INVALID_ARGUMENT_ERROR = errorPayload(
   "Error 400, Message: Request contains an invalid argument., Status: INVALID_ARGUMENT, Details: []",
 );
+// Antigravity 1.5 with a Google account prefixes the 66-byte string with length varint 0x42 ('B').
+const STATUS_INVALID_ARGUMENT_ERROR = Buffer.concat([
+  Buffer.from([0x12, 0x42]),
+  Buffer.from(
+    'INVALID_ARGUMENT (code 400): Request contains an invalid argument.\u001a\u0080\u0001HTTP 400\n\n{"error":{"code":400,"message":"Request contains an invalid argument.","status":"INVALID_ARGUMENT"}}',
+  ),
+]);
 // The harness renders a gateway failure with its HTTP status line in place of a gRPC status.
 const BAD_GATEWAY_ERROR = Buffer.concat([
   errorPayload(
@@ -342,6 +349,34 @@ describe("watchAntigravityPromptOutcome", () => {
         ]))?.failure.retryable,
         false,
       );
+      // A 400 INVALID_ARGUMENT after the model answered feeds the error back once so the model can recover.
+      for (const error of [INVALID_ARGUMENT_ERROR, STATUS_INVALID_ARGUMENT_ERROR]) {
+        assert.deepEqual(
+          yield* turn([
+            [USER_INPUT, input],
+            [PLANNER_RESPONSE, reply],
+            [TOOL, reply],
+            [ERROR_MESSAGE, error],
+          ]),
+          {
+            ...reusable({
+              class: "provider_error",
+              message: "Request contains an invalid argument.",
+              code: "INVALID_ARGUMENT",
+              retryable: true,
+            }),
+            resumeWith:
+              "The previous request failed with an invalid argument error (Request contains an invalid argument.). Fix or adjust your last action and continue.",
+          },
+        );
+      }
+      // A 400 INVALID_ARGUMENT before the model answered is not auto-resumed.
+      const preModelInvalidArgument = yield* turn([
+        [USER_INPUT, input],
+        [ERROR_MESSAGE, STATUS_INVALID_ARGUMENT_ERROR],
+      ]);
+      assert.equal(preModelInvalidArgument?.failure.retryable, false);
+      assert.isUndefined(preModelInvalidArgument?.resumeWith);
       // Mid-turn Go transport drops (EOF, network switches, stream idle timeouts) are retryable
       // transport errors and auto-resume once the turn has already reached the model.
       for (const error of [
@@ -457,6 +492,28 @@ describe("watchAntigravityPromptOutcome", () => {
           ],
         ))?.failure.retryable,
         false,
+      );
+      assert.deepEqual(
+        yield* steered(
+          [
+            [USER_INPUT, input],
+            [PLANNER_RESPONSE, reply],
+          ],
+          [
+            [USER_INPUT, input],
+            [ERROR_MESSAGE, STATUS_INVALID_ARGUMENT_ERROR],
+          ],
+        ),
+        {
+          ...reusable({
+            class: "provider_error",
+            message: "Request contains an invalid argument.",
+            code: "INVALID_ARGUMENT",
+            retryable: true,
+          }),
+          resumeWith:
+            "The previous request failed with an invalid argument error (Request contains an invalid argument.). Fix or adjust your last action and continue.",
+        },
       );
       const errorBeforeSteer = [
         [USER_INPUT, input],

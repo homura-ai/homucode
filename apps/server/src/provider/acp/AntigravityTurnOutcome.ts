@@ -347,19 +347,35 @@ function turnFailure(
     );
   }
   const [, httpStatus, message, status] = apiError;
+  const trimmedMessage = message!.trim();
   const rateLimited = httpStatus === "429" || status === "RESOURCE_EXHAUSTED";
   // A 404 before the model answered is an unknown or unentitled model; after, a transient edge error.
   const transientNotFound = httpStatus === "404" && step?.reachedModel === true;
+  // A 400 INVALID_ARGUMENT after the model answered (including a printable protobuf length-byte
+  // prefix such as `BINVALID_ARGUMENT`) feeds the error back once so the model can recover.
+  const recoverableInvalidArgument =
+    httpStatus === "400" &&
+    step?.reachedModel === true &&
+    /^[A-Z_]?INVALID_ARGUMENT$/.test(status ?? "");
   const failure = makeProviderFailure({
     class: rateLimited ? "usage_limit" : "provider_error",
-    message: message!.trim(),
-    code: status ?? null,
-    retryable: rateLimited || transientNotFound || Number(httpStatus) >= 500,
+    message: trimmedMessage,
+    code: recoverableInvalidArgument ? "INVALID_ARGUMENT" : (status ?? null),
+    retryable:
+      rateLimited || transientNotFound || recoverableInvalidArgument || Number(httpStatus) >= 500,
     resetAt: resetAtFrom(text, now) ?? null,
   });
-  return transientNotFound
-    ? { failure, threadDisposition: "reusable", resumeWith: "continue" }
-    : reusable(failure);
+  if (transientNotFound) {
+    return { failure, threadDisposition: "reusable", resumeWith: "continue" };
+  }
+  if (recoverableInvalidArgument) {
+    return {
+      failure,
+      threadDisposition: "reusable",
+      resumeWith: `The previous request failed with an invalid argument error (${trimmedMessage}). Fix or adjust your last action and continue.`,
+    };
+  }
+  return reusable(failure);
 }
 
 const conversationSegments = ["antigravity-acp", "conversations"];
