@@ -1255,6 +1255,8 @@ describe("buildStatusLineInput", () => {
     expect(failed).toEqual(good);
     const late = { metrics: { live: { remainingPercent: 90 } } };
     expect(nextStatusLineMetricsSample(good, late, source.nowMs - 1)).toEqual(good);
+    const failedFirst = nextStatusLineMetricsSample(null, {}, source.nowMs);
+    expect(nextStatusLineMetricsSample(failedFirst, late, source.nowMs - 1)).toMatchObject(late);
     const bars = (nowMs: number) =>
       buildStatusLineStats({
         ...source,

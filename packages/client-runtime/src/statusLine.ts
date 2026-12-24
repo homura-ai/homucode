@@ -84,7 +84,7 @@ export function nextStatusLineMetricsSample(
   if (previous !== null && requestedAtMs < previous.metricsAtMs) return previous;
   return {
     metrics: result.metrics ?? previous?.metrics,
-    metricsAtMs: result.metrics ? requestedAtMs : (previous?.metricsAtMs ?? requestedAtMs),
+    metricsAtMs: result.metrics ? requestedAtMs : (previous?.metricsAtMs ?? 0),
     customStarts: result.customStarts
       ? { ...previous?.customStarts, ...result.customStarts }
       : previous?.customStarts,
