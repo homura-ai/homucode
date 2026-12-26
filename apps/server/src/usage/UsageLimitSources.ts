@@ -18,8 +18,6 @@ import {
   codexModelCooldownAt,
   hubRoutes,
   usageLimitSourceAtEndpoint,
-  weeklySubscriptionCapacity,
-  statusLineWindowModels,
   windowLimitsModel,
 } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";
@@ -47,7 +45,7 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as UsageBurnRate from "../statusLine/UsageBurnRate.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import { subscriptionUsage } from "../statusLine/subscriptionUsage.ts";
+import { accountUsagePercent } from "../statusLine/subscriptionUsage.ts";
 import {
   createStatusLineUsageLedgerCache,
   readStatusLineUsageLedger,
@@ -225,6 +223,7 @@ export const make = Effect.gen(function* () {
     config: UsageLimitSourceConfig,
   ) {
     const directory = config.usageLedgerDir;
+    const lastGap = new Map<string, number>();
     const chargesByAccount = new Map<string, UsageBurnRate.StatusLineAccountCharge[]>();
     if (directory && Option.isSome(projection) && Option.isSome(fs) && Option.isSome(path)) {
       const now = DateTime.toEpochMillis(yield* DateTime.now);
@@ -265,38 +264,28 @@ export const make = Effect.gen(function* () {
             const record = statusLineExecutionPriceRecord(entry);
             if (
               !account?.quotaAccountFingerprint ||
-              account.quotaAccountFingerprint !== entry.account_fingerprint ||
-              !record
+              account.quotaAccountFingerprint !== entry.account_fingerprint
             )
               continue;
             const plan =
               provider === "claude" && account.plan === "Claude Subscription" && config.claudeUltra
                 ? "Claude Ultra Subscription"
                 : account.plan;
-            const dedicatedFable =
-              provider === "claude" &&
-              entry.model.startsWith("claude-fable") &&
-              account.usageLimits.windows.some(
-                (window) =>
-                  window.kind === "weekly" &&
-                  statusLineWindowModels(window)?.some((id) => entry.model.startsWith(id)),
-              );
-            const allowance = weeklySubscriptionCapacity(
-              provider,
-              plan,
-              entry.model,
-              dedicatedFable,
-            );
-            const amount = subscriptionUsage(provider, record, dedicatedFable);
-            if (allowance === null || amount === null) continue;
+            const atMs = Date.parse(entry.timestamp);
+            const percent =
+              record && accountUsagePercent(provider, plan, record, account.usageLimits.windows);
+            if (percent === null) {
+              lastGap.set(account.id, Math.max(lastGap.get(account.id) ?? 0, atMs));
+              continue;
+            }
             let charges = chargesByAccount.get(account.id);
             if (!charges) {
               charges = [];
               chargesByAccount.set(account.id, charges);
             }
             charges.push({
-              atMs: Date.parse(entry.timestamp),
-              percent: (100 * amount) / allowance,
+              atMs,
+              percent,
               model: entry.model,
             });
           }
@@ -305,10 +294,15 @@ export const make = Effect.gen(function* () {
     }
     return yield* Effect.forEach(hub.accounts, (account: UsageLimitSourceAccount) => {
       const charges = chargesByAccount.get(account.id);
-      const coverageStartMs = charges?.reduce(
+      const firstCharge = charges?.reduce(
         (first, charge) => Math.min(first, charge.atMs),
         Infinity,
       );
+      const gap = lastGap.get(account.id);
+      const coverageStartMs =
+        firstCharge === undefined || gap === undefined
+          ? firstCharge
+          : Math.max(firstCharge, gap + 1);
       return burnRate
         .record(
           [

@@ -187,18 +187,21 @@ it.effect("prices each routed account separately", () =>
         label: "Work",
         plan: "ChatGPT Pro 100 Subscription",
         record: sol,
+        windows: [],
       },
       {
         accountId: "edu",
         label: null,
         plan: "ChatGPT Edu Plus Subscription",
         record: sol,
+        windows: [],
       },
       {
         accountId: "pro",
         label: "Work",
         plan: "ChatGPT Pro 100 Subscription",
         record: sol,
+        windows: [],
       },
     ]);
     assert.deepStrictEqual(result, {
@@ -208,6 +211,26 @@ it.effect("prices each routed account separately", () =>
       ],
       partial: false,
     });
+  }),
+);
+
+it.effect("uses the routed account’s Fable meter for weekly usage", () =>
+  Effect.sync(() => {
+    const row = {
+      accountId: "ultra",
+      label: null,
+      plan: "Ultra",
+      record: usageRecord("claude-fable-5-2", 1_000_000),
+    };
+    const general = summarizeStatusLineAccountUsage("claude", [{ ...row, windows: [] }]);
+    const dedicated = summarizeStatusLineAccountUsage("claude", [
+      {
+        ...row,
+        windows: [{ id: "seven_day_fable", kind: "weekly", label: "Fable", usedPercent: 0 }],
+      },
+    ]);
+    assert.closeTo(general.weeklyUsageByAccount[0]!.percent, 4000 / 0.537 / 900, 1e-12);
+    assert.closeTo(dedicated.weeklyUsageByAccount[0]!.percent, 4000 / 0.671 / 526, 1e-12);
   }),
 );
 
@@ -319,7 +342,7 @@ it.effect("estimates cache reads and writes independently of API prices", () =>
     assert.deepStrictEqual(estimate(cached, 100), { ...read, apiCostUsd: 100 });
     assert.deepStrictEqual(
       summarizeStatusLineCost("codex", { weekly: [plan], legacy: plan }, [cached], [], false),
-      { ...read, apiCostUsd: null, partial: true },
+      { ...read, apiCostUsd: null, partial: false },
     );
     const opus = usageRecord("claude-opus-5-6", 0);
     const write = { ...opus, totals: { ...opus.totals, cacheCreationTokens: 1_000_000 } };
@@ -422,7 +445,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
         false,
       ),
       {
-        apiCostUsd: 10,
+        apiCostUsd: null,
         subscriptionCostUsd: null,
         partial: true,
       },

@@ -1,3 +1,5 @@
+import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import { statusLineWindowModels, weeklySubscriptionCapacity } from "@t3tools/shared/usageLimits";
 import type { PricedRecord } from "../usage/usagePricing.ts";
 
 // Nov–Dec 2026 meter fits. Each row gives the calibration units per million tokens
@@ -60,4 +62,23 @@ export function subscriptionUsage(
       t.outputTokens * output) /
     (1_000_000 * mean)
   );
+}
+
+export function accountUsagePercent(
+  provider: "codex" | "claude",
+  plan: string | undefined,
+  record: PricedRecord,
+  windows: readonly ServerProviderUsageWindow[],
+) {
+  const dedicatedFable =
+    provider === "claude" &&
+    record.model.startsWith("claude-fable") &&
+    windows.some(
+      (window) =>
+        window.kind === "weekly" &&
+        statusLineWindowModels(window)?.some((id) => record.model.startsWith(id)),
+    );
+  const capacity = weeklySubscriptionCapacity(provider, plan, record.model, dedicatedFable);
+  const amount = subscriptionUsage(provider, record, dedicatedFable);
+  return capacity === null || amount === null ? null : (100 * amount) / capacity;
 }

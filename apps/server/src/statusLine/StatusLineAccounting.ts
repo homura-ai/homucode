@@ -1,6 +1,7 @@
 import type {
   OrchestrationV2ProviderTurn,
   ServerProvider,
+  ServerProviderUsageWindow,
   StatusLineAccountingInput,
   UsageLimitSourceSnapshot,
 } from "@t3tools/contracts";
@@ -28,7 +29,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
 import * as UsageService from "../usage/UsageService.ts";
-import { subscriptionUsage } from "./subscriptionUsage.ts";
+import { accountUsagePercent, subscriptionUsage } from "./subscriptionUsage.ts";
 import type { PricedRecord, PricedUsage } from "../usage/usagePricing.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
@@ -120,18 +121,17 @@ export function summarizeStatusLineAccountUsage(
     readonly label: string | null;
     readonly plan: string | undefined;
     readonly record: PricedRecord;
+    readonly windows: readonly ServerProviderUsageWindow[];
   }>,
 ) {
   const byId = new Map<string, { id: string; label: string | null; percent: number }>();
   let partial = false;
-  for (const { record, accountId, label, plan } of records) {
-    const amount = subscriptionUsage(provider, record);
-    const allowance = weeklySubscriptionCapacity(provider, plan, record.model);
-    if (amount === null || allowance === null) {
+  for (const { record, accountId, label, plan, windows } of records) {
+    const percent = accountUsagePercent(provider, plan, record, windows);
+    if (percent === null) {
       partial = true;
       continue;
     }
-    const percent = (100 * amount) / allowance;
     const previous = byId.get(accountId);
     byId.set(accountId, {
       id: accountId,
@@ -149,7 +149,7 @@ export function summarizeStatusLineCost(
   prices: readonly PricedUsage[],
   partial: boolean,
 ): Pick<Accounting, "apiCostUsd" | "subscriptionCostUsd" | "weeklyUsagePercent" | "partial"> {
-  let apiCostUsd: number | null = null;
+  let apiCostUsd: number | null = records.length ? 0 : null;
   let subscriptionCostUsd: number | null = 0;
   let minimumPercent = 0;
   let maximumPercent = 0;
@@ -157,9 +157,9 @@ export function summarizeStatusLineCost(
   for (const [index, record] of records.entries()) {
     const price = prices[index];
     if (price === undefined || price.costSource === "unpriced") {
-      partial = true;
-    } else {
-      apiCostUsd = (apiCostUsd ?? 0) + price.costUsd;
+      apiCostUsd = null;
+    } else if (apiCostUsd !== null) {
+      apiCostUsd += price.costUsd;
     }
     const amount = subscriptionUsage(provider, record);
     if (amount === null) {
@@ -188,7 +188,7 @@ export function summarizeStatusLineCost(
     ...(records.length > 0 && weeklyEstimateAvailable
       ? { weeklyUsagePercent: [minimumPercent, maximumPercent] }
       : {}),
-    partial,
+    partial: partial || (apiCostUsd === null && records.length > 0 && !weeklyEstimateAvailable),
   };
 }
 
@@ -396,6 +396,7 @@ const make = Effect.gen(function* () {
             {
               record,
               accountId,
+              windows: account.usageLimits.windows,
               label: currentSettings.statusLineAccountNames[accountId] ?? null,
               plan: resolveStatusLineAccountPlan(account, resolveKey, accountPlans, hub),
             },
