@@ -17,7 +17,7 @@ import {
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
 } from "@t3tools/contracts";
-import type { IdleCompactionMode } from "@t3tools/contracts/settings";
+import type { IdleCompactionMode, SharedSkillClash } from "@t3tools/contracts/settings";
 import { mSource, msg, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -210,6 +210,30 @@ export function idleCompactionModeLabel(
 ): string {
   return resolve(IDLE_COMPACTION_MODE_LABELS[mode]);
 }
+
+export const SHARED_SKILL_CLASH_CHOICES: ReadonlyArray<{
+  readonly value: SharedSkillClash;
+  readonly label: string;
+  readonly description: string;
+}> = [
+  {
+    value: "shared",
+    label: msg("Use the shared skill"),
+    description: msg("Hide the agent's own skill of that name."),
+  },
+  {
+    value: "own",
+    label: msg("Use the agent's own skill"),
+    description: msg("Hide the shared skill of that name."),
+  },
+  {
+    value: "both",
+    label: msg("Keep both"),
+    description: msg(
+      "Claude lists the shared skill as agents:name. Antigravity can't keep both, so it uses its own.",
+    ),
+  },
+];
 
 const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string> = {
   notInstalled: msg("Not installed on this machine."),

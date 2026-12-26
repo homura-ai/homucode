@@ -414,6 +414,14 @@
       "value": {},
       "locked": true
     },
+    "shareAgentsSkills": {
+      "value": true,
+      "locked": true
+    },
+    "sharedSkillClash": {
+      "value": "shared",
+      "locked": true
+    },
     "sidebarAutoSettleAfterDays": {
       "value": 7,
       "locked": true

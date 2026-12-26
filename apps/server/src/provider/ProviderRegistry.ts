@@ -39,6 +39,7 @@ import { applyProviderCompatibility } from "./providerCompatibility.ts";
 import * as UsageBurnRate from "../statusLine/UsageBurnRate.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { readSkillSharing } from "./skillSharing.ts";
 import { refreshPathFromLoginShell, refreshWindowsPath } from "../os-jank.ts";
 import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
@@ -1586,6 +1587,38 @@ export const layer = Layer.effect(
         instances.map((instance) => ({ instance, cwd })),
       );
     });
+    // The scanned skill lists depend on these settings, and would otherwise wait out their TTL.
+    const skillSharingSettings = yield* ServerSettings.ServerSettingsService;
+    yield* (yield* skillSharingSettings.subscribeChanges).pipe(
+      Stream.map((settings) => `${settings.shareAgentsSkills}:${settings.sharedSkillClash}`),
+      (changes) =>
+        Stream.concat(
+          Stream.fromEffect(
+            readSkillSharing(skillSharingSettings.getSettings).pipe(
+              Effect.map((sharing) => `${sharing.shareAgentsSkills}:${sharing.sharedSkillClash}`),
+            ),
+          ),
+          changes,
+        ),
+      Stream.changes,
+      Stream.drop(1),
+      Stream.runForEach(() =>
+        Ref.get(providersRef).pipe(
+          Effect.flatMap((providers) =>
+            Effect.forEach(
+              new Set(
+                providers.flatMap((provider) =>
+                  (provider.workspaceSnapshots ?? []).map(({ cwd }) => cwd),
+                ),
+              ),
+              rescanWorkspace,
+              { discard: true },
+            ),
+          ),
+        ),
+      ),
+      Effect.forkScoped,
+    );
 
     const preloadAdapter = Effect.fn("ProviderRegistry.preloadAdapter")(function* (
       instanceId: ProviderInstanceId,

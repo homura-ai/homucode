@@ -1,3 +1,4 @@
+import { SHARED_SKILL_CLASH_CHOICES } from "@t3tools/client-runtime/contract-labels";
 import {
   T3_TOOLS_TITLE,
   alwaysAllowedCount,
@@ -627,6 +628,7 @@ export function ServerSettingsScreen() {
     title: string,
     options: ReadonlyArray<Choice<ServerSettings[K]>>,
     nullable = false,
+    footer?: string,
   ) => {
     const mixed = !pending && (nullable ? isMixed(key) : uniform(key) === null);
     const filtered =
@@ -634,7 +636,7 @@ export function ServerSettingsScreen() {
     return (
       <GroupedSection
         title={mixed ? `${title} · ${m(msg("Mixed"))}` : title}
-        {...footerOf(managed(key))}
+        {...footerOf(managed(key) ?? footer)}
       >
         {filtered.map((option) => (
           <ChoiceRow
@@ -736,6 +738,35 @@ export function ServerSettingsScreen() {
                 )}
               </GroupedSection>
             )}
+            {projectSelected ? null : (
+              <GroupedSection title={m(msg("Skills"))}>
+                {toggle(
+                  "shareAgentsSkills",
+                  m(msg("Share ~/.agents/skills")),
+                  m(
+                    msg(
+                      "Give Claude and Antigravity the skills in ~/.agents/skills. Other agents read that folder themselves, so this doesn't change them. New sessions pick up a change.",
+                    ),
+                  ),
+                )}
+              </GroupedSection>
+            )}
+            {projectSelected || uniform("shareAgentsSkills") === false
+              ? null
+              : choices(
+                  "sharedSkillClash",
+                  m(msg("When skill names match")),
+                  SHARED_SKILL_CLASH_CHOICES.map(({ label, ...choice }) => ({
+                    ...choice,
+                    title: label,
+                  })),
+                  false,
+                  m(
+                    msg(
+                      "Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.",
+                    ),
+                  ),
+                )}
             <GroupedSection title={m(msg("Preview browser"))}>
               {toggle(
                 "enableAgentBrowserAccess",

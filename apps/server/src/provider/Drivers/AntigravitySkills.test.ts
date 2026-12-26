@@ -4,7 +4,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { discoverAntigravitySkills } from "./AntigravitySkills.ts";
+import { DEFAULT_SKILL_SHARING, type SkillSharing } from "../skillSharing.ts";
+import { discoverAntigravitySkills as discoverSkills } from "./AntigravitySkills.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
@@ -31,7 +32,41 @@ const makeWorkspace = Effect.fn("makeWorkspace")(function* () {
   };
 });
 
+const discoverAntigravitySkills = (
+  input: Omit<Parameters<typeof discoverSkills>[0], "sharing"> & { sharing?: SkillSharing },
+) => discoverSkills({ sharing: DEFAULT_SKILL_SHARING, ...input });
+
 it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+  it.effect("lists the side of a clashing name that the sharing settings pick", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const input = yield* makeWorkspace();
+      const own = path.join(input.userHome, ".gemini", "config", "skills");
+      const shared = path.join(input.userHome, ".agents", "skills");
+      yield* writeSkill(path.join(own, "clash"), "---\nname: clash\ndescription: Own\n---\n");
+      yield* writeSkill(path.join(shared, "clash"), "---\nname: clash\ndescription: Shared\n---\n");
+      yield* writeSkill(path.join(shared, "only"), "---\nname: only\ndescription: Shared\n---\n");
+      const list = (sharing: SkillSharing) =>
+        discoverAntigravitySkills({ ...input, sharing }).pipe(
+          Effect.map((skills) => skills.map((skill) => `${skill.name}: ${skill.description}`)),
+        );
+      const both = { shareAgentsSkills: true } as const;
+      assert.deepEqual(yield* list({ ...both, sharedSkillClash: "shared" }), [
+        "clash: Shared",
+        "only: Shared",
+      ]);
+      for (const sharedSkillClash of ["own", "both"] as const) {
+        assert.deepEqual(yield* list({ ...both, sharedSkillClash }), [
+          "clash: Own",
+          "only: Shared",
+        ]);
+      }
+      assert.deepEqual(yield* list({ shareAgentsSkills: false, sharedSkillClash: "shared" }), [
+        "clash: Own",
+      ]);
+    }),
+  );
+
   it.effect("reads skill names, descriptions and paths from the current native roots", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;

@@ -7,11 +7,17 @@ import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
  * https://github.com/anthropics/claude-code/issues/87113
  */
 
+const TYPED_COMMAND_PATTERN = /^\/([^\s/]+)(?=\s|$)/;
+
+/** Whether the text may name a skill: a `$name` mention, or a `/name` typed at its start. */
 export function hasClaudeSkillMention(text: string): boolean {
-  return !text.matchAll(SKILL_MENTION_PATTERN).next().done;
+  return TYPED_COMMAND_PATTERN.test(text) || !text.matchAll(SKILL_MENTION_PATTERN).next().done;
 }
 
-export type ClaudeSkillTarget = Pick<ServerProviderSkill, "path" | "userInvocationOnly">;
+export type ClaudeSkillTarget = Pick<ServerProviderSkill, "path" | "userInvocationOnly"> & {
+  /** What Claude calls the skill, when that is not the name T3 Code lists. */
+  readonly nativeName?: string;
+};
 
 export interface ClaudeSkillDispatch {
   /** The whole prompt with mentions as `/name`, or `undefined` when the mention opens it. */
@@ -35,7 +41,12 @@ export function planClaudeSkillDispatch(
   });
   const last = mentions.at(-1);
   if (!last) {
-    return undefined;
+    // Claude expands a typed `/name` by itself, unless it knows the skill by another name.
+    const typed = TYPED_COMMAND_PATTERN.exec(prompt);
+    const nativeName = typed && skills.get(typed[1] ?? "")?.nativeName;
+    return nativeName
+      ? { leadingText: undefined, commandText: `/${nativeName}${prompt.slice(typed[0].length)}` }
+      : undefined;
   }
 
   // Only the final skill gets native expansion. Earlier user-only skills need
@@ -44,7 +55,7 @@ export function planClaudeSkillDispatch(
   let promptWithInlineSlashes = "";
   let cursor = 0;
   for (const mention of mentions) {
-    promptWithInlineSlashes += `${prompt.slice(cursor, mention.start)}/${mention.name}`;
+    promptWithInlineSlashes += `${prompt.slice(cursor, mention.start)}/${mention.skill.nativeName ?? mention.name}`;
     if (mention.skill.userInvocationOnly === true && !annotated.has(mention.name)) {
       promptWithInlineSlashes += ` [The user invoked this skill. Follow the instructions at: ${mention.skill.path}]`;
       annotated.add(mention.name);
@@ -59,6 +70,6 @@ export function planClaudeSkillDispatch(
   return {
     leadingText:
       prompt.slice(0, last.start).trim().length > 0 ? promptWithInlineSlashes : undefined,
-    commandText: `/${last.name}${commandSeparator}${trailing}`.trimEnd(),
+    commandText: `/${last.skill.nativeName ?? last.name}${commandSeparator}${trailing}`.trimEnd(),
   };
 }

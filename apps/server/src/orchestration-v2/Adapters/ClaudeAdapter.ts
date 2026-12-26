@@ -217,10 +217,16 @@ import {
   claudeLaunchArgParseOptions,
   claudeLaunchArgPluginDirectories,
   customClaudeApiEndpointHost,
-  discoverClaudeSkills,
+  inspectClaudeSkills,
   linkClaudeSharedSkillsDirectory,
   readClaudeSettingsEnv,
+  withSharedSkillOverrides,
 } from "../../provider/Drivers/ClaudeSkills.ts";
+import {
+  DEFAULT_SKILL_SHARING,
+  readSkillSharing,
+  type SkillSharing,
+} from "../../provider/skillSharing.ts";
 import {
   compileClaudeModelSelection,
   type CompiledClaudeModelSelection,
@@ -6048,6 +6054,7 @@ interface ClaudeLiveQueryContext {
   readonly queryPolicy: ClaudeRuntimeQueryPolicy;
   nativeThreadId: string;
   readonly settingsCwd: string | null;
+  readonly skillSharing: SkillSharing;
   readonly launchArgSettings: ClaudeSdkSettings | undefined;
   readonly query: ClaudeAgentSdkQuerySession;
   readonly queryPolicyKey: string;
@@ -6866,23 +6873,51 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
     return "";
   });
 
-  const userInvocableSkills = (cwd: string | null) =>
-    discoverClaudeSkills(
+  const currentSkillSharing = Option.isSome(serverSettings)
+    ? readSkillSharing(serverSettings.value.getSettings)
+    : Effect.succeed(DEFAULT_SKILL_SHARING);
+  const inspectSkills = (cwd: string | null, sharing: SkillSharing) =>
+    inspectClaudeSkills(
       adapterOptions.settings,
       cwd ?? undefined,
       adapterOptions.environment,
+      sharing,
     ).pipe(
-      Effect.map(
-        (skills) =>
-          new Map(
-            skills
-              .filter((skill) => skill.enabled && skill.userInvocable !== false)
-              .map((skill) => [skill.name, skill]),
-          ),
-      ),
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
     );
+  /** `launched` is what the live process was opened with, which a later settings change leaves alone. */
+  const userInvocableSkills = Effect.fnUntraced(function* (
+    cwd: string | null,
+    launched: SkillSharing | undefined,
+  ) {
+    const { skills, nativeNames } = yield* inspectSkills(
+      cwd,
+      launched ?? (yield* currentSkillSharing),
+    );
+    return new Map(
+      skills
+        .filter((skill) => skill.enabled && skill.userInvocable !== false)
+        .map((skill): [string, ClaudeSkillTarget] => {
+          const nativeName = nativeNames.get(skill.name);
+          return [skill.name, nativeName === undefined ? skill : { ...skill, nativeName }];
+        }),
+    );
+  });
+  const launchSkillSharing = Effect.fnUntraced(function* (cwd: string | null) {
+    const sharing = yield* currentSkillSharing;
+    const directory = sharing.shareAgentsSkills
+      ? yield* adapterOptions.sharedSkillsDirectory ?? Effect.undefined
+      : undefined;
+    // Without the directory the shared skills never load, so nothing may be hidden for them.
+    return directory === undefined
+      ? { sharing: { ...sharing, shareAgentsSkills: false }, directory, clashOverrides: {} }
+      : {
+          sharing,
+          directory,
+          clashOverrides: (yield* inspectSkills(cwd, sharing)).clashOverrides,
+        };
+  });
   // The skills each running turn loaded at its start, so promotion can check a message without disk I/O.
   const runningTurnSkills = new Map<
     string,
@@ -15923,28 +15958,24 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
 
           // Read before closing the live process so a bad path leaves it running.
-          const [
-            appendSystemPromptFileText,
-            toolSearchOverride,
-            claudeInChrome,
-            sharedSkillsDirectory,
-          ] = yield* Effect.all(
-            [
-              readClaudeAppendSystemPromptFile({
-                settings: adapterOptions.settings,
-                cwd: turnInput.runtimePolicy.cwd,
-                fileSystem,
-                path,
-              }),
-              resolveToolSearchOverride(turnInput.runtimePolicy.cwd, launchArgSettings),
-              resolveClaudeInChrome(
-                mcpSession?.capabilities?.has("preview") === true,
-                turnInput.runtimePolicy.cwd,
-              ),
-              adapterOptions.sharedSkillsDirectory ?? Effect.undefined,
-            ],
-            { concurrency: "unbounded" },
-          );
+          const [appendSystemPromptFileText, toolSearchOverride, claudeInChrome, sharedSkills] =
+            yield* Effect.all(
+              [
+                readClaudeAppendSystemPromptFile({
+                  settings: adapterOptions.settings,
+                  cwd: turnInput.runtimePolicy.cwd,
+                  fileSystem,
+                  path,
+                }),
+                resolveToolSearchOverride(turnInput.runtimePolicy.cwd, launchArgSettings),
+                resolveClaudeInChrome(
+                  mcpSession?.capabilities?.has("preview") === true,
+                  turnInput.runtimePolicy.cwd,
+                ),
+                launchSkillSharing(turnInput.runtimePolicy.cwd),
+              ],
+              { concurrency: "unbounded" },
+            );
           const closingExisting =
             existing !== null && (yield* Ref.get(queryContext)) === existing ? existing : null;
           const closedExistingNativeThreadId =
@@ -15987,12 +16018,22 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             turnInput.nativeThreadHasTurns ?? turnInput.providerTurnOrdinal > 1;
           const shouldResume =
             resumeSessionAt !== undefined || openedWithResume || hasPersistedProviderTurn;
-          const sdkSettings = withThreadSkillSettings(
+          const explicitSettings = withThreadSkillSettings(
             launchArgSettings === undefined
               ? undefined
               : claudeSdkLaunchArgSettings(launchArgSettings),
             mcpOverrides.sdkSettings,
           );
+          const sdkSettings =
+            Object.keys(sharedSkills.clashOverrides).length === 0
+              ? explicitSettings
+              : {
+                  ...explicitSettings,
+                  skillOverrides: withSharedSkillOverrides(
+                    sharedSkills.clashOverrides,
+                    explicitSettings?.skillOverrides,
+                  ),
+                };
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
@@ -16006,7 +16047,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ? {}
               : { workspace: turnInput.runtimePolicy.workspace }),
             attachmentsDir,
-            sharedSkillsDirectory,
+            sharedSkillsDirectory: sharedSkills.directory,
             settings: adapterOptions.settings,
             promptSuggestions,
             ...(sdkSettings === undefined ? {} : { sdkSettings }),
@@ -16129,6 +16170,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             queryPolicy,
             nativeThreadId,
             settingsCwd: turnInput.runtimePolicy.cwd,
+            skillSharing: sharedSkills.sharing,
             launchArgSettings,
             query: querySession,
             queryPolicyKey: openedQueryPolicyKey,
@@ -16420,7 +16462,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             }
             // Plain prompts can launch Claude while skill discovery runs; promotion still needs the
             // installed names cached before the turn begins accepting steers.
-            const loadTurnSkills = userInvocableSkills(turnInput.runtimePolicy.cwd).pipe(
+            const loadTurnSkills = Ref.get(queryContext).pipe(
+              Effect.flatMap((live) =>
+                userInvocableSkills(turnInput.runtimePolicy.cwd, live?.skillSharing),
+              ),
               Effect.tap((loaded) =>
                 Effect.sync(() => {
                   runningTurnSkills.set(turnInput.providerThread.id, {
@@ -17069,7 +17114,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             // A skill expands only from a `/name` block, which Claude Code holds for a turn of its own,
             // so a steer naming one would sit unread until this turn ends. Declining runs it next.
             if (hasClaudeSkillMention(turnInput.message.text)) {
-              const skills = yield* userInvocableSkills(currentTurn.input.runtimePolicy.cwd);
+              const skills = yield* userInvocableSkills(
+                currentTurn.input.runtimePolicy.cwd,
+                existing.skillSharing,
+              );
               if (planClaudeSkillDispatch(turnInput.message.text, skills) !== undefined) {
                 return yield* new ProviderAdapter.ProviderAdapterSteerDeclinedError({
                   driver: CLAUDE_PROVIDER,

@@ -49,6 +49,8 @@ export const AGENT_SETTINGS = [
   "compactIdleThreads",
   "idleCompaction",
   "idleCompactionFallback",
+  "shareAgentsSkills",
+  "sharedSkillClash",
   "snoozeLimitedThreads",
   "snoozePresets",
   "hiddenThreadTags",

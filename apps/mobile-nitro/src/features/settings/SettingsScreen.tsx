@@ -398,6 +398,8 @@ function settingsSections(input: {
             msg({ context: "settings search keyword" })`response streaming`,
             msg({ context: "settings search keyword" })`browser access`,
             msg({ context: "settings search keyword" })`suggest next prompt`,
+            msg({ context: "settings search keyword" })`shared skills`,
+            msg({ context: "settings search keyword" })`duplicate skills`,
             msg({ context: "settings search keyword" })`tab complete`,
             msg({ context: "settings search keyword" })`autocomplete`,
             msg({ context: "settings search keyword" })`auto-settle`,

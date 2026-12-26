@@ -16,6 +16,19 @@ describe("planClaudeSkillDispatch", () => {
     expect(planClaudeSkillDispatch("echo $HOME then $unknown", SKILLS)).toBeUndefined();
   });
 
+  it("calls a shared skill by the name Claude gives it, typed or mentioned", () => {
+    const skills = new Map<string, ClaudeSkillTarget>([
+      ["review", { path: "/home/me/.agents/skills/review/SKILL.md", nativeName: "agents:review" }],
+    ]);
+    for (const prompt of ["$review the diff", "/review the diff"]) {
+      expect(planClaudeSkillDispatch(prompt, skills)).toEqual({
+        leadingText: undefined,
+        commandText: "/agents:review the diff",
+      });
+    }
+    expect(planClaudeSkillDispatch("/review the diff", SKILLS)).toBeUndefined();
+  });
+
   it("keeps the whole request ahead of a mid-prompt slash command", () => {
     expect(planClaudeSkillDispatch("ok, now $implement all the tickets", SKILLS)).toEqual({
       leadingText: "ok, now /implement all the tickets",

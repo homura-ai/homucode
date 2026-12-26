@@ -17,6 +17,7 @@ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 
 import { claudeAccountConfigPath, readClaudeOauthAccount } from "../claudeResetCredits.ts";
 import { parseGitfileTarget } from "../../project/worktreeContainer.ts";
+import { DEFAULT_SKILL_SHARING, type SkillSharing } from "../skillSharing.ts";
 import { quoteColonPlainScalars, quoteSpecialValues } from "./skillFrontmatter.ts";
 
 type ClaudeSkillScope = "user" | "project";
@@ -26,6 +27,8 @@ type ClaudeSkillRoot = {
   readonly scope: ClaudeSkillScope;
   readonly prefix?: string;
   readonly synced?: boolean;
+  /** Claude's own user folder, the one a shared skill of the same name can replace. */
+  readonly own?: true;
   /** ~/.agents/skills, which Claude reads through `linkClaudeSharedSkillsDirectory`. */
   readonly shared?: true;
 };
@@ -976,12 +979,46 @@ export const linkClaudeSharedSkillsDirectory = Effect.fn("linkClaudeSharedSkills
   ),
 );
 
-/** First name wins: managed skills, then user skills, then project skills, then shared skills. */
-export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* (
+type ClaudeSkillOverrides = Readonly<Record<string, typeof SkillOverrideValue.Type>>;
+
+/**
+ * Adds the overrides that settle clashing names to a session's explicit ones. An explicit override
+ * for either name settles that clash instead, so a skill the user turned off stays off.
+ */
+export function withSharedSkillOverrides(
+  clashes: ClaudeSkillOverrides,
+  explicit: ClaudeSkillOverrides = {},
+): ClaudeSkillOverrides {
+  const prefix = `${SHARED_SKILLS_DIRECTORY_NAME}:`;
+  const settled = Object.entries(clashes).filter(([name]) => {
+    const bareName = name.startsWith(prefix) ? name.slice(prefix.length) : name;
+    return explicit[bareName] === undefined && explicit[`${prefix}${bareName}`] === undefined;
+  });
+  return { ...Object.fromEntries(settled), ...explicit };
+}
+
+export const discoverClaudeSkills = (...input: Parameters<typeof inspectClaudeSkills>) =>
+  Effect.map(inspectClaudeSkills(...input), ({ skills }) => skills);
+
+/**
+ * First name wins: managed skills, then user skills, then project skills, then shared skills. With
+ * `sharedSkillClash: "shared"`, a shared skill replaces the user skill of its name. Claude still
+ * calls it `agents:<name>`, which `nativeNames` records, and needs `clashOverrides` to hide the other.
+ */
+export const inspectClaudeSkills = Effect.fn("inspectClaudeSkills")(function* (
   config: Pick<ClaudeSettings, "homePath"> & Partial<Pick<ClaudeSettings, "launchArgs">>,
   cwd?: string,
   environment?: NodeJS.ProcessEnv,
-): Effect.fn.Return<ReadonlyArray<ServerProviderSkill>, never, FileSystem.FileSystem | Path.Path> {
+  sharing: SkillSharing = DEFAULT_SKILL_SHARING,
+): Effect.fn.Return<
+  {
+    readonly skills: ReadonlyArray<ServerProviderSkill>;
+    readonly nativeNames: ReadonlyMap<string, string>;
+    readonly clashOverrides: ClaudeSkillOverrides;
+  },
+  never,
+  FileSystem.FileSystem | Path.Path
+> {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const env = environment ?? process.env;
@@ -1019,7 +1056,7 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
     ...(managedDirectory
       ? [{ directory: path.join(managedDirectory, ".claude", "skills"), scope: "user" as const }]
       : []),
-    { directory: path.join(configDirPath, "skills"), scope: "user" },
+    { directory: path.join(configDirPath, "skills"), scope: "user", own: true },
     ...(cwd ? [{ directory: path.join(cwd, ".claude", "skills"), scope: "project" as const }] : []),
     ...claudeLaunchArgDirectories(config.launchArgs)
       .filter((directory) => directory && (cwd || path.isAbsolute(directory)))
@@ -1027,7 +1064,9 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
         directory: path.join(path.resolve(cwd ?? ".", directory), ".claude", "skills"),
         scope: "project" as const,
       })),
-    { directory: yield* sharedSkillsPath(), scope: "user", shared: true },
+    ...(sharing.shareAgentsSkills
+      ? [{ directory: yield* sharedSkillsPath(), scope: "user" as const, shared: true as const }]
+      : []),
     // Ahead of plugins: Claude Code reserves `anthropic-skills:` names for synced skills.
     ...(syncedSkillsHidden ? [] : yield* discoverSyncedSkillRoot(config, configDirPath, env)),
     ...inlinePlugins.roots,
@@ -1045,6 +1084,9 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
     fileSystem.realPath(file).pipe(Effect.orElseSucceed(() => file));
   const skillsByName = new Map<string, ServerProviderSkill>();
   const localSkillPaths: Array<string> = [];
+  const ownNames = new Set<string>();
+  const nativeNames = new Map<string, string>();
+  const clashOverrides: Record<string, typeof SkillOverrideValue.Type> = {};
   for (const root of roots) {
     const loadedPaths = new Set(
       root.shared
@@ -1110,16 +1152,38 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
         if (mention?.[2] !== name) continue;
       }
 
-      if (root.shared && skillsByName.has(name)) name = `${SHARED_SKILLS_DIRECTORY_NAME}:${name}`;
-      if (skillsByName.has(name)) {
+      let replaces = false;
+      const taken = root.shared ? skillsByName.get(name) : undefined;
+      if (taken !== undefined) {
+        const nativeName = `${SHARED_SKILLS_DIRECTORY_NAME}:${name}`;
+        const override = skillOverrides.get(nativeName);
+        // A skill the user turned off leaves no clash to settle.
+        const settled = !taken.enabled || override?.enabled === false;
+        if (settled || sharing.sharedSkillClash === "both") {
+          name = nativeName;
+        } else if (sharing.sharedSkillClash === "shared" && ownNames.has(name)) {
+          replaces = true;
+          nativeNames.set(name, nativeName);
+          clashOverrides[name] = "off";
+          clashOverrides[nativeName] = (override ?? skillOverrides.get(name))?.userInvocationOnly
+            ? "user-invocable-only"
+            : "on";
+        } else {
+          clashOverrides[nativeName] = "off";
+          continue;
+        }
+      }
+      if (!replaces && skillsByName.has(name)) {
         continue;
       }
+      if (root.own) ownNames.add(name);
 
       // Plugin skills ignore skillOverrides; the others honor their prefixed or bare name.
       const override =
         root.prefix && !root.synced
           ? undefined
-          : (skillOverrides.get(name) ?? skillOverrides.get(directoryName));
+          : (skillOverrides.get(nativeNames.get(name) ?? name) ??
+            skillOverrides.get(directoryName));
       const userInvocationOnly =
         (frontmatter.kind === "parsed" && frontmatter.userInvocationOnly === true) ||
         override?.userInvocationOnly === true;
@@ -1139,5 +1203,9 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
     }
   }
 
-  return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
+  return {
+    skills: [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name)),
+    nativeNames,
+    clashOverrides,
+  };
 });

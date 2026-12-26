@@ -106,6 +106,7 @@ import {
 import { DeferringFailedCheck } from "@t3tools/provider-core/server/managedProvider";
 import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
 import { readProviderStatusCache, resolveProviderStatusCachePath } from "../providerStatusCache.ts";
+import { readSkillSharing } from "../skillSharing.ts";
 import { discoverAntigravitySkills, resolveAntigravityUserHome } from "./AntigravitySkills.ts";
 
 const DRIVER = ProviderDriverKind.make("antigravity");
@@ -659,6 +660,7 @@ export const AntigravityDriver: ProviderDriver<
         baseEnv: processEnvironment,
         auth,
         userHome,
+        sharing: yield* readSkillSharing(host.settings.get),
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
@@ -1341,16 +1343,20 @@ export const AntigravityDriver: ProviderDriver<
       snapshotForCwd: (cwd) =>
         !enabled
           ? provider.snapshot.getSnapshot
-          : discoverAntigravitySkills({
-              cwd,
-              userHome,
-              profileDirectory,
-              // Only the version the last health check read from this executable counts: the
-              // cached status may describe a binary that has since been replaced.
-              expandsHome: antigravityExpandsSkillsConfigHome(
-                activeObservation?.executable.version,
+          : readSkillSharing(host.settings.get).pipe(
+              Effect.flatMap((sharing) =>
+                discoverAntigravitySkills({
+                  cwd,
+                  sharing,
+                  userHome,
+                  profileDirectory,
+                  // Only the version the last health check read from this executable counts: the
+                  // cached status may describe a binary that has since been replaced.
+                  expandsHome: antigravityExpandsSkillsConfigHome(
+                    activeObservation?.executable.version,
+                  ),
+                }),
               ),
-            }).pipe(
               Effect.provideService(FileSystem.FileSystem, fileSystem),
               Effect.provideService(Path.Path, path),
               Effect.flatMap((skills) => provider.snapshotForCwd(cwd, skills)),

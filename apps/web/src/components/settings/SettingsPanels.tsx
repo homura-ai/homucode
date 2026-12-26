@@ -35,6 +35,7 @@ import {
 import {
   managedUpdatesDenial,
   managedUpdatesMessage,
+  SHARED_SKILL_CLASH_CHOICES,
 } from "@t3tools/client-runtime/contract-labels";
 import { desktopDownloadPage, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
@@ -2198,6 +2199,100 @@ function ScopedCompactIdleThreadsRow() {
         </Select>
       }
     />
+  );
+}
+
+/** The Providers panel can render without a settings scope, as its tests do; these rows need one. */
+export function SharedSkillsRows() {
+  return useOptionalSettingsScope() === null ? null : <ScopedSharedSkillsRows />;
+}
+
+function ScopedSharedSkillsRows() {
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const messages = useMessages();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixedShare = useScopedSettingsMixed(["shareAgentsSkills"]);
+  const mixedClash = useScopedSettingsMixed(["sharedSkillClash"]);
+  const defaults = DEFAULT_UNIFIED_SETTINGS;
+  return (
+    <>
+      <SettingsRow
+        serverScoped
+        {...setting("share-agents-skills")}
+        settingKeys={["shareAgentsSkills"]}
+        description={gt`Give Claude and Antigravity the skills in ~/.agents/skills. Other agents read that folder themselves, so this doesn't change them. New sessions pick up a change.`}
+        resetAction={
+          mixedShare || settings.shareAgentsSkills !== defaults.shareAgentsSkills ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset share ~/.agents/skills to default`}
+              onClick={() => updateSettings({ shareAgentsSkills: defaults.shareAgentsSkills })}
+            />
+          ) : null
+        }
+        control={
+          <ScopedSwitch
+            settingKeys={["shareAgentsSkills"]}
+            checked={settings.shareAgentsSkills}
+            onCheckedChange={(checked) => updateSettings({ shareAgentsSkills: Boolean(checked) })}
+            aria-label={gt`Share ~/.agents/skills`}
+          />
+        }
+      />
+      <SettingsRow
+        serverScoped
+        {...setting("shared-skill-clash")}
+        settingKeys={["sharedSkillClash"]}
+        description={gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.`}
+        resetAction={
+          mixedClash || settings.sharedSkillClash !== defaults.sharedSkillClash ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset when skill names match to default`}
+              onClick={() => updateSettings({ sharedSkillClash: defaults.sharedSkillClash })}
+            />
+          ) : null
+        }
+        control={
+          <Select
+            value={mixedClash ? null : settings.sharedSkillClash}
+            disabled={!mixedShare && !settings.shareAgentsSkills}
+            onValueChange={(value) => {
+              if (value !== null) updateSettings({ sharedSkillClash: value });
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              className="w-full sm:w-80"
+              aria-label={gt`When skill names match`}
+            >
+              <SelectValue>
+                {(value: string | null) =>
+                  value === null
+                    ? gt`Mixed`
+                    : messages(
+                        SHARED_SKILL_CLASH_CHOICES.find((choice) => choice.value === value)
+                          ?.label ?? "",
+                      )
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              {SHARED_SKILL_CLASH_CHOICES.map((choice) => (
+                <SelectItem hideIndicator key={choice.value} value={choice.value}>
+                  <div className="flex flex-col gap-0.5">
+                    <span>{messages(choice.label)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {messages(choice.description)}
+                    </span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        }
+      />
+    </>
   );
 }
 
