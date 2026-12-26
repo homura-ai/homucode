@@ -85,6 +85,10 @@ supported yet.
 
 ## Skills
 
+Put a skill in `~/.agents/skills/<name>/SKILL.md` to share it with every agent: Claude, Codex,
+Antigravity, Cursor, Grok Build, OpenCode, Pi, Kiro, Muse Code and fx. Other ACP agents read only
+their own skill folders. New sessions pick up a new skill.
+
 `"disabledSkills": ["grill-me"]` hides those skills from agents on the environment. Use each skill's
 exact name. Only Claude, Codex and OpenCode apply it; other agents have no way to hide one skill, so they
 can still use it.
