@@ -12,6 +12,8 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Environment icons.** In Settings → Environments, choose a colored symbol, emoji, or monogram for a machine. The icon follows the environment across devices. Choose the detected machine icon or remove the override to reset it.
 
+- **Mobile swipes.** Swipe right in chat to show threads or left to open the inspector. Swipe right in the inspector to close it. Swipe left on the thread list outside a thread row to return to chat. Rows keep their own swipe actions.
+
 - **Remote quota refreshes on locked hosts.** Active remote web and mobile clients keep background provider and hub quota refreshes running even when the host machine's screen is locked, and 5-minute periodic quota checks for CLIProxyAPI hubs and Antigravity tolerate startup and probe timing jitter instead of skipping to 10 minutes.
 
 - **Antigravity status line.** The five-hour and weekly limits follow the selected model’s subscription pool, with Gemini limits ordered ahead of Claude and GPT in the top bar and All models list. Gemini models such as Neon use the Gemini pool. Claude and GPT share a separate pool.

@@ -1,3 +1,4 @@
+import { WorkspaceSwipe } from "./WorkspaceSwipe";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 
@@ -41,7 +42,7 @@ export function InspectorPanes(props: {
   return (
     <InspectorCloseContext value={props.onClose}>
       <PaneContext value="inspector">
-        <View className="flex-1">
+        <WorkspaceSwipe right={props.onClose}>
           {panes.map((pane) => {
             const visible = pane.key === props.content?.active;
             return (
@@ -63,7 +64,7 @@ export function InspectorPanes(props: {
               </View>
             );
           })}
-        </View>
+        </WorkspaceSwipe>
       </PaneContext>
     </InspectorCloseContext>
   );

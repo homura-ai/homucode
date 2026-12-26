@@ -1,3 +1,4 @@
+import { ReturnToChat, WorkspaceSwipe } from "./WorkspaceSwipe.tsx";
 import {
   Activity,
   type ReactNode,
@@ -554,12 +555,29 @@ function SheetSplitNavigator({
     });
   };
 
+  const previousChat = useRef<Route | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (top?.name === "Thread") previousChat.current = top;
+  }, [top, previousChat]);
+  const returnToChat = () => {
+    if (!splitLayout.isCollapsed) {
+      if (top?.name === "Thread") hideSidebar();
+      return;
+    }
+    const chat = previousChat.current;
+    if (chat && base.length === 1) navigation.showDetail("Thread", chat.params);
+  };
+
   const baseScreens = base.map((route, index) => {
     const descriptor = descriptors[route.key];
     if (descriptor === undefined) {
       throw new Error(`Missing descriptor for ${route.name}`);
     }
     const role = index === 0 ? "sidebar" : "detail";
+    let content = descriptor.render();
+    if (route.name === "Chats") {
+      content = <ReturnToChat.Provider value={returnToChat}>{content}</ReturnToChat.Provider>;
+    }
     return (
       <StackScreen
         key={route.key}
@@ -577,7 +595,7 @@ function SheetSplitNavigator({
         tabBarSFSymbol={undefined}
         tabBarBadge={undefined}
       >
-        <SplitRoleContext.Provider value={role}>{descriptor.render()}</SplitRoleContext.Provider>
+        <SplitRoleContext.Provider value={role}>{content}</SplitRoleContext.Provider>
       </StackScreen>
     );
   });
@@ -617,7 +635,7 @@ function SheetSplitNavigator({
           navigation={focusedDescriptor.navigation}
         >
           <SplitRoleContext.Provider value="inspector">
-            <View layout={{ flex: 1 }}>
+            <WorkspaceSwipe right={hideInspector}>
               {registeredInspector.panes.map((pane) => {
                 if (!mountedSet.has(pane.key)) return null;
                 const active = isInspectorVisible && pane.key === registeredInspector.active;
@@ -631,7 +649,7 @@ function SheetSplitNavigator({
                   </Activity>
                 );
               })}
-            </View>
+            </WorkspaceSwipe>
           </SplitRoleContext.Provider>
         </NavigationProvider>
       );

@@ -1,3 +1,4 @@
+import { WorkspaceSwipe } from "../layout/WorkspaceSwipe";
 import { useThreadFolderMenu, useThreadFolders } from "../../state/thread-folders";
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
 import { threadGroupHeadingPermissions } from "@t3tools/client-runtime/state/thread-list";
@@ -133,6 +134,7 @@ type SidebarListItem =
     };
 
 interface ThreadNavigationSidebarProps {
+  readonly onSwipeToChat?: (() => void) | undefined;
   readonly width: number;
   readonly visible: boolean;
   readonly selectedThreadKey: string | null;
@@ -159,7 +161,9 @@ export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
   return (
     <ThreadPrDemandProvider visible={props.visible}>
       <WorkspaceSidebarColumn width={props.width}>
-        <ThreadNavigationSidebarPane {...props} />
+        <WorkspaceSwipe left={props.onSwipeToChat}>
+          <ThreadNavigationSidebarPane {...props} />
+        </WorkspaceSwipe>
       </WorkspaceSidebarColumn>
     </ThreadPrDemandProvider>
   );
