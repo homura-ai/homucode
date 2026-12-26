@@ -18,7 +18,6 @@ import {
   codexModelCooldownAt,
   hubRoutes,
   usageLimitSourceAtEndpoint,
-  weeklyAllowanceUsd,
   windowLimitsModel,
 } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";
@@ -46,7 +45,7 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as UsageBurnRate from "../statusLine/UsageBurnRate.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import * as UsageService from "./UsageService.ts";
+import { accountUsagePercent } from "../statusLine/subscriptionUsage.ts";
 import {
   createStatusLineUsageLedgerCache,
   readStatusLineUsageLedger,
@@ -216,7 +215,6 @@ export const make = Effect.gen(function* () {
   const secrets = yield* SecretResolver.SecretResolver;
   const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
   const projection = yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2);
-  const usage = yield* Effect.serviceOption(UsageService.UsageService);
   const fs = yield* Effect.serviceOption(FileSystem.FileSystem);
   const path = yield* Effect.serviceOption(Path.Path);
   const ledgerCache = createStatusLineUsageLedgerCache();
@@ -225,14 +223,9 @@ export const make = Effect.gen(function* () {
     config: UsageLimitSourceConfig,
   ) {
     const directory = config.usageLedgerDir;
+    const lastGap = new Map<string, number>();
     const chargesByAccount = new Map<string, UsageBurnRate.StatusLineAccountCharge[]>();
-    if (
-      directory &&
-      Option.isSome(projection) &&
-      Option.isSome(usage) &&
-      Option.isSome(fs) &&
-      Option.isSome(path)
-    ) {
+    if (directory && Option.isSome(projection) && Option.isSome(fs) && Option.isSome(path)) {
       const now = DateTime.toEpochMillis(yield* DateTime.now);
       const weekMs = 7 * 24 * 60 * 60 * 1000;
       const executions = yield* readStatusLineUsageLedger(
@@ -259,47 +252,41 @@ export const make = Effect.gen(function* () {
               .map((account) => [account.authIndex, account]),
           );
           if (accounts.size === 0) continue;
-          const records = executions.flatMap((entry) => {
+          for (const entry of executions) {
             if (
               entry.failed ||
               entry.provider !== provider ||
               !entry.thread_id ||
               !known.has(entry.thread_id)
             )
-              return [];
+              continue;
             const account = accounts.get(entry.auth_index);
             const record = statusLineExecutionPriceRecord(entry);
             if (
               !account?.quotaAccountFingerprint ||
-              account.quotaAccountFingerprint !== entry.account_fingerprint ||
-              !record
+              account.quotaAccountFingerprint !== entry.account_fingerprint
             )
-              return [];
+              continue;
             const plan =
               provider === "claude" && account.plan === "Claude Subscription" && config.claudeUltra
                 ? "Claude Ultra Subscription"
                 : account.plan;
-            const allowance = weeklyAllowanceUsd(provider, plan, entry.model);
-            return allowance === null ? [] : [{ entry, record, account, allowance }];
-          });
-          const prices = yield* usage.value
-            .priceRecords(
-              provider,
-              records.map((row) => row.record),
-            )
-            .pipe(Effect.orElseSucceed(() => []));
-          for (const [index, row] of records.entries()) {
-            const price = prices[index];
-            if (!price || price.costSource === "unpriced") continue;
-            let charges = chargesByAccount.get(row.account.id);
+            const atMs = Date.parse(entry.timestamp);
+            const percent =
+              record && accountUsagePercent(provider, plan, record, account.usageLimits.windows);
+            if (percent === null) {
+              lastGap.set(account.id, Math.max(lastGap.get(account.id) ?? 0, atMs));
+              continue;
+            }
+            let charges = chargesByAccount.get(account.id);
             if (!charges) {
               charges = [];
-              chargesByAccount.set(row.account.id, charges);
+              chargesByAccount.set(account.id, charges);
             }
             charges.push({
-              atMs: Date.parse(row.entry.timestamp),
-              percent: (100 * price.costUsd) / row.allowance,
-              model: row.entry.model,
+              atMs,
+              percent,
+              model: entry.model,
             });
           }
         }
@@ -307,10 +294,15 @@ export const make = Effect.gen(function* () {
     }
     return yield* Effect.forEach(hub.accounts, (account: UsageLimitSourceAccount) => {
       const charges = chargesByAccount.get(account.id);
-      const coverageStartMs = charges?.reduce(
+      const firstCharge = charges?.reduce(
         (first, charge) => Math.min(first, charge.atMs),
         Infinity,
       );
+      const gap = lastGap.get(account.id);
+      const coverageStartMs =
+        firstCharge === undefined || gap === undefined
+          ? firstCharge
+          : Math.max(firstCharge, gap + 1);
       return burnRate
         .record(
           [

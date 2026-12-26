@@ -21,6 +21,7 @@ import {
   summarizeStatusLineAccountUsage,
   summarizeStatusLineCost,
 } from "./StatusLineAccounting.ts";
+import { subscriptionUsage } from "./subscriptionUsage.ts";
 import * as UsageBurnRate from "./UsageBurnRate.ts";
 import type { PricedRecord, PricedUsage } from "../usage/usagePricing.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -162,38 +163,47 @@ it.live("renders nothing while disabled", () =>
   }),
 );
 
+function usageRecord(model: string, outputTokens: number): PricedRecord {
+  return {
+    model,
+    speed: "standard",
+    reportedCostUsd: null,
+    totals: {
+      uncachedInputTokens: 0,
+      cachedInputTokens: 0,
+      cacheCreationTokens: 0,
+      outputTokens,
+      reasoningTokens: 0,
+    },
+  };
+}
+
 it.effect("prices each routed account separately", () =>
   Effect.sync(() => {
-    const price: PricedUsage = {
-      costUsd: 1,
-      costSource: "modelPriced",
-      categoryCostUsd: null,
-      speedPremiumUsd: 0,
-    };
-    const result = summarizeStatusLineAccountUsage(
-      "codex",
-      [
-        {
-          accountId: "pro",
-          label: "Work",
-          plan: "ChatGPT Pro 100 Subscription",
-          model: "gpt-6.2-sol",
-        },
-        {
-          accountId: "edu",
-          label: null,
-          plan: "ChatGPT Edu Plus Subscription",
-          model: "gpt-6.2-sol",
-        },
-        {
-          accountId: "pro",
-          label: "Work",
-          plan: "ChatGPT Pro 100 Subscription",
-          model: "gpt-6.2-sol",
-        },
-      ],
-      [price, price, price],
-    );
+    const sol = usageRecord("gpt-6.2-sol", 48_400);
+    const result = summarizeStatusLineAccountUsage("codex", [
+      {
+        accountId: "pro",
+        label: "Work",
+        plan: "ChatGPT Pro 100 Subscription",
+        record: sol,
+        windows: [],
+      },
+      {
+        accountId: "edu",
+        label: null,
+        plan: "ChatGPT Edu Plus Subscription",
+        record: sol,
+        windows: [],
+      },
+      {
+        accountId: "pro",
+        label: "Work",
+        plan: "ChatGPT Pro 100 Subscription",
+        record: sol,
+        windows: [],
+      },
+    ]);
     assert.deepStrictEqual(result, {
       weeklyUsageByAccount: [
         { id: "pro", label: "Work", percent: 200 / 573 },
@@ -201,6 +211,26 @@ it.effect("prices each routed account separately", () =>
       ],
       partial: false,
     });
+  }),
+);
+
+it.effect("uses the routed account’s Fable meter for weekly usage", () =>
+  Effect.sync(() => {
+    const row = {
+      accountId: "ultra",
+      label: null,
+      plan: "Ultra",
+      record: usageRecord("claude-fable-5-2", 1_000_000),
+    };
+    const general = summarizeStatusLineAccountUsage("claude", [{ ...row, windows: [] }]);
+    const dedicated = summarizeStatusLineAccountUsage("claude", [
+      {
+        ...row,
+        windows: [{ id: "seven_day_fable", kind: "weekly", label: "Fable", usedPercent: 0 }],
+      },
+    ]);
+    assert.closeTo(general.weeklyUsageByAccount[0]!.percent, 4000 / 0.537 / 900, 1e-12);
+    assert.closeTo(dedicated.weeklyUsageByAccount[0]!.percent, 4000 / 0.671 / 526, 1e-12);
   }),
 );
 
@@ -288,20 +318,56 @@ it.effect("persists an EMA by account and window and initializes after a reset",
   }),
 );
 
+it.effect("estimates cache reads and writes independently of API prices", () =>
+  Effect.sync(() => {
+    const astra = usageRecord("gpt-6.3-astra", 10_000);
+    const cached = {
+      ...astra,
+      totals: { ...astra.totals, outputTokens: 0, cachedInputTokens: 1_000_000 },
+    };
+    const plan = "ChatGPT Plus Subscription";
+    const estimate = (row: PricedRecord, costUsd: number) =>
+      summarizeStatusLineCost(
+        "codex",
+        { weekly: [plan], legacy: plan },
+        [row],
+        [{ costUsd, costSource: "modelPriced", categoryCostUsd: null, speedPremiumUsd: 0 }],
+        false,
+      );
+    const output = estimate(astra, 0.4);
+    const read = estimate(cached, 0.4);
+    assert.strictEqual(output.apiCostUsd, read.apiCostUsd);
+    assert.closeTo(read.weeklyUsagePercent![0], output.weeklyUsagePercent![0] * 0.08, 1e-12);
+    assert.closeTo(read.subscriptionCostUsd!, output.subscriptionCostUsd! * 0.08, 1e-12);
+    assert.deepStrictEqual(estimate(cached, 100), { ...read, apiCostUsd: 100 });
+    assert.deepStrictEqual(
+      summarizeStatusLineCost("codex", { weekly: [plan], legacy: plan }, [cached], [], false),
+      { ...read, apiCostUsd: null, partial: false },
+    );
+    const opus = usageRecord("claude-opus-5-6", 0);
+    const write = { ...opus, totals: { ...opus.totals, cacheCreationTokens: 1_000_000 } };
+    assert.closeTo(subscriptionUsage("claude", write)!, (5 * 0.53) / 0.537, 1e-12);
+    assert.closeTo(
+      subscriptionUsage("claude", { ...write, cacheCreation1hTokens: 1_000_000 })!,
+      (8 * 0.53) / 0.537,
+      1e-12,
+    );
+    assert.closeTo(
+      subscriptionUsage("claude", { ...cached, model: opus.model })!,
+      (0.2 * 0.34) / 0.537,
+      1e-12,
+    );
+    assert.closeTo(
+      subscriptionUsage("claude", { ...cached, model: "claude-fable-5-2" }, true)!,
+      (0.2 * 0.8) / 0.671,
+      1e-12,
+    );
+    assert.isNull(subscriptionUsage("codex", { ...astra, speed: "fast" }));
+  }),
+);
+
 it.effect("converts measured weekly allowances per account and model", () =>
   Effect.sync(() => {
-    const record = (model: string): PricedRecord => ({
-      model,
-      speed: "standard",
-      reportedCostUsd: null,
-      totals: {
-        uncachedInputTokens: 1,
-        cachedInputTokens: 0,
-        cacheCreationTokens: 0,
-        outputTokens: 1,
-        reasoningTokens: 0,
-      },
-    });
     const priced: PricedUsage = {
       costUsd: 10,
       costSource: "modelPriced",
@@ -309,7 +375,10 @@ it.effect("converts measured weekly allowances per account and model", () =>
       speedPremiumUsd: 0,
     };
     const unpriced: PricedUsage = { ...priced, costUsd: 0, costSource: "unpriced" };
-    const records = [record("claude-opus-5-5"), record("claude-fable-5-2")];
+    const records = [
+      usageRecord("claude-opus-5-5", 268_500),
+      usageRecord("claude-fable-5-2", 134_250),
+    ];
     const ultra = summarizeStatusLineCost(
       "claude",
       { weekly: ["Ultra"], legacy: "Ultra" },
@@ -331,7 +400,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
         ).weeklyUsagePercent,
       );
     }
-    const codexRecords = [record("gpt-6.2-sol")];
+    const codexRecords = [usageRecord("gpt-6.2-sol", 484_000)];
     assert.deepStrictEqual(
       summarizeStatusLineCost(
         "codex",
@@ -351,7 +420,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
         weekly: ["ChatGPT Plus Subscription"],
         legacy: "ChatGPT Plus Subscription",
       },
-      [record("gpt-6.3-astra")],
+      [usageRecord("gpt-6.3-astra", 205_500)],
       [priced],
       false,
     );
@@ -376,7 +445,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
         false,
       ),
       {
-        apiCostUsd: 10,
+        apiCostUsd: null,
         subscriptionCostUsd: null,
         partial: true,
       },
@@ -385,7 +454,7 @@ it.effect("converts measured weekly allowances per account and model", () =>
       summarizeStatusLineCost(
         "codex",
         { weekly: ["ChatGPT Pro 100 Subscription"], legacy: "ChatGPT Pro 100 Subscription" },
-        [record("gpt-6.2-sol")],
+        [usageRecord("unknown", 484_000)],
         [unpriced],
         false,
       ),

@@ -114,8 +114,9 @@ name while keeping its version, such as `A6.2 hi`.
 
 The thread’s estimated share of the weekly limit covers recorded main-agent usage in the
 active provider thread. For CLIProxyAPI it shows a separate estimate for each account
-recorded in the usage ledger. Each estimate uses API-equivalent token prices and the
-account's estimated weekly allowance. A trailing + indicates incomplete attribution or
+recorded in the usage ledger. Estimates use measured subscription rates for the model,
+input, cache reads, cache writes and output. Estimates are unavailable for unmeasured
+models and speed tiers. A trailing + indicates incomplete attribution or
 pricing. Claude also reports API time and output style on completed turns.
 
 When CLIProxyAPI omits the plan and every Claude account on that hub uses Ultra, set
@@ -151,8 +152,8 @@ forecast.
 Select an environment in Status line settings and choose **Add custom bar** to show a tracked
 quota, grouped usage, or a custom metric. Give the bar a label and optionally a target rate.
 Grouped usage can cover every account behind a provider instance, accounts serving
-selected models, or a list of accounts. It combines allowances using API-equivalent
-weights. Choose quota percentages or HomuCode usage only, and an EMA, sliding window,
+selected models, or a list of accounts. It combines allowances using measured weekly
+capacities. Choose quota percentages or HomuCode usage only, and an EMA, sliding window,
 account reset, or start time returned by a command for that bar. The start-time command
 reads the status-line JSON on stdin and prints one ISO timestamp. Historical windows
 need quota readings or ledger entries for their selected interval.

@@ -27,7 +27,7 @@ import {
   statusLineWindowModels,
   usageLimitSourceAtEndpoint,
   usageWindowForForecast,
-  weeklyAllowanceUsd,
+  weeklySubscriptionCapacity,
 } from "@t3tools/shared/usageLimits";
 import { Atom } from "effect/reactivity";
 
@@ -632,10 +632,11 @@ function groupedStatusLineUsage(
         const model = models?.[0] ?? "claude-opus";
         const allowance =
           account.driver === "codex" || account.driver === "claudeAgent"
-            ? weeklyAllowanceUsd(
+            ? weeklySubscriptionCapacity(
                 account.driver === "codex" ? "codex" : "claude",
                 resolvedPlan,
                 model,
+                models !== undefined,
               )
             : null;
         return [
@@ -695,8 +696,8 @@ function groupedStatusLineUsage(
           ? quotaResetStart(reset)
           : Number.NaN;
   let allowanceTotal = 0;
-  let usageUsd = 0;
-  let burnUsd = 0;
+  let weightedUsage = 0;
+  let weightedBurn = 0;
   let rateAvailable = false;
   for (const { window, allowance } of selected) {
     if (allowance === null) return null;
@@ -733,16 +734,16 @@ function groupedStatusLineUsage(
               0,
             );
     allowanceTotal += allowance;
-    usageUsd += used * allowance;
+    weightedUsage += used * allowance;
     if (rate !== undefined) {
       rateAvailable = true;
-      burnUsd += rate * allowance;
+      weightedBurn += rate * allowance;
     }
   }
   return {
-    usedPercent: clampPercent(usageUsd / allowanceTotal),
+    usedPercent: clampPercent(weightedUsage / allowanceTotal),
     ...(reset?.resetsAt === undefined ? {} : { resetsAt: reset.resetsAt }),
-    ...(rateAvailable ? { burnRatePercentPerSecond: burnUsd / allowanceTotal } : {}),
+    ...(rateAvailable ? { burnRatePercentPerSecond: weightedBurn / allowanceTotal } : {}),
   };
 }
 
