@@ -295,7 +295,7 @@ export function useComposerMenuItems({
           type: "slash-command",
           command: "q",
           label: "/q",
-          description: gt`Ask one question on the quick model, then switch back; the thread's context and cache are kept`,
+          description: gt`Start a thread with /q to keep the quick model. Later, /q uses it for one reply.`,
         },
         {
           id: "slash:cd",

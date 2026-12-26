@@ -717,7 +717,7 @@ export function QuickModelRow() {
       settingKeys={["quickModelSelection"]}
       mixed={mixedQuick}
       {...searchableSetting("quick-model")}
-      description={gt`Answers a /q message for one turn in the same thread; the next message goes back to the thread's model.`}
+      description={gt`Start a thread with /q to keep the quick model. Later, /q uses it for one reply.`}
       resetAction={
         mixedQuick || settings.quickModelSelection !== null ? (
           <SettingResetButton
