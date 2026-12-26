@@ -4,6 +4,7 @@ import type {
   StatusLineAccountingInput,
   UsageLimitSourceSnapshot,
 } from "@t3tools/contracts";
+import { totalTokens } from "@t3tools/provider-core/server/usage";
 import type { StatusLineAccounting as Accounting } from "@t3tools/contracts";
 import {
   getModelSelectionBooleanOptionValue,
@@ -13,7 +14,7 @@ import {
   resolveLimitAccountMetadata,
   usageLimitSourceAtEndpoint,
   statusLineAccountKey,
-  weeklyAllowanceUsd,
+  weeklySubscriptionCapacity,
 } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -27,6 +28,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
 import * as UsageService from "../usage/UsageService.ts";
+import { subscriptionUsage } from "./subscriptionUsage.ts";
 import type { PricedRecord, PricedUsage } from "../usage/usagePricing.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
@@ -41,7 +43,7 @@ export class StatusLineAccounting extends Context.Reference<{
   defaultValue: () => ({ read: () => Effect.succeed(null) }),
 }) {}
 
-// Measured plan/API shares derived from weeklyAllowanceUsd and monthly plan price (4.35 weeks/mo).
+// Measured plan shares derived from weeklySubscriptionCapacity and monthly plan price (4.35 weeks/mo).
 // CLIProxyAPI reports every Claude account as "Claude Subscription", so an untiered one takes Ultra's share.
 const CLAUDE_SUBSCRIPTION_PLANS = new Set([
   "Ultra",
@@ -65,7 +67,7 @@ function subscriptionShare(provider: "codex" | "claude", plan: string | undefine
     resolvedPlan = "Claude Ultra Subscription";
   }
   if (monthlyPrice === null) return null;
-  const allowance = weeklyAllowanceUsd(provider, resolvedPlan, model);
+  const allowance = weeklySubscriptionCapacity(provider, resolvedPlan, model);
   return allowance === null ? null : monthlyPrice / (allowance * WEEKS_PER_MONTH);
 }
 
@@ -117,24 +119,23 @@ export function summarizeStatusLineAccountUsage(
     readonly accountId: string;
     readonly label: string | null;
     readonly plan: string | undefined;
-    readonly model: string;
+    readonly record: PricedRecord;
   }>,
-  prices: readonly PricedUsage[],
 ) {
   const byId = new Map<string, { id: string; label: string | null; percent: number }>();
   let partial = false;
-  for (const [index, record] of records.entries()) {
-    const price = prices[index];
-    const allowance = weeklyAllowanceUsd(provider, record.plan, record.model);
-    if (!price || price.costSource === "unpriced" || allowance === null) {
+  for (const { record, accountId, label, plan } of records) {
+    const amount = subscriptionUsage(provider, record);
+    const allowance = weeklySubscriptionCapacity(provider, plan, record.model);
+    if (amount === null || allowance === null) {
       partial = true;
       continue;
     }
-    const percent = (100 * price.costUsd) / allowance;
-    const previous = byId.get(record.accountId);
-    byId.set(record.accountId, {
-      id: record.accountId,
-      label: record.label,
+    const percent = (100 * amount) / allowance;
+    const previous = byId.get(accountId);
+    byId.set(accountId, {
+      id: accountId,
+      label,
       percent: (previous?.percent ?? 0) + percent,
     });
   }
@@ -157,13 +158,18 @@ export function summarizeStatusLineCost(
     const price = prices[index];
     if (price === undefined || price.costSource === "unpriced") {
       partial = true;
+    } else {
+      apiCostUsd = (apiCostUsd ?? 0) + price.costUsd;
+    }
+    const amount = subscriptionUsage(provider, record);
+    if (amount === null) {
+      weeklyEstimateAvailable = false;
+      subscriptionCostUsd = null;
       continue;
     }
-    const amount = price.costUsd;
-    apiCostUsd = (apiCostUsd ?? 0) + amount;
     if (weeklyEstimateAvailable) {
       const allowances = plans.weekly.map((candidate) =>
-        weeklyAllowanceUsd(provider, candidate, record.model),
+        weeklySubscriptionCapacity(provider, candidate, record.model),
       );
       if (allowances.every((allowance) => allowance !== null)) {
         minimumPercent += (100 * amount) / Math.max(...allowances);
@@ -178,8 +184,8 @@ export function summarizeStatusLineCost(
   }
   return {
     apiCostUsd,
-    subscriptionCostUsd: apiCostUsd === null ? null : subscriptionCostUsd,
-    ...(apiCostUsd !== null && weeklyEstimateAvailable
+    subscriptionCostUsd: records.length === 0 ? null : subscriptionCostUsd,
+    ...(records.length > 0 && weeklyEstimateAvailable
       ? { weeklyUsagePercent: [minimumPercent, maximumPercent] }
       : {}),
     partial,
@@ -392,17 +398,10 @@ const make = Effect.gen(function* () {
               accountId,
               label: currentSettings.statusLineAccountNames[accountId] ?? null,
               plan: resolveStatusLineAccountPlan(account, resolveKey, accountPlans, hub),
-              model: record.model,
             },
           ];
         });
-        const accountPrices = yield* usage
-          .priceRecords(
-            kind,
-            priced.map(({ record }) => record),
-          )
-          .pipe(Effect.orElseSucceed(() => []));
-        const perAccount = summarizeStatusLineAccountUsage(kind, priced, accountPrices);
+        const perAccount = summarizeStatusLineAccountUsage(kind, priced);
         const missingCodexTurn =
           kind === "codex" &&
           turns.some(
@@ -420,9 +419,8 @@ const make = Effect.gen(function* () {
             matching.length === 0 ||
             missingCodexTurn ||
             (kind === "claude" &&
-              base.apiCostUsd !== null &&
-              accountPrices.reduce((total, price) => total + price.costUsd, 0) + 0.00001 <
-                base.apiCostUsd),
+              priced.reduce((sum, { record }) => sum + totalTokens(record.totals), 0) <
+                records.reduce((sum, record) => sum + totalTokens(record.totals), 0)),
           apiDurationMs,
           outputStyle,
         };

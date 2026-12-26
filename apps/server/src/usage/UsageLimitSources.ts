@@ -18,7 +18,8 @@ import {
   codexModelCooldownAt,
   hubRoutes,
   usageLimitSourceAtEndpoint,
-  weeklyAllowanceUsd,
+  weeklySubscriptionCapacity,
+  statusLineWindowModels,
   windowLimitsModel,
 } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";
@@ -46,7 +47,7 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as UsageBurnRate from "../statusLine/UsageBurnRate.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import * as UsageService from "./UsageService.ts";
+import { subscriptionUsage } from "../statusLine/subscriptionUsage.ts";
 import {
   createStatusLineUsageLedgerCache,
   readStatusLineUsageLedger,
@@ -216,7 +217,6 @@ export const make = Effect.gen(function* () {
   const secrets = yield* SecretResolver.SecretResolver;
   const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
   const projection = yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2);
-  const usage = yield* Effect.serviceOption(UsageService.UsageService);
   const fs = yield* Effect.serviceOption(FileSystem.FileSystem);
   const path = yield* Effect.serviceOption(Path.Path);
   const ledgerCache = createStatusLineUsageLedgerCache();
@@ -226,13 +226,7 @@ export const make = Effect.gen(function* () {
   ) {
     const directory = config.usageLedgerDir;
     const chargesByAccount = new Map<string, UsageBurnRate.StatusLineAccountCharge[]>();
-    if (
-      directory &&
-      Option.isSome(projection) &&
-      Option.isSome(usage) &&
-      Option.isSome(fs) &&
-      Option.isSome(path)
-    ) {
+    if (directory && Option.isSome(projection) && Option.isSome(fs) && Option.isSome(path)) {
       const now = DateTime.toEpochMillis(yield* DateTime.now);
       const weekMs = 7 * 24 * 60 * 60 * 1000;
       const executions = yield* readStatusLineUsageLedger(
@@ -259,14 +253,14 @@ export const make = Effect.gen(function* () {
               .map((account) => [account.authIndex, account]),
           );
           if (accounts.size === 0) continue;
-          const records = executions.flatMap((entry) => {
+          for (const entry of executions) {
             if (
               entry.failed ||
               entry.provider !== provider ||
               !entry.thread_id ||
               !known.has(entry.thread_id)
             )
-              return [];
+              continue;
             const account = accounts.get(entry.auth_index);
             const record = statusLineExecutionPriceRecord(entry);
             if (
@@ -274,32 +268,36 @@ export const make = Effect.gen(function* () {
               account.quotaAccountFingerprint !== entry.account_fingerprint ||
               !record
             )
-              return [];
+              continue;
             const plan =
               provider === "claude" && account.plan === "Claude Subscription" && config.claudeUltra
                 ? "Claude Ultra Subscription"
                 : account.plan;
-            const allowance = weeklyAllowanceUsd(provider, plan, entry.model);
-            return allowance === null ? [] : [{ entry, record, account, allowance }];
-          });
-          const prices = yield* usage.value
-            .priceRecords(
+            const dedicatedFable =
+              provider === "claude" &&
+              entry.model.startsWith("claude-fable") &&
+              account.usageLimits.windows.some(
+                (window) =>
+                  window.kind === "weekly" &&
+                  statusLineWindowModels(window)?.some((id) => entry.model.startsWith(id)),
+              );
+            const allowance = weeklySubscriptionCapacity(
               provider,
-              records.map((row) => row.record),
-            )
-            .pipe(Effect.orElseSucceed(() => []));
-          for (const [index, row] of records.entries()) {
-            const price = prices[index];
-            if (!price || price.costSource === "unpriced") continue;
-            let charges = chargesByAccount.get(row.account.id);
+              plan,
+              entry.model,
+              dedicatedFable,
+            );
+            const amount = subscriptionUsage(provider, record, dedicatedFable);
+            if (allowance === null || amount === null) continue;
+            let charges = chargesByAccount.get(account.id);
             if (!charges) {
               charges = [];
-              chargesByAccount.set(row.account.id, charges);
+              chargesByAccount.set(account.id, charges);
             }
             charges.push({
-              atMs: Date.parse(row.entry.timestamp),
-              percent: (100 * price.costUsd) / row.allowance,
-              model: row.entry.model,
+              atMs: Date.parse(entry.timestamp),
+              percent: (100 * amount) / allowance,
+              model: entry.model,
             });
           }
         }
