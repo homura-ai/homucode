@@ -1,3 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
+import * as NodeFSP from "node:fs/promises";
+
 import type { ClaudeSettings, ServerProviderSkill } from "@t3tools/contracts";
 import { directoryCandidateNames } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
@@ -23,6 +26,8 @@ type ClaudeSkillRoot = {
   readonly scope: ClaudeSkillScope;
   readonly prefix?: string;
   readonly synced?: boolean;
+  /** ~/.agents/skills, which Claude reads through `linkClaudeSharedSkillsDirectory`. */
+  readonly shared?: true;
 };
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
@@ -916,7 +921,62 @@ export function claudeLaunchArgPluginDirectories(launchArgs?: string): ReadonlyA
   return directories;
 }
 
-/** First name wins: managed skills, then user skills, then project skills. */
+/** Claude puts the added directory's name before a skill whose own name is taken. */
+const SHARED_SKILLS_DIRECTORY_NAME = "agents";
+
+const sharedSkillsPath = Effect.fn("sharedSkillsPath")(function* () {
+  const path = yield* Path.Path;
+  return path.join(yield* HostProcess.HomeDirectory, ".agents", "skills");
+});
+
+class ClaudeSharedSkillsLinkError extends Schema.TaggedError<ClaudeSharedSkillsLinkError>()(
+  "ClaudeSharedSkillsLinkError",
+  { link: Schema.String, cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return `Could not link shared skills for Claude at ${this.link}.`;
+  }
+}
+
+/**
+ * Claude does not read ~/.agents/skills, but it loads `.claude/skills` from an added directory.
+ * Links the folder into one under `stateDir` and returns the directory to add, or undefined when
+ * there are no shared skills or the link cannot be made.
+ */
+export const linkClaudeSharedSkillsDirectory = Effect.fn("linkClaudeSharedSkillsDirectory")(
+  function* (stateDir: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const target = yield* sharedSkillsPath();
+    if (!(yield* fileSystem.exists(target))) return undefined;
+    const added = path.join(stateDir, "shared-skills", SHARED_SKILLS_DIRECTORY_NAME);
+    const link = path.join(added, ".claude", "skills");
+    const isLinked = fileSystem.readLink(link).pipe(
+      Effect.map((current) => current === target),
+      Effect.orElseSucceed(() => false),
+    );
+    if (yield* isLinked) return added;
+    yield* fileSystem.makeDirectory(path.dirname(link), { recursive: true });
+    yield* fileSystem.remove(link, { force: true });
+    yield* Effect.tryPromise({
+      try: () => NodeFSP.symlink(target, link, "junction"),
+      catch: (cause) => new ClaudeSharedSkillsLinkError({ link, cause }),
+    }).pipe(
+      // Another session may have made the same link first.
+      Effect.catch((error) =>
+        Effect.flatMap(isLinked, (linked) => (linked ? Effect.void : Effect.fail(error))),
+      ),
+    );
+    return added;
+  },
+  Effect.catch((error) =>
+    Effect.logWarning("Shared skills are not linked for Claude.", { error }).pipe(
+      Effect.as(undefined),
+    ),
+  ),
+);
+
+/** First name wins: managed skills, then user skills, then project skills, then shared skills. */
 export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* (
   config: Pick<ClaudeSettings, "homePath"> & Partial<Pick<ClaudeSettings, "launchArgs">>,
   cwd?: string,
@@ -967,6 +1027,7 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
         directory: path.join(path.resolve(cwd ?? ".", directory), ".claude", "skills"),
         scope: "project" as const,
       })),
+    { directory: yield* sharedSkillsPath(), scope: "user", shared: true },
     // Ahead of plugins: Claude Code reserves `anthropic-skills:` names for synced skills.
     ...(syncedSkillsHidden ? [] : yield* discoverSyncedSkillRoot(config, configDirPath, env)),
     ...inlinePlugins.roots,
@@ -980,8 +1041,16 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
     )),
   ];
 
+  const realPath = (file: string) =>
+    fileSystem.realPath(file).pipe(Effect.orElseSucceed(() => file));
   const skillsByName = new Map<string, ServerProviderSkill>();
+  const localSkillPaths: Array<string> = [];
   for (const root of roots) {
+    const loadedPaths = new Set(
+      root.shared
+        ? yield* Effect.forEach(localSkillPaths, realPath, { concurrency: "unbounded" })
+        : [],
+    );
     const singleSkill =
       root.prefix !== undefined &&
       (yield* fileSystem
@@ -998,12 +1067,15 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
       const skillPath = singleSkill
         ? path.join(root.directory, "SKILL.md")
         : path.join(root.directory, entry, "SKILL.md");
+      // Claude loads a skill once, under its first name, however many folders link to it.
+      if (loadedPaths.size > 0 && loadedPaths.has(yield* realPath(skillPath))) continue;
       const contents = yield* fileSystem
         .readFileString(skillPath)
         .pipe(Effect.orElseSucceed(() => undefined));
       if (contents === undefined) {
         continue;
       }
+      if (!root.prefix) localSkillPaths.push(skillPath);
 
       const frontmatterMatch = FRONTMATTER_PATTERN.exec(contents);
       const frontmatter: SkillFrontmatter = frontmatterMatch
@@ -1038,16 +1110,16 @@ export const discoverClaudeSkills = Effect.fn("discoverClaudeSkills")(function* 
         if (mention?.[2] !== name) continue;
       }
 
+      if (root.shared && skillsByName.has(name)) name = `${SHARED_SKILLS_DIRECTORY_NAME}:${name}`;
       if (skillsByName.has(name)) {
         continue;
       }
 
-      // Plugin skills ignore skillOverrides; synced skills honor their prefixed or bare name.
-      const override = !root.prefix
-        ? skillOverrides.get(name)
-        : root.synced
-          ? (skillOverrides.get(name) ?? skillOverrides.get(directoryName))
-          : undefined;
+      // Plugin skills ignore skillOverrides; the others honor their prefixed or bare name.
+      const override =
+        root.prefix && !root.synced
+          ? undefined
+          : (skillOverrides.get(name) ?? skillOverrides.get(directoryName));
       const userInvocationOnly =
         (frontmatter.kind === "parsed" && frontmatter.userInvocationOnly === true) ||
         override?.userInvocationOnly === true;

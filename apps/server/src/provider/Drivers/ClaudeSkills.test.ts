@@ -5,14 +5,22 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
-import { discoverClaudeSkills as discoverSkills } from "./ClaudeSkills.ts";
+import {
+  discoverClaudeSkills as discoverSkills,
+  linkClaudeSharedSkillsDirectory,
+} from "./ClaudeSkills.ts";
 
-// Windows makes the managed directory fixture-controlled without reading host policy or skills.
+// Windows makes the managed directory fixture-controlled without reading host policy or skills,
+// and the missing home keeps the host's ~/.agents/skills out.
 const discoverClaudeSkills = (
-  ...[config, cwd, environment = {}]: Parameters<typeof discoverSkills>
+  ...[config, cwd, environment = {}, home = "/missing-home"]: [
+    ...Parameters<typeof discoverSkills>,
+    home?: string,
+  ]
 ) =>
   discoverSkills(config, cwd, environment).pipe(
     Effect.provideService(HostProcess.Platform, "win32"),
+    Effect.provideService(HostProcess.HomeDirectory, home),
   );
 
 const writeSkill = Effect.fn(function* (
@@ -471,6 +479,57 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
           (skill) => skill.name,
         ),
         ["acme:qa", "tools:fmt"],
+      );
+    }),
+  );
+
+  it.effect("adds ~/.agents/skills the way Claude loads an added directory", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-claude-skills-" });
+      const configDir = path.join(home, ".claude");
+      const stateDir = path.join(home, "state");
+      const shared = path.join(home, ".agents", "skills");
+      const link = linkClaudeSharedSkillsDirectory(stateDir).pipe(
+        Effect.provideService(HostProcess.HomeDirectory, home),
+      );
+      assert.isUndefined(yield* link);
+
+      for (const name of ["clash", "linked", "off", "only", "renamed"]) {
+        yield* writeSkill(shared, name, `# Shared ${name}`);
+      }
+      yield* writeSkill(path.join(configDir, "skills"), "clash", "# Own clash");
+      yield* writeSkill(path.join(configDir, "skills"), "off", "# Own off");
+      yield* fs.symlink(path.join(shared, "linked"), path.join(configDir, "skills", "linked"));
+      yield* fs.symlink(path.join(shared, "renamed"), path.join(configDir, "skills", "alias"));
+      yield* fs.writeFileString(
+        path.join(configDir, "settings.json"),
+        JSON.stringify({ skillOverrides: { off: "off" } }),
+      );
+
+      const added = path.join(stateDir, "shared-skills", "agents");
+      assert.deepEqual(yield* Effect.all([link, link], { concurrency: "unbounded" }), [
+        added,
+        added,
+      ]);
+      assert.strictEqual(
+        yield* fs.readFileString(path.join(added, ".claude", "skills", "only", "SKILL.md")),
+        "# Shared only",
+      );
+
+      const skills = yield* discoverClaudeSkills({ homePath: configDir }, undefined, {}, home);
+      assert.deepEqual(
+        skills.map((skill) => [skill.name, skill.enabled]),
+        [
+          ["agents:clash", true],
+          ["agents:off", false],
+          ["alias", true],
+          ["clash", true],
+          ["linked", true],
+          ["off", false],
+          ["only", true],
+        ],
       );
     }),
   );
