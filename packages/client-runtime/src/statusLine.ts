@@ -22,6 +22,7 @@ import {
   remainingPercent,
   resolveLimitAccountMetadata,
   smoothUsageBurnRate,
+  sortUsageWindows,
   statusLineAccountKey,
   statusLineWindowModels,
   usageLimitSourceAtEndpoint,
@@ -321,7 +322,7 @@ function providerUsageWindows(
     report?.accounts.find((entry) => entry.instanceId === instanceId)?.limits ??
     provider.usageLimits;
   const nativeWindows = limits?.unavailable === undefined ? (limits?.windows ?? []) : [];
-  return [
+  return sortUsageWindows(provider.driver, [
     ...hubWindows,
     ...nativeWindows
       .filter(
@@ -343,7 +344,7 @@ function providerUsageWindows(
           source.nowMs,
         ),
       ),
-  ];
+  ]);
 }
 
 export function buildStatusLineModelUsage(source: StatusLineUsageSource) {
