@@ -136,3 +136,9 @@ it("advertises null for t3_queue beforeRunId, which moves a queued message to th
     anyOf: [{ type: "string" }, { type: "null" }],
   });
 });
+
+it("advertises null as a move target for taking threads out of folders", () => {
+  expect(advertisedJsonSchema(ThreadToolkit.tools.t3_thread_folder)).toMatchObject({
+    properties: { folderId: { anyOf: [{ type: "string" }, { type: "null" }] } },
+  });
+});
