@@ -3669,7 +3669,8 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
           });
         },
         releaseModelSelection: (threadRef, modelSelection) => {
-          const threadKey = scopedThreadKey(threadRef);
+          const threadKey = resolveComposerDraftKey(get(), threadRef);
+          if (!threadKey) return;
           set((state) => {
             const draft = state.draftsByThreadKey[threadKey];
             // A newer pick, even of the same model, is still waiting for its own reply.

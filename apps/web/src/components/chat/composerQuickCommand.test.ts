@@ -22,6 +22,17 @@ describe("resolveQuickCommandSend", () => {
       kind: "send",
       question: "what changed?",
       modelSelection: quick,
+      turnOnlyModelSelection: true,
+    });
+  });
+
+  it("keeps the quick model and its options for a new thread", () => {
+    const selection = { ...quick, options: [{ id: "effort", value: "low" }] };
+    expect(send("/q hi", { threadStarted: false, quickModelSelection: selection })).toEqual({
+      kind: "send",
+      question: "hi",
+      modelSelection: selection,
+      turnOnlyModelSelection: false,
     });
   });
 
@@ -41,7 +52,6 @@ describe("resolveQuickCommandSend", () => {
   it.each([
     ["an empty question", "/q", {}, "Nothing to ask"],
     ["no quick model", "/q hi", { quickModelSelection: null }, "No quick model"],
-    ["a thread that has not started", "/q hi", { threadStarted: false }, "Start the thread first"],
   ] as const)("refuses %s", (_case, prompt, overrides, title) => {
     expect(send(prompt, overrides)).toMatchObject({ kind: "blocked", title });
   });

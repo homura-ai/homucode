@@ -929,14 +929,13 @@ export function useComposerSend(input: ComposerSendInput) {
         previewAnnotations: sendContextPreviewAnnotations,
         direct: directAnnotation,
       });
-    // `/q` sends just its question, on the quick model, for this one turn.
     const quickSend =
       directAnnotation || queuedRunEdit.isEditing || multipleModelSelections !== null
         ? ({ kind: "none" } as const)
         : resolveQuickCommandSend({
             prompt: promptAtSend,
             quickModelSelection,
-            threadStarted: isServerThread,
+            threadStarted: isServerThread && activeThread.latestUserMessageAt !== null,
           });
     if (quickSend.kind === "blocked") {
       toastManager.add(
@@ -960,8 +959,12 @@ export function useComposerSend(input: ComposerSendInput) {
               previewAnnotationContextReference(directAnnotation.annotation),
             ])
           : promptAtSend;
-    const replyTo =
-      useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
+    const draftAtSend = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+    const originalPick =
+      quickSend.kind === "send" && !quickSend.turnOnlyModelSelection && draftAtSend?.activeProvider
+        ? draftAtSend.modelSelectionByProvider[draftAtSend.activeProvider]
+        : undefined;
+    const replyTo = draftAtSend?.replyTo ?? null;
     const promptForSend = withReplyReference(draftPrompt, replyTo);
     if (warnStrandedThreadContext(promptForSend, composerThreadContexts)) return;
     if (queuedRunEdit.isEditing) {
@@ -1377,27 +1380,15 @@ export function useComposerSend(input: ComposerSendInput) {
     );
     const messageIdForSend = newMessageId();
     const messageCreatedAt = new Date().toISOString();
-    const outgoingMessageText = formatOutgoingPrompt({
-      provider: ctxSelectedProvider,
-      model: ctxSelectedModel,
-      models: ctxSelectedProviderModels,
-      effort: ctxSelectedPromptEffort,
-      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
-    });
-    if (
-      isCurrentRouteThread() &&
-      composerRef.current?.validateProviderInput(outgoingMessageText) === false
-    ) {
-      return;
-    }
-
     const readLiveAttachmentCapabilities = () =>
       liveAttachmentCapabilities(environmentId, composerFilesSnapshot, m);
 
+    let quickText: string | undefined;
     const multipleTargets: MultipleModelTarget[] = [];
     for (const resolved of resolveMultipleModelTargets(
       {
-        selections: multipleModelSelections ?? [],
+        selections:
+          quickSend.kind === "send" ? [quickSend.modelSelection] : (multipleModelSelections ?? []),
         providerInstanceEntries,
         messageText: messageTextForSend,
       },
@@ -1407,12 +1398,32 @@ export function useComposerSend(input: ComposerSendInput) {
         setThreadError(threadIdForSend, resolved.error);
         return;
       }
+      if (quickSend.kind === "send") {
+        quickText = resolved.text;
+        break;
+      }
       if (
         isCurrentRouteThread() &&
         composerRef.current?.validateProviderInput(resolved.text) === false
       )
         return;
       multipleTargets.push(resolved);
+    }
+
+    const outgoingMessageText =
+      quickText ??
+      formatOutgoingPrompt({
+        provider: ctxSelectedProvider,
+        model: ctxSelectedModel,
+        models: ctxSelectedProviderModels,
+        effort: ctxSelectedPromptEffort,
+        text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      });
+    if (
+      isCurrentRouteThread() &&
+      composerRef.current?.validateProviderInput(outgoingMessageText) === false
+    ) {
+      return;
     }
 
     const draftBeforePreparation = useComposerDraftStore
@@ -1661,7 +1672,7 @@ export function useComposerSend(input: ComposerSendInput) {
       setSetupQueueSendThreadKey(activeThreadKey);
     } else if (isCurrentRouteThread()) {
       beginLocalDispatch({
-        providerInstanceId: ctxSelectedModelSelection.instanceId,
+        providerInstanceId: sendModelSelection.instanceId,
         preparingWorktree: multipleModelSelections !== null || prepareWorktree,
         submissionIntent:
           submissionIntent === "background" && !isLocalDraftThread
@@ -1834,7 +1845,10 @@ export function useComposerSend(input: ComposerSendInput) {
                     createThread: {
                       projectId: activeProject.id,
                       title,
-                      modelSelection: threadCreateModelSelection,
+                      modelSelection:
+                        quickSend.kind === "send"
+                          ? quickSend.modelSelection
+                          : threadCreateModelSelection,
                       runtimeMode,
                       interactionMode: DEFAULT_INTERACTION_MODE,
                       branch: activeThreadBranch,
@@ -1902,7 +1916,9 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: sendModelSelection,
-          ...(quickSend.kind === "send" ? { turnOnlyModelSelection: true } : {}),
+          ...(quickSend.kind === "send" && quickSend.turnOnlyModelSelection
+            ? { turnOnlyModelSelection: true }
+            : {}),
           titleSeed: title,
           runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,
@@ -1941,6 +1957,11 @@ export function useComposerSend(input: ComposerSendInput) {
         failure = startResult;
       } else {
         turnStartSucceeded = true;
+        if (originalPick) {
+          useComposerDraftStore
+            .getState()
+            .releaseModelSelection(scopeThreadRef(environmentId, threadIdForSend), originalPick);
+        }
         if (sentDraftThreadRef) {
           fileThreadInFolder(environmentId, threadIdForSend, sentDraftFolderId);
           setDraftThreadFolder(sentDraftThreadRef, null);
