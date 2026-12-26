@@ -1,3 +1,4 @@
+import { SHARED_SKILL_CLASH_CHOICES } from "@t3tools/client-runtime/contract-labels";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SettingsRow } from "./components/SettingsRow";
@@ -423,6 +424,49 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       onValueChange={(value) => write({ promptSuggestionsEnabled: value })}
                     />
                   </SettingsSection>
+                )}
+                {projectSelected ? null : (
+                  <>
+                    <SettingsSection title={gt`Skills`}>
+                      <SettingsSwitchRow
+                        icon="doc.text"
+                        label={gt`Share ~/.agents/skills`}
+                        subtitle={managedSubtitle(
+                          "shareAgentsSkills",
+                          gt`Give Claude and Antigravity the skills in ~/.agents/skills. Other agents read that folder themselves, so this doesn't change them. New sessions pick up a change.`,
+                        )}
+                        value={uniform("shareAgentsSkills")}
+                        disabled={disabledFor("shareAgentsSkills")}
+                        onValueChange={(value) => write({ shareAgentsSkills: value })}
+                      />
+                    </SettingsSection>
+                    {uniform("shareAgentsSkills") === false ? null : (
+                      <SettingsSection
+                        title={gt`When skill names match`}
+                        footer={
+                          managed("sharedSkillClash") ??
+                          gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A shared skill never replaces a project's own.`
+                        }
+                        trailing={
+                          pendingWrites === 0 && uniform("sharedSkillClash") === null ? (
+                            <MixedValuesLabel projectSelected={projectSelected} />
+                          ) : null
+                        }
+                      >
+                        {SHARED_SKILL_CLASH_CHOICES.map((choice, index) => (
+                          <SettingsChoiceRow
+                            key={choice.value}
+                            label={m(choice.label)}
+                            description={m(choice.description)}
+                            selected={uniform("sharedSkillClash") === choice.value}
+                            separated={index > 0}
+                            disabled={disabledFor("sharedSkillClash")}
+                            onPress={() => write({ sharedSkillClash: choice.value })}
+                          />
+                        ))}
+                      </SettingsSection>
+                    )}
+                  </>
                 )}
                 <SettingsSection title={gt`Preview browser`}>
                   <SettingsSwitchRow

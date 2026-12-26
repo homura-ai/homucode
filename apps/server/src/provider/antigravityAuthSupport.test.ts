@@ -453,21 +453,32 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       });
       expect(yield* fs.exists(path.join(configLink, "own-skill"))).toBe(true);
 
-      // agy would let ~/.agents/skills win a shared name here, so ~/.gemini's needs the exclude.
+      // agy lets ~/.agents/skills win a shared name here, so ~/.gemini's needs the exclude.
       const agentsSkills = path.join(userHome, ".agents", "skills");
       const agentsSkillsJson = path.join(profileDirectory, "config", "t3-agents-skills.json");
       for (const name of ["review", "shared"]) {
         yield* fs.makeDirectory(path.join(agentsSkills, name), { recursive: true });
       }
+      yield* prepareAntigravityProfile({ profileDirectory, userHome });
+      expect(decodeJson(yield* fs.readFileString(agentsSkillsJson))).toEqual({
+        entries: [{ path: agentsSkills, exclude: [] }],
+      });
+      const sharing = { shareAgentsSkills: true, sharedSkillClash: "own" } as const;
       // The second launch must still recognize the file as T3's own.
-      yield* prepareAntigravityProfile({ profileDirectory, userHome });
-      yield* prepareAntigravityProfile({ profileDirectory, userHome });
+      yield* prepareAntigravityProfile({ profileDirectory, userHome, sharing });
+      yield* prepareAntigravityProfile({ profileDirectory, userHome, sharing });
       expect(decodeJson(yield* fs.readFileString(profileSkillsJson))).toEqual({
         inherits: [{ path: userSkillsJson }, { path: agentsSkillsJson }],
         entries: [{ path: configSkills }, { path: cliSkills }],
       });
       expect(decodeJson(yield* fs.readFileString(agentsSkillsJson))).toEqual({
         entries: [{ path: agentsSkills, exclude: ["review"] }],
+      });
+      const off = { ...sharing, shareAgentsSkills: false };
+      yield* prepareAntigravityProfile({ profileDirectory, userHome, sharing: off });
+      expect(decodeJson(yield* fs.readFileString(profileSkillsJson))).toEqual({
+        inherits: [{ path: userSkillsJson }],
+        entries: [{ path: configSkills }, { path: cliSkills }],
       });
 
       // The user's own entry keeps its filter: T3 adds no second, unfiltered one.

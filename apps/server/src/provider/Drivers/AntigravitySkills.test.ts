@@ -4,7 +4,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { discoverAntigravitySkills } from "./AntigravitySkills.ts";
+import { DEFAULT_SKILL_SHARING, type SkillSharing } from "../skillSharing.ts";
+import { discoverAntigravitySkills as discoverSkills } from "./AntigravitySkills.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
@@ -31,7 +32,72 @@ const makeWorkspace = Effect.fn("makeWorkspace")(function* () {
   };
 });
 
+const discoverAntigravitySkills = (
+  input: Omit<Parameters<typeof discoverSkills>[0], "sharing"> & { sharing?: SkillSharing },
+) => discoverSkills({ sharing: DEFAULT_SKILL_SHARING, ...input });
+
 it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
+  it.effect("lists the side of a clashing name that the sharing settings pick", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const input = yield* makeWorkspace();
+      const own = path.join(input.userHome, ".gemini", "config", "skills");
+      const shared = path.join(input.userHome, ".agents", "skills");
+      // agy goes by the declared name, so neither folder name matters.
+      yield* writeSkill(path.join(own, "my-clash"), "---\nname: clash\ndescription: Own\n---\n");
+      yield* writeSkill(path.join(shared, "clash"), "---\nname: clash\ndescription: Shared\n---\n");
+      yield* writeSkill(path.join(shared, "only"), "---\nname: only\ndescription: Shared\n---\n");
+      yield* writeSkill(path.join(own, "only"), "---\nname: other\ndescription: Own\n---\n");
+      const project = path.join(input.cwd, ".agents", "skills");
+      for (const root of [own, shared, project]) {
+        yield* writeSkill(path.join(root, "three"), "---\nname: three\n---\n");
+      }
+      const list = (sharing: SkillSharing) =>
+        discoverAntigravitySkills({ ...input, sharing }).pipe(
+          Effect.map((skills) =>
+            skills
+              .filter((skill) => skill.name !== "three")
+              .map((skill) => `${skill.name}: ${skill.description}`),
+          ),
+        );
+      const both = { shareAgentsSkills: true } as const;
+      assert.deepEqual(yield* list({ ...both, sharedSkillClash: "shared" }), [
+        "clash: Shared",
+        "only: Shared",
+        "other: Own",
+      ]);
+      // With all three, agy runs the project's.
+      const three = (yield* discoverAntigravitySkills(input)).find(({ name }) => name === "three");
+      assert.deepInclude(three, {
+        path: path.join(project, "three", "SKILL.md"),
+        scope: "project",
+      });
+      for (const sharedSkillClash of ["own", "both"] as const) {
+        assert.deepEqual(yield* list({ ...both, sharedSkillClash }), [
+          "clash: Own",
+          "only: Shared",
+          "other: Own",
+        ]);
+      }
+      assert.deepEqual(yield* list({ shareAgentsSkills: false, sharedSkillClash: "shared" }), [
+        "clash: Own",
+        "other: Own",
+      ]);
+      // An inherited file that lists the folder keeps its filter too.
+      const fs = yield* FileSystem.FileSystem;
+      const config = path.join(input.userHome, ".gemini", "config");
+      yield* fs.writeFileString(
+        path.join(config, "skills.json"),
+        '{"inherits":[{"path":"team.json"}]}',
+      );
+      yield* fs.writeFileString(
+        path.join(config, "team.json"),
+        '{"entries":[{"path":"~/.agents/skills","exclude":["only"]}]}',
+      );
+      assert.notInclude(yield* list({ ...both, sharedSkillClash: "shared" }), "only: Shared");
+    }),
+  );
+
   it.effect("reads skill names, descriptions and paths from the current native roots", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;

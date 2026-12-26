@@ -940,6 +940,20 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("claude context compaction idle cache tokens usage summary resume")],
   },
   {
+    id: "share-agents-skills",
+    title: msg("Share ~/.agents/skills"),
+    to: "/settings/providers",
+    scope: "environment-defaults",
+    searchTerms: [msg("skills shared common global folder claude antigravity")],
+  },
+  {
+    id: "shared-skill-clash",
+    title: msg("When skill names match"),
+    to: "/settings/providers",
+    scope: "environment-defaults",
+    searchTerms: [msg("skills duplicate deduplicate same name clash conflict shared own both")],
+  },
+  {
     id: "auto-settle-merged-threads",
     title: msg("Auto-settle merged threads"),
     to: "/settings/threads",

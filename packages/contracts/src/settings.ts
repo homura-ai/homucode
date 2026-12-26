@@ -906,6 +906,10 @@ const IDLE_COMPACTION_MODES = [
 export const IdleCompactionMode = Schema.Literals(IDLE_COMPACTION_MODES.map((mode) => mode.value));
 export type IdleCompactionMode = typeof IdleCompactionMode.Type;
 
+/** Which skill an agent gets when ~/.agents/skills and its own skills folder both have the name. */
+export const SharedSkillClash = Schema.Literals(["shared", "own", "both"]);
+export type SharedSkillClash = typeof SharedSkillClash.Type;
+
 // Shipped clients reject the whole server config unless `compactIdleThreads` is boolean.
 // Keep the mode in `idleCompaction`, but accept strings from older servers.
 const LegacyCompactIdleThreads = Schema.Union([Schema.Boolean, IdleCompactionMode]);
@@ -1711,6 +1715,11 @@ export const ServerSettings = Schema.Struct({
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
   /** With "Before the cache expires", whether a thread that missed its window compacts when you return. */
   idleCompactionFallback: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Whether Claude and Antigravity, which do not read ~/.agents/skills themselves, get its skills. */
+  shareAgentsSkills: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  sharedSkillClash: SharedSkillClash.pipe(
+    Schema.withDecodingDefault(Effect.succeed("shared" as const)),
+  ),
   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozePresets: SnoozePresetSettings.pipe(
@@ -2623,6 +2632,8 @@ export const ServerSettingsPatch = Schema.Struct({
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
   idleCompactionFallback: Schema.optionalKey(Schema.Boolean),
+  shareAgentsSkills: Schema.optionalKey(Schema.Boolean),
+  sharedSkillClash: Schema.optionalKey(SharedSkillClash),
   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
   sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
   autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),

@@ -26,6 +26,7 @@ import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
 } from "./Drivers/AntigravitySkills.ts";
+import { DEFAULT_SKILL_SHARING, type SkillSharing } from "./skillSharing.ts";
 
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
@@ -367,6 +368,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
   function* (input: {
     readonly profileDirectory: string;
     readonly userHome: string;
+    readonly sharing: SkillSharing;
   }): Effect.fn.Return<
     "synced" | "profile-owned" | "failed",
     never,
@@ -391,7 +393,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
       for (const directory of userSkillDirectories) {
         if (yield* isType(directory, "Directory")) entries.push({ path: directory });
       }
-      const agentsSkills = yield* antigravityAgentsSkillsEntry(input.userHome);
+      const agentsSkills = yield* antigravityAgentsSkillsEntry(input.userHome, input.sharing);
       const inherits = [
         ...((yield* isType(userSkillsJson, "File")) ? [{ path: userSkillsJson }] : []),
         ...(agentsSkills ? [{ path: agentsSkillsJson }] : []),
@@ -459,7 +461,7 @@ const syncAntigravityUserSkillsConfig = Effect.fn("syncAntigravityUserSkillsConf
       }
 
       if (agentsSkills) {
-        const contents = `${encodeJson({ entries: [agentsSkills] })}\n`;
+        const contents = `${encodeJson({ entries: [agentsSkills.entry] })}\n`;
         const written = yield* fs
           .readFileString(agentsSkillsJson)
           .pipe(Effect.orElseSucceed(() => undefined));
@@ -651,6 +653,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   readonly platform?: NodeJS.Platform;
   readonly auth?: AntigravityAuthConfig;
   readonly userHome?: string;
+  readonly sharing?: SkillSharing;
 }) {
   const auth = input.auth ?? ANTIGRAVITY_PERSONAL_AUTH;
   const fs = yield* FileSystem.FileSystem;
@@ -770,6 +773,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   const skillsSync = yield* syncAntigravityUserSkillsConfig({
     profileDirectory: geminiHome,
     userHome,
+    sharing: input.sharing ?? DEFAULT_SKILL_SHARING,
   });
   yield* linkAntigravityUserConfig({
     profileDirectory: geminiHome,

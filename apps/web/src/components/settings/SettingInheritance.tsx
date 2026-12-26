@@ -1,4 +1,7 @@
-import { idleCompactionModeLabel } from "@t3tools/client-runtime/contract-labels";
+import {
+  idleCompactionModeLabel,
+  SHARED_SKILL_CLASH_CHOICES,
+} from "@t3tools/client-runtime/contract-labels";
 import {
   DEFAULT_SERVER_SETTINGS,
   globalIdleCompaction,
@@ -109,6 +112,10 @@ function formatValue(
       return resolve(
         PULL_REQUEST_MERGE_METHOD_LABELS[value as keyof typeof PULL_REQUEST_MERGE_METHOD_LABELS],
       );
+    }
+    if (key === "sharedSkillClash") {
+      const choice = SHARED_SKILL_CLASH_CHOICES.find((candidate) => candidate.value === value);
+      if (choice) return resolve(choice.label);
     }
     if (key === "idleCompaction" || key === "compactIdleThreads") {
       const mode = IdleCompactionMode.literals.find((candidate) => candidate === value);

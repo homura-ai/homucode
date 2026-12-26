@@ -89,6 +89,17 @@ Put a skill in `~/.agents/skills/<name>/SKILL.md` to share it with every agent: 
 Antigravity, Cursor, Grok Build, OpenCode, Pi, Kiro, Muse Code and fx. Other ACP agents read only
 their own skill folders. New sessions pick up a new skill.
 
+Claude and Antigravity get these skills through T3 Code. Under **Settings → Providers → Advanced**
+(**Settings → Threads** on mobile), **Share ~/.agents/skills** turns that off, and **When skill names
+match** picks what they use when the agent's own folder has a different skill of the same name:
+
+- **Use the shared skill** (the default) hides the agent's own.
+- **Use the agent's own skill** hides the shared one.
+- **Keep both** lists the shared one as `agents:<name>` in Claude. Antigravity can't keep both, so it
+  uses its own.
+
+A shared skill never replaces a project's own, and a skill you turned off stays off.
+
 `"disabledSkills": ["grill-me"]` hides those skills from agents on the environment. Use each skill's
 exact name. Only Claude, Codex and OpenCode apply it; other agents have no way to hide one skill, so they
 can still use it.
