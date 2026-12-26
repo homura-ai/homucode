@@ -464,7 +464,7 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     remainingEntries: MAX_SCAN_ENTRIES,
   };
   const skillsByName = new Map<string, ServerProviderSkill>();
-  const projectNames = new Set<string>();
+  const projectSkills = new Map<string, ServerProviderSkill>();
   // The profile's skills.json references the global roots again; names are first-wins, so rescanning
   // a directory already scanned unfiltered adds nothing and only spends the budget.
   const scannedDirectories = new Set<string>();
@@ -480,15 +480,16 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     if (contents === undefined || !contents.includes("---")) return;
     const { parse: parseYamlDocument } = yield* Effect.promise(() => import("yaml"));
     const skill = parseSkillFrontmatter(contents, fileName, parseYamlDocument);
-    if (skill && scope === "project") projectNames.add(skill.name);
-    if (!skill || skillsByName.has(skill.name)) return;
-    skillsByName.set(skill.name, {
+    if (!skill) return;
+    const found: ServerProviderSkill = {
       ...skill,
       path: skillPath,
       scope,
       enabled: true,
       ...(pluginName === undefined ? {} : { displayName: `${pluginName}:${skill.name}` }),
-    });
+    };
+    if (scope === "project" && !projectSkills.has(skill.name)) projectSkills.set(skill.name, found);
+    if (!skillsByName.has(skill.name)) skillsByName.set(skill.name, found);
   });
 
   const scanDirectory = Effect.fn("scanAntigravitySkillDirectory")(function* (
@@ -741,12 +742,15 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
   const agentsSkills = yield* antigravityAgentsSkillsEntry(input.userHome, input.sharing);
   if (agentsSkills) {
     const filter = narrowSkillFilter(EMPTY_SKILL_FILTER, agentsSkills.entry);
-    // agy runs a project's skill over both, so a name the project has too is not the shared one's.
-    const replaced = [...skillsByName].filter(
-      ([name, skill]) =>
-        !projectNames.has(name) && agentsSkills.replaces.includes(path.dirname(skill.path)),
+    const replaced = [...skillsByName].filter(([, skill]) =>
+      agentsSkills.replaces.includes(path.dirname(skill.path)),
     );
-    for (const [name] of replaced) skillsByName.delete(name);
+    for (const [name] of replaced) {
+      // In a three-way clash agy runs the project's skill over both others.
+      const project = projectSkills.get(name);
+      if (project) skillsByName.set(name, project);
+      else skillsByName.delete(name);
+    }
     yield* scanDirectory(agentsSkills.entry.path, "user", "manifest", filter).pipe(
       Effect.catchTags({ AntigravitySkillsProbeError: () => Effect.void }),
     );

@@ -56,7 +56,7 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
         discoverAntigravitySkills({ ...input, sharing }).pipe(
           Effect.map((skills) =>
             skills
-              .filter((skill) => skill.name !== "three" || skill.path.startsWith(shared))
+              .filter((skill) => skill.name !== "three")
               .map((skill) => `${skill.name}: ${skill.description}`),
           ),
         );
@@ -66,6 +66,12 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
         "only: Shared",
         "other: Own",
       ]);
+      // With all three, agy runs the project's.
+      const three = (yield* discoverAntigravitySkills(input)).find(({ name }) => name === "three");
+      assert.deepInclude(three, {
+        path: path.join(project, "three", "SKILL.md"),
+        scope: "project",
+      });
       for (const sharedSkillClash of ["own", "both"] as const) {
         assert.deepEqual(yield* list({ ...both, sharedSkillClash }), [
           "clash: Own",
