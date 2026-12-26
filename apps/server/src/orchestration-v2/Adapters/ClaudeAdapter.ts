@@ -6904,8 +6904,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
         }),
     );
   });
-  const launchSkillSharing = Effect.fnUntraced(function* (cwd: string | null) {
-    const sharing = yield* currentSkillSharing;
+  /** A replaced process keeps its session's choice, which this turn's message was written for. */
+  const launchSkillSharing = Effect.fnUntraced(function* (
+    cwd: string | null,
+    replaced: SkillSharing | undefined,
+  ) {
+    const sharing = replaced ?? (yield* currentSkillSharing);
     const directory = sharing.shareAgentsSkills
       ? yield* adapterOptions.sharedSkillsDirectory ?? Effect.undefined
       : undefined;
@@ -15972,7 +15976,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   mcpSession?.capabilities?.has("preview") === true,
                   turnInput.runtimePolicy.cwd,
                 ),
-                launchSkillSharing(turnInput.runtimePolicy.cwd),
+                launchSkillSharing(turnInput.runtimePolicy.cwd, existing?.skillSharing),
               ],
               { concurrency: "unbounded" },
             );

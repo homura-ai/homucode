@@ -3369,7 +3369,7 @@
   "39eea9f71853665b": "共享 ~/.agents/skills",
   "29d47345a3a1e823": "让 Claude 和 Antigravity 使用 ~/.agents/skills 中的技能。其他智能体会自行读取该文件夹，因此不受影响。更改在新会话中生效。",
   "52e86286e464a9f3": "技能重名时",
-  "9d371548bfeb670a": "当 ~/.agents/skills 与智能体自己的文件夹中有同名但不同的技能时，Claude 和 Antigravity 使用哪一个。项目自己的技能始终优先。",
+  "46b31c231de25a0a": "当 ~/.agents/skills 与智能体自己的文件夹中有同名但不同的技能时，Claude 和 Antigravity 使用哪一个。共享技能绝不会取代项目自己的技能。",
   "f7ac5250636f5042": "提及",
   "1dababaacd5f2de7": "此项目无法使用 pull request。",
   "0da821c9ea7d44c7": "没有匹配的 pull request。",

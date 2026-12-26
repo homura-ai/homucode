@@ -763,7 +763,7 @@ export function ServerSettingsScreen() {
                   false,
                   m(
                     msg(
-                      "Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.",
+                      "Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A shared skill never replaces a project's own.",
                     ),
                   ),
                 )}

@@ -19059,7 +19059,7 @@
   "29d47345a3a1e823": "Dá ao Claude e ao Antigravity as skills de ~/.agents/skills. Os outros agentes já leem essa pasta por conta própria, então nada muda para eles. Novas sessões aplicam a alteração.",
   "de65174a823d746e": "Redefinir o compartilhamento de ~/.agents/skills para o padrão",
   "39eea9f71853665b": "Compartilhar ~/.agents/skills",
-  "9d371548bfeb670a": "Qual skill o Claude e o Antigravity usam quando ~/.agents/skills e a pasta própria do agente têm skills diferentes com o mesmo nome. A skill própria de um projeto sempre prevalece.",
+  "46b31c231de25a0a": "Qual skill o Claude e o Antigravity usam quando ~/.agents/skills e a pasta própria do agente têm skills diferentes com o mesmo nome. Uma skill compartilhada nunca substitui a de um projeto.",
   "0ddf99145abdb843": "Redefinir a opção de nomes de skill iguais para o padrão",
   "52e86286e464a9f3": "Quando os nomes das skills coincidem",
   "e4ca6af30278cfd4": "Novos projetos",

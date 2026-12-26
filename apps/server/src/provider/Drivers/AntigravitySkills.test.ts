@@ -43,27 +43,52 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       const input = yield* makeWorkspace();
       const own = path.join(input.userHome, ".gemini", "config", "skills");
       const shared = path.join(input.userHome, ".agents", "skills");
-      yield* writeSkill(path.join(own, "clash"), "---\nname: clash\ndescription: Own\n---\n");
+      // agy goes by the declared name, so neither folder name matters.
+      yield* writeSkill(path.join(own, "my-clash"), "---\nname: clash\ndescription: Own\n---\n");
       yield* writeSkill(path.join(shared, "clash"), "---\nname: clash\ndescription: Shared\n---\n");
       yield* writeSkill(path.join(shared, "only"), "---\nname: only\ndescription: Shared\n---\n");
+      yield* writeSkill(path.join(own, "only"), "---\nname: other\ndescription: Own\n---\n");
+      const project = path.join(input.cwd, ".agents", "skills");
+      for (const root of [own, shared, project]) {
+        yield* writeSkill(path.join(root, "three"), "---\nname: three\n---\n");
+      }
       const list = (sharing: SkillSharing) =>
         discoverAntigravitySkills({ ...input, sharing }).pipe(
-          Effect.map((skills) => skills.map((skill) => `${skill.name}: ${skill.description}`)),
+          Effect.map((skills) =>
+            skills
+              .filter((skill) => skill.name !== "three" || skill.path.startsWith(shared))
+              .map((skill) => `${skill.name}: ${skill.description}`),
+          ),
         );
       const both = { shareAgentsSkills: true } as const;
       assert.deepEqual(yield* list({ ...both, sharedSkillClash: "shared" }), [
         "clash: Shared",
         "only: Shared",
+        "other: Own",
       ]);
       for (const sharedSkillClash of ["own", "both"] as const) {
         assert.deepEqual(yield* list({ ...both, sharedSkillClash }), [
           "clash: Own",
           "only: Shared",
+          "other: Own",
         ]);
       }
       assert.deepEqual(yield* list({ shareAgentsSkills: false, sharedSkillClash: "shared" }), [
         "clash: Own",
+        "other: Own",
       ]);
+      // An inherited file that lists the folder keeps its filter too.
+      const fs = yield* FileSystem.FileSystem;
+      const config = path.join(input.userHome, ".gemini", "config");
+      yield* fs.writeFileString(
+        path.join(config, "skills.json"),
+        '{"inherits":[{"path":"team.json"}]}',
+      );
+      yield* fs.writeFileString(
+        path.join(config, "team.json"),
+        '{"entries":[{"path":"~/.agents/skills","exclude":["only"]}]}',
+      );
+      assert.notInclude(yield* list({ ...both, sharedSkillClash: "shared" }), "only: Shared");
     }),
   );
 

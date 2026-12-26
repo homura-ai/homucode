@@ -18936,7 +18936,7 @@
   "29d47345a3a1e823": "Ger Claude och Antigravity färdigheterna i ~/.agents/skills. Andra agenter läser den mappen själva, så inget ändras för dem. Nya sessioner använder ändringen.",
   "de65174a823d746e": "Återställ delning av ~/.agents/skills till standard",
   "39eea9f71853665b": "Dela ~/.agents/skills",
-  "9d371548bfeb670a": "Vilken färdighet Claude och Antigravity använder när ~/.agents/skills och agentens egen mapp har olika färdigheter med samma namn. Ett projekts egen färdighet vinner alltid.",
+  "46b31c231de25a0a": "Vilken färdighet Claude och Antigravity använder när ~/.agents/skills och agentens egen mapp har olika färdigheter med samma namn. En delad färdighet ersätter aldrig ett projekts egen.",
   "0ddf99145abdb843": "Återställ inställningen för lika färdighetsnamn till standard",
   "52e86286e464a9f3": "När färdighetsnamn är lika",
   "e4ca6af30278cfd4": "Nya projekt",

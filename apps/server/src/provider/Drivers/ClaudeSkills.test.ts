@@ -521,6 +521,14 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
       const project = path.join(home, "project");
       yield* writeSkill(path.join(project, ".claude", "skills"), "mine", "# Project mine");
       yield* writeSkill(shared, "mine", "# Shared mine");
+      // The project's copy of a user skill's name keeps the shared one out as well.
+      for (const root of [
+        shared,
+        path.join(configDir, "skills"),
+        path.join(project, ".claude", "skills"),
+      ]) {
+        yield* writeSkill(root, "three", "# Three");
+      }
       const inspect = (sharing: SkillSharing) =>
         inspectClaudeSkills({ homePath: configDir }, project, {}, sharing).pipe(
           Effect.provideService(HostProcess.Platform, "win32"),
@@ -541,12 +549,14 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
         ["mine", true, "own"],
         ["off", false, "own"],
         ["only", true, "shared"],
+        ["three", true, "own"],
       ];
       assert.deepEqual(yield* inspect({ shareAgentsSkills: true, sharedSkillClash: "both" }), {
         skills: [
           ["agents:clash", true, "shared"],
           ["agents:mine", true, "shared"],
           ["agents:off", false, "shared"],
+          ["agents:three", true, "shared"],
           ["alias", true, "own"],
           ["clash", true, "own"],
           ...rest,
@@ -562,7 +572,7 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
           ...rest,
         ],
         nativeNames: [],
-        clashOverrides: { "agents:clash": "off", "agents:mine": "off" },
+        clashOverrides: { "agents:clash": "off", "agents:mine": "off", "agents:three": "off" },
       });
       const preferred = yield* inspect({ shareAgentsSkills: true, sharedSkillClash: "shared" });
       assert.deepEqual(preferred, {
@@ -573,18 +583,24 @@ it.layer(NodeServices.layer)("discoverClaudeSkills", (it) => {
           ...rest,
         ],
         nativeNames: [["clash", "agents:clash"]],
-        clashOverrides: { clash: "off", "agents:clash": "on", "agents:mine": "off" },
+        clashOverrides: {
+          clash: "off",
+          "agents:clash": "on",
+          "agents:mine": "off",
+          "agents:three": "off",
+        },
       });
       // Turning the listed skill off for a session must not bring the shared one back.
       assert.deepEqual(withSharedSkillOverrides(preferred.clashOverrides, { clash: "off" }), {
         clash: "off",
         "agents:mine": "off",
+        "agents:three": "off",
       });
       const unshared = yield* inspect({ shareAgentsSkills: false, sharedSkillClash: "shared" });
       assert.deepEqual(unshared.skills, [
         ["alias", true, "own"],
         ["clash", true, "own"],
-        ...rest.slice(0, 3),
+        ...rest.filter(([name]) => name !== "only"),
       ]);
     }),
   );

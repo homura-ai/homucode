@@ -3524,7 +3524,7 @@
   "39eea9f71853665b": "Share ~/.agents/skills",
   "29d47345a3a1e823": "Give Claude and Antigravity the skills in ~/.agents/skills. Other agents read that folder themselves, so this doesn't change them. New sessions pick up a change.",
   "52e86286e464a9f3": "When skill names match",
-  "9d371548bfeb670a": "Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.",
+  "46b31c231de25a0a": "Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A shared skill never replaces a project's own.",
   "f7ac5250636f5042": "Mentions",
   "1dababaacd5f2de7": "Pull requests are unavailable for this project.",
   "0da821c9ea7d44c7": "No matching pull requests.",

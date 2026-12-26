@@ -98,7 +98,7 @@ match** picks what they use when the agent's own folder has a different skill of
 - **Keep both** lists the shared one as `agents:<name>` in Claude. Antigravity can't keep both, so it
   uses its own.
 
-A project's own skill always wins, and a skill you turned off stays off.
+A shared skill never replaces a project's own, and a skill you turned off stays off.
 
 `"disabledSkills": ["grill-me"]` hides those skills from agents on the environment. Use each skill's
 exact name. Only Claude, Codex and OpenCode apply it; other agents have no way to hide one skill, so they

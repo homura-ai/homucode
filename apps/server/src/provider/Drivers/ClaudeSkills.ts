@@ -1084,7 +1084,7 @@ export const inspectClaudeSkills = Effect.fn("inspectClaudeSkills")(function* (
     fileSystem.realPath(file).pipe(Effect.orElseSucceed(() => file));
   const skillsByName = new Map<string, ServerProviderSkill>();
   const localSkillPaths: Array<string> = [];
-  const ownNames = new Set<string>();
+  const replaceableNames = new Set<string>();
   const nativeNames = new Map<string, string>();
   const clashOverrides: Record<string, typeof SkillOverrideValue.Type> = {};
   for (const root of roots) {
@@ -1161,7 +1161,7 @@ export const inspectClaudeSkills = Effect.fn("inspectClaudeSkills")(function* (
         const settled = !taken.enabled || override?.enabled === false;
         if (settled || sharing.sharedSkillClash === "both") {
           name = nativeName;
-        } else if (sharing.sharedSkillClash === "shared" && ownNames.has(name)) {
+        } else if (sharing.sharedSkillClash === "shared" && replaceableNames.has(name)) {
           replaces = true;
           nativeNames.set(name, nativeName);
           clashOverrides[name] = "off";
@@ -1173,10 +1173,12 @@ export const inspectClaudeSkills = Effect.fn("inspectClaudeSkills")(function* (
           continue;
         }
       }
+      // Claude ranks its user folder above the project's, but a shared skill stays out of both.
+      if (root.scope === "project") replaceableNames.delete(name);
       if (!replaces && skillsByName.has(name)) {
         continue;
       }
-      if (root.own) ownNames.add(name);
+      if (root.own) replaceableNames.add(name);
 
       // Plugin skills ignore skillOverrides; the others honor their prefixed or bare name.
       const override =

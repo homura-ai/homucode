@@ -3560,7 +3560,7 @@
   "39eea9f71853665b": "~/.agents/skills teilen",
   "29d47345a3a1e823": "Gibt Claude und Antigravity die Skills aus ~/.agents/skills. Andere Agenten lesen diesen Ordner selbst, für sie ändert sich nichts. Neue Sitzungen übernehmen eine Änderung.",
   "52e86286e464a9f3": "Bei gleichen Skill-Namen",
-  "9d371548bfeb670a": "Welchen Skill Claude und Antigravity verwenden, wenn ~/.agents/skills und der eigene Ordner des Agenten verschiedene Skills mit demselben Namen enthalten. Der eigene Skill eines Projekts gewinnt immer.",
+  "46b31c231de25a0a": "Welchen Skill Claude und Antigravity verwenden, wenn ~/.agents/skills und der eigene Ordner des Agenten verschiedene Skills mit demselben Namen enthalten. Ein geteilter Skill ersetzt nie den eigenen Skill eines Projekts.",
   "f7ac5250636f5042": "Erwähnungen",
   "1dababaacd5f2de7": "Pull Requests sind für dieses Projekt nicht verfügbar.",
   "0da821c9ea7d44c7": "Keine passenden Pull Requests.",

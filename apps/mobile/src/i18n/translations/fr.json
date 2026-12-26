@@ -3602,7 +3602,7 @@
   "39eea9f71853665b": "Partager ~/.agents/skills",
   "29d47345a3a1e823": "Donne à Claude et Antigravity les skills de ~/.agents/skills. Les autres agents lisent eux-mêmes ce dossier, rien ne change pour eux. Les nouvelles sessions prennent en compte le changement.",
   "52e86286e464a9f3": "Quand des skills portent le même nom",
-  "9d371548bfeb670a": "Skill utilisé par Claude et Antigravity quand ~/.agents/skills et le dossier propre à l’agent contiennent des skills différents du même nom. Le skill propre à un projet l’emporte toujours.",
+  "46b31c231de25a0a": "Skill utilisé par Claude et Antigravity quand ~/.agents/skills et le dossier propre à l’agent contiennent des skills différents du même nom. Un skill partagé ne remplace jamais celui d’un projet.",
   "f7ac5250636f5042": "Mentions",
   "1dababaacd5f2de7": "Les pull requests ne sont pas disponibles pour ce projet.",
   "0da821c9ea7d44c7": "Aucune pull request correspondante.",

@@ -2244,7 +2244,7 @@ function ScopedSharedSkillsRows() {
         serverScoped
         {...setting("shared-skill-clash")}
         settingKeys={["sharedSkillClash"]}
-        description={gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.`}
+        description={gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A shared skill never replaces a project's own.`}
         resetAction={
           mixedClash || settings.sharedSkillClash !== defaults.sharedSkillClash ? (
             <SettingResetButton

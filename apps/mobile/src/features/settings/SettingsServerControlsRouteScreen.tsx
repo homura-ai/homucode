@@ -445,7 +445,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                         title={gt`When skill names match`}
                         footer={
                           managed("sharedSkillClash") ??
-                          gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A project's own skill always wins.`
+                          gt`Which skill Claude and Antigravity use when ~/.agents/skills and the agent's own folder have different skills of the same name. A shared skill never replaces a project's own.`
                         }
                         trailing={
                           pendingWrites === 0 && uniform("sharedSkillClash") === null ? (
