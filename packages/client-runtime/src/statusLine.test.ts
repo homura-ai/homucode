@@ -379,6 +379,53 @@ describe("buildStatusLineInput", () => {
     });
   });
 
+  it("puts Gemini limits first for Antigravity even when falling back to unsorted instance limits", () => {
+    const primaryId = ProviderInstanceId.make("antigravity");
+    const secondaryId = ProviderInstanceId.make("antigravity-2");
+    const sharedAuth = { ...source.providers[0]!.auth, email: "person@example.com" };
+    const unsortedWindows = [
+      { id: "3p-5h", kind: "session" as const, label: "Claude and GPT session", usedPercent: 0 },
+      { id: "gemini-5h", kind: "session" as const, label: "Session", usedPercent: 34 },
+      { id: "3p-weekly", kind: "weekly" as const, label: "Claude and GPT weekly", usedPercent: 0 },
+      { id: "gemini-weekly", kind: "weekly" as const, label: "Weekly", usedPercent: 100 },
+    ];
+    const input = {
+      ...source,
+      modelSelection: { instanceId: primaryId, model: "default" },
+      providers: [
+        {
+          ...source.providers[0]!,
+          instanceId: primaryId,
+          driver: ProviderDriverKind.make("antigravity"),
+          auth: sharedAuth,
+          usageLimits: {
+            checkedAt: "2026-11-16T00:40:00.000Z",
+            windows: unsortedWindows,
+          },
+        },
+        {
+          ...source.providers[0]!,
+          instanceId: secondaryId,
+          driver: ProviderDriverKind.make("antigravity"),
+          auth: sharedAuth,
+          usageLimits: {
+            checkedAt: "2026-11-16T00:45:00.000Z",
+            windows: unsortedWindows,
+          },
+        },
+      ],
+    } satisfies StatusLineInputSource;
+    expect(
+      buildStatusLineModelUsage(input)
+        .find((provider) => provider.instanceId === primaryId)
+        ?.limits.map((limit) => limit.id),
+    ).toEqual(["gemini-5h", "gemini-weekly", "3p-5h", "3p-weekly"]);
+    expect(buildStatusLineStats(input)).toMatchObject({
+      fiveHour: { remainingPercent: 66 },
+      weekly: { remainingPercent: 0 },
+    });
+  });
+
   it("maps a thread onto Claude Code's status line fields", () => {
     const input = stampStatusLineInput(
       buildStatusLineInput(source),
