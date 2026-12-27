@@ -4,7 +4,7 @@ set -euo pipefail
 publisher="$(dirname "$(realpath "$0")")/publish-release-ota.sh"
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
-export trace="$root/trace" GITHUB_REPOSITORY=fixture/repo
+export trace="$root/trace" GITHUB_REPOSITORY=fixture/repo GITHUB_RUN_ATTEMPT=1
 mkdir -p "$root/bin" "$root/build/signing" "$root/build/artifacts"
 cat > "$root/build/box-build.sh" <<'EOF'
 set -euo pipefail
@@ -19,7 +19,7 @@ case $4 in
     printf '[{"platform":"android","runtimeVersion":"%s","group":"group"}]\n' "${receipt:-runtime}" > "$here/artifacts/update.json" ;;
 esac
 EOF
-printf '#!/usr/bin/env bash\necho "$order"\n' > "$root/bin/gh"
+printf '#!/usr/bin/env bash\necho "$compared"\n' > "$root/bin/gh"
 chmod +x "$root/bin/gh"
 export PATH="$root/bin:$PATH"
 old=$(printf 'a%.0s' {1..40})
@@ -31,11 +31,17 @@ run() {
   return "$status"
 }
 published=$'latest\npublish'
-latest='' order='' run; [[ $(<"$trace") == "$published" ]]
-latest=unknown order='' run; [[ $(<"$trace") == "$published" ]]
-latest=$old order=ahead run; [[ $(<"$trace") == "$published" ]]
-latest=$old order=behind run; [[ $(<"$trace") == latest ]]
-latest=$old order=identical run; [[ $(<"$trace") == latest ]]
+latest='' compared='' run; [[ $(<"$trace") == "$published" ]]
+latest=unknown compared='' run; [[ $(<"$trace") == "$published" ]]
+latest=$old compared=ahead run; [[ $(<"$trace") == "$published" ]]
+latest=$old compared=behind run; [[ $(<"$trace") == latest ]]
+latest=$old compared=identical run; [[ $(<"$trace") == latest ]]
+for current in unknown rollback "$old"; do
+  if GITHUB_RUN_ATTEMPT=2 latest=$current compared=diverged run; then exit 1; fi
+  [[ $(<"$trace") == latest ]]
+done
+GITHUB_RUN_ATTEMPT=2 latest='' compared='' run; [[ $(<"$trace") == "$published" ]]
+GITHUB_RUN_ATTEMPT=2 latest=$old compared=ahead run; [[ $(<"$trace") == "$published" ]]
 if latest='' fail_publish=1 run; then exit 1; fi
 if latest='' receipt=other run; then exit 1; fi
 if token='' latest='' run; then exit 1; fi
