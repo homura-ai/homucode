@@ -8,7 +8,8 @@ import { m } from "../../i18n/messages";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { isAppUpdateCheckAvailable } from "./app-updates";
 
-const LATEST_RELEASE_URL = "https://api.github.com/repos/homura-ai/homucode/releases/latest";
+// GitHub's "latest" release skips releases that lack a desktop platform, so look through recent ones.
+const RELEASES_URL = "https://api.github.com/repos/homura-ai/homucode/releases?per_page=20";
 const RUNTIMES_ASSET = "mobile-update-runtimes.json";
 const RECHECK_AFTER_MS = 15 * 60 * 1000;
 
@@ -17,7 +18,7 @@ export interface ReleaseAsset {
   readonly browser_download_url: string;
 }
 
-export interface LatestRelease {
+export interface AndroidRelease {
   readonly tag_name: string;
   readonly published_at: string | null;
   readonly assets: ReadonlyArray<ReleaseAsset>;
@@ -37,11 +38,11 @@ function buildHourOf(date: Date): number {
 }
 
 /**
- * A notice is due when the latest release ships a different native runtime than the installed
+ * A notice is due when the newest Android release ships a different native runtime than the installed
  * app and was published after the app was built, so its OTA updates no longer reach this install.
  */
 export function nativeUpdateNoticeFor(input: {
-  readonly release: LatestRelease;
+  readonly release: AndroidRelease;
   readonly releaseRuntime: string | undefined;
   readonly installedRuntime: string | null;
   readonly installedBuild: string | null;
@@ -56,6 +57,15 @@ export function nativeUpdateNoticeFor(input: {
   return { tag: release.tag_name, downloadUrl: apk.browser_download_url };
 }
 
+/** GitHub lists releases newest first. */
+export function newestAndroidRelease(releases: ReadonlyArray<AndroidRelease>) {
+  for (const release of releases) {
+    const manifest = release.assets.find((asset) => asset.name === RUNTIMES_ASSET);
+    if (manifest) return { release, manifest };
+  }
+  return null;
+}
+
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`GET ${url} failed with ${response.status}`);
@@ -64,9 +74,11 @@ async function fetchJson(url: string): Promise<unknown> {
 
 async function checkNativeUpdate(): Promise<NativeUpdateNotice | null> {
   if (Platform.OS !== "android" || !isAppUpdateCheckAvailable()) return null;
-  const release = (await fetchJson(LATEST_RELEASE_URL)) as LatestRelease;
-  const manifest = release.assets.find((asset) => asset.name === RUNTIMES_ASSET);
-  if (!manifest) return null;
+  const newest = newestAndroidRelease(
+    (await fetchJson(RELEASES_URL)) as ReadonlyArray<AndroidRelease>,
+  );
+  if (!newest) return null;
+  const { release, manifest } = newest;
   const runtimes = (await fetchJson(manifest.browser_download_url)) as {
     readonly runtimes?: { readonly android?: unknown };
   };

@@ -14,22 +14,14 @@ Latest, so every updater stays on the last complete build.
 See [HomuCode builds](../user/install.md#homucode-builds) for installation and
 [Android development](./android-development.md#releasing-android-updates) for manual OTA delivery.
 
-The pbox release timer reads `mobile-update-runtimes.json` from the latest numbered GitHub
-release. It sends the tagged source to Boat to publish Android and iOS Simulator updates
-to the `homucode` EAS channel. Each publication uses the runtime embedded in its download.
-The Expo publishing credential stays on pbox and Boat. To install the timer on pbox from
-a HomuCode checkout:
-
-```sh
-install -Dm755 scripts/homu-android/publish-numbered-release.sh ~/.local/bin/homucode-release-ota
-install -Dm644 scripts/homu-android/pbox/homucode-release-ota.service ~/.config/systemd/user/homucode-release-ota.service
-install -Dm644 scripts/homu-android/pbox/homucode-release-ota.timer ~/.config/systemd/user/homucode-release-ota.timer
-systemctl --user daemon-reload
-systemctl --user enable --now homucode-release-ota.timer
-```
+The Android job publishes the OTA for the APK it built to the `homucode` EAS channel. If that
+fails, the release still ships the APK, its notes name the missing OTA, and the run fails.
+Rerunning an older release never replaces a newer OTA. `mobile-update-runtimes.json` records
+the APK's runtime so installed apps can tell when they need a new APK.
 
 The `android-release` GitHub environment grants `main` access to the existing Android key via
-`HOMUCODE_ANDROID_KEYSTORE_BASE64` and `HOMUCODE_ANDROID_KEYSTORE_PASSWORD`. The repository
+`HOMUCODE_ANDROID_KEYSTORE_BASE64` and `HOMUCODE_ANDROID_KEYSTORE_PASSWORD`. Its `EXPO_TOKEN` secret
+publishes OTAs. The repository
 variables `T3CODE_EAS_PROJECT_ID` and `T3CODE_EAS_OWNER` identify the fork's EAS project. PR
 builds validate the same release assets with a temporary Android signing key.
 

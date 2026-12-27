@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { nativeUpdateNoticeFor, type LatestRelease } from "./native-update-notice";
+import {
+  nativeUpdateNoticeFor,
+  newestAndroidRelease,
+  type AndroidRelease,
+} from "./native-update-notice";
 
 vi.mock("expo-application", () => ({ nativeBuildVersion: null }));
 vi.mock("expo-updates", () => ({ isEnabled: true, runtimeVersion: null }));
@@ -12,7 +16,7 @@ vi.mock("react-native", () => ({
 const apkUrl =
   "https://github.com/homura-ai/homucode/releases/download/v0.0.0-rc.2.182/HomuCode-0.0.0-rc.2.182-android.apk";
 
-const release: LatestRelease = {
+const release: AndroidRelease = {
   tag_name: "v0.0.0-rc.2.182",
   published_at: "2026-12-04T10:20:00Z",
   assets: [
@@ -38,4 +42,11 @@ describe("nativeUpdateNoticeFor", () => {
     });
     expect(notice).toEqual(expected ? { tag: "v0.0.0-rc.2.182", downloadUrl: apkUrl } : null);
   });
+});
+
+it("picks the newest release that records its Android runtime", () => {
+  const withoutRuntime = { ...release, tag_name: "v0.0.0-rc.2.183", assets: [] };
+  const older = { ...release, tag_name: "v0.0.0-rc.2.181" };
+  expect(newestAndroidRelease([withoutRuntime, release, older])?.release).toBe(release);
+  expect(newestAndroidRelease([withoutRuntime])).toBeNull();
 });

@@ -50,7 +50,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           bash scripts/homu-android/test-release.sh
-          bash scripts/homu-android/test-numbered-release.sh
+          bash scripts/homu-android/test-release-ota.sh
 
       # Builds sit under the newest hand-made HomuCode RC (homucode-v0.0.0-rc.R),
       # so the next RC outranks them; the run number orders builds.
@@ -198,6 +198,7 @@ jobs:
     environment: ${{ github.ref == 'refs/heads/main' && 'android-release' || '' }}
     outputs:
       runtime: ${{ steps.apk.outputs.runtime }}
+      ota: ${{ steps.ota.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -267,6 +268,17 @@ jobs:
           path: HomuCode-*-android.apk
           if-no-files-found: error
           compression-level: 0
+
+      # The release still ships its APK when this fails; the release job then fails the run.
+      - name: Publish OTA update
+        id: ota
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RUNTIME: ${{ steps.apk.outputs.runtime }}
+        run: bash scripts/homu-android/publish-release-ota.sh "$ANDROID_BUILD" "$GITHUB_SHA" "$RUNTIME"
 
   ios:
     name: iOS Simulator app
@@ -405,6 +417,7 @@ jobs:
           MAC: ${{ needs.macos.result }}
           WINDOWS: ${{ needs.windows.result }}
           ANDROID: ${{ needs.android.result }}
+          OTA: ${{ needs.android.outputs.ota }}
           IOS: ${{ needs.ios.result }}
         run: |
           set -euo pipefail
@@ -412,6 +425,7 @@ jobs:
           missing=()
           if [[ "$ANDROID" == success ]]; then
             cp mobile-artifacts/HomuCode-"$VERSION"-android.apk release-assets/
+            [[ "$OTA" != failure ]] || missing+=("Android OTA update")
           else
             missing+=(Android)
           fi
@@ -518,18 +532,17 @@ jobs:
           grep -qx "repo: homucode" squashfs-root/resources/app-update.yml
 
       - name: Record mobile update runtimes
-        if: needs.android.result == 'success' && needs.ios.result == 'success'
+        if: needs.android.result == 'success'
         env:
           ANDROID_RUNTIME: ${{ needs.android.outputs.runtime }}
-          IOS_RUNTIME: ${{ needs.ios.outputs.runtime }}
           T3CODE_EAS_OWNER: ${{ vars.T3CODE_EAS_OWNER }}
           T3CODE_EAS_PROJECT_ID: ${{ vars.T3CODE_EAS_PROJECT_ID }}
         run: |
           set -euo pipefail
-          [[ -n "$ANDROID_RUNTIME" && -n "$IOS_RUNTIME" ]]
-          jq -n --arg commit "$GITHUB_SHA" --arg android "$ANDROID_RUNTIME" --arg ios "$IOS_RUNTIME" \
+          [[ -n "$ANDROID_RUNTIME" ]]
+          jq -n --arg commit "$GITHUB_SHA" --arg android "$ANDROID_RUNTIME" \
             --arg owner "$T3CODE_EAS_OWNER" --arg id "$T3CODE_EAS_PROJECT_ID" \
-            '{commit: $commit, project: {owner: $owner, id: $id}, channel: "homucode", runtimes: {android: $android, ios: $ios}}' \
+            '{commit: $commit, project: {owner: $owner, id: $id}, channel: "homucode", runtimes: {android: $android}}' \
             > release-assets/mobile-update-runtimes.json
 
       - name: Publish release
@@ -561,3 +574,9 @@ jobs:
             --title "HomuCode $VERSION (${GITHUB_SHA::12})" \
             --notes "Linux, macOS, Windows, Android, and iOS Simulator builds from $GITHUB_SHA on main.${MISSING:+ Failed to build: $MISSING.}" \
             --latest="$latest"
+
+      - name: Require the OTA update
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.android.outputs.ota != 'success' }}
+        run: |
+          echo "::error::This release did not publish an over-the-air Android update"
+          exit 1
