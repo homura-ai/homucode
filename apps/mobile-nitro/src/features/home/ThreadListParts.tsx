@@ -28,7 +28,8 @@ import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 import { useTheme, type Theme } from "../../ui/theme.ts";
 import { alert } from "../../ui/uikit.ts";
-import { ThreadGroupIcon, ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
+import { ThreadGroupIcon } from "../../ui/IconFields.tsx";
+import { ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
 import { runThreadGroupHeadingAction, ungroupThreadGroup } from "./threadGroupActions.ts";
 import { chooseCustomSnooze } from "./threadListActions.ts";
 

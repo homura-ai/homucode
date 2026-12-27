@@ -12,7 +12,7 @@ import {
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentIcon } from "@t3tools/contracts";
 import type {
   EnvironmentId,
   ModelSelection,
@@ -73,7 +73,7 @@ export function ThreadMovedDivider(props: {
   const endpoint = (environment: NonNullable<typeof from>) => (
     <View className="max-w-full flex-row items-center gap-1.5">
       <EnvironmentMachineSymbol
-        kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+        kind={resolveEnvironmentIcon(environment.serverConfig)}
         size={12}
         tintColorClassName="accent-foreground-muted"
       />

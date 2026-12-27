@@ -28,7 +28,7 @@ import {
   type ProviderInstanceConfig,
   type ProviderInstanceId,
   type ServerProvider,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   resolveProjectProviderInstanceEnabled,
   resolveProviderInstanceEnabled,
 } from "@t3tools/contracts";
@@ -304,9 +304,7 @@ function EnvironmentUnavailablePlaceholder({
   return (
     <ProviderSettingsPlaceholder
       deviceTabs={deviceTabs}
-      icon={
-        <EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(environment.serverConfig)} />
-      }
+      icon={<EnvironmentMachineIcon kind={resolveEnvironmentIcon(environment.serverConfig)} />}
       title={title}
       description={description}
     >
@@ -416,7 +414,7 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
           }}
         >
           {options.map((environment) => {
-            const machine = resolveEnvironmentMachineKind(environment.serverConfig);
+            const machine = resolveEnvironmentIcon(environment.serverConfig);
             const detail = providerEnvironmentDetail(environment, m);
             const statusText = connectionStatusTitle(environment.connection, m);
             return (
@@ -458,14 +456,14 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
       {targetEnvironmentMissing ? (
         <ProviderSettingsPlaceholder
           deviceTabs={deviceTabs}
-          icon={<EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(null)} />}
+          icon={<EnvironmentMachineIcon kind={resolveEnvironmentIcon(null)} />}
           title={gt`Device unavailable`}
           description={gt`Reconnect this device to set up its provider, or select another device.`}
         />
       ) : null}
       {options.length === 0 && !targetEnvironmentMissing ? (
         <ProviderSettingsPlaceholder
-          icon={<EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(null)} />}
+          icon={<EnvironmentMachineIcon kind={resolveEnvironmentIcon(null)} />}
           title={isReady ? gt`No connected devices` : gt`Loading devices`}
           description={
             isReady

@@ -1,6 +1,6 @@
 import { canCreateProjectInEnvironment } from "@t3tools/client-runtime/operations/projects";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { AuthSourceControlWriteScope, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { AuthSourceControlWriteScope, resolveEnvironmentIcon } from "@t3tools/contracts";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import { useEnvironments } from "../state/environments";
@@ -36,7 +36,7 @@ export function useAddProjectTargets(
       environmentId: environment.environmentId,
       label: environment.label,
       pinned: environment.pinned,
-      machine: resolveEnvironmentMachineKind(environment.serverConfig),
+      machine: resolveEnvironmentIcon(environment.serverConfig),
     }))
     .toSorted((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;

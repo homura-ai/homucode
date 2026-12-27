@@ -27,7 +27,7 @@ import {
   type PullRequestRef,
   type PullRequestReviewGuideStop,
   type PullRequestSummary,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import {
@@ -980,7 +980,7 @@ export function PullRequestDetailPanel({
           environments.map((environment) => ({
             environmentId: environment.environmentId,
             label: environment.label,
-            machine: resolveEnvironmentMachineKind(environment.serverConfig),
+            machine: resolveEnvironmentIcon(environment.serverConfig),
           })),
         )
       : [];

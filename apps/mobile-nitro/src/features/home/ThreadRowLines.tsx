@@ -1,3 +1,4 @@
+import { EnvironmentGlyph } from "../../ui/EnvironmentGlyph.tsx";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { ThreadRowProviderInstance } from "@t3tools/client-runtime/state/thread-provider-instance";
 import {
@@ -5,7 +6,7 @@ import {
   type SidebarRowLayout,
   type SidebarRowToken,
 } from "@t3tools/client-runtime/thread-row-layout";
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId, EnvironmentIcon } from "@t3tools/contracts";
 import {
   findSearchTokenRanges,
   splitSearchText,
@@ -24,16 +25,6 @@ import { ProviderIcon, ProviderInstanceIcon } from "../modelPicker/ProviderIcon.
 const TITLE_LINE_HEIGHT = 23;
 const METADATA_LINE_HEIGHT = 17;
 const PROJECT_ICON_SIZE = 20;
-
-const MACHINE_SYMBOLS: Record<EnvironmentMachineKind, string> = {
-  server: "server.rack",
-  cloud: "cloud",
-  linux: "terminal",
-  desktop: "desktopcomputer",
-  laptop: "laptopcomputer",
-  "mac-mini": "macmini",
-  "mac-studio": "macstudio",
-};
 
 // One object per shape, so a re-rendered row hands the native view the layout it already has.
 const lineLayouts = new Map<number, ReturnType<typeof makeLineLayout>>();
@@ -198,7 +189,7 @@ export interface ThreadRowItemContent {
   readonly issueAction?: (() => void) | undefined;
   readonly pr: ThreadRowPrDisplay | null;
   readonly environmentLabel: string | null;
-  readonly environmentMachine: EnvironmentMachineKind | undefined;
+  readonly environmentMachine: EnvironmentIcon | undefined;
   readonly agents: {
     readonly instance: ThreadRowProviderInstance;
     readonly historyDrivers: ReadonlyArray<string>;
@@ -312,15 +303,13 @@ export function renderThreadRowToken(
       );
     case "environment": {
       if (content.environmentLabel === null) return null;
-      const iconName = content.environmentMachine
-        ? MACHINE_SYMBOLS[content.environmentMachine]
-        : "desktopcomputer";
+      const machine = content.environmentMachine ?? "desktop";
       if (token.form === "compact") {
-        return <Icon name={iconName} size={13} color={tertiary} opacity={opacity} />;
+        return <EnvironmentGlyph machine={machine} size={13} color={tertiary} opacity={opacity} />;
       }
       return (
         <View layout={INLINE_ROW_LAYOUT}>
-          <Icon name={iconName} size={13} color={tertiary} opacity={opacity} />
+          <EnvironmentGlyph machine={machine} size={13} color={tertiary} opacity={opacity} />
           <Text
             fontSize={13}
             lineHeight={METADATA_LINE_HEIGHT}

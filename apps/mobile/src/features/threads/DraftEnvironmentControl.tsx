@@ -1,6 +1,6 @@
 import { T, useGT, Var } from "gt-react-native";
 import { Pressable } from "react-native";
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentIcon } from "@t3tools/contracts";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -11,7 +11,7 @@ import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 export function DraftEnvironmentControl(props: {
   readonly label: string;
   readonly connectionState: EnvironmentConnectionPhase;
-  readonly machineKind: EnvironmentMachineKind;
+  readonly machineKind: EnvironmentIcon;
   readonly disabled: boolean;
   readonly onChooseEnvironment: () => void;
 }) {

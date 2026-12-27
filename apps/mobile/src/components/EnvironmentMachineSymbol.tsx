@@ -1,4 +1,5 @@
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import { ThreadGroupIcon } from "./IconFields";
+import type { EnvironmentIcon, EnvironmentMachineKind } from "@t3tools/contracts";
 import { msg, useMessages, type Msg } from "gt-react-native";
 
 import { SymbolView, type AppSymbolName } from "./ui/AppSymbol";
@@ -24,11 +25,13 @@ const ENVIRONMENT_MACHINE_KIND_LABELS: Record<EnvironmentMachineKind, string | M
 };
 
 export function EnvironmentMachineSymbol(props: {
-  readonly kind: EnvironmentMachineKind;
+  readonly kind: EnvironmentIcon;
   readonly size: number;
   readonly tintColorClassName: string;
 }) {
   const m = useMessages();
+  if (typeof props.kind !== "string")
+    return <ThreadGroupIcon icon={props.kind} size={props.size} />;
   return (
     <SymbolView
       accessibilityLabel={m(ENVIRONMENT_MACHINE_KIND_LABELS[props.kind])}

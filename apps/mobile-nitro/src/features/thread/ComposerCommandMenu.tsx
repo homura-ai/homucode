@@ -1,3 +1,4 @@
+import { EnvironmentGlyph } from "../../ui/EnvironmentGlyph.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { appThreadOpens } from "@t3tools/client-runtime/state/thread-search";
 import {
@@ -30,12 +31,12 @@ import {
   AuthFilesystemReadScope,
   type ComposerContextRecord,
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type ProjectId,
   type ProjectSearchEntriesResult,
   type PullRequestContextMetadata,
   type PullRequestListResult,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type ScopedThreadRef,
   type ServerProvider,
   type ServerProviderSkill,
@@ -76,7 +77,6 @@ import { openModelPicker, useThreadPicks } from "../modelPicker/ModelPicker.tsx"
 import type { ModelOption } from "../modelPicker/modelOptions.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import { pullRequestStatus, toneColor } from "../pull-requests/pullRequestPresentation.ts";
-import { MACHINE_SYMBOLS } from "../settings/EnvironmentRows.tsx";
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
 import { randomUUID } from "../../platform/native.ts";
@@ -166,7 +166,7 @@ type CommandItem =
       readonly id: string;
       readonly type: "environment";
       readonly environmentId: EnvironmentId;
-      readonly machine: EnvironmentMachineKind;
+      readonly machine: EnvironmentIcon;
       readonly label: string;
       readonly description: string;
     }
@@ -621,7 +621,7 @@ function ItemIcon(props: { readonly item: CommandItem; readonly theme: Theme }) 
   }
   if (item.type === "thread") return <Icon name="text.bubble" size={14} color={theme.iconSubtle} />;
   if (item.type === "environment") {
-    return <Icon name={MACHINE_SYMBOLS[item.machine]} size={14} color={theme.iconSubtle} />;
+    return <EnvironmentGlyph machine={item.machine} size={14} color={theme.iconSubtle} />;
   }
   const name =
     item.type === "path"
@@ -784,7 +784,7 @@ function MenuPopover(props: {
     ([candidateId, presentation]) => ({
       environmentId: candidateId,
       label: presentation.entry.target.label,
-      machine: resolveEnvironmentMachineKind(presentation.serverConfig),
+      machine: resolveEnvironmentIcon(presentation.serverConfig),
     }),
   );
   const peerLinkNamesResult = useAtomValue(

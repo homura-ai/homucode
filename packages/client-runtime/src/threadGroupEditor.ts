@@ -99,11 +99,14 @@ export function groupIconSvg(icon: Extract<ProjectIconOverride, { kind: "lucide"
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body.replaceAll("currentColor", color)}</svg>`;
 }
 
-interface Draft {
+interface Draft extends IconDraft {
   id: string;
   originalName: string;
-  originalIcon: ThreadGroup["icon"];
   name: string;
+}
+
+export interface IconDraft {
+  originalIcon: ThreadGroup["icon"];
   mode: ProjectIconOverride["kind"];
   color: ProjectIconColor;
   iconName: string | undefined;
@@ -117,8 +120,14 @@ export function groupDraft(group: ThreadGroup, threads: readonly EnvironmentThre
   return {
     id,
     originalName: name,
-    originalIcon: icon,
     name,
+    ...iconDraft(icon, name),
+  };
+}
+
+export function iconDraft(icon: ProjectIconOverride | undefined, name: string): IconDraft {
+  return {
+    originalIcon: icon,
     mode: icon?.kind ?? "lucide",
     color: icon && icon.kind !== "emoji" ? icon.color : "blue",
     iconName: icon?.kind === "lucide" ? icon.name : undefined,
@@ -142,24 +151,25 @@ export function threadGroupEdits(draft: Draft, threads: readonly EnvironmentThre
 export function editedThreadGroup(draft: Draft): ThreadGroup | null {
   const name = threadGroupName(draft.name);
   if (!name) return null;
-  const { id, mode: kind, color, originalIcon } = draft;
+  const icon = editedIcon(draft);
+  if (icon === null) return null;
+  return { id: draft.id, name, ...(icon ? { icon } : {}) };
+}
+
+export function editedIcon(draft: IconDraft): ProjectIconOverride | null | undefined {
+  const { mode: kind, color, originalIcon } = draft;
   if (kind === "lucide") {
-    return draft.iconName
-      ? { id, name, icon: { kind, name: draft.iconName, color } }
-      : { id, name };
+    return draft.iconName ? { kind, name: draft.iconName, color } : undefined;
   }
   if (kind === "emoji") {
     const emoji = draft.emoji.trim();
-    if (originalIcon?.kind === kind && originalIcon.emoji === emoji)
-      return { id, name, icon: originalIcon };
-    return emoji.length <= 32 && emojiRegex().exec(emoji)?.[0] === emoji
-      ? { id, name, icon: { kind, emoji } }
-      : null;
+    if (originalIcon?.kind === kind && originalIcon.emoji === emoji) return originalIcon;
+    return emoji.length <= 32 && emojiRegex().exec(emoji)?.[0] === emoji ? { kind, emoji } : null;
   }
   if (originalIcon?.kind === kind && originalIcon.text === draft.letters)
-    return { id, name, icon: { ...originalIcon, color } };
+    return { ...originalIcon, color };
   const text = draft.letters.normalize("NFKC").trim().toUpperCase();
   return isMonogram(text) && countProjectMonogramGraphemes(text) <= 2
-    ? { id, name, icon: { kind, text, color } }
+    ? { kind, text, color }
     : null;
 }

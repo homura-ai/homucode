@@ -1,4 +1,4 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId, EnvironmentIcon } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -14,7 +14,7 @@ export function SidebarEnvironmentFilter(props: {
     readonly label: string;
   }[];
   readonly excludedEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly machineByEnvironmentId: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly machineByEnvironmentId: ReadonlyMap<EnvironmentId, EnvironmentIcon>;
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly onChange: (excludedIds: ReadonlySet<EnvironmentId>) => void;
 }) {

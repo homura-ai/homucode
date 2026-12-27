@@ -10,7 +10,7 @@ import { threadSearchRecency } from "@t3tools/client-runtime/state/thread-search
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { movedThreadCopyKeys } from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentIcon, ScopedThreadRef } from "@t3tools/contracts";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
@@ -345,7 +345,7 @@ function RecentThreadRow(props: {
   readonly view: SwitcherView;
   readonly projectLookups: ReturnType<typeof useProjectLookups>;
   readonly environmentLabelById: ReadonlyMap<string, string>;
-  readonly environmentMachineById: ReadonlyMap<string, EnvironmentMachineKind>;
+  readonly environmentMachineById: ReadonlyMap<string, EnvironmentIcon>;
   readonly providerEntriesByEnvironment: ReadonlyMap<
     string,
     ReadonlyMap<string, SidebarProviderEntry>

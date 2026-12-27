@@ -29,7 +29,7 @@ import {
   type ScopedThreadRef,
   type EnvironmentId,
   type ProjectId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type FilesystemBrowseEntry,
   type KeybindingCommand,
   type SourceControlDiscoveryResult,
@@ -932,7 +932,7 @@ export function getEnvironmentBrowsePlatform(os: string | null | undefined): str
 export interface AddProjectEnvironmentOption {
   readonly environmentId: EnvironmentId;
   readonly label: string;
-  readonly machine: EnvironmentMachineKind;
+  readonly machine: EnvironmentIcon;
   readonly isPrimary: boolean;
   readonly pinned?: boolean;
   readonly isConnected: boolean;

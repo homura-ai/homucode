@@ -1,4 +1,5 @@
-import type { EnvironmentMachineKind } from "@t3tools/contracts";
+import { ProjectIconOverrideGlyph } from "./ProjectFavicon";
+import type { EnvironmentIcon, EnvironmentMachineKind } from "@t3tools/contracts";
 import { msg, type Msg } from "gt-react";
 import { CloudIcon, LaptopIcon, MonitorIcon, ServerIcon, type LucideProps } from "lucide-react";
 import type { FunctionComponent, SVGProps } from "react";
@@ -59,16 +60,18 @@ export const ENVIRONMENT_MACHINE_KIND_LABELS: Record<EnvironmentMachineKind, str
   "mac-studio": msg("Workstation"),
 };
 
-export function environmentMachineIcon(
-  kind: EnvironmentMachineKind,
-): FunctionComponent<LucideProps> {
-  return ICON_BY_KIND[kind];
+export function environmentMachineIcon(kind: EnvironmentIcon): FunctionComponent<LucideProps> {
+  return typeof kind === "string"
+    ? ICON_BY_KIND[kind]
+    : (props) => <EnvironmentMachineIcon kind={kind} {...props} />;
 }
 
 export function EnvironmentMachineIcon({
   kind,
   ...props
-}: LucideProps & { readonly kind: EnvironmentMachineKind }) {
+}: LucideProps & { readonly kind: EnvironmentIcon }) {
+  if (typeof kind !== "string")
+    return <ProjectIconOverrideGlyph icon={kind} className={props.className} />;
   const Icon = ICON_BY_KIND[kind];
   return <Icon {...props} />;
 }

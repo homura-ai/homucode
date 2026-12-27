@@ -2,9 +2,9 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import type { DraftId } from "~/composerDraftStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import {
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type ResolvedKeybindingsConfig,
   type ScopedProjectRef,
 } from "@t3tools/contracts";
@@ -111,10 +111,7 @@ export function DraftHeroHeadline({
   const environmentMachineById = new Map(
     environments.map(
       (environment) =>
-        [
-          environment.environmentId,
-          resolveEnvironmentMachineKind(environment.serverConfig),
-        ] as const,
+        [environment.environmentId, resolveEnvironmentIcon(environment.serverConfig)] as const,
     ),
   );
   const activeProjectGroup =
@@ -303,7 +300,7 @@ function DraftHeroProjectPicker({
   readonly isScratchDraft: boolean;
   readonly showProjectEnvironments: boolean;
   readonly primaryEnvironmentId: EnvironmentId | null;
-  readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentIcon>;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly scratchWorkspaceRootFor: (environmentId: EnvironmentId) => string | null;
   readonly onSelectProject: (project: SidebarProjectPickerEntry["targetProject"]) => void;

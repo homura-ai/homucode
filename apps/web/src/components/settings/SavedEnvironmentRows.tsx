@@ -17,7 +17,7 @@ import {
   type EnvironmentId,
   connectReachabilityHelpUrl,
   formatConnectReachable,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import {
   connectionRoutes,
@@ -36,7 +36,7 @@ import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { cn } from "../../lib/utils";
 import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
-import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
+import { EnvironmentIconMenu, EnvironmentIconDialog } from "./EnvironmentIconPicker";
 import { EnvironmentRoutesList } from "./EnvironmentRoutesList";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
@@ -176,6 +176,7 @@ export function SavedBackendListRow({
   const [routesOpen, setRoutesOpen] = useState(initialRoutesOpen);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
+  const [iconOpen, setIconOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const environmentId = environment.environmentId;
   const unsupported = environment.connection.phase === "unsupported";
@@ -243,7 +244,7 @@ export function SavedBackendListRow({
     relayHttpBaseUrl: discoveredRelayHttpBaseUrl ?? lastRelayHttpBaseUrl,
     connectedTarget,
   });
-  const machineKind = resolveEnvironmentMachineKind(
+  const machineKind = resolveEnvironmentIcon(
     environment.serverConfig ??
       (lastDescriptor === undefined ? null : { environment: lastDescriptor }),
   );
@@ -502,8 +503,9 @@ export function SavedBackendListRow({
               : gt({ context: "verb, pin an environment" })`Pin`}
           </MenuItem>
           <EnvironmentIconMenu
+            onCustomize={() => setIconOpen(true)}
             environmentId={environmentId}
-            serverConfig={environment.serverConfig}
+            serverConfig={isConnected ? environment.serverConfig : null}
           />
           <MenuItem onClick={() => setRenameOpen(true)}>
             <PencilIcon />
@@ -529,6 +531,14 @@ export function SavedBackendListRow({
           </MenuItem>
         </MenuPopup>
       </Menu>
+      {iconOpen ? (
+        <EnvironmentIconDialog
+          environmentId={environmentId}
+          label={environment.label}
+          serverConfig={isConnected ? environment.serverConfig : null}
+          onOpenChange={setIconOpen}
+        />
+      ) : null}
       <RenameEnvironmentDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}

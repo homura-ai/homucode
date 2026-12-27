@@ -2,12 +2,12 @@ import { errorDisplayMessage } from "./errors/translatable.ts";
 import {
   type AuthMcpClientAccess,
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type OrchestrationV2TurnItem,
   type PeerLinkRequestAnswerInput,
   type PeerLinkName,
   type PeerLinkSummary,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type ServerConfig,
 } from "@t3tools/contracts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
@@ -85,7 +85,7 @@ export const linkRequestTargetName = (
 export interface LinkableMachine {
   readonly environmentId: EnvironmentId;
   readonly label: string;
-  readonly machine: EnvironmentMachineKind;
+  readonly machine: EnvironmentIcon;
   readonly connected: boolean;
   /** Found on the user's T3 Connect account rather than saved in this client. */
   readonly connectOnly: boolean;
@@ -143,7 +143,7 @@ export function linkableMachines(input: {
       return {
         environmentId: environment.environmentId,
         label: environment.entry.target.label,
-        machine: resolveEnvironmentMachineKind(environment.serverConfig),
+        machine: resolveEnvironmentIcon(environment.serverConfig),
         connected: environment.connection.phase === "connected",
         connectOnly: false,
         linked: linkedIds.has(environment.environmentId),
@@ -169,7 +169,7 @@ export function linkableMachines(input: {
       return {
         environmentId: environment.environmentId,
         label: environment.label,
-        machine: resolveEnvironmentMachineKind(
+        machine: resolveEnvironmentIcon(
           descriptor === undefined ? null : { environment: descriptor },
         ),
         connected: false,

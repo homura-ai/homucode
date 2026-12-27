@@ -22,7 +22,7 @@ import {
   type DesktopServerExposureState,
   type DesktopWslState,
   EnvironmentId,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import {
@@ -49,7 +49,7 @@ import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
-import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
+import { EnvironmentIconMenu, EnvironmentIconDialog } from "./EnvironmentIconPicker";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
@@ -242,7 +242,7 @@ function AccessSettings() {
                   <span className="flex min-w-0 items-center gap-2">
                     <EnvironmentMachineIcon
                       aria-hidden
-                      kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+                      kind={resolveEnvironmentIcon(environment.serverConfig)}
                       className="size-3.5 shrink-0"
                     />
                     <span className="min-w-0 truncate" dir={textDirection(label)}>
@@ -296,6 +296,8 @@ function ConnectionsSettingsContent({
   const primaryEnvironmentId = primaryEnvironment?.environmentId ?? null;
   const accessEnvironment = useEnvironment(accessEnvironmentId);
   // Pinned when the dialog opens, so a change of selection never renames another server.
+  const [iconEnvironmentId, setIconEnvironmentId] = useState<EnvironmentId | null>(null);
+  const iconEnvironment = useEnvironment(iconEnvironmentId);
   const [renameEnvironmentId, setRenameEnvironmentId] = useState<EnvironmentId | null>(null);
   const renameEnvironment = useEnvironment(renameEnvironmentId);
   // Desktop network, Tailscale, and WSL controls change the backend this app spawned.
@@ -1316,6 +1318,18 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const primarySettings = (
     <>
       {accessEnvironmentPicker}
+      {iconEnvironment ? (
+        <EnvironmentIconDialog
+          environmentId={iconEnvironment.environmentId}
+          label={iconEnvironment.label}
+          serverConfig={
+            iconEnvironment.connection.phase === "connected" ? iconEnvironment.serverConfig : null
+          }
+          onOpenChange={(open) => {
+            if (!open) setIconEnvironmentId(null);
+          }}
+        />
+      ) : null}
       {renameDialog}
       {accessEnvironmentId !== null ? (
         <>
@@ -1328,9 +1342,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             icon={
               <EnvironmentMachineIcon
                 aria-hidden
-                kind={
-                  accessServerConfig ? resolveEnvironmentMachineKind(accessServerConfig) : "desktop"
-                }
+                kind={accessServerConfig ? resolveEnvironmentIcon(accessServerConfig) : "desktop"}
                 className="size-4"
               />
             }
@@ -1366,6 +1378,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                       </MenuItem>
                     ) : null}
                     <EnvironmentIconMenu
+                      onCustomize={() => setIconEnvironmentId(accessEnvironmentId)}
                       environmentId={accessEnvironmentId}
                       serverConfig={accessServerConfig}
                     />

@@ -1,3 +1,4 @@
+import { EnvironmentGlyph } from "../../ui/EnvironmentGlyph.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import {
   connectionCatalogDisplayUrl,
@@ -15,8 +16,8 @@ import { Discovery, relayOfflineReasonMessage } from "@t3tools/client-runtime/re
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   type EnvironmentId,
-  type EnvironmentMachineKind,
-  resolveEnvironmentMachineKind,
+  type EnvironmentIcon,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { msg, type Msg } from "gt-i18n";
@@ -49,16 +50,6 @@ import {
   phaseColor,
 } from "./environmentStatus.ts";
 import { openAccount } from "./T3ConnectProfilePage.tsx";
-
-export const MACHINE_SYMBOLS: Record<EnvironmentMachineKind, string> = {
-  server: "server.rack",
-  cloud: "cloud",
-  linux: "terminal",
-  desktop: "desktopcomputer",
-  laptop: "laptopcomputer",
-  "mac-mini": "macmini",
-  "mac-studio": "macstudio",
-};
 
 export function StatusDot(props: {
   readonly phase: EnvironmentConnectionPhase;
@@ -345,7 +336,7 @@ export function ConnectionEnvironmentRow(props: {
   const freeze = status.enabled
     ? hostFreezeNotice(label, presentation.serverConfig?.lastEventLoopStall, m)
     : null;
-  const machine = resolveEnvironmentMachineKind(presentation.serverConfig);
+  const machine = resolveEnvironmentIcon(presentation.serverConfig);
 
   const save = async () => {
     const result = await runAtomCommand(appAtomRegistry, updateBearerConnection, {
@@ -381,7 +372,7 @@ export function ConnectionEnvironmentRow(props: {
         <Pressable onPress={props.onToggle} layout={{ flex: 1, gap: 2 }}>
           <View layout={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <StatusDot phase={status.dotPhase} />
-            <Icon name={MACHINE_SYMBOLS[machine]} size={14} color={theme.secondary} />
+            <EnvironmentGlyph machine={machine} size={14} color={theme.secondary} />
             <Text
               fontSize={16}
               fontWeight="bold"
@@ -534,7 +525,7 @@ export function ConnectionEnvironmentRow(props: {
 
 function CloudRowShell(props: {
   readonly label: string;
-  readonly machine: EnvironmentMachineKind;
+  readonly machine: EnvironmentIcon;
   readonly phase: EnvironmentConnectionPhase;
   readonly statusText: string;
   readonly failed: boolean;
@@ -570,7 +561,7 @@ function CloudRowShell(props: {
       >
         <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <StatusDot phase={props.phase} size={7} />
-          <Icon name={MACHINE_SYMBOLS[props.machine]} size={14} color={theme.secondary} />
+          <EnvironmentGlyph machine={props.machine} size={14} color={theme.secondary} />
           <Text
             fontSize={16}
             fontWeight="bold"
@@ -641,7 +632,7 @@ function ConnectedCloudRow(props: {
   return (
     <CloudRowShell
       label={presentation.entry.target.label}
-      machine={resolveEnvironmentMachineKind(presentation.serverConfig)}
+      machine={resolveEnvironmentIcon(presentation.serverConfig)}
       phase={live ? connection.phase : "available"}
       statusText={statusText}
       failed={
@@ -718,7 +709,7 @@ function AvailableCloudRow(props: { readonly entry: AvailableRelay }) {
   return (
     <CloudRowShell
       label={entry.environment.label}
-      machine={resolveEnvironmentMachineKind(
+      machine={resolveEnvironmentIcon(
         status?.descriptor === undefined ? null : { environment: status.descriptor },
       )}
       phase={presented.phase}

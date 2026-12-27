@@ -1,3 +1,4 @@
+import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../ui/EnvironmentGlyph.tsx";
 import { foldSearchText } from "@t3tools/shared/path";
 import { useAtomValue } from "@effect/atom-react";
 import type {
@@ -68,7 +69,7 @@ import {
 } from "@t3tools/client-runtime/thread-row-layout";
 import {
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type ProjectId,
   THREAD_JUMP_KEYBINDING_COMMANDS,
 } from "@t3tools/contracts";
@@ -186,7 +187,6 @@ import {
   setActiveThreadSearch,
 } from "./threadSearchHistory.ts";
 import {
-  ENVIRONMENT_MACHINE_SYMBOLS,
   sameProjects,
   ThreadListRow,
   threadRowsEqual,
@@ -217,7 +217,7 @@ type Rows = {
     readonly task: PendingTask;
     readonly showDivider: boolean;
     readonly environmentLabel: string | null;
-    readonly machine: EnvironmentMachineKind | undefined;
+    readonly machine: EnvironmentIcon | undefined;
     readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
     readonly sidebarPane: boolean;
   };
@@ -709,7 +709,7 @@ function ChatsContent() {
       }),
     [],
   );
-  const machineByEnvironmentId = listEnvironments.machineByEnvironmentId;
+  const { machineByEnvironmentId, nativeMachineByEnvironmentId } = listEnvironments;
   const { chipGroups, chipsKey } = useMemo(() => {
     const chipGroups = [
       filterGroup(
@@ -721,7 +721,7 @@ function ChatsContent() {
             label: environment.environmentLabel,
             systemImage:
               ENVIRONMENT_MACHINE_SYMBOLS[
-                machineByEnvironmentId.get(environment.environmentId) ?? "server"
+                nativeMachineByEnvironmentId.get(environment.environmentId) ?? "server"
               ],
           })),
         ],
@@ -743,7 +743,7 @@ function ChatsContent() {
     environmentFilter,
     filterEnvironments,
     m,
-    machineByEnvironmentId,
+    nativeMachineByEnvironmentId,
     projectFilter,
     projectOptions,
     saveFilters,

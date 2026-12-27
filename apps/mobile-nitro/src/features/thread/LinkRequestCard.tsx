@@ -1,3 +1,4 @@
+import { EnvironmentGlyph } from "../../ui/EnvironmentGlyph.tsx";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   ANOTHER_ADDRESS,
@@ -55,7 +56,7 @@ import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { MACHINE_SYMBOLS, reconnectEnvironment } from "../settings/EnvironmentRows.tsx";
+import { reconnectEnvironment } from "../settings/EnvironmentRows.tsx";
 import {
   Card,
   RequestError,
@@ -658,7 +659,7 @@ function LinkPairingWait(props: {
 }
 
 function ChoiceRow(props: {
-  readonly icon?: string;
+  readonly icon?: React.ReactNode;
   readonly title: string;
   readonly subtitle?: string;
   readonly selected: boolean;
@@ -683,7 +684,11 @@ function ChoiceRow(props: {
       }}
       style={{ opacity: props.disabled ? 0.5 : 1 }}
     >
-      {props.icon === undefined ? null : <Icon name={props.icon} size={18} color={theme.muted} />}
+      {typeof props.icon === "string" ? (
+        <Icon name={props.icon} size={18} color={theme.muted} />
+      ) : (
+        props.icon
+      )}
       <View layout={{ flex: 1, gap: 2 }}>
         <Text fontSize={17} color={theme.foreground} numberOfLines={1} iosRenderer="label">
           {props.title}
@@ -707,6 +712,7 @@ function MachineRow(props: {
   readonly onPress: () => void;
 }) {
   const m = useMessages();
+  const theme = useTheme();
   const { machine } = props;
   const status = machine.linked
     ? m(msg("Linked"))
@@ -717,7 +723,7 @@ function MachineRow(props: {
         : m(msg("Not connected"));
   return (
     <ChoiceRow
-      icon={MACHINE_SYMBOLS[machine.machine]}
+      icon={<EnvironmentGlyph machine={machine.machine} size={18} color={theme.muted} />}
       title={machine.label}
       {...(status === undefined ? {} : { subtitle: status })}
       selected={props.selected}
