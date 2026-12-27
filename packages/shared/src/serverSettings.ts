@@ -447,6 +447,7 @@ export function applyServerSettingsPatch(
     projectAgentBrowserAccessOverrides: _legacyBrowserAccess,
     projectAutoPullOverrides: _legacyAutoPull,
     projectScriptOverrides: _legacyScripts,
+    environmentIcon,
     ...patchForMerge
   } = patch;
   let codexMcpToolApprovals = current.codexMcpToolApprovals;
@@ -553,6 +554,7 @@ export function applyServerSettingsPatch(
   const disabled = next.disabledAgentMcpServers;
   const nextWithReplacementsBase = {
     ...next,
+    environmentIcon: environmentIcon === undefined ? current.environmentIcon : environmentIcon,
     disabledAgentMcpServers:
       !setAgentMcpServerOff ||
       disabled.includes(setAgentMcpServerOff.name) === setAgentMcpServerOff.off

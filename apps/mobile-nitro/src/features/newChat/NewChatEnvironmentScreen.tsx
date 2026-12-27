@@ -1,6 +1,7 @@
+import { EnvironmentGlyph } from "../../ui/EnvironmentGlyph.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { readRefExists } from "@t3tools/client-runtime/state/vcs";
-import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { type EnvironmentId, resolveEnvironmentIcon } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
@@ -18,7 +19,6 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { ENVIRONMENT_MACHINE_SYMBOLS } from "../home/ThreadListRow.tsx";
 import {
   ConnectionDiagnosisDetails,
   reconnectEnvironment,
@@ -72,12 +72,8 @@ function EnvironmentRow(props: {
             paddingBottom: 12,
           }}
         >
-          <Icon
-            name={
-              ENVIRONMENT_MACHINE_SYMBOLS[
-                resolveEnvironmentMachineKind(presentation?.serverConfig ?? null)
-              ]
-            }
+          <EnvironmentGlyph
+            machine={resolveEnvironmentIcon(presentation?.serverConfig ?? null)}
             size={20}
             color={theme.iconMuted}
           />

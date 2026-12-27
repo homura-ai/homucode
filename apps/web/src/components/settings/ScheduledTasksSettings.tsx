@@ -66,7 +66,7 @@ import {
   MIN_SCHEDULED_TASK_INTERVAL_MS,
   ProviderInstanceId,
   reportedScheduledRunStatus,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   scheduledTaskThreadMode,
   trimAsciiWhitespace,
 } from "@t3tools/contracts";
@@ -655,7 +655,7 @@ function ScheduledTaskEnvironmentList({
           return (
             <div key={environment.environmentId} className="divide-y divide-border/50">
               <EnvironmentRow
-                kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+                kind={resolveEnvironmentIcon(environment.serverConfig)}
                 label={primary}
                 subtitle={
                   <ScheduledTaskEnvironmentSubtitle
@@ -781,7 +781,7 @@ function ScheduledTaskEnvironmentSection({
         hideTitle
         icon={
           <EnvironmentMachineIcon
-            kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+            kind={resolveEnvironmentIcon(environment.serverConfig)}
             className="size-3.5"
           />
         }
@@ -1943,7 +1943,7 @@ function ScheduledTaskEditorForm({
                 <SelectValue>
                   <span className="flex items-center gap-2">
                     <EnvironmentMachineIcon
-                      kind={resolveEnvironmentMachineKind(environment?.serverConfig ?? null)}
+                      kind={resolveEnvironmentIcon(environment?.serverConfig ?? null)}
                       className="size-4"
                     />
                     <span dir={environment ? textDirection(environment.label) : undefined}>
@@ -1966,7 +1966,7 @@ function ScheduledTaskEditorForm({
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <EnvironmentMachineIcon
-                          kind={resolveEnvironmentMachineKind(entry.serverConfig)}
+                          kind={resolveEnvironmentIcon(entry.serverConfig)}
                           className="size-4"
                         />
                         <span className="min-w-0">

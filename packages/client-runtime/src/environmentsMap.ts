@@ -4,7 +4,7 @@ import { peerLinkHealth, type PeerLinkHealth } from "./state/peerLinks.ts";
 import {
   AuthMcpClientAccess,
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   type PeerLinkSummary,
 } from "@t3tools/contracts";
 import { normalizeSearchText } from "@t3tools/shared/searchRanking";
@@ -32,7 +32,7 @@ export interface FleetRouteInput {
 export interface FleetEnvironmentInput {
   readonly environmentId: EnvironmentId;
   readonly label: string;
-  readonly machine: EnvironmentMachineKind | null;
+  readonly machine: EnvironmentIcon | null;
   readonly phase: EnvironmentConnectionPhase;
   /** Switched on in this client. A switched-off environment is saved but never dialled. */
   readonly enabled: boolean;
@@ -54,7 +54,7 @@ export interface FleetEnvironmentInput {
 export interface FleetConnectMachineInput {
   readonly environmentId: EnvironmentId;
   readonly label: string;
-  readonly machine: EnvironmentMachineKind | null;
+  readonly machine: EnvironmentIcon | null;
   readonly availability: "checking" | "online" | "offline" | "error";
 }
 
@@ -84,7 +84,7 @@ export type FleetNode =
       readonly kind: "environment";
       readonly environmentId: EnvironmentId;
       readonly label: string;
-      readonly machine: EnvironmentMachineKind | null;
+      readonly machine: EnvironmentIcon | null;
       readonly phase: EnvironmentConnectionPhase;
       readonly enabled: boolean;
       readonly routeCount: number;
@@ -101,7 +101,7 @@ export type FleetNode =
       readonly kind: "connect";
       readonly environmentId: EnvironmentId;
       readonly label: string;
-      readonly machine: EnvironmentMachineKind | null;
+      readonly machine: EnvironmentIcon | null;
       readonly availability: FleetConnectMachineInput["availability"];
     }
   /** Seen only as another environment's link target; the client is not connected to it. */

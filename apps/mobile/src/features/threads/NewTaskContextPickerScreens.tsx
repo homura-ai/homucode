@@ -9,7 +9,7 @@ import { shouldCheckoutNewTaskBranch } from "./new-task-context-presentation";
 import type { VcsRef } from "@t3tools/client-runtime/state/vcs";
 import {
   AuthSourceControlWriteScope,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { LegendList } from "@legendapp/list/react-native";
@@ -88,7 +88,7 @@ function EnvironmentPickerRow(props: {
           className="min-h-16 flex-1 flex-row items-center gap-3 px-4 py-3 active:bg-subtle"
         >
           <EnvironmentMachineSymbol
-            kind={resolveEnvironmentMachineKind(presentation?.serverConfig ?? null)}
+            kind={resolveEnvironmentIcon(presentation?.serverConfig ?? null)}
             size={20}
             tintColorClassName="accent-icon-muted"
           />

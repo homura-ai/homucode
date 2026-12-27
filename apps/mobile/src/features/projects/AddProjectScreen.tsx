@@ -60,11 +60,11 @@ import {
   AuthFilesystemReadScope,
   CommandId,
   type EnvironmentId,
-  type EnvironmentMachineKind,
+  type EnvironmentIcon,
   ProjectId,
   type ScopedThreadRef,
   type TurnItemId,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   SourceControlProviderKind,
 } from "@t3tools/contracts";
 import {
@@ -124,7 +124,7 @@ interface EnvironmentOption {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly platform: string;
-  readonly machine: EnvironmentMachineKind;
+  readonly machine: EnvironmentIcon;
   readonly baseDirectory: string | null;
   readonly newProjectsRoot: string | null;
   readonly connectionState: EnvironmentConnectionPhase;
@@ -490,7 +490,7 @@ function useEnvironmentOptions(
         environmentId: connection.environmentId,
         label: connection.environmentLabel,
         platform: platformFromOs(config?.environment.platform.os ?? null),
-        machine: resolveEnvironmentMachineKind(config ?? null),
+        machine: resolveEnvironmentIcon(config ?? null),
         baseDirectory: config?.settings.addProjectBaseDirectory ?? null,
         newProjectsRoot: config?.newProjectsRoot ?? null,
         connectionState: runtime?.connectionState ?? "available",

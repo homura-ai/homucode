@@ -57,7 +57,7 @@ import {
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type Project,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
@@ -837,7 +837,7 @@ function OpenCommandPaletteDialog(props: {
           ),
           isPrimary,
           pinned: environment.pinned,
-          machine: resolveEnvironmentMachineKind(environment.serverConfig),
+          machine: resolveEnvironmentIcon(environment.serverConfig),
           isConnected: canCreateProjectInEnvironment(environment.connection.phase),
           status: connectionStatusText(environment.connection, messages),
         };

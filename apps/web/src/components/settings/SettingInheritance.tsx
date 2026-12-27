@@ -8,7 +8,7 @@ import {
   IdleCompactionMode,
   PROJECT_FILE_BACKED_SETTINGS,
   type ProjectFileBackedSettingKey,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   type ServerSettings,
   type WorktreeSubmodules,
 } from "@t3tools/contracts";
@@ -328,7 +328,7 @@ export function SettingInheritance({
         label: [labels.primary, secondary].filter(Boolean).join(" · "),
         machineLabel: [labels.primary, labels.secondary].filter(Boolean).join(" · "),
         overrides: environment.serverConfig.settings.projectSettingsOverrides,
-        machine: resolveEnvironmentMachineKind(environment.serverConfig),
+        machine: resolveEnvironmentIcon(environment.serverConfig),
         layers,
         winningLayer,
         resolution: {

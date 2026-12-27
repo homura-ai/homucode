@@ -4,7 +4,7 @@ import type { PeerLinkHealth } from "@t3tools/client-runtime/state/peerLinks";
 import {
   AuthMcpClientAccess,
   type EnvironmentId,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages, plural, part, n } from "gt-react";
@@ -795,7 +795,7 @@ function NodeDetails({
       {saved ??
         (environment ? (
           <EnvironmentRow
-            kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+            kind={resolveEnvironmentIcon(environment.serverConfig)}
             label={environment.label}
             subtitle={
               <>

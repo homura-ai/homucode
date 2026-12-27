@@ -46,7 +46,7 @@ import {
   ProviderOptionSelections,
 } from "./model.ts";
 import { ModelSelection } from "./modelSelection.ts";
-import { ProjectScript, type ProjectMutation } from "./project.ts";
+import { ProjectIconOverride, ProjectScript, type ProjectMutation } from "./project.ts";
 import { DEFAULT_RUNTIME_MODE, RuntimeMode } from "./providerPolicy.ts";
 import { BrowserProfile, BrowserProfileId, DEFAULT_BROWSER_PROFILE_ID } from "./browserProfile.ts";
 import {
@@ -1589,6 +1589,9 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+export const EnvironmentIcon = Schema.Union([EnvironmentMachineKind, ProjectIconOverride]);
+export type EnvironmentIcon = typeof EnvironmentIcon.Type;
+
 export const ServerSettings = Schema.Struct({
   agentMemory: AgentMemorySettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_AGENT_MEMORY_SETTINGS)),
@@ -1849,7 +1852,7 @@ export const ServerSettings = Schema.Struct({
   defaultSidebarRowLayoutSetAt: Schema.String.check(Schema.isMaxLength(64)).pipe(
     Schema.withDecodingDefault(Effect.succeed("")),
   ),
-  environmentIcon: ForwardCompatibleNullable(EnvironmentMachineKind).pipe(
+  environmentIcon: ForwardCompatibleNullable(EnvironmentIcon).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   /** Empty uses the machine's name. */
@@ -2700,7 +2703,7 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Record(Schema.String, Schema.Array(Schema.String)),
   ),
   defaultSidebarRowLayoutSetAt: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(64))),
-  environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentMachineKind)),
+  environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentIcon)),
   environmentName: Schema.optionalKey(EnvironmentName),
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),

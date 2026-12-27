@@ -15,6 +15,7 @@ import {
   expandCompactServerConfig,
   expandProviderModelCapabilities,
   expandSnapshotUnchangedConfig,
+  resolveEnvironmentIcon,
   resolveEnvironmentMachineKind,
   type ServerConfig,
   ServerConfigProviderStatusDeltasPayload,
@@ -391,6 +392,22 @@ describe("resolveEnvironmentMachineKind", () => {
       serverVersion: "1.0.0",
       capabilities: {},
     });
+
+  it("resolves stored machine and custom icons and falls back to detection on reset", () => {
+    const environment = descriptor({ machine: "laptop" });
+    for (const environmentIcon of [
+      "cloud",
+      { kind: "lucide", name: "rocket", color: "blue" },
+      { kind: "monogram", text: "AB", color: "rose" },
+      { kind: "emoji", emoji: "🌙" },
+      null,
+    ]) {
+      const settings = decodeSettings({ environmentIcon });
+      expect(resolveEnvironmentIcon({ environment, settings })).toEqual(
+        environmentIcon ?? "laptop",
+      );
+    }
+  });
 
   it("drops a machine kind this build does not know instead of failing the descriptor", () => {
     const parsed = descriptor({ machine: "toaster" });

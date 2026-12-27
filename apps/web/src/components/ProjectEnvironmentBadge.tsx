@@ -1,4 +1,4 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import type { EnvironmentId, EnvironmentIcon } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
@@ -8,7 +8,7 @@ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 export function ProjectEnvironmentBadge(props: {
   readonly group: Pick<SidebarProjectSnapshot, "memberProjects">;
   readonly primaryEnvironmentId: EnvironmentId | null;
-  readonly machineByEnvironmentId: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly machineByEnvironmentId: ReadonlyMap<EnvironmentId, EnvironmentIcon>;
 }) {
   const gt = useGT();
   const remoteMembers = props.group.memberProjects

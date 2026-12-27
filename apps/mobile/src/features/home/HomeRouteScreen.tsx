@@ -146,7 +146,7 @@ function ReadyHomeRouteScreen() {
     usePendingTaskListActions(selectThreadRoute);
   const machines = useAtomValue(
     threadListEnvironmentsAtom,
-    (state) => state.machineByEnvironmentId,
+    (state) => state.nativeMachineByEnvironmentId,
   );
   const environments = homeListFilterEnvironments(workspaceEnvironments, machines);
   const availableEnvironmentIds = useMemo(

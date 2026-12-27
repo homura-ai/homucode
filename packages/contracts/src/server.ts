@@ -37,6 +37,7 @@ import {
 } from "./providerUsageLimits.ts";
 import { UsageLimitSourceId } from "./usageLimitSourceId.ts";
 import {
+  type EnvironmentIcon,
   ServerSettings,
   ServerSettingsFullWire,
   ServerSettingsWirePatch,
@@ -1232,13 +1233,21 @@ export function expandCompactServerConfig(config: CompactServerConfig): ServerCo
   };
 }
 
-export function resolveEnvironmentMachineKind(
+export function resolveEnvironmentIcon(
   config: {
     readonly environment: Pick<ExecutionEnvironmentDescriptor, "platform">;
     readonly settings?: Pick<ServerSettings, "environmentIcon">;
   } | null,
-): EnvironmentMachineKind {
+): EnvironmentIcon {
   return config?.settings?.environmentIcon ?? config?.environment.platform.machine ?? "server";
+}
+
+/** Native menus that only accept system symbols use the detected machine for custom icons. */
+export function resolveEnvironmentMachineKind(
+  config: Parameters<typeof resolveEnvironmentIcon>[0],
+): EnvironmentMachineKind {
+  const icon = resolveEnvironmentIcon(config);
+  return typeof icon === "string" ? icon : (config?.environment.platform.machine ?? "server");
 }
 
 const ServerUpsertKeybindingReplaceTarget = Schema.Struct({

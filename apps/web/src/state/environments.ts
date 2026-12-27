@@ -5,7 +5,7 @@ import {
   type EnvironmentPresentation as BaseEnvironmentPresentation,
 } from "@t3tools/client-runtime/connection";
 import { Discovery } from "@t3tools/client-runtime/relay";
-import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
+import { resolveEnvironmentIcon, type EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 import { useState } from "react";
@@ -150,7 +150,7 @@ export function useEnvironmentMachineKind(environmentId: EnvironmentId | null) {
     environmentId === null
       ? NO_ENVIRONMENT_PRESENTATION_ATOM
       : environmentPresentations.presentationAtom(environmentId),
-    (presentation) => resolveEnvironmentMachineKind(presentation?.serverConfig ?? null),
+    (presentation) => resolveEnvironmentIcon(presentation?.serverConfig ?? null),
   );
 }
 

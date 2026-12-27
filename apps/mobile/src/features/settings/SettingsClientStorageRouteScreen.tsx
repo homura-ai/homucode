@@ -3,7 +3,7 @@ import * as Dialog from "../../components/ui/Dialog";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { type EnvironmentMachineKind, resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { type EnvironmentIcon, resolveEnvironmentIcon } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
+import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import {
   clearClientCacheAtom,
   clientCacheSummaryAtom,
@@ -110,7 +110,7 @@ export function SettingsClientStorageRouteScreen() {
                   savedConnectionsById[environment.environmentId]?.environmentLabel ??
                   environment.environmentId
                 }
-                machine={resolveEnvironmentMachineKind(
+                machine={resolveEnvironmentIcon(
                   serverConfigs.get(environment.environmentId) ?? null,
                 )}
                 disabled={isClearing}
@@ -172,7 +172,7 @@ export function SettingsClientStorageRouteScreen() {
 function CacheEnvironmentRow(props: {
   readonly environment: EnvironmentClientCacheSummary;
   readonly environmentLabel: string;
-  readonly machine: EnvironmentMachineKind;
+  readonly machine: EnvironmentIcon;
   readonly disabled: boolean;
   readonly first: boolean;
   readonly onClear: () => void;
@@ -181,7 +181,13 @@ function CacheEnvironmentRow(props: {
   return (
     <View className={props.first ? undefined : "border-t border-border"}>
       <SettingsActionRow
-        icon={ENVIRONMENT_MACHINE_SYMBOLS[props.machine]}
+        leading={
+          <EnvironmentMachineSymbol
+            kind={props.machine}
+            size={22}
+            tintColorClassName="accent-icon"
+          />
+        }
         label={props.environmentLabel}
         description={gt`Clear ${{ size: formatBytes(props.environment.payloadBytes) }} of cached data`}
         tone="danger"

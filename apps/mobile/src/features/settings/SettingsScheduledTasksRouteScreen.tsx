@@ -21,6 +21,7 @@ import {
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   MAX_WEBHOOK_FILTERS,
   resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
   scheduledTaskThreadMode,
   trimAsciiWhitespace,
 } from "@t3tools/contracts";
@@ -979,7 +980,7 @@ function TaskForm({
             value={environmentLabel}
             valueIcon={
               <EnvironmentMachineSymbol
-                kind={resolveEnvironmentMachineKind(config)}
+                kind={resolveEnvironmentIcon(config)}
                 size={18}
                 tintColorClassName="accent-foreground-muted"
               />
@@ -1734,7 +1735,7 @@ function EnvironmentTasks({
       title={environment.label}
       titleIcon={
         <EnvironmentMachineSymbol
-          kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+          kind={resolveEnvironmentIcon(environment.serverConfig)}
           size={16}
           tintColorClassName={
             Platform.OS === "android" ? "accent-primary" : "accent-foreground-muted"

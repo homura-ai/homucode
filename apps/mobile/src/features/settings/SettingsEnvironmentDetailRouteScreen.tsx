@@ -1,3 +1,4 @@
+import { EnvironmentIconSection } from "./EnvironmentIconSection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { serverUpdateFailureText } from "@t3tools/client-runtime/state/server";
 import { T, useGT, useMessages, Var } from "gt-react-native";
@@ -241,6 +242,14 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 }
               />
             </SettingsSection>
+            {connected && config && !outdated ? (
+              <EnvironmentIconSection
+                key={environmentId}
+                environmentId={environmentId}
+                config={config}
+                label={environment.environmentLabel}
+              />
+            ) : null}
             <EnvironmentRoutesSection
               environmentId={environmentId}
               connected={connected}

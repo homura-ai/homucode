@@ -4,7 +4,7 @@ import {
 } from "@t3tools/client-runtime/providerSkills";
 import type {
   EnvironmentId,
-  EnvironmentMachineKind,
+  EnvironmentIcon,
   PullRequestContextMetadata,
   ScopedThreadRef,
   ServerProviderSkill,
@@ -18,7 +18,7 @@ import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-n
 
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
-import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
+import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { GlassSurface } from "../../components/ui/GlassSurface";
 import { usePreventHeaderMinimization } from "../../components/ui/useBarInset";
 import { PierreEntryIcon } from "../../components/PierreEntryIcon";
@@ -54,7 +54,7 @@ export type ComposerCommandItem =
       readonly id: string;
       readonly type: "environment";
       readonly environmentId: EnvironmentId;
-      readonly machine: EnvironmentMachineKind;
+      readonly machine: EnvironmentIcon;
       readonly label: string;
       readonly description: string;
     }
@@ -138,7 +138,7 @@ function itemIcon(item: ComposerCommandItem, m: M): AppSymbolName | null {
     case "thread":
       return "text.bubble";
     case "environment":
-      return ENVIRONMENT_MACHINE_SYMBOLS[item.machine];
+      return null;
   }
 }
 
@@ -208,6 +208,12 @@ const CommandRow = memo(function CommandRow(props: {
           iconUrl={props.item.option.providerIconUrl}
           provider={props.item.option.providerDriver}
           size={16}
+        />
+      ) : props.item.type === "environment" ? (
+        <EnvironmentMachineSymbol
+          kind={props.item.machine}
+          size={14}
+          tintColorClassName="accent-icon-subtle"
         />
       ) : iconName ? (
         <SymbolView

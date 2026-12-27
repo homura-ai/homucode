@@ -13,7 +13,7 @@ import {
   type EnvironmentId,
   type ProjectIgnoredFile,
   type ScopedProjectRef,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 import {
   type CloneProtocol,
@@ -306,7 +306,7 @@ function AddProjectToMachineDialog({ request }: { request: AddProjectToMachineRe
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="flex min-w-0 items-center gap-1.5 font-medium text-sm">
                   <EnvironmentMachineIcon
-                    kind={resolveEnvironmentMachineKind(source?.serverConfig ?? null)}
+                    kind={resolveEnvironmentIcon(source?.serverConfig ?? null)}
                     className="size-3.5 shrink-0"
                   />
                   <span className="truncate" dir={source ? textDirection(source.label) : undefined}>

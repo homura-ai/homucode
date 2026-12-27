@@ -1,11 +1,7 @@
 import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import {
-  type EnvironmentId,
-  type ProjectId,
-  resolveEnvironmentMachineKind,
-} from "@t3tools/contracts";
+import { type EnvironmentId, type ProjectId, resolveEnvironmentIcon } from "@t3tools/contracts";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import {
@@ -38,7 +34,7 @@ export function useLogicalProjectEnvironments(
       label: environment?.label ?? environmentId,
       isPrimary: environmentId === primaryEnvironmentId,
       pinned: environment?.pinned === true,
-      machine: resolveEnvironmentMachineKind(environment?.serverConfig ?? null),
+      machine: resolveEnvironmentIcon(environment?.serverConfig ?? null),
     });
   };
   if (scratchDraft) {

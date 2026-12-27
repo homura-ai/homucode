@@ -1,7 +1,7 @@
 import type { MarkedText } from "../errors/translatable.ts";
 import {
-  resolveEnvironmentMachineKind,
-  type EnvironmentMachineKind,
+  resolveEnvironmentIcon,
+  type EnvironmentIcon,
   type EnvironmentId,
   type ServerConfig,
   type ServerProvider,
@@ -393,15 +393,13 @@ export function createEnvironmentSummaryAtoms(input: {
         (environmentId) =>
           [
             environmentId,
-            resolveEnvironmentMachineKind(
+            resolveEnvironmentIcon(
               get(input.presentationAtom(environmentId))?.serverConfig ?? null,
             ),
           ] as const,
       ),
     );
-    const previous = Option.getOrNull(
-      get.self<ReadonlyMap<EnvironmentId, EnvironmentMachineKind>>(),
-    );
+    const previous = Option.getOrNull(get.self<ReadonlyMap<EnvironmentId, EnvironmentIcon>>());
     return previous !== null && mapsEqual(previous, next) ? previous : next;
   });
   const pullRequestsSupportedAtom = Atom.make((get) =>

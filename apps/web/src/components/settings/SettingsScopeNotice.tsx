@@ -1,4 +1,4 @@
-import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
+import { resolveEnvironmentIcon, type EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ChevronRightIcon, LayersIcon } from "lucide-react";
@@ -57,7 +57,7 @@ export function SettingsScopeNotice({
     environment ? (
       <EnvironmentMachineIcon
         aria-hidden
-        kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+        kind={resolveEnvironmentIcon(environment.serverConfig)}
         className="size-4 shrink-0 text-muted-foreground"
       />
     ) : null;

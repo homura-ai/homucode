@@ -1,3 +1,4 @@
+import { EnvironmentIconSection } from "./EnvironmentIconSection.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthEnvironmentMaintainScope, sessionGrantsScope } from "@t3tools/contracts";
 import { sessionPermissionsUnavailableMessage } from "@t3tools/shared/authScopeOptions";
@@ -80,6 +81,14 @@ export function EnvironmentScreen() {
           onChange={(pinned) => setEnvironmentPinned(environmentId, pinned)}
         />
       </GroupedSection>
+      {connected && presentation.serverConfig && !outdated ? (
+        <EnvironmentIconSection
+          key={environmentId}
+          environmentId={environmentId}
+          config={presentation.serverConfig}
+          label={entry.target.label}
+        />
+      ) : null}
       <RoutesSection environmentId={environmentId} />
       {outdated ? (
         <ServerUpdateSection environmentId={environmentId} connected={connected} outdated />

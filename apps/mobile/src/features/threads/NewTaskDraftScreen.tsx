@@ -38,7 +38,7 @@ import {
   AuthOrchestrationOperateScope,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  resolveEnvironmentMachineKind,
+  resolveEnvironmentIcon,
 } from "@t3tools/contracts";
 
 import { ComposerEditor, type ComposerEditorHandle } from "../../components/ComposerEditor";
@@ -778,7 +778,7 @@ export function NewTaskDraftScreen(props: {
     <DraftEnvironmentControl
       connectionState={connectionState}
       label={selectedEnvironmentLabel}
-      machineKind={resolveEnvironmentMachineKind(selectedEnvironmentServerConfig)}
+      machineKind={resolveEnvironmentIcon(selectedEnvironmentServerConfig)}
       disabled={isComposerInteractionLocked}
       onChooseEnvironment={() => openContextPicker("NewTaskEnvironment")}
     />
@@ -915,7 +915,7 @@ export function NewTaskDraftScreen(props: {
           disabled={isComposerInteractionLocked}
           renderIcon={(size) => (
             <EnvironmentMachineSymbol
-              kind={resolveEnvironmentMachineKind(selectedEnvironmentServerConfig)}
+              kind={resolveEnvironmentIcon(selectedEnvironmentServerConfig)}
               size={size}
               tintColorClassName="accent-icon-muted"
             />

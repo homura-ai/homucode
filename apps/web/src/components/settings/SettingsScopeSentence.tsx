@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentIcon } from "@t3tools/contracts";
 import { fileDisplayName, foldSearchText } from "@t3tools/shared/path";
 import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
@@ -538,7 +538,7 @@ function EnvironmentScopeMenu({
         selected ? (
           <EnvironmentMachineIcon
             aria-hidden
-            kind={resolveEnvironmentMachineKind(selected.serverConfig)}
+            kind={resolveEnvironmentIcon(selected.serverConfig)}
             className="size-3.5 shrink-0"
           />
         ) : null
@@ -578,7 +578,7 @@ function EnvironmentScopeMenu({
             icon: (
               <EnvironmentMachineIcon
                 aria-hidden
-                kind={resolveEnvironmentMachineKind(environment.serverConfig)}
+                kind={resolveEnvironmentIcon(environment.serverConfig)}
                 className="size-3.5 shrink-0"
               />
             ),
