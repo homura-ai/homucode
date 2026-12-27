@@ -264,6 +264,7 @@ function ToastExpansion(props: { readonly expanded: boolean; readonly children: 
   );
 }
 function SwipeableToast(props: ToastProps & { readonly onDismiss: () => void }) {
+  const { onDismiss, placement } = props;
   const gt = useGT();
   const [glassReady, setGlassReady] = useState(Platform.OS !== "ios");
   const finishEntering = useCallback(() => setGlassReady(true), []);
@@ -273,7 +274,7 @@ function SwipeableToast(props: ToastProps & { readonly onDismiss: () => void }) 
     return {
       initialValues: {
         originY:
-          props.placement === "top"
+          placement === "top"
             ? values.targetOriginY - values.targetHeight - 12
             : values.targetOriginY + values.targetHeight + 12,
       },
@@ -283,7 +284,6 @@ function SwipeableToast(props: ToastProps & { readonly onDismiss: () => void }) 
       },
     };
   };
-  const { onDismiss } = props;
   const translation = useSharedValue(0);
   const width = useSharedValue(0);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the Reanimated swipe translation animation on unmount

@@ -174,6 +174,16 @@ describe("React Compiler coverage", () => {
     }
   });
 
+  it("keeps React children out of the swipeable toast entry worklet", () => {
+    const result = compileLikeMetro("src/components/ui/Toast.tsx", [], { code: true });
+    const code = typeof result === "object" && result && "code" in result ? result.code : "";
+    const captures = String(code).match(
+      /\.__closure\s*=\s*\[[^\]]*\bfinishEntering\b[^\]]*\]/,
+    )?.[0];
+    expect(captures).toBeDefined();
+    expect(captures).not.toMatch(/\bprops\b/);
+  });
+
   // The compiler once silently dropped this cache, so every
   // ThreadFeed render rebuilt the feed and handed LegendList a new data array.
   it("caches the thread feed derivation", () => {

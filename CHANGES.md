@@ -2,6 +2,8 @@
 
 Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pingdotgg/t3code). The [README](./README.md#changes-compared-to-t3-code) has a short summary.
 
+- **Mobile host warnings.** Swipeable notices can slide in with expandable details, including the list of agents using a busy machine.
+
 - **Environment icons.** In Settings → Environments, choose a colored symbol, emoji, or monogram for a machine. The icon follows the environment across devices. Choose the detected machine icon or remove the override to reset it.
 
 - **Remote quota refreshes on locked hosts.** Active remote web and mobile clients keep background provider and hub quota refreshes running even when the host machine's screen is locked, and 5-minute periodic quota checks for CLIProxyAPI hubs and Antigravity tolerate startup and probe timing jitter instead of skipping to 10 minutes.
