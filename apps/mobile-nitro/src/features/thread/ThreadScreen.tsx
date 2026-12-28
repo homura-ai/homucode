@@ -1,3 +1,4 @@
+import { showThreadList } from "../../navigation/rootNavigation.ts";
 import { WorkspaceSwipe } from "../../navigation/WorkspaceSwipe.tsx";
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -1374,14 +1375,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         />
         <WorkspaceSwipe
           left={canUseInspector ? () => openInspectorMode(activeInspectorMode) : undefined}
-          right={
-            split && !inspectorPreview
-              ? () => {
-                  if (split.isCollapsed) navigation.popToTop();
-                  else split.showSidebar();
-                }
-              : undefined
-          }
+          right={split && !inspectorPreview ? showThreadList : undefined}
         >
           <ThreadTimelinePane
             threadRef={threadRef}

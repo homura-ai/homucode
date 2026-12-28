@@ -1,20 +1,12 @@
 import { workspaceSwipe } from "@t3tools/client-runtime/workspace-swipe";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { GestureRecognizerState, PanGestureRecognizer, View } from "nitro-ui-renderer";
 
-export const ReturnToChat = createContext<(() => void) | undefined>(undefined);
+import { returnToChat } from "./rootNavigation.ts";
 
 export function SidebarSwipe({ children }: { readonly children: ReactNode }) {
-  const left = useContext(ReturnToChat);
   return (
-    <WorkspaceSwipe left={left} cell>
+    <WorkspaceSwipe left={returnToChat} cell>
       {children}
     </WorkspaceSwipe>
   );
