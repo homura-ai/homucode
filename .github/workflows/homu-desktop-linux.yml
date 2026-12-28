@@ -231,6 +231,8 @@ jobs:
             systemProp.org.gradle.internal.repository.initial.backoff=1000 >> ~/.gradle/gradle.properties
 
       - name: Assemble release APK
+        env:
+          HOMUCODE_RELEASE_VERSION: ${{ needs.bundle.outputs.version }}
         run: bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode assemble
 
       - name: Sign and verify APK
@@ -257,6 +259,7 @@ jobs:
           fi
           unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD
           bash "$ANDROID_BUILD/box-build.sh" "$GITHUB_SHA" development HomuCode sign
+          grep -Fq "versionName='$VERSION'" "$ANDROID_BUILD/artifacts/app.apk.badging.txt"
           cp "$ANDROID_BUILD/artifacts/app.apk" "HomuCode-$VERSION-android.apk"
           runtime=$(jq -er '.runtimeVersion | strings | select(length > 0)' "$ANDROID_BUILD/artifacts/runtime-version.json")
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
@@ -330,6 +333,7 @@ jobs:
           cd apps/mobile
           runtime=$(vp exec expo-updates runtimeversion:resolve --platform ios | jq -er '.runtimeVersion | strings | select(length > 0)')
           printf '\nT3CODE_MOBILE_RUNTIME_VERSION=%s\n' "$runtime" >> ../../.env
+          printf 'T3CODE_MOBILE_VERSION=%s\n' "$VERSION" >> ../../.env
           vp exec expo prebuild --clean --platform ios --no-install
           for attempt in 1 2 3; do
             (cd ios && pod install) && break
