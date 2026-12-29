@@ -79,6 +79,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`issues`,
     msg({ context: "settings search keyword" })`provider`,
     msg({ context: "settings search keyword" })`agents`,
+    msg({ context: "settings search keyword" })`subagents`,
     msg({ context: "settings search keyword" })`spacer`,
     msg({ context: "settings search keyword" })`hide`,
     msg({ context: "settings search keyword" })`row height`,
@@ -176,7 +177,6 @@ const SETTINGS_SEARCH_TERMS = {
   ],
   SettingsAgentBehavior: [
     ...offerTitles((id) => AGENT_BEHAVIOR_OFFERS.has(id)),
-    msg({ context: "settings search keyword" })`subagents`,
     msg({ context: "settings search keyword" })`delegation`,
     msg({ context: "settings search keyword" })`subagents`,
     msg({ context: "settings search keyword" })`thread title IDs`,
