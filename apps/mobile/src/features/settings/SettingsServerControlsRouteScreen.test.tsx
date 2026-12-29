@@ -187,7 +187,11 @@ vi.mock("./settings-environment-filter", () => ({
   }),
 }));
 
-import { SettingsAgentBehaviorRouteScreen } from "./SettingsHomuCodeRouteScreen";
+import {
+  SettingsAgentBehaviorRouteScreen,
+  SettingsMiscellaneousRouteScreen,
+  SettingsHomuCodeAppearanceRouteScreen,
+} from "./SettingsHomuCodeRouteScreen";
 import { SettingsBuildingT3RouteScreen } from "./SetupBehaviorSettings";
 import {
   SettingsThreadsRouteScreen,
@@ -261,7 +265,14 @@ describe("SettingsServerControlsRouteScreen", () => {
   it("renders setup controls and applies Quick model and T3 Connect to their own environments", () => {
     mocks.targets.push(environment("remote", "Remote"));
     mocks.accessWriters.add("remote");
-    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
+    act(() =>
+      root.render(
+        <>
+          <SettingsMiscellaneousRouteScreen />
+          <SettingsAgentBehaviorRouteScreen />
+        </>,
+      ),
+    );
     const buttons = [...container.querySelectorAll("button")];
     const labels = new Set(buttons.map((button) => button.textContent));
     for (const offer of FEATURE_OFFERS) {
@@ -303,7 +314,7 @@ describe("SettingsServerControlsRouteScreen", () => {
     upstream.serverConfig.environment.capabilities.buildTools = false;
     upstream.serverConfig.environment.capabilities.homuSetup = false;
     mocks.targets.push(upstream);
-    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
+    act(() => root.render(<SettingsMiscellaneousRouteScreen />));
 
     expect(mocks.buildToolsState.mock.calls).toEqual([[{ environmentId: "local", input: {} }]]);
     expect(container.textContent).toContain("This server does not support this HomuCode feature.");
@@ -319,7 +330,14 @@ describe("SettingsServerControlsRouteScreen", () => {
   it("saves HomuCode server switches across the selected environments", async () => {
     mocks.targets.push(environment("remote", "Remote"));
     mocks.accessWriters = new Set(["local", "remote"]);
-    act(() => root.render(<SettingsAgentBehaviorRouteScreen />));
+    act(() =>
+      root.render(
+        <>
+          <SettingsAgentBehaviorRouteScreen />
+          <SettingsHomuCodeAppearanceRouteScreen />
+        </>,
+      ),
+    );
 
     for (const [label, key] of [
       ["Status line", "statusLineEnabled"],
@@ -347,7 +365,14 @@ describe("SettingsServerControlsRouteScreen", () => {
       ]);
     }
     mocks.readOnly.add("remote");
-    act(() => root.render(<SettingsAgentBehaviorRouteScreen key="read-only" />));
+    act(() =>
+      root.render(
+        <>
+          <SettingsAgentBehaviorRouteScreen key="read-only" />
+          <SettingsHomuCodeAppearanceRouteScreen key="appearance-read-only" />
+        </>,
+      ),
+    );
     expect(container.querySelectorAll('[role="switch"]:disabled')).toHaveLength(8);
   });
 

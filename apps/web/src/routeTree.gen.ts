@@ -37,10 +37,12 @@ import { Route as ChatSettingsScheduledTasksRouteImport } from './routes/_chat.s
 import { Route as ChatSettingsProvidersRouteImport } from './routes/_chat.settings.providers'
 import { Route as ChatSettingsProjectsRouteImport } from './routes/_chat.settings.projects'
 import { Route as ChatSettingsOpenSourceLicensesRouteImport } from './routes/_chat.settings.open-source-licenses'
+import { Route as ChatSettingsMiscellaneousRouteImport } from './routes/_chat.settings.miscellaneous'
 import { Route as ChatSettingsMaintenanceRouteImport } from './routes/_chat.settings.maintenance'
 import { Route as ChatSettingsLabsRouteImport } from './routes/_chat.settings.labs'
 import { Route as ChatSettingsKeybindingsRouteImport } from './routes/_chat.settings.keybindings'
 import { Route as ChatSettingsIntegrationsRouteImport } from './routes/_chat.settings.integrations'
+import { Route as ChatSettingsHomucodeAppearanceRouteImport } from './routes/_chat.settings.homucode-appearance'
 import { Route as ChatSettingsHomucodeRouteImport } from './routes/_chat.settings.homucode'
 import { Route as ChatSettingsGeneralRouteImport } from './routes/_chat.settings.general'
 import { Route as ChatSettingsDiffsRouteImport } from './routes/_chat.settings.diffs'
@@ -204,6 +206,12 @@ const ChatSettingsOpenSourceLicensesRoute =
     path: '/open-source-licenses',
     getParentRoute: () => ChatSettingsRoute,
   } as any)
+const ChatSettingsMiscellaneousRoute =
+  ChatSettingsMiscellaneousRouteImport.update({
+    id: '/miscellaneous',
+    path: '/miscellaneous',
+    getParentRoute: () => ChatSettingsRoute,
+  } as any)
 const ChatSettingsMaintenanceRoute = ChatSettingsMaintenanceRouteImport.update({
   id: '/maintenance',
   path: '/maintenance',
@@ -223,6 +231,12 @@ const ChatSettingsIntegrationsRoute =
   ChatSettingsIntegrationsRouteImport.update({
     id: '/integrations',
     path: '/integrations',
+    getParentRoute: () => ChatSettingsRoute,
+  } as any)
+const ChatSettingsHomucodeAppearanceRoute =
+  ChatSettingsHomucodeAppearanceRouteImport.update({
+    id: '/homucode-appearance',
+    path: '/homucode-appearance',
     getParentRoute: () => ChatSettingsRoute,
   } as any)
 const ChatSettingsHomucodeRoute = ChatSettingsHomucodeRouteImport.update({
@@ -360,10 +374,12 @@ export interface FileRoutesByFullPath {
   '/settings/diffs': typeof ChatSettingsDiffsRoute
   '/settings/general': typeof ChatSettingsGeneralRoute
   '/settings/homucode': typeof ChatSettingsHomucodeRoute
+  '/settings/homucode-appearance': typeof ChatSettingsHomucodeAppearanceRoute
   '/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/settings/labs': typeof ChatSettingsLabsRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/settings/miscellaneous': typeof ChatSettingsMiscellaneousRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
@@ -412,10 +428,12 @@ export interface FileRoutesByTo {
   '/settings/diffs': typeof ChatSettingsDiffsRoute
   '/settings/general': typeof ChatSettingsGeneralRoute
   '/settings/homucode': typeof ChatSettingsHomucodeRoute
+  '/settings/homucode-appearance': typeof ChatSettingsHomucodeAppearanceRoute
   '/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/settings/labs': typeof ChatSettingsLabsRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/settings/miscellaneous': typeof ChatSettingsMiscellaneousRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
@@ -466,10 +484,12 @@ export interface FileRoutesById {
   '/_chat/settings/diffs': typeof ChatSettingsDiffsRoute
   '/_chat/settings/general': typeof ChatSettingsGeneralRoute
   '/_chat/settings/homucode': typeof ChatSettingsHomucodeRoute
+  '/_chat/settings/homucode-appearance': typeof ChatSettingsHomucodeAppearanceRoute
   '/_chat/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/_chat/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/_chat/settings/labs': typeof ChatSettingsLabsRoute
   '/_chat/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/_chat/settings/miscellaneous': typeof ChatSettingsMiscellaneousRoute
   '/_chat/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
   '/_chat/settings/projects': typeof ChatSettingsProjectsRoute
   '/_chat/settings/providers': typeof ChatSettingsProvidersRoute
@@ -520,10 +540,12 @@ export interface FileRouteTypes {
     | '/settings/diffs'
     | '/settings/general'
     | '/settings/homucode'
+    | '/settings/homucode-appearance'
     | '/settings/integrations'
     | '/settings/keybindings'
     | '/settings/labs'
     | '/settings/maintenance'
+    | '/settings/miscellaneous'
     | '/settings/open-source-licenses'
     | '/settings/projects'
     | '/settings/providers'
@@ -572,10 +594,12 @@ export interface FileRouteTypes {
     | '/settings/diffs'
     | '/settings/general'
     | '/settings/homucode'
+    | '/settings/homucode-appearance'
     | '/settings/integrations'
     | '/settings/keybindings'
     | '/settings/labs'
     | '/settings/maintenance'
+    | '/settings/miscellaneous'
     | '/settings/open-source-licenses'
     | '/settings/projects'
     | '/settings/providers'
@@ -625,10 +649,12 @@ export interface FileRouteTypes {
     | '/_chat/settings/diffs'
     | '/_chat/settings/general'
     | '/_chat/settings/homucode'
+    | '/_chat/settings/homucode-appearance'
     | '/_chat/settings/integrations'
     | '/_chat/settings/keybindings'
     | '/_chat/settings/labs'
     | '/_chat/settings/maintenance'
+    | '/_chat/settings/miscellaneous'
     | '/_chat/settings/open-source-licenses'
     | '/_chat/settings/projects'
     | '/_chat/settings/providers'
@@ -855,6 +881,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatSettingsOpenSourceLicensesRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
+    '/_chat/settings/miscellaneous': {
+      id: '/_chat/settings/miscellaneous'
+      path: '/miscellaneous'
+      fullPath: '/settings/miscellaneous'
+      preLoaderRoute: typeof ChatSettingsMiscellaneousRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
     '/_chat/settings/maintenance': {
       id: '/_chat/settings/maintenance'
       path: '/maintenance'
@@ -881,6 +914,13 @@ declare module '@tanstack/react-router' {
       path: '/integrations'
       fullPath: '/settings/integrations'
       preLoaderRoute: typeof ChatSettingsIntegrationsRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/homucode-appearance': {
+      id: '/_chat/settings/homucode-appearance'
+      path: '/homucode-appearance'
+      fullPath: '/settings/homucode-appearance'
+      preLoaderRoute: typeof ChatSettingsHomucodeAppearanceRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
     '/_chat/settings/homucode': {
@@ -1036,10 +1076,12 @@ interface ChatSettingsRouteChildren {
   ChatSettingsDiffsRoute: typeof ChatSettingsDiffsRoute
   ChatSettingsGeneralRoute: typeof ChatSettingsGeneralRoute
   ChatSettingsHomucodeRoute: typeof ChatSettingsHomucodeRoute
+  ChatSettingsHomucodeAppearanceRoute: typeof ChatSettingsHomucodeAppearanceRoute
   ChatSettingsIntegrationsRoute: typeof ChatSettingsIntegrationsRoute
   ChatSettingsKeybindingsRoute: typeof ChatSettingsKeybindingsRoute
   ChatSettingsLabsRoute: typeof ChatSettingsLabsRoute
   ChatSettingsMaintenanceRoute: typeof ChatSettingsMaintenanceRoute
+  ChatSettingsMiscellaneousRoute: typeof ChatSettingsMiscellaneousRoute
   ChatSettingsOpenSourceLicensesRoute: typeof ChatSettingsOpenSourceLicensesRoute
   ChatSettingsProjectsRoute: typeof ChatSettingsProjectsRoute
   ChatSettingsProvidersRoute: typeof ChatSettingsProvidersRoute
@@ -1071,10 +1113,12 @@ const ChatSettingsRouteChildren: ChatSettingsRouteChildren = {
   ChatSettingsDiffsRoute: ChatSettingsDiffsRoute,
   ChatSettingsGeneralRoute: ChatSettingsGeneralRoute,
   ChatSettingsHomucodeRoute: ChatSettingsHomucodeRoute,
+  ChatSettingsHomucodeAppearanceRoute: ChatSettingsHomucodeAppearanceRoute,
   ChatSettingsIntegrationsRoute: ChatSettingsIntegrationsRoute,
   ChatSettingsKeybindingsRoute: ChatSettingsKeybindingsRoute,
   ChatSettingsLabsRoute: ChatSettingsLabsRoute,
   ChatSettingsMaintenanceRoute: ChatSettingsMaintenanceRoute,
+  ChatSettingsMiscellaneousRoute: ChatSettingsMiscellaneousRoute,
   ChatSettingsOpenSourceLicensesRoute: ChatSettingsOpenSourceLicensesRoute,
   ChatSettingsProjectsRoute: ChatSettingsProjectsRoute,
   ChatSettingsProvidersRoute: ChatSettingsProvidersRoute,

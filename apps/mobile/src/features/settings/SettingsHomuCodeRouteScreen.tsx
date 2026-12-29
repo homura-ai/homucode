@@ -107,24 +107,61 @@ export function SettingsHomuCodeRouteScreen() {
   );
 }
 
-/** HomuCode's Misc.+Agent behavior page: server settings for how agents work. */
+export function SettingsMiscellaneousRouteScreen() {
+  const gt = useGT();
+  return <EnvironmentPage title={gt`Miscellaneous`} page="miscellaneous" />;
+}
+
+export function SettingsHomuCodeAppearanceRouteScreen() {
+  const gt = useGT();
+  return (
+    <SettingsPage title={gt`Appearance`}>
+      <HomuCodeServerSettings page="appearance" />
+    </SettingsPage>
+  );
+}
+
 export function SettingsAgentBehaviorRouteScreen() {
   const gt = useGT();
+  return <EnvironmentPage title={gt`Agent behavior`} page="behavior" />;
+}
+
+function EnvironmentPage({
+  title,
+  page,
+}: {
+  readonly title: string;
+  readonly page: "behavior" | "miscellaneous";
+}) {
+  const gt = useGT();
   const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
+  const notice =
+    selectedTargets.length === 0
+      ? gt`Select a connected environment.`
+      : selectedProjectKey !== null
+        ? gt`Environment-wide setting. Select All projects to change it.`
+        : null;
+  if (notice) {
+    return (
+      <SettingsPage title={title}>
+        <Text className="text-foreground-muted">{notice}</Text>
+      </SettingsPage>
+    );
+  }
   return (
-    <SettingsPage title={gt`Misc.+Agent behavior`}>
-      {selectedProjectKey === null
-        ? selectedTargets.map((target) => (
-            <MobileExtraSettings
-              key={target.environmentId}
-              environmentId={target.environmentId}
-              label={target.label}
-            />
-          ))
-        : null}
-      <HomuCodeServerSettings />
-      {selectedProjectKey === null
-        ? selectedTargets
+    <SettingsPage title={title}>
+      {selectedTargets.map((target) => (
+        <MobileExtraSettings
+          page={page}
+          key={target.environmentId}
+          environmentId={target.environmentId}
+          label={target.label}
+        />
+      ))}
+      {page === "behavior" ? (
+        <>
+          <HomuCodeServerSettings page="behavior" />
+          {selectedTargets
             .filter((target) => target.serverConfig.environment.platform.os === "linux")
             .map((target) => (
               <MobileAgentMemorySettings
@@ -132,13 +169,14 @@ export function SettingsAgentBehaviorRouteScreen() {
                 environmentId={target.environmentId}
                 label={target.label}
               />
-            ))
-        : null}
+            ))}
+        </>
+      ) : null}
     </SettingsPage>
   );
 }
 
-function HomuCodeServerSettings() {
+function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appearance" }) {
   const gt = useGT();
   const resolve = useMessages();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
@@ -182,11 +220,11 @@ function HomuCodeServerSettings() {
     });
   };
 
-  if (targets.length === 0) return null;
-  const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
-  return (
-    <>
-      {!projectSelected ? (
+  if (targets.length === 0)
+    return <Text className="text-foreground-muted">{gt`Select a connected environment.`}</Text>;
+  if (page === "behavior")
+    return (
+      <>
         <SettingsSection title={gt`Subagents`}>
           <SettingsSwitchRow
             icon="pin"
@@ -201,24 +239,22 @@ function HomuCodeServerSettings() {
             onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
           />
         </SettingsSection>
-      ) : null}
-      {!projectSelected && autoreviewTargets.length > 0 ? (
-        <SettingsSection title={gt`Autoreviewers`}>
-          <SettingsSwitchRow
-            icon="checkmark.circle"
-            label={gt`Autoreviewers (not recommended)`}
-            subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
-            value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
-            }
-            onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
-      {!projectSelected ? (
+        {autoreviewTargets.length > 0 ? (
+          <SettingsSection title={gt`Autoreviewers`}>
+            <SettingsSwitchRow
+              icon="checkmark.circle"
+              label={gt`Autoreviewers (not recommended)`}
+              subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
+              value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
+              disabled={
+                !canWrite ||
+                pending ||
+                managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
+              }
+              onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
+            />
+          </SettingsSection>
+        ) : null}
         <SettingsSection title={gt`New threads`}>
           <SettingsSwitchRow
             icon="arrow.triangle.branch"
@@ -234,7 +270,11 @@ function HomuCodeServerSettings() {
             onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
           />
         </SettingsSection>
-      ) : null}
+      </>
+    );
+  const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
+  return (
+    <>
       <SettingsSection title={gt`Status line`}>
         <SettingsSwitchRow
           icon="terminal"

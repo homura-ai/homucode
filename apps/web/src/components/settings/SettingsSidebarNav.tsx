@@ -106,6 +106,8 @@ const SETTINGS_SECTION_ICONS: Readonly<
 > = {
   "/settings/general": Settings2Icon,
   "/settings/homucode": HeartIcon,
+  "/settings/homucode-appearance": PaletteIcon,
+  "/settings/miscellaneous": Settings2Icon,
   "/settings/agent-behavior": BotMessageSquareIcon,
   "/settings/building-homu": HammerIcon,
   "/settings/diagnostics": WrenchIcon,

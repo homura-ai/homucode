@@ -1,4 +1,4 @@
-import { FEATURE_OFFERS } from "@t3tools/client-runtime/feature-offers";
+import { AGENT_BEHAVIOR_OFFERS, FEATURE_OFFERS } from "@t3tools/client-runtime/feature-offers";
 import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
 import { mSource, msg, type Msg } from "gt-react-native";
 
@@ -148,12 +148,15 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`this phone`,
     msg({ context: "settings search keyword" })`device name`,
   ],
-  SettingsAgentBehavior: [
-    ...offerTitles((id) => !INTERFACE_OFFERS.has(id) && id !== "building-t3"),
+  SettingsMiscellaneous: [
+    ...offerTitles(
+      (id) =>
+        !INTERFACE_OFFERS.has(id) &&
+        !AGENT_BEHAVIOR_OFFERS.has(id) &&
+        id !== "building-t3" &&
+        id !== "status-line",
+    ),
     msg({ context: "settings search keyword" })`extra features`,
-    msg({ context: "settings search keyword" })`delegation`,
-    msg({ context: "settings search keyword" })`subagents`,
-    msg({ context: "settings search keyword" })`subagents inherit parent pin`,
     msg({ context: "settings search keyword" })`work assistance`,
     msg({ context: "settings search keyword" })`device names`,
     msg({ context: "settings search keyword" })`phone name`,
@@ -165,14 +168,23 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`update when agents are idle`,
     msg({ context: "settings search keyword" })`apply model and effort changes now`,
     msg({ context: "settings search keyword" })`message attribution`,
-    msg({ context: "settings search keyword" })`thread title IDs`,
     msg({ context: "settings search keyword" })`background git`,
-    msg({ context: "settings search keyword" })`claude background commands`,
+  ],
+  SettingsHomuCodeAppearance: [
+    ...offerTitles((id) => id === "status-line"),
     msg({ context: "settings search keyword" })`status line`,
+    msg({ context: "settings search keyword" })`status line command`,
+  ],
+  SettingsAgentBehavior: [
+    ...offerTitles((id) => AGENT_BEHAVIOR_OFFERS.has(id)),
+    msg({ context: "settings search keyword" })`delegation`,
+    msg({ context: "settings search keyword" })`subagents`,
+    msg({ context: "settings search keyword" })`thread title IDs`,
+    msg({ context: "settings search keyword" })`claude background commands`,
+    msg({ context: "settings search keyword" })`subagents inherit parent pin`,
     msg({ context: "settings search keyword" })`autoreviewers`,
     msg({ context: "settings search keyword" })`agent memory controls`,
     msg({ context: "settings search keyword" })`Start new local threads on the default branch`,
-    msg({ context: "settings search keyword" })`status line command`,
   ],
   SettingsBuildingT3: [
     ...offerTitles((id) => id === "building-t3"),

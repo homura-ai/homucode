@@ -62,7 +62,7 @@ Slash commands (such as `/compact` or `/context`) wait for the current turn to f
 
 If you stop a turn before the agent confirms reading a steer, the message is marked **Cancelled**. Select **Resend** below it to send it again with its attachments: it joins the running turn, or starts a new one if nothing is running. The agent may have read the first copy just before it stopped.
 
-**Settings → HomuCode → Misc.+Agent behavior → Extra features** has three related options. With **Stop or wait jumps
+**Settings → HomuCode → Miscellaneous → Extra features** has three related options. With **Stop or wait jumps
 the queue**, a message containing only “stop” or “wait” interrupts the current
 turn and goes ahead of queued messages. **Resend unread steers after Stop** covers a
 message you steer to Claude while it runs a tool: Claude reads it only after the tool
@@ -74,7 +74,7 @@ the next turn. The other two options start off.
 On web and desktop, check **Apply instantly** in the model picker to apply each change to the
 running turn regardless of the environment's setting. To apply only the final selection, leave
 that checkbox off and enable **Apply model and effort when closing the picker** under
-**Settings → HomuCode → Misc.+Agent behavior → Extra features**. With both picker options off, the environment setting
+**Settings → HomuCode → Miscellaneous → Extra features**. With both picker options off, the environment setting
 continues to apply. On an idle thread, saved model changes appear in the chat right away. The next
 message uses the saved choice, including messages from another thread. Switching provider instances
 during a running turn still waits until you send a message.
@@ -102,7 +102,7 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 
 ## Status line
 
-Enable **Status line** under **Settings → HomuCode → Misc.+Agent behavior**. The context dial shows the percentage used and the
+Enable **Status line** under **Settings → HomuCode → Appearance**. The context dial shows the percentage used and the
 token count. The 5-hour and weekly dials show the percentage remaining. A tick marks
 the projected remainder at reset. In a narrow bar, labels shorten and the weekly limit
 stays visible longer than the 5-hour limit. The 5-hour dial appears when your provider
@@ -169,7 +169,7 @@ their source reports a value.
 
 On desktop and web, **All models** shows the environment's provider quotas. Turn on
 **Show model names** in the section to see each provider's model list. Both preferences
-are available under **Settings → HomuCode → Misc.+Agent behavior → Extra features**.
+are available under **Settings → HomuCode → Appearance → Status line**.
 
 To draw your own, set **Status line command** to any shell command: it receives Claude
 Code's status line JSON on stdin and runs in the thread's folder, so a script written for
@@ -288,7 +288,7 @@ Type `:skill-name` to use the same skill picker as a text expander on web, deskt
 - Provider commands must start the message. `/model` and `$` skills work on any line.
 - `/fork` opens a new thread with the conversation through the last completed agent reply.
 - `/compact` reduces context usage when supported by the provider.
-- `/q <question>` (web and desktop) asks one question on the **Quick model** selected in **Settings → HomuCode → Misc.+Agent behavior**, then returns to the thread's model for the next message. Choose a quick model first; it is off until you do.
+- `/q <question>` (web and desktop) asks one question on the **Quick model** selected in **Settings → HomuCode → Agent behavior**, then returns to the thread's model for the next message. Choose a quick model first; it is off until you do.
 - `/cd <folder>` (web and desktop) changes the folder a thread works in. Relative paths start from its current folder, and `~` refers to the server's home directory. An existing thread must be idle; it keeps its conversation and uses the new folder on its next turn. In an unsent draft, `/cd` opens a new thread in the destination project, adding the project if it does not exist yet.
 - `/clear` starts a fresh provider session in the same thread (earlier messages and diffs stay visible above a **New session** divider).
 - After adding or changing skills, plugins, or MCP servers, run **Restart agent session** from the command palette so your next message picks up the new config.

@@ -11,6 +11,7 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import {
+  AGENT_BEHAVIOR_OFFERS,
   FEATURE_OFFERS,
   getBuildToolsUnavailableReason,
   getHomuSettingUnavailableReason,
@@ -301,9 +302,11 @@ function MobileQuickModelSetting({
 }
 
 export function MobileExtraSettings({
+  page,
   environmentId,
   label,
 }: {
+  readonly page: "behavior" | "miscellaneous";
   readonly environmentId: EnvironmentId;
   readonly label: string;
 }) {
@@ -314,7 +317,9 @@ export function MobileExtraSettings({
   const resolve = useMessages();
   const buildStatusReason = getBuildToolsUnavailableReason(config?.environment, canWrite, resolve);
   const query = useEnvironmentQuery(
-    buildStatusReason ? null : serverEnvironment.buildToolsState({ environmentId, input: {} }),
+    page === "behavior" || buildStatusReason
+      ? null
+      : serverEnvironment.buildToolsState({ environmentId, input: {} }),
   );
   const canSetLongSessions = useAtomValue(
     serverEnvironment.updateSettings.permissionAtom(environmentId, {
@@ -349,16 +354,21 @@ export function MobileExtraSettings({
       : gt`Restart to apply changes.`;
   return (
     <SettingsSection title={gt`Extra features · ${{ label }}`}>
-      <MobileQuickModelSetting
-        config={config}
-        reason={unavailableFeatureReasons.get("quick-model") ?? null}
-        onChange={(quickModelSelection) =>
-          void update({ environmentId, input: { patch: { quickModelSelection } } })
-        }
-      />
+      {page === "behavior" ? (
+        <MobileQuickModelSetting
+          config={config}
+          reason={unavailableFeatureReasons.get("quick-model") ?? null}
+          onChange={(quickModelSelection) =>
+            void update({ environmentId, input: { patch: { quickModelSelection } } })
+          }
+        />
+      ) : null}
       {FEATURE_OFFERS.filter(
         (offer) =>
-          offer.page === 2 && offer.setting && offer.setting !== "buildToolsSettingsVisible",
+          AGENT_BEHAVIOR_OFFERS.has(offer.id) === (page === "behavior") &&
+          offer.page === 2 &&
+          offer.setting &&
+          offer.setting !== "buildToolsSettingsVisible",
       ).map((offer) => {
         const key = offer.setting!;
         const reason = unavailableFeatureReasons.get(offer.id);
@@ -394,44 +404,49 @@ export function MobileExtraSettings({
           />
         );
       })}
-      <Text>
-        {query.data
-          ? gt`${{ status: backgroundGitStatus }} ${{ detail: backgroundGitDetail }}`
-          : gt`Background Git status · ${{ status: buildStatusReason ?? query.error ?? gt`Loading…` }}`}
-      </Text>
-      <Text>
-        <T>Work assistance (not recommended)</T>
-      </Text>
-      <Text className="text-foreground-muted">
-        <T>
-          Untested. Lets a signed-in local t3 client add a helper agent to a thread in this project
-          that has worked nonstop for over 5 minutes. HomuCode never starts helpers by itself.
-        </T>
-      </Text>
-      {workAssistanceReason ? (
-        <Text className="text-foreground-muted">{workAssistanceReason}</Text>
-      ) : (
+      {page === "miscellaneous" ? (
         <>
-          <MobileWorkAssistancePicker
-            environmentId={environmentId}
-            value={settings.workAssistanceTarget}
-            onChange={(workAssistanceTarget) =>
-              void update({ environmentId, input: { patch: { workAssistanceTarget } } })
-            }
-          />
-          <Button
-            label={gt`Turn off work assistance`}
-            disabled={!settings.workAssistanceTarget}
-            onPress={() =>
-              void update({ environmentId, input: { patch: { workAssistanceTarget: null } } })
-            }
-          />
+          <Text>
+            {query.data
+              ? gt`${{ status: backgroundGitStatus }} ${{ detail: backgroundGitDetail }}`
+              : gt`Background Git status · ${{ status: buildStatusReason ?? query.error ?? gt`Loading…` }}`}
+          </Text>
+          <Text>
+            <T>Work assistance (not recommended)</T>
+          </Text>
+          <Text className="text-foreground-muted">
+            <T>
+              Untested. Lets a signed-in local t3 client add a helper agent to a thread in this
+              project that has worked nonstop for over 5 minutes. HomuCode never starts helpers by
+              itself.
+            </T>
+          </Text>
+          {workAssistanceReason ? (
+            <Text className="text-foreground-muted">{workAssistanceReason}</Text>
+          ) : (
+            <>
+              <MobileWorkAssistancePicker
+                environmentId={environmentId}
+                value={settings.workAssistanceTarget}
+                onChange={(workAssistanceTarget) =>
+                  void update({ environmentId, input: { patch: { workAssistanceTarget } } })
+                }
+              />
+              <Button
+                label={gt`Turn off work assistance`}
+                disabled={!settings.workAssistanceTarget}
+                onPress={() =>
+                  void update({ environmentId, input: { patch: { workAssistanceTarget: null } } })
+                }
+              />
+            </>
+          )}
+          <Text>
+            <T>Device names</T>
+          </Text>
+          <MobileDeviceNames environmentId={environmentId} />
         </>
-      )}
-      <Text>
-        <T>Device names</T>
-      </Text>
-      <MobileDeviceNames environmentId={environmentId} />
+      ) : null}
     </SettingsSection>
   );
 }

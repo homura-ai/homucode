@@ -1,4 +1,6 @@
 import {
+  SettingsHomuCodeAppearanceRouteScreen,
+  SettingsMiscellaneousRouteScreen,
   SettingsAgentBehaviorRouteScreen,
   SettingsHomuCodeRouteScreen,
 } from "./features/settings/SettingsHomuCodeRouteScreen";
@@ -196,7 +198,9 @@ const { title: _compactBrandTitle, ...compactBrandHeaderOptions } = getCompactBr
 const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   Settings: msg("Settings"),
   SettingsHomuCode: msg("Interface"),
-  SettingsAgentBehavior: msg("Misc.+Agent behavior"),
+  SettingsHomuCodeAppearance: msg("Appearance"),
+  SettingsMiscellaneous: msg("Miscellaneous"),
+  SettingsAgentBehavior: msg("Agent behavior"),
   SettingsBuildingT3: msg("Building Homu"),
   SettingsEnvironments: msg("Environments"),
   SettingsEnvironmentDetail: msg("Environment"),
@@ -305,6 +309,16 @@ const SETTINGS_SCREENS = {
   }),
   SettingsIssueTracker: createNativeStackScreen({
     screen: SettingsIssueTrackerRouteScreen,
+    options: settingsPage(),
+  }),
+  SettingsHomuCodeAppearance: createNativeStackScreen({
+    screen: SettingsHomuCodeAppearanceRouteScreen,
+    linking: "settings/homucode-appearance",
+    options: settingsPage(),
+  }),
+  SettingsMiscellaneous: createNativeStackScreen({
+    screen: SettingsMiscellaneousRouteScreen,
+    linking: "settings/miscellaneous",
     options: settingsPage(),
   }),
   SettingsAgentBehavior: createNativeStackScreen({

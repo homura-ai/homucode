@@ -200,8 +200,6 @@ export function ExtraFeaturesSettings({
   const gt = useGT();
   const settings = useScopedSettings();
   const update = useUpdateScopedSettings();
-  const showAllModels = useClientSettings((settings) => settings.statusLineShowAllModels);
-  const showModelNames = useClientSettings((settings) => settings.statusLineShowModelNames);
   return (
     <SettingsSection title={gt`Extra features`}>
       <SettingsRow
@@ -212,32 +210,6 @@ export function ExtraFeaturesSettings({
             aria-label={gt`Apply model and effort when closing the picker`}
             checked={settings.applyModelPickerOnClose}
             onCheckedChange={(checked) => update({ applyModelPickerOnClose: checked })}
-          />
-        }
-      />
-      <SettingsRow
-        {...searchableSetting("status-line-all-models")}
-        description={gt`Show models and reported usage limits for this thread’s environment when you hover or focus the status line.`}
-        control={
-          <Checkbox
-            checked={showAllModels}
-            aria-label={gt`Show all models in status line details`}
-            onCheckedChange={(statusLineShowAllModels) =>
-              void updateClientSettings({ statusLineShowAllModels })
-            }
-          />
-        }
-      />
-      <SettingsRow
-        {...searchableSetting("status-line-model-names")}
-        description={gt`List each provider’s model names in the All models section of the status line details.`}
-        control={
-          <Checkbox
-            checked={showModelNames}
-            aria-label={gt`Show model names`}
-            onCheckedChange={(statusLineShowModelNames) =>
-              void updateClientSettings({ statusLineShowModelNames })
-            }
           />
         }
       />
@@ -445,6 +417,43 @@ function EnvironmentBehaviorSettings({
           />
         ) : null}
       </SettingsSection>
+    </>
+  );
+}
+
+export function StatusLineDeviceRows() {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const showAllModels = useClientSettings((settings) => settings.statusLineShowAllModels);
+  const showModelNames = useClientSettings((settings) => settings.statusLineShowModelNames);
+  return (
+    <>
+      <SettingsRow
+        {...searchableSetting("status-line-all-models")}
+        description={gt`Show models and reported usage limits for this thread’s environment when you hover or focus the status line.`}
+        control={
+          <Checkbox
+            checked={showAllModels}
+            aria-label={gt`Show all models in status line details`}
+            onCheckedChange={(statusLineShowAllModels) =>
+              void updateClientSettings({ statusLineShowAllModels })
+            }
+          />
+        }
+      />
+      <SettingsRow
+        {...searchableSetting("status-line-model-names")}
+        description={gt`List each provider’s model names in the All models section of the status line details.`}
+        control={
+          <Checkbox
+            checked={showModelNames}
+            aria-label={gt`Show model names`}
+            onCheckedChange={(statusLineShowModelNames) =>
+              void updateClientSettings({ statusLineShowModelNames })
+            }
+          />
+        }
+      />
     </>
   );
 }
