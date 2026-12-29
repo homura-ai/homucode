@@ -217,16 +217,20 @@ describe("createThreadFamilyAtoms", () => {
   const harness = Effect.fn(function* (
     read: (
       threadId: ThreadId,
+      threadIds?: ReadonlyArray<ThreadId>,
     ) => Effect.Effect<OrchestrationV2ThreadFamily, OrchestrationV2GetShellSnapshotError>,
     groupWaitMs?: number,
+    config: { readonly shellThreadRows?: boolean } = {},
   ) {
     const client = {
-      [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: (input: { readonly threadId: ThreadId }) =>
-        read(input.threadId),
+      [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: (input: {
+        readonly threadId: ThreadId;
+        readonly threadIds?: ReadonlyArray<ThreadId>;
+      }) => read(input.threadId, input.threadIds),
     } as unknown as WsRpcProtocolClient;
     const session = {
       client,
-      initialConfig: Effect.succeed({ shellThreadFamilies: true } as never),
+      initialConfig: Effect.succeed({ shellThreadFamilies: true, ...config } as never),
       ready: Effect.void,
       probe: Effect.void,
       closed: Effect.never,
@@ -404,6 +408,39 @@ describe("createThreadFamilyAtoms", () => {
       yield* Deferred.succeed(answered, { snapshotSequence: 3, threads: [row("first")] });
       yield* settle(ThreadId.make("first"));
       expect(mergedIds()).toEqual(["parent", "first"]);
+    }),
+  );
+
+  it.effect("reads a group's rows in one request where the server can", () =>
+    Effect.gen(function* () {
+      const requests: Array<ReadonlyArray<ThreadId> | undefined> = [];
+      const { families, registry, shellState, shellAt, mergedIds } = yield* harness(
+        (_threadId, threadIds) => {
+          requests.push(threadIds);
+          return Effect.succeed({
+            snapshotSequence: 3,
+            // The server knows no thread named "gone".
+            threads: (threadIds ?? []).filter((id) => id !== "gone").map((id) => row(id)),
+          });
+        },
+        undefined,
+        { shellThreadRows: true },
+      );
+      registry.set(shellState, AsyncResult.success(shellAt(1)));
+      const shown = yield* Deferred.make<void>();
+      registry.subscribe(families.snapshotAtom(TARGET.environmentId), () => {
+        Deferred.doneUnsafe(shown, Effect.void);
+      });
+      families.mountGroup(
+        registry,
+        ["first", "gone", "second"].map((id) => ({
+          environmentId: TARGET.environmentId,
+          threadId: ThreadId.make(id),
+        })),
+      );
+      yield* Deferred.await(shown);
+      expect(requests).toEqual([["first", "gone", "second"]]);
+      expect(mergedIds()).toEqual(["parent", "first", "second"]);
     }),
   );
 });

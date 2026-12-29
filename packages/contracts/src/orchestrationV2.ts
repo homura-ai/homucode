@@ -4827,6 +4827,11 @@ export type OrchestrationV2SubscribeShellInput = typeof OrchestrationV2Subscribe
 
 export const OrchestrationV2GetThreadFamilyInput = Schema.Struct({
   threadId: ThreadId,
+  /**
+   * Answers with these active threads instead of `threadId`'s family. Send only to servers that
+   * advertise `shellThreadRows`; others ignore it and answer with the family.
+   */
+  threadIds: Schema.optionalKey(Schema.Array(ThreadId)),
   compactShell: Schema.optionalKey(Schema.Boolean),
   compactIds: Schema.optionalKey(Schema.Boolean),
 });

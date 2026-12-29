@@ -4163,6 +4163,17 @@ it.effect(
         compactDecoded.threads.map((thread) => thread.id).toSorted(),
         [activeChildId, rootId].toSorted(),
       );
+
+      const rows = yield* decodeWireThreadFamily(
+        yield* call(ORCHESTRATION_V2_WS_METHODS.getThreadFamily, {
+          threadId: activeChildId,
+          threadIds: [activeChildId, archivedChildId, unrelatedId],
+        }),
+      );
+      assert.deepEqual(
+        rows.threads.map((thread) => thread.id).toSorted(),
+        [activeChildId, unrelatedId].toSorted(),
+      );
     }).pipe(Effect.provide(Layer.fresh(ReplayTestLayer)), Effect.scoped),
 );
 
