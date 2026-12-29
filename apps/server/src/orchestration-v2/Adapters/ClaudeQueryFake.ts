@@ -519,6 +519,9 @@ export interface FakeClaudeQueryOptions {
   >;
   readonly subagentLaunchToolUseId?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["subagentLaunchToolUseId"];
   readonly subagentModel?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["subagentModel"];
+  readonly onInterruptAndCancelQueued?: (
+    controller: FakeClaudeQueryController,
+  ) => Effect.Effect<void>;
   readonly onInterrupt?: (
     controller: FakeClaudeQueryController,
     processIndex: number,
@@ -942,6 +945,11 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
         ...(options.mcp?.unavailableMcpServers === undefined
           ? {}
           : { unavailableMcpServers: options.mcp.unavailableMcpServers }),
+        interruptAndCancelQueued: Effect.suspend(
+          () =>
+            options.onInterruptAndCancelQueued?.(controller) ??
+            Effect.die("Unexpected queued cancellation"),
+        ),
         interrupt: Effect.suspend(() => {
           interruptCount += 1;
           return options.onInterrupt?.(controller, processIndex) ?? Effect.void;
