@@ -36,7 +36,7 @@ import {
   getProviderSlashCommandsForSlashMenu,
 } from "@t3tools/client-runtime/providerSkills";
 import { searchProviderSkills } from "../../providerSkillSearch";
-import { useProjects, useVisibleThreadShells } from "~/state/entities";
+import { usePaletteThreadShells, useProjects } from "~/state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/environments";
 import { offersLinkedEnvironmentsAtom } from "~/state/peerLinks";
 import {
@@ -71,6 +71,30 @@ const FORK_COMMAND_DESCRIPTION = msg("Fork from the last response");
 const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
+
+function useComposerThreadItems(
+  query: string,
+  environmentId: EnvironmentId,
+  linkedEnvironments: ReadonlyMap<EnvironmentId, string>,
+  activeThreadId: ThreadId | null,
+) {
+  const messages = useMessages();
+  // Thread mentions rank by recency as of when the composer mounted.
+  const [now] = useState(() => Date.now());
+  const environmentThreadShells = usePaletteThreadShells(query.trim() !== "");
+  return matchComposerThreadItems(
+    {
+      shells: environmentThreadShells,
+      environmentId,
+      linkedEnvironments,
+      excludeThreadId: activeThreadId,
+      query,
+      now,
+      threadOpens,
+    },
+    messages,
+  );
+}
 
 /** Builds the @, /, $ and # suggestion lists, running the searches each trigger needs. */
 export function useComposerMenuItems({
@@ -125,8 +149,6 @@ export function useComposerMenuItems({
 }) {
   const gt = useGT();
   const messages = useMessages();
-  // Thread mentions rank by recency as of when the composer mounted.
-  const [now] = useState(() => Date.now());
   const composerTriggerKind = composerTrigger?.kind ?? null;
   const pathTriggerQuery = composerTrigger?.kind === "path" ? composerTrigger.query : "";
   const pullRequestTriggerQuery =
@@ -141,7 +163,12 @@ export function useComposerMenuItems({
   const settledPullRequestTextQuery =
     pullRequestTextQuery === debouncedPullRequestTextQuery ? pullRequestTextQuery : null;
   const isPathTrigger = composerTriggerKind === "path";
-  const environmentThreadShells = useVisibleThreadShells(isPathTrigger);
+  const threadItems = useComposerThreadItems(
+    pathTriggerQuery,
+    environmentId,
+    linkedEnvironments,
+    activeThreadId,
+  );
   const projects = useProjects();
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
@@ -230,18 +257,7 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
-        ...matchComposerThreadItems(
-          {
-            shells: environmentThreadShells,
-            environmentId,
-            linkedEnvironments,
-            excludeThreadId: activeThreadId,
-            query: composerTrigger.query,
-            now,
-            threadOpens,
-          },
-          messages,
-        ),
+        ...threadItems,
         // An answer to an agent's question carries thread links, not machines.
         ...(questionAttachmentTarget === null && offersMachines
           ? matchComposerEnvironmentItems(

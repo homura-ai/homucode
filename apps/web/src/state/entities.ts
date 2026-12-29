@@ -192,16 +192,15 @@ export function useDestinationThreadShells(
   return useAtomValue(enabled ? destinationThreadShellsAtom : EMPTY_THREAD_SHELLS_ATOM);
 }
 
-// Only the command palette reads this, and it mounts only while open, so it reseeds from live
-// rows on each open. It ranks Recent Threads by recorded opens, so it follows them.
+// Both the palette and thread mentions rank by recorded opens.
 const paletteThreadShellsAtom = quietThreadShellList(
   environmentThreadShells.visibleThreadShellsAtom,
   { followOpens: true },
 );
 
 /** Visible thread shells held through streaming ticks while mounted. */
-export function usePaletteThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
-  return useAtomValue(paletteThreadShellsAtom);
+export function usePaletteThreadShells(enabled = true): ReadonlyArray<EnvironmentThreadShell> {
+  return useAtomValue(enabled ? paletteThreadShellsAtom : EMPTY_THREAD_SHELLS_ATOM);
 }
 
 export function useAllEnvironmentShellsBootstrapped(): boolean {
