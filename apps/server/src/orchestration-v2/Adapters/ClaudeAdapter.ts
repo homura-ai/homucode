@@ -2330,6 +2330,11 @@ export const makeClaudeQueryRunner = (
             }),
           ),
         ),
+        interruptAndCancelQueued: Effect.tryPromise({
+          try: () =>
+            sendClaudeControlRequest(queryRuntime, { subtype: "interrupt", cancel_queued: true }),
+          catch: (cause) => queryRunnerError(cause, "interrupt"),
+        }).pipe(Effect.asVoid),
         sendNow: (messageUuid) =>
           Effect.tryPromise({
             try: () =>
@@ -3338,6 +3343,17 @@ function makeProviderThread(input: {
 
 const decodeClaudeTranscriptLine = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ type: Schema.String })),
+);
+
+const decodeClaudeAbsorbedSteer = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      type: Schema.Literal("queue-operation"),
+      operation: Schema.Literal("remove"),
+      reason: Schema.Literal("absorbed_mid_turn"),
+      commandUuid: Schema.String,
+    }),
+  ),
 );
 
 const isClaudeConversationLine = (line: string): boolean =>
@@ -5975,6 +5991,7 @@ interface ActiveClaudeTurnContext {
       readonly text: string;
       /** The orchestrator requeues this steer if it stays unread, so nobody is asked to resend it. */
       readonly requeuedIfUnread: boolean;
+      confirmedUnread?: true;
       readonly liveQuery: ClaudeLiveQueryContext;
       readonly pdfReservation: Effect.Success<ReturnType<typeof reserveClaudePdfBudget>>;
       readonly appContextOffered: ReadonlyMap<string, string> | undefined;
@@ -11387,7 +11404,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               ? context.pendingSteers.get(lifecycle.uuid)
               : undefined;
           if (dropped === undefined || lifecycle === null) return;
-          context.pendingSteers.delete(lifecycle.uuid);
+          dropped.confirmedUnread = true;
           // The follow-up turn sends the same files and notes again.
           if (
             dropped.appContextOffered !== undefined &&
@@ -11399,6 +11416,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             dropped.pdfReservation.refund();
             yield* persistAttachmentBudget(context.nativeThreadId);
           }
+          // Stop owns cancellation and redelivery. Its lifecycle receipt can beat the result.
+          if ((yield* Ref.get(interruptedTurns)).has(context.providerTurnId)) return;
+          context.pendingSteers.delete(lifecycle.uuid);
           if (context.pendingSteers.size === 0 && context.heldResult !== undefined) {
             yield* finalizeActiveTurn({
               context,
@@ -11445,25 +11465,37 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           if (input.status === "completed" && input.context.appContextOffered !== undefined) {
             deliveredAppContext.set(input.context.nativeThreadId, input.context.appContextOffered);
           }
+          // Stop can close the SDK stream after Claude absorbed the steer into the
+          // conversation but before its result echoes the uuid. Resume keeps that input.
+          if (requested.status === "interrupted" && input.context.pendingSteers.size > 0) {
+            const recorded = yield* recordedSteersAtStop(input.context.nativeThreadId);
+            for (const uuid of recorded) {
+              const steer = input.context.pendingSteers.get(uuid);
+              if (steer === undefined) continue;
+              input.context.pendingSteers.delete(uuid);
+              yield* emitSteerStatus(input.context, steer.messageId, "completed");
+            }
+          }
           // A live Claude still runs a steer queued at a completed result, and Stop drops them unread
           // with a notice below. A steer whose process exited stays pending: nothing can read it now,
           // so the orchestrator sends it as the next turn.
           const droppedSteers = [...input.context.pendingSteers];
           input.context.pendingSteers.clear();
           const currentQuery = yield* Ref.get(queryContext);
-          for (const [, { messageId, liveQuery }] of droppedSteers) {
+          const resendUnread =
+            input.status === "interrupted" &&
+            droppedSteers.length > 0 &&
+            (input.context.resendUnreadSteers === true ||
+              (Option.isSome(serverSettings) &&
+                (yield* serverSettings.value.getSettings.pipe(Effect.orDie))
+                  .claudeSteersSurviveStop));
+          for (const [, { messageId, liveQuery, confirmedUnread }] of droppedSteers) {
             if (input.status !== "interrupted" && liveQuery !== currentQuery) continue;
             yield* emitSteerStatus(
               input.context,
               messageId,
               input.status === "completed" ? "completed" : "cancelled",
-              // Only a CLI proven to echo prompt uuids can show a steer went unread.
-              input.status === "interrupted" &&
-                canTrackClaudeSteers(liveQuery) &&
-                (input.context.resendUnreadSteers === true ||
-                  (Option.isSome(serverSettings) &&
-                    (yield* serverSettings.value.getSettings.pipe(Effect.orDie))
-                      .claudeSteersSurviveStop))
+              resendUnread && (confirmedUnread || canTrackClaudeSteers(liveQuery))
                 ? { redeliver: true }
                 : undefined,
             );
@@ -11607,7 +11639,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             });
           }
 
-          if (input.status === "interrupted") {
+          if (input.status === "interrupted" && !resendUnread) {
             for (const [uuid, { text, requeuedIfUnread, liveQuery }] of droppedSteers) {
               // Only a CLI proven to echo prompt uuids can leave a steer unconfirmed.
               if (
@@ -15604,6 +15636,63 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ),
         );
 
+        const readTail = (transcriptPath: string, maxBytes: number) =>
+          Effect.scoped(
+            Effect.gen(function* () {
+              const handle = yield* fileSystem.open(transcriptPath, { flag: "r" });
+              const size = Number((yield* handle.stat).size);
+              // Include one byte before a cut so the first split piece is empty when
+              // the window starts on a line boundary, or the partial line otherwise.
+              const cut = size > maxBytes;
+              const start = cut ? size - maxBytes - 1 : 0;
+              yield* handle.seek(BigInt(start), "start");
+              const bytes = yield* handle.readAlloc(size - start);
+              // A short probe can miss a later emitted message. Let the normal scan decide.
+              if (
+                cut &&
+                maxBytes === CLAUDE_TRANSCRIPT_SMALL_TAIL_BYTES &&
+                Option.getOrUndefined(bytes)?.length !== size - start
+              ) {
+                return { lines: [], wholeFile: false };
+              }
+              const lines = (
+                Option.isSome(bytes) ? new TextDecoder().decode(bytes.value) : ""
+              ).split("\n");
+              // The last piece is empty or a line Claude is still writing.
+              lines.pop();
+              if (cut) lines.shift();
+              return { lines, wholeFile: !cut };
+            }),
+          );
+
+        const recordedSteersAtStop = Effect.fnUntraced(
+          function* (nativeThreadId: string) {
+            const transcriptPath = yield* locateClaudeTranscript(nativeThreadId);
+            if (transcriptPath === undefined) return [];
+            const { lines } = yield* readTail(transcriptPath, CLAUDE_TRANSCRIPT_TAIL_BYTES);
+            const recorded: string[] = [];
+            for (const line of lines) {
+              if (!line.includes("absorbed_mid_turn")) continue;
+              const entry = decodeClaudeAbsorbedSteer(line);
+              if (Option.isSome(entry)) recorded.push(entry.value.commandUuid);
+            }
+            return recorded;
+          },
+          // Opening a file can be uninterruptible. Bound the join, not the I/O cleanup,
+          // so a stalled mount cannot hold Stop or the next turn open.
+          (lookup) =>
+            lookup.pipe(
+              Effect.forkDetach,
+              Effect.flatMap((read) =>
+                Fiber.join(read).pipe(
+                  Effect.onInterrupt(() => Effect.asVoid(Effect.forkDetach(Fiber.interrupt(read)))),
+                  Effect.timeout("500 millis"),
+                ),
+              ),
+              Effect.orElseSucceed(() => []),
+            ),
+        );
+
         // A failed read keeps the process: replacing it is only right when the file proves a miss.
         const liveProcessMissedTranscriptMessages = Effect.fn(
           "ClaudeAdapter.liveProcessMissedTranscriptMessages",
@@ -15613,38 +15702,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             live.transcriptPath ??= yield* locateClaudeTranscript(live.nativeThreadId);
             const transcriptPath = live.transcriptPath;
             if (transcriptPath === undefined) return false;
-            const readTail = (maxBytes: number) =>
-              Effect.scoped(
-                Effect.gen(function* () {
-                  const handle = yield* fileSystem.open(transcriptPath, { flag: "r" });
-                  const size = Number((yield* handle.stat).size);
-                  const start = Math.max(0, size - maxBytes);
-                  yield* handle.seek(BigInt(start), "start");
-                  const bytes = yield* handle.readAlloc(size - start);
-                  // A short probe can miss a later emitted message. Let the normal scan decide.
-                  if (
-                    start > 0 &&
-                    maxBytes === CLAUDE_TRANSCRIPT_SMALL_TAIL_BYTES &&
-                    Option.getOrUndefined(bytes)?.length !== maxBytes
-                  ) {
-                    return { lines: [], wholeFile: false };
-                  }
-                  const lines = (
-                    Option.isSome(bytes) ? new TextDecoder().decode(bytes.value) : ""
-                  ).split("\n");
-                  // The last piece is empty or a line Claude is still writing; a cut tail starts
-                  // mid-line.
-                  lines.pop();
-                  if (start > 0) lines.shift();
-                  return { lines, wholeFile: start === 0 };
-                }),
-              );
             for (const maxBytes of [
               CLAUDE_TRANSCRIPT_SMALL_TAIL_BYTES,
               CLAUDE_TRANSCRIPT_TAIL_BYTES,
               CLAUDE_TRANSCRIPT_WIDE_TAIL_BYTES,
             ]) {
-              const tail = yield* readTail(maxBytes);
+              const tail = yield* readTail(transcriptPath, maxBytes);
               const missed = claudeTranscriptHasUnseenMessages(
                 tail.lines,
                 live.emittedMessageUuids,
@@ -17044,13 +17107,21 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 detail: `Claude provider turn ${turnInput.providerTurnId} is not the active turn.`,
               });
             }
+            currentTurn.steersClosed = true;
             yield* Ref.update(interruptedTurns, (current) => {
               const next = new Set(current);
               next.add(turnInput.providerTurnId);
               return next;
             });
             if (!(yield* Deferred.isDone(existing.closed))) {
-              yield* existing.query.interrupt.pipe(
+              // A plain interrupt lets Claude start queued prompts before close, racing our resend.
+              const interrupt =
+                currentTurn.pendingSteers.size > 0 &&
+                existing.capabilities.has("interrupt_cancel_queued_v1") &&
+                existing.query.interruptAndCancelQueued !== undefined
+                  ? existing.query.interruptAndCancelQueued
+                  : existing.query.interrupt;
+              yield* interrupt.pipe(
                 Effect.timeoutOption("10 seconds"),
                 // Teardown can close the CLI between the check and the write.
                 Effect.catch((error) =>
