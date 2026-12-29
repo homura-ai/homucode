@@ -11,14 +11,23 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
+import * as Request from "effect/Request";
+import * as RequestResolver from "effect/RequestResolver";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
-import { EnvironmentRpcUnavailableError, request } from "../rpc/client.ts";
+import {
+  type EnvironmentRpcFailure,
+  EnvironmentRpcUnavailableError,
+  request,
+  requestInSession,
+} from "../rpc/client.ts";
+import type { RpcSession } from "../rpc/session.ts";
 import { arrayElementsEqual } from "./entities.ts";
 import { createEnvironmentQueryAtomFamily, selectEnvironmentQueryData } from "./runtime.ts";
 import type { EnvironmentShellState } from "./shell.ts";
@@ -35,6 +44,45 @@ const EMPTY_MOUNTS: ReadonlyMap<string, MountedRows> = new Map();
 // How long a group holds the reads that answered for the ones that have not. A request has no
 // timeout of its own, so one that never answers must not hide the rest.
 const GROUP_WAIT_MS = 2_000;
+
+/** One thread's own row, without the rest of its family. */
+class ThreadRowRequest extends Request.Class<
+  {
+    readonly threadId: ThreadId;
+    readonly session: RpcSession;
+    readonly supervisor: EnvironmentSupervisor.EnvironmentSupervisor["Service"];
+  },
+  OrchestrationV2ThreadFamily,
+  | EnvironmentRpcFailure<typeof ORCHESTRATION_V2_WS_METHODS.getThreadFamily>
+  | EnvironmentRpcUnavailableError
+> {}
+
+// A list with folders reads every filed thread the shell left out at once, often over a hundred.
+const threadRowResolver = RequestResolver.makeGrouped<ThreadRowRequest, RpcSession>({
+  key: (entry) => entry.request.session,
+  resolver: Effect.fnUntraced(function* (entries) {
+    const threadIds = [...new Set(entries.map((entry) => entry.request.threadId))];
+    // Bound to the session whose config allowed `threadIds`; a replacement may be an older server.
+    const { session, supervisor } = entries[0].request;
+    const read = yield* requestInSession(session, ORCHESTRATION_V2_WS_METHODS.getThreadFamily, {
+      threadId: threadIds[0]!,
+      threadIds,
+      compactShell: true,
+      compactIds: true,
+    }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
+    const rows = new Map(read.threads.map((thread) => [thread.id, thread]));
+    for (const entry of entries) {
+      const row = rows.get(entry.request.threadId);
+      entry.completeUnsafe(
+        Exit.succeed({
+          snapshotSequence: read.snapshotSequence,
+          threads: row === undefined ? [] : [row],
+        }),
+      );
+    }
+  }),
+});
+
 // Generation 0 is the cached shell from before this session's first authoritative snapshot. A read
 // for it would be thrown away once that snapshot lands, so it waits instead.
 const AWAITING_AUTHORITATIVE_SHELL = AsyncResult.initial<never, never>(true);
@@ -104,6 +152,8 @@ export function createThreadFamilyAtoms<R, ER, E>(
     execute: Effect.fn("ThreadFamilies.read")(function* (input: {
       readonly threadId: ThreadId;
       readonly generation: number;
+      /** Reads only the thread's own row where the server can; older servers send its family. */
+      readonly rowOnly?: true;
     }) {
       const supervisor = yield* EnvironmentSupervisor.EnvironmentSupervisor;
       const session = yield* SubscriptionRef.get(supervisor.session);
@@ -117,6 +167,12 @@ export function createThreadFamilyAtoms<R, ER, E>(
       const config = yield* session.value.initialConfig;
       // Servers without families send every child in the shell, so absent means gone.
       if (config.shellThreadFamilies !== true) return EMPTY_FAMILY;
+      if (input.rowOnly === true && config.shellThreadRows === true) {
+        return yield* Effect.request(
+          new ThreadRowRequest({ threadId: input.threadId, session: session.value, supervisor }),
+          threadRowResolver,
+        );
+      }
       return yield* request(ORCHESTRATION_V2_WS_METHODS.getThreadFamily, {
         threadId: input.threadId,
         compactShell: true,
@@ -126,6 +182,8 @@ export function createThreadFamilyAtoms<R, ER, E>(
   });
   const queryFor = (environmentId: EnvironmentId, threadId: ThreadId, generation: number) =>
     familyQueryAtom({ environmentId, input: { threadId, generation } });
+  const rowQueryFor = (environmentId: EnvironmentId, threadId: ThreadId, generation: number) =>
+    familyQueryAtom({ environmentId, input: { threadId, generation, rowOnly: true } });
 
   const familyAtom = Atom.family((key: string) => {
     const [environmentId, threadId] = JSON.parse(key) as [EnvironmentId, ThreadId];
@@ -223,7 +281,9 @@ export function createThreadFamilyAtoms<R, ER, E>(
     return Atom.make((get) => {
       const generation = get(generationAtom(environmentId));
       const reads = threadIds.map((threadId) =>
-        get(familyAtom(familyKey(environmentId, threadId))),
+        generation === 0
+          ? AWAITING_AUTHORITATIVE_SHELL
+          : get(rowQueryFor(environmentId, threadId, generation)),
       );
       let shown = shownGroupFamilies.get(environmentId);
       if (shown === undefined || shown.generation !== generation) {
@@ -257,8 +317,9 @@ export function createThreadFamilyAtoms<R, ER, E>(
   });
 
   /**
-   * Keeps the families of `refs` in the merged rows until the returned release runs, as one
-   * entry per environment whose rows arrive together; see `groupRowsAtom`.
+   * Keeps the rows of `refs` in the merged rows until the returned release runs, as one entry per
+   * environment whose rows arrive together; see `groupRowsAtom`. An older server sends each
+   * thread's whole family.
    */
   const mountGroup = (
     registry: AtomRegistry.AtomRegistry,
@@ -273,12 +334,11 @@ export function createThreadFamilyAtoms<R, ER, E>(
     const releases = [...byEnvironment].map(([environmentId, threadIds]) => {
       const key = JSON.stringify([environmentId, threadIds]);
       const release = mountRows(registry, environmentId, `group:${key}`, groupRowsAtom(key));
-      for (const threadId of threadIds) {
-        if (
-          threadFamilyRead(registry.get(familyAtom(familyKey(environmentId, threadId)))) ===
-          "failed"
-        ) {
-          refresh(registry, environmentId, threadId);
+      const generation = registry.get(generationAtom(environmentId));
+      if (generation !== 0) {
+        for (const threadId of threadIds) {
+          const query = rowQueryFor(environmentId, threadId, generation);
+          if (threadFamilyRead(registry.get(query)) === "failed") registry.refresh(query);
         }
       }
       return release;
