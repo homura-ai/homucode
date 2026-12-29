@@ -4,7 +4,6 @@ import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 
 export function WorkspaceSwipe(props: {
-  readonly className?: string;
   readonly children: ReactNode;
   readonly left?: (() => void) | undefined;
   readonly right?: (() => void) | undefined;
@@ -23,7 +22,7 @@ export function WorkspaceSwipe(props: {
   });
   return (
     <GestureDetector gesture={gesture}>
-      <View className={props.className ?? "flex-1"}>{props.children}</View>
+      <View className="flex-1">{props.children}</View>
     </GestureDetector>
   );
 }

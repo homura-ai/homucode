@@ -31,6 +31,10 @@ import { androidWorkspaceDestinationAnimation } from "./lib/android-workspace-na
 import { FILE_PATH_LINK_PARAM } from "./lib/appLinking";
 import { getCompactBrandHeaderOptions } from "./features/layout/workspace/brand-header-options";
 import { WorkspaceConnectionStatusProvider } from "./features/home/WorkspaceConnectionTitle";
+import { WorkspaceSwipe } from "./features/layout/WorkspaceSwipe";
+import { useAdaptiveWorkspaceLayout } from "./features/layout/adaptive-workspace-context";
+import { useWorkspaceTabsSelector } from "./features/layout/workspace/WorkspaceTabsContext";
+import { useReturnToChat } from "./features/layout/workspace/useReturnToChat";
 import { WorkspaceRootScreen } from "./features/layout/workspace/WorkspaceRootScreen";
 import {
   recordHomeFocus,
@@ -616,6 +620,20 @@ function NotFoundScreen() {
   );
 }
 
+// Android hosts the shared app bar outside the individual list panes.
+function AndroidWorkspaceHome() {
+  const { layout } = useAdaptiveWorkspaceLayout();
+  const onThreads = useWorkspaceTabsSelector(
+    (state) => state.selectedTab === "threads" && state.tabs.threads.searchMode === "resting",
+  );
+  const returnToChat = useReturnToChat();
+  return (
+    <WorkspaceSwipe left={onThreads && !layout.usesSplitView ? returnToChat : undefined}>
+      <WorkspaceRootScreen />
+    </WorkspaceSwipe>
+  );
+}
+
 const RootStackConfig = createWorkspaceStackNavigator({
   initialRouteName: "Home",
   UNSTABLE_router: workspaceDetailRouter,
@@ -632,7 +650,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
         }
       : {}),
     Home: createNativeStackScreen({
-      screen: WorkspaceRootScreen,
+      screen: Platform.OS === "android" ? AndroidWorkspaceHome : WorkspaceRootScreen,
       linking: "",
       listeners: ({ navigation }) => ({
         transitionStart: ({ data }) => recordHomeTransitionStart(data.closing),

@@ -1,5 +1,3 @@
-import { WorkspaceSwipe } from "../WorkspaceSwipe";
-import { useReturnToChat } from "./useReturnToChat";
 import { useGT } from "gt-react-native";
 import { AndroidHomeFabLayout } from "../../home/AndroidHomeFab";
 import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
@@ -68,7 +66,6 @@ function WorkspaceRoot() {
     return { ...controls, bottomClearance };
   }, [controls, layout.usesSplitView, floatingTabsEnabled, insets.bottom, fabClearance, fabSize]);
   const selectTab = useSelectWorkspaceTab();
-  const returnToChat = useReturnToChat();
   // Tabs are panes of Home, not routes, so Back has nothing to pop and would leave the app.
   // An open search keeps Back for itself.
   useHardwareBack(
@@ -121,12 +118,7 @@ function WorkspaceRoot() {
 
   return (
     <WorkspaceTabsContext value={paneContext}>
-      <WorkspaceSwipe
-        left={
-          tab === "threads" && !layout.usesSplitView && searchResting ? returnToChat : undefined
-        }
-        className={layout.usesSplitView ? "flex-1 bg-screen" : "flex-1 bg-header"}
-      >
+      <View className={layout.usesSplitView ? "flex-1 bg-screen" : "flex-1 bg-header"}>
         {!layout.usesSplitView ? (
           <NativeStackScreenOptions options={{ headerShown: false }} />
         ) : null}
@@ -160,7 +152,7 @@ function WorkspaceRoot() {
         ) : (
           <AndroidWorkspaceNavigation onNewThread={startNewTask} />
         )}
-      </WorkspaceSwipe>
+      </View>
     </WorkspaceTabsContext>
   );
 }
