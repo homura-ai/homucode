@@ -268,7 +268,9 @@ function useSettingsIndexSections(): SettingsListSection[] {
       title: "HomuCode",
       rows: [
         page("SettingsHomuCode", "slider.horizontal.3", gt`Interface`),
-        serverPage("SettingsAgentBehavior", "brain", gt`Misc.+Agent behavior`),
+        serverPage("SettingsHomuCodeAppearance", "paintbrush", gt`Appearance`),
+        serverPage("SettingsMiscellaneous", "slider.horizontal.3", gt`Miscellaneous`),
+        serverPage("SettingsAgentBehavior", "brain", gt`Agent behavior`),
         serverPage("SettingsBuildingT3", "hammer", gt`Building Homu`),
       ],
     },

@@ -108,7 +108,7 @@ Open **Issues** from the sidebar utility row or **Open issues** in the command p
 
 ## Disable background Git
 
-Turn off **Background Git** in **Settings → HomuCode → Misc.+Agent behavior → Extra features** to stop automatic Git status and branch
+Turn off **Background Git** in **Settings → HomuCode → Miscellaneous → Extra features** to stop automatic Git status and branch
 subscriptions, fetch and auto-pull, PR discovery/sync/watches and auto-settlement,
 new turn checkpoints, and automatic worktree cleanup. It is on by default. Restart the host
 to apply; Settings shows its running value and any pending change. `T3CODE_BACKGROUND_GIT`

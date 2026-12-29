@@ -21,6 +21,8 @@ import type { ResolvedSettingsScope } from "./settingsScope";
 export type SettingsPath =
   | "/settings/projects"
   | "/settings/homucode"
+  | "/settings/homucode-appearance"
+  | "/settings/miscellaneous"
   | "/settings/agent-behavior"
   | "/settings/building-homu"
   | "/settings/general"
@@ -111,7 +113,9 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/homucode": msg("Interface"),
-  "/settings/agent-behavior": msg("Misc.+Agent behavior"),
+  "/settings/homucode-appearance": msg("Appearance"),
+  "/settings/miscellaneous": msg("Miscellaneous"),
+  "/settings/agent-behavior": msg("Agent behavior"),
   "/settings/building-homu": msg("Building Homu"),
   "/settings/general": msg("General"),
   "/settings/appearance": msg("Appearance"),
@@ -167,7 +171,13 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     heading: msg("HomuCode"),
-    paths: ["/settings/homucode", "/settings/agent-behavior", "/settings/building-homu"],
+    paths: [
+      "/settings/homucode",
+      "/settings/homucode-appearance",
+      "/settings/miscellaneous",
+      "/settings/agent-behavior",
+      "/settings/building-homu",
+    ],
   },
   {
     heading: msg("Agents"),
@@ -921,7 +931,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "apply-model-picker-on-close",
     title: msg("Apply model and effort when closing the picker"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     searchTerms: ["instant model switch reasoning effort apply close picker restart turn"],
   },
   {
@@ -1070,110 +1080,110 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "status-line",
     title: msg("Status line"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline claude code footer context usage limits model effort"],
   },
   {
     id: "status-line-all-models",
     title: msg("Show all models in status line details"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     searchTerms: ["statusline hover focus quota usage extra features"],
   },
   {
     id: "status-line-model-names",
     title: msg("Show model names"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     searchTerms: ["all models statusline quota usage extra features"],
   },
   {
     id: "status-line-hide-session-limit",
     title: msg("Hide 5-hour limit"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline 5h five hour session quota usage"],
   },
   {
     id: "status-line-hide-weekly-limit",
     title: msg("Hide weekly limit"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline weekly quota usage"],
   },
   {
     id: "status-line-session-depletion-ratio",
     title: msg("5-hour quota pace"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline 5h five hour session quota reset projected pace"],
   },
   {
     id: "status-line-weekly-depletion-ratio",
     title: msg("Weekly quota pace"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline weekly quota reset projected pace"],
   },
   {
     id: "status-line-session-burn-rate",
     title: msg("5-hour burn-rate smoothing"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline smoothing countdown reset risk"],
   },
   {
     id: "status-line-weekly-burn-rate",
     title: msg("Weekly burn-rate smoothing"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline smoothing countdown reset risk"],
   },
   {
     id: "status-line-session-estimator",
     title: msg("5-hour rate estimator"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline 5h ema sliding window reset"],
   },
   {
     id: "status-line-weekly-estimator",
     title: msg("Weekly rate estimator"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline weekly ema sliding window reset"],
   },
   {
     id: "status-line-session-target",
     title: msg("5-hour target rate"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline 5h burn rate colors"],
   },
   {
     id: "status-line-weekly-target",
     title: msg("Weekly target rate"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline weekly burn rate colors"],
   },
   {
     id: "status-line-custom-bars",
     title: msg("Custom bars"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline quota usage meter"],
   },
   {
     id: "status-line-custom-metrics-command",
     title: msg("Metrics command"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline script shell json"],
   },
   {
     id: "status-line-command",
     title: msg("Status line command"),
-    to: "/settings/agent-behavior",
+    to: "/settings/homucode-appearance",
     scope: "environment-defaults",
     searchTerms: ["statusline script shell jq bash claude code"],
   },
@@ -1375,7 +1385,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "work-assistance",
     title: msg("Work assistance"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["project assistance"],
@@ -1383,7 +1393,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "device-names",
     title: msg("Device names"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["rename my devices"],
@@ -1391,7 +1401,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "bare-stop-wait",
     title: msg("Stop or wait jumps the queue"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["stop wait immediate"],
@@ -1399,7 +1409,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "claude-steer-recovery",
     title: msg("Resend unread steers after Stop"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["Claude steers survive Stop", "resume held steer"],
@@ -1407,7 +1417,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "claude-steer-interrupts-reply",
     title: msg("Steers interrupt Claude's reply"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["send now automatically", "steer mid reply"],
@@ -1415,7 +1425,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "reask-after-restart",
     title: msg("Ask again after a restart"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["resume pending approval question secret"],
@@ -1423,7 +1433,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "auto-update-when-idle",
     title: msg("Update when agents are idle"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["automatic app provider updates"],
@@ -1431,7 +1441,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "apply-model-change-now",
     title: msg("Apply model and effort changes now"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["restart running turn instantly"],
@@ -1439,7 +1449,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "sent-from",
     title: msg("Tell agents who sent each message"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["message attribution", "sent from device"],
@@ -1447,7 +1457,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "thread-only-stop",
     title: msg("Stop behavior"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["stop subagents"],
@@ -1455,7 +1465,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "background-git",
     title: msg("Background Git"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,
     searchTerms: ["git status automatic worktrees checkpoints"],
@@ -2042,7 +2052,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "connect-device-long-sessions",
     title: msg("Stay signed in for 30 days"),
-    to: "/settings/agent-behavior",
+    to: "/settings/miscellaneous",
     scope: "environment-defaults",
     searchTerms: ["t3 connect devices sessions pass token expiry reconnect cloud round trip"],
     environmentOnly: true,
@@ -2211,6 +2221,8 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/homucode": null,
+  "/settings/homucode-appearance": null,
+  "/settings/miscellaneous": null,
   "/settings/agent-behavior": null,
   "/settings/building-homu": null,
   "/settings/general": null,
@@ -2249,10 +2261,13 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/source-control",
   "/settings/connections",
   "/settings/homucode",
+  "/settings/agent-behavior",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);
 export const HOMUCODE_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/homucode",
+  "/settings/homucode-appearance",
+  "/settings/miscellaneous",
   "/settings/agent-behavior",
   "/settings/building-homu",
 ]);

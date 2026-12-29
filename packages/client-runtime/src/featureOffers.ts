@@ -36,6 +36,14 @@ export interface FeatureOffer {
   readonly platform?: "mobile";
 }
 
+export const AGENT_BEHAVIOR_OFFERS: ReadonlySet<string> = new Set([
+  "quick-model",
+  "subagents",
+  "project-in-title",
+  "title-id-prefix",
+  "claude-hold-background-commands",
+]);
+
 export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
   {
     id: "quick-model",

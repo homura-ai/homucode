@@ -24,7 +24,7 @@ To free a default shortcut, choose **Unassign** from its row menu (**Reset to de
 
 Configure whether `Enter` sends or requires `mod+Enter` in **Settings → Chat → Send shortcut** (`Shift+Enter` always inserts a newline).
 
-With **Stop or wait jumps the queue** on in **Settings → HomuCode → Misc.+Agent behavior → Extra features**,
+With **Stop or wait jumps the queue** on in **Settings → HomuCode → Miscellaneous → Extra features**,
 a message that is only "stop" or "wait" stops the running turn either way and goes to
 the agent before anything else in the queue.
 

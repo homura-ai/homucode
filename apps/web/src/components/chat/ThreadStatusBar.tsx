@@ -764,7 +764,7 @@ function HeaderStatusLine(props: {
             {usage === null ? null : <StatusLineModelUsage source={usage} />}
             <div className="mt-3 border-t pt-2">
               <Link
-                to="/settings/agent-behavior"
+                to="/settings/homucode-appearance"
                 search={{ machine: result.environmentId }}
                 hash="status-line"
                 className="text-xs text-foreground underline underline-offset-2"

@@ -13607,7 +13607,8 @@
     " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Homu requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "ae718f151c87307e": "界面",
-  "3ee965cd49957a87": "杂项＋代理行为",
+  "7f33fecef24c6f37": "杂项",
+  "92d39f8eacd6188d": "智能体行为",
   "f24643f9fae42705": "Building Homu",
   "a9591c4481a1d7ba": "HomuCode, Threads",
   "141076390f7aca5a": "Could not update folder",

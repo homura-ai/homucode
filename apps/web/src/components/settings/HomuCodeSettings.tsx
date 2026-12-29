@@ -13,7 +13,11 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { Switch } from "../ui/switch";
 import { AgentMemorySettings } from "./AgentMemorySettings";
 import { AppScriptsSettingsSection } from "./AppScriptsSettings";
-import { BehaviorSettingsSection, ExtraFeaturesSettings } from "./BehaviorSettings";
+import {
+  BehaviorSettingsSection,
+  ExtraFeaturesSettings,
+  StatusLineDeviceRows,
+} from "./BehaviorSettings";
 import { BuildToolsSetup } from "./BuildToolsSettings";
 import { LocalThreadsUseDefaultBranchRow, QuickModelRow } from "./ProjectDefaultsSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
@@ -74,12 +78,20 @@ export function HomuCodeSettingsPanel() {
 }
 
 export function AgentBehaviorSettingsPanel() {
+  return (
+    <EnvironmentSettingsPage>
+      <AgentBehaviorSettings />
+    </EnvironmentSettingsPage>
+  );
+}
+
+export function MiscellaneousSettingsPanel() {
   const unavailableReason = useUnavailableReason();
   return (
     <SettingsPageContainer>
       <ExtraFeaturesSettings showServerOffers={unavailableReason === null} />
       {unavailableReason === null ? (
-        <AgentBehaviorSettings />
+        <BehaviorSettingsSection />
       ) : (
         <p className="text-sm text-muted-foreground">{unavailableReason}</p>
       )}
@@ -241,16 +253,10 @@ function AgentBehaviorSettings() {
   const gt = useGT();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const mixedSessionBurnTau = useScopedSettingsMixed(["statusLineSessionBurnTauMinutes"]);
-  const mixedWeeklyBurnTau = useScopedSettingsMixed(["statusLineWeeklyBurnTauMinutes"]);
-  const mixedStatusLineCommand = useScopedSettingsMixed(["statusLineCommand"]);
   const mixedProjectName = useScopedSettingsMixed(["threadTitleIncludeProjectName"]);
   const mixedIdPrefix = useScopedSettingsMixed(["threadTitleIdPrefix"]);
-  const depletionRatioDescription = gt`100% means the quota is projected to run out just at reset.`;
-
   return (
     <>
-      <BehaviorSettingsSection />
       <SettingsSection id="subagents" title={gt`Subagents`}>
         <SettingsRow
           serverScoped
@@ -375,134 +381,161 @@ function AgentBehaviorSettings() {
           }
         />
       </SettingsSection>
-      <SettingsSection title={gt`Status line`}>
+      <AgentMemorySettings />
+    </>
+  );
+}
+
+export function HomuCodeAppearanceSettingsPanel() {
+  const gt = useGT();
+  const unavailableReason = useUnavailableReason();
+  return (
+    <SettingsPageContainer>
+      <SettingsSection title={gt`Status line`} description={unavailableReason}>
+        {unavailableReason === null ? <StatusLineServerRows /> : null}
+        <StatusLineDeviceRows />
+      </SettingsSection>
+    </SettingsPageContainer>
+  );
+}
+
+function StatusLineServerRows() {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixedSessionBurnTau = useScopedSettingsMixed(["statusLineSessionBurnTauMinutes"]);
+  const mixedWeeklyBurnTau = useScopedSettingsMixed(["statusLineWeeklyBurnTauMinutes"]);
+  const mixedStatusLineCommand = useScopedSettingsMixed(["statusLineCommand"]);
+  const depletionRatioDescription = gt`100% means the quota is projected to run out just at reset.`;
+
+  return (
+    <>
+      <SettingsRow
+        serverScoped
+        settingKeys={["statusLineEnabled"]}
+        {...searchableSetting("status-line")}
+        description={gt`Show context, usage limits, and estimated weekly usage per thread in the top bar.`}
+        resetAction={
+          settings.statusLineEnabled !== DEFAULT_UNIFIED_SETTINGS.statusLineEnabled ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset status line to default`}
+              onClick={() =>
+                updateSettings({ statusLineEnabled: DEFAULT_UNIFIED_SETTINGS.statusLineEnabled })
+              }
+            />
+          ) : null
+        }
+        control={
+          <ScopedSwitch
+            settingKeys={["statusLineEnabled"]}
+            checked={settings.statusLineEnabled}
+            onCheckedChange={(checked) => updateSettings({ statusLineEnabled: Boolean(checked) })}
+            aria-label={gt`Show the status line`}
+          />
+        }
+      />
+      {(
+        [
+          [
+            "statusLineHideSessionLimit",
+            "status-line-hide-session-limit",
+            gt`Hide 5-hour limit`,
+            gt`When off, show the 5-hour limit when it is available.`,
+          ],
+          [
+            "statusLineHideWeeklyLimit",
+            "status-line-hide-weekly-limit",
+            gt`Hide weekly limit`,
+            gt`When off, show the weekly limit when it is available.`,
+          ],
+          [
+            "statusLineShowSessionDepletionRatio",
+            "status-line-session-depletion-ratio",
+            gt`5-hour quota pace`,
+            depletionRatioDescription,
+          ],
+          [
+            "statusLineShowWeeklyDepletionRatio",
+            "status-line-weekly-depletion-ratio",
+            gt`Weekly quota pace`,
+            depletionRatioDescription,
+          ],
+        ] as const
+      ).map(([setting, searchId, label, description]) => (
         <SettingsRow
+          key={setting}
           serverScoped
-          settingKeys={["statusLineEnabled"]}
-          {...searchableSetting("status-line")}
-          description={gt`Show context, usage limits, and estimated weekly usage per thread in the top bar.`}
-          resetAction={
-            settings.statusLineEnabled !== DEFAULT_UNIFIED_SETTINGS.statusLineEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset status line to default`}
-                onClick={() =>
-                  updateSettings({ statusLineEnabled: DEFAULT_UNIFIED_SETTINGS.statusLineEnabled })
-                }
-              />
-            ) : null
-          }
+          settingKeys={[setting]}
+          {...searchableSetting(searchId)}
+          description={description}
           control={
             <ScopedSwitch
-              settingKeys={["statusLineEnabled"]}
-              checked={settings.statusLineEnabled}
-              onCheckedChange={(checked) => updateSettings({ statusLineEnabled: Boolean(checked) })}
-              aria-label={gt`Show the status line`}
+              settingKeys={[setting]}
+              checked={settings[setting]}
+              onCheckedChange={(checked) => updateSettings({ [setting]: Boolean(checked) })}
+              aria-label={label}
             />
           }
         />
-        {(
-          [
-            [
-              "statusLineHideSessionLimit",
-              "status-line-hide-session-limit",
-              gt`Hide 5-hour limit`,
-              gt`When off, show the 5-hour limit when it is available.`,
-            ],
-            [
-              "statusLineHideWeeklyLimit",
-              "status-line-hide-weekly-limit",
-              gt`Hide weekly limit`,
-              gt`When off, show the weekly limit when it is available.`,
-            ],
-            [
-              "statusLineShowSessionDepletionRatio",
-              "status-line-session-depletion-ratio",
-              gt`5-hour quota pace`,
-              depletionRatioDescription,
-            ],
-            [
-              "statusLineShowWeeklyDepletionRatio",
-              "status-line-weekly-depletion-ratio",
-              gt`Weekly quota pace`,
-              depletionRatioDescription,
-            ],
-          ] as const
-        ).map(([setting, searchId, label, description]) => (
-          <SettingsRow
-            key={setting}
-            serverScoped
-            settingKeys={[setting]}
-            {...searchableSetting(searchId)}
-            description={description}
-            control={
-              <ScopedSwitch
-                settingKeys={[setting]}
-                checked={settings[setting]}
-                onCheckedChange={(checked) => updateSettings({ [setting]: Boolean(checked) })}
-                aria-label={label}
-              />
-            }
+      ))}
+      <SettingsRow
+        serverScoped
+        settingKeys={["statusLineSessionBurnTauMinutes"]}
+        {...searchableSetting("status-line-session-burn-rate")}
+        description={gt`A longer duration makes the forecast less sensitive to recent usage.`}
+        control={
+          <StatusLineBurnTauControl
+            setting="statusLineSessionBurnTauMinutes"
+            value={mixedSessionBurnTau ? null : settings.statusLineSessionBurnTauMinutes}
+            onChange={(value) => updateSettings({ statusLineSessionBurnTauMinutes: value })}
           />
-        ))}
-        <SettingsRow
-          serverScoped
-          settingKeys={["statusLineSessionBurnTauMinutes"]}
-          {...searchableSetting("status-line-session-burn-rate")}
-          description={gt`A longer duration makes the forecast less sensitive to recent usage.`}
-          control={
-            <StatusLineBurnTauControl
-              setting="statusLineSessionBurnTauMinutes"
-              value={mixedSessionBurnTau ? null : settings.statusLineSessionBurnTauMinutes}
-              onChange={(value) => updateSettings({ statusLineSessionBurnTauMinutes: value })}
+        }
+      />
+      <SettingsRow
+        serverScoped
+        settingKeys={["statusLineWeeklyBurnTauMinutes"]}
+        {...searchableSetting("status-line-weekly-burn-rate")}
+        control={
+          <StatusLineBurnTauControl
+            setting="statusLineWeeklyBurnTauMinutes"
+            value={mixedWeeklyBurnTau ? null : settings.statusLineWeeklyBurnTauMinutes}
+            onChange={(value) => updateSettings({ statusLineWeeklyBurnTauMinutes: value })}
+          />
+        }
+      />
+      <StatusLineEstimatorRow setting="statusLineSessionRateEstimator" />
+      <StatusLineEstimatorRow setting="statusLineWeeklyRateEstimator" />
+      <StatusLineTargetRateRow setting="statusLineSessionTargetPercentPerHour" />
+      <StatusLineTargetRateRow setting="statusLineWeeklyTargetPercentPerHour" />
+      <StatusLineCustomBarsSettings />
+      <SettingsRow
+        serverScoped
+        settingKeys={["statusLineCommand"]}
+        {...searchableSetting("status-line-command")}
+        description={gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
+        resetAction={
+          settings.statusLineCommand !== DEFAULT_UNIFIED_SETTINGS.statusLineCommand ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset status line command to default`}
+              onClick={() =>
+                updateSettings({ statusLineCommand: DEFAULT_UNIFIED_SETTINGS.statusLineCommand })
+              }
             />
-          }
-        />
-        <SettingsRow
-          serverScoped
-          settingKeys={["statusLineWeeklyBurnTauMinutes"]}
-          {...searchableSetting("status-line-weekly-burn-rate")}
-          control={
-            <StatusLineBurnTauControl
-              setting="statusLineWeeklyBurnTauMinutes"
-              value={mixedWeeklyBurnTau ? null : settings.statusLineWeeklyBurnTauMinutes}
-              onChange={(value) => updateSettings({ statusLineWeeklyBurnTauMinutes: value })}
-            />
-          }
-        />
-        <StatusLineEstimatorRow setting="statusLineSessionRateEstimator" />
-        <StatusLineEstimatorRow setting="statusLineWeeklyRateEstimator" />
-        <StatusLineTargetRateRow setting="statusLineSessionTargetPercentPerHour" />
-        <StatusLineTargetRateRow setting="statusLineWeeklyTargetPercentPerHour" />
-        <StatusLineCustomBarsSettings />
-        <SettingsRow
-          serverScoped
-          settingKeys={["statusLineCommand"]}
-          {...searchableSetting("status-line-command")}
-          description={gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
-          resetAction={
-            settings.statusLineCommand !== DEFAULT_UNIFIED_SETTINGS.statusLineCommand ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset status line command to default`}
-                onClick={() =>
-                  updateSettings({ statusLineCommand: DEFAULT_UNIFIED_SETTINGS.statusLineCommand })
-                }
-              />
-            ) : null
-          }
-          control={
-            <DraftInput
-              size="sm"
-              className="w-full sm:w-72"
-              value={mixedStatusLineCommand ? "" : settings.statusLineCommand}
-              onCommit={(next) => updateSettings({ statusLineCommand: next.trim() })}
-              placeholder={mixedStatusLineCommand ? gt`Mixed` : gt`Built-in`}
-              spellCheck={false}
-              aria-label={gt`Status line command`}
-            />
-          }
-        />
-      </SettingsSection>
-      <AgentMemorySettings />
+          ) : null
+        }
+        control={
+          <DraftInput
+            size="sm"
+            className="w-full sm:w-72"
+            value={mixedStatusLineCommand ? "" : settings.statusLineCommand}
+            onCommit={(next) => updateSettings({ statusLineCommand: next.trim() })}
+            placeholder={mixedStatusLineCommand ? gt`Mixed` : gt`Built-in`}
+            spellCheck={false}
+            aria-label={gt`Status line command`}
+          />
+        }
+      />
     </>
   );
 }

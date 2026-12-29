@@ -50,14 +50,14 @@ it("keeps device preferences usable when the linked environment is unavailable",
   await expect.element(senderLabels).toBeChecked();
 });
 
-it("explains an unavailable environment on the agent behavior page", async () => {
+it("explains an unavailable environment on the HomuCode appearance page", async () => {
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   const router = getRouter(
-    createMemoryHistory({ initialEntries: ["/settings/agent-behavior?machine=removed"] }),
+    createMemoryHistory({ initialEntries: ["/settings/homucode-appearance?machine=removed"] }),
   );
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });

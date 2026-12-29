@@ -34,7 +34,7 @@ provider updates once none of that provider's threads on that machine have run
 for five minutes, so a busy Codex thread does not hold back a Claude update.
 Each version is tried once per start, so a failed update waits for you.
 
-It is on by default. Turn it off for a machine under **Settings → HomuCode → Misc.+Agent behavior →
+It is on by default. Turn it off for a machine under **Settings → HomuCode → Miscellaneous →
 Extra features → Update when agents are idle**.
 
 ## Switch between Stable and Nightly
@@ -50,7 +50,7 @@ In the desktop app, change **Settings → About → Update track** to switch con
 
 - Threads waiting for your approval/answer/secret—or archived, snoozed, or settled—are not auto-resumed.
 - After 3 consecutive crash recoveries of an unfinished turn, the thread waits for your next message.
-- Claude background commands also count as background work when **Settings → HomuCode → Misc.+Agent behavior → Keep Claude threads working while background commands run** is on (off by default; applies to new background tasks without restarting). Other background shells and monitors, such as a dev server and its watchdog, do not wake the thread; it learns about them with your next message.
+- Claude background commands also count as background work when **Settings → HomuCode → Agent behavior → Keep Claude threads working while background commands run** is on (off by default; applies to new background tasks without restarting). Other background shells and monitors, such as a dev server and its watchdog, do not wake the thread; it learns about them with your next message.
 
 ## Update a connected server manually
 

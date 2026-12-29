@@ -380,7 +380,7 @@ export function ThreadStatusBar(
               tone="text"
               onPress={() => {
                 setExpanded(false);
-                openSettings(navigation, "SettingsAgentBehavior");
+                openSettings(navigation, "SettingsHomuCodeAppearance");
               }}
             />
           </ScreenScrollView>

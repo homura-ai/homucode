@@ -107,22 +107,50 @@ export function SettingsHomuCodeRouteScreen() {
   );
 }
 
-/** HomuCode's Misc.+Agent behavior page: server settings for how agents work. */
-export function SettingsAgentBehaviorRouteScreen() {
+export function SettingsMiscellaneousRouteScreen() {
   const gt = useGT();
   const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
   return (
-    <SettingsPage title={gt`Misc.+Agent behavior`}>
+    <SettingsPage title={gt`Miscellaneous`}>
       {selectedProjectKey === null
         ? selectedTargets.map((target) => (
             <MobileExtraSettings
+              page="miscellaneous"
               key={target.environmentId}
               environmentId={target.environmentId}
               label={target.label}
             />
           ))
         : null}
-      <HomuCodeServerSettings />
+    </SettingsPage>
+  );
+}
+
+export function SettingsHomuCodeAppearanceRouteScreen() {
+  const gt = useGT();
+  return (
+    <SettingsPage title={gt`Appearance`}>
+      <HomuCodeServerSettings page="appearance" />
+    </SettingsPage>
+  );
+}
+
+export function SettingsAgentBehaviorRouteScreen() {
+  const gt = useGT();
+  const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
+  return (
+    <SettingsPage title={gt`Agent behavior`}>
+      {selectedProjectKey === null
+        ? selectedTargets.map((target) => (
+            <MobileExtraSettings
+              page="behavior"
+              key={target.environmentId}
+              environmentId={target.environmentId}
+              label={target.label}
+            />
+          ))
+        : null}
+      <HomuCodeServerSettings page="behavior" />
       {selectedProjectKey === null
         ? selectedTargets
             .filter((target) => target.serverConfig.environment.platform.os === "linux")
@@ -138,7 +166,7 @@ export function SettingsAgentBehaviorRouteScreen() {
   );
 }
 
-function HomuCodeServerSettings() {
+function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appearance" }) {
   const gt = useGT();
   const resolve = useMessages();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
@@ -183,58 +211,63 @@ function HomuCodeServerSettings() {
   };
 
   if (targets.length === 0) return null;
+  if (page === "behavior")
+    return (
+      <>
+        {!projectSelected ? (
+          <SettingsSection title={gt`Subagents`}>
+            <SettingsSwitchRow
+              icon="pin"
+              label={gt`Subagents inherit parent pin`}
+              subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
+              value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
+              disabled={
+                !canWrite ||
+                pending ||
+                managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
+              }
+              onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
+            />
+          </SettingsSection>
+        ) : null}
+        {!projectSelected && autoreviewTargets.length > 0 ? (
+          <SettingsSection title={gt`Autoreviewers`}>
+            <SettingsSwitchRow
+              icon="checkmark.circle"
+              label={gt`Autoreviewers (not recommended)`}
+              subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
+              value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
+              disabled={
+                !canWrite ||
+                pending ||
+                managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
+              }
+              onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
+            />
+          </SettingsSection>
+        ) : null}
+        {!projectSelected ? (
+          <SettingsSection title={gt`New threads`}>
+            <SettingsSwitchRow
+              icon="arrow.triangle.branch"
+              label={gt`Start new local threads on the default branch`}
+              subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
+              value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
+              disabled={
+                !canWrite ||
+                pending ||
+                managedSettingReason(targets, ["newLocalThreadsUseDefaultBranch"], resolve) !==
+                  undefined
+              }
+              onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
+            />
+          </SettingsSection>
+        ) : null}
+      </>
+    );
   const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
   return (
     <>
-      {!projectSelected ? (
-        <SettingsSection title={gt`Subagents`}>
-          <SettingsSwitchRow
-            icon="pin"
-            label={gt`Subagents inherit parent pin`}
-            subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
-            value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
-            }
-            onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
-      {!projectSelected && autoreviewTargets.length > 0 ? (
-        <SettingsSection title={gt`Autoreviewers`}>
-          <SettingsSwitchRow
-            icon="checkmark.circle"
-            label={gt`Autoreviewers (not recommended)`}
-            subtitle={gt`Lets agents attach reviewer subagents. Findings can lag behind the thread. Turning this off pauses attached reviewers.`}
-            value={uniformMobileSetting(autoreviewTargets, "autoreviewEnabled")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["autoreviewEnabled"], resolve) !== undefined
-            }
-            onValueChange={(enabled) => void write({ autoreviewEnabled: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
-      {!projectSelected ? (
-        <SettingsSection title={gt`New threads`}>
-          <SettingsSwitchRow
-            icon="arrow.triangle.branch"
-            label={gt`Start new local threads on the default branch`}
-            subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
-            value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["newLocalThreadsUseDefaultBranch"], resolve) !==
-                undefined
-            }
-            onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
-          />
-        </SettingsSection>
-      ) : null}
       <SettingsSection title={gt`Status line`}>
         <SettingsSwitchRow
           icon="terminal"

@@ -114,7 +114,11 @@ it("keeps the query after opening a result on a wide layout and clears it when n
   await page.viewport(640, 800);
   await expect.element(search).toHaveValue("");
   await expect.element(page.getByRole("option", { name: /Theme accent/ })).not.toBeInTheDocument();
-  await expect.element(page.getByRole("button", { name: "Appearance" })).toBeInTheDocument();
+  await expect
+    .element(
+      page.getByRole("group", { name: "Preferences" }).getByRole("button", { name: "Appearance" }),
+    )
+    .toBeInTheDocument();
   await page.getByRole("button", { name: "Search settings" }).click();
   await search.fill("theme");
   await expect.element(page.getByRole("option", { name: /Theme accent/ })).toBeVisible();
@@ -136,7 +140,7 @@ it("navigates from a section label in the compact search overlay and closes on b
   await page.getByRole("button", { name: "Search settings" }).click();
   await expect.element(page.getByRole("combobox", { name: "Search settings" })).toHaveFocus();
 
-  await page.getByText("Appearance").click();
+  await page.getByRole("group", { name: "Preferences" }).getByText("Appearance").click();
   await vi.waitFor(() =>
     expect(screen.router?.state.location.pathname).toBe("/settings/appearance"),
   );

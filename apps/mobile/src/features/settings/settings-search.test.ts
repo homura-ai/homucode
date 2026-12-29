@@ -6,7 +6,9 @@ import { filterSettingsSections } from "./settings-search";
 
 const HOMUCODE_ROWS = [
   { id: "SettingsHomuCode", label: "Interface" },
-  { id: "SettingsAgentBehavior", label: "Misc.+Agent behavior" },
+  { id: "SettingsHomuCodeAppearance", label: "Appearance" },
+  { id: "SettingsMiscellaneous", label: "Miscellaneous" },
+  { id: "SettingsAgentBehavior", label: "Agent behavior" },
   { id: "SettingsBuildingT3", label: "Building Homu" },
 ];
 
@@ -58,15 +60,21 @@ describe("filterSettingsSections", () => {
         section.rows.map((row) => row.label),
       ]),
     },
-    { query: "appear", expected: [["Interface", ["Appearance"]]] },
+    {
+      query: "appear",
+      expected: [
+        ["Interface", ["Appearance"]],
+        ["HomuCode", ["Appearance"]],
+      ],
+    },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
     { query: "settings sync", expected: [["HomuCode", ["Interface"]]] },
     { query: "building homu", expected: [["HomuCode", ["Building Homu"]]] },
-    { query: "autoreviewers", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
-    { query: "status line command", expected: [["HomuCode", ["Misc.+Agent behavior"]]] },
+    { query: "autoreviewers", expected: [["HomuCode", ["Agent behavior"]]] },
+    { query: "status line command", expected: [["HomuCode", ["Appearance"]]] },
     {
       query: "Start new local threads on the default branch",
-      expected: [["HomuCode", ["Misc.+Agent behavior"]]],
+      expected: [["HomuCode", ["Agent behavior"]]],
     },
     { query: "Show Building Homu settings", expected: [["HomuCode", ["Building Homu"]]] },
     { query: "microphone", expected: [["Interface", ["Voice"]]] },
@@ -94,14 +102,14 @@ describe("filterSettingsSections", () => {
       query: "pin",
       expected: [
         ["Code", ["Projects"]],
-        ["HomuCode", ["Misc.+Agent behavior"]],
+        ["HomuCode", ["Agent behavior"]],
       ],
     },
     {
       query: "pin project",
       expected: [
         ["Code", ["Projects"]],
-        ["HomuCode", ["Misc.+Agent behavior"]],
+        ["HomuCode", ["Agent behavior"]],
       ],
     },
     { query: "pinned projects", expected: [["Code", ["Projects"]]] },

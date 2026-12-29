@@ -137,10 +137,10 @@ describe("searchSettings", () => {
       ["HomuCode", "/settings/homucode"],
       ["App scripts", "/settings/homucode"],
       ["Quick model", "/settings/agent-behavior"],
-      ["Device names", "/settings/agent-behavior"],
-      ["Show model names", "/settings/agent-behavior"],
-      ["Ask again after a restart", "/settings/agent-behavior"],
-      ["Update when agents are idle", "/settings/agent-behavior"],
+      ["Device names", "/settings/miscellaneous"],
+      ["Show model names", "/settings/homucode-appearance"],
+      ["Ask again after a restart", "/settings/miscellaneous"],
+      ["Update when agents are idle", "/settings/miscellaneous"],
       ["Show Building Homu settings", "/settings/building-homu"],
     ] as const) {
       expect(searchSettings(query)[0]?.to, query).toBe(to);
@@ -292,7 +292,7 @@ describe("searchSettings", () => {
     });
     expect(searchSettings("stay signed in for 30 days", available)[0]).toMatchObject({
       id: "connect-device-long-sessions",
-      to: "/settings/agent-behavior",
+      to: "/settings/miscellaneous",
     });
   });
 
@@ -418,7 +418,9 @@ describe("searchSettings", () => {
       expect(searchSettings(mSource(offer.title))).toContainEqual(
         expect.objectContaining({
           id: row,
-          to: expect.stringMatching(/^\/settings\/(homucode|agent-behavior|building-homu)$/),
+          to: expect.stringMatching(
+            /^\/settings\/(homucode|miscellaneous|homucode-appearance|agent-behavior|building-homu)$/,
+          ),
         }),
       );
     },
@@ -619,7 +621,12 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/integrations", "devices")).toBe("/settings/devices");
     expect(movedSettingsPath("/settings/beta", "")).toBe("/settings/labs");
     expect(movedSettingsPath("/settings/building-t3", "")).toBe("/settings/building-homu");
-    expect(movedSettingsPath("/settings/chat", "status-line")).toBe("/settings/agent-behavior");
+    expect(movedSettingsPath("/settings/agent-behavior", "status-line-command")).toBe(
+      "/settings/homucode-appearance",
+    );
+    expect(movedSettingsPath("/settings/chat", "status-line")).toBe(
+      "/settings/homucode-appearance",
+    );
     expect(movedSettingsPath("/settings/homucode", "subagents")).toBe("/settings/agent-behavior");
     expect(movedSettingsPath("/settings/homucode", "settings-sync")).toBeNull();
     expect(movedSettingsPath("/settings/threads", "thread-title-instructions")).toBeNull();
