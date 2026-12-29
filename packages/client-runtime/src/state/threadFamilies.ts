@@ -25,6 +25,7 @@ import {
   type EnvironmentRpcFailure,
   EnvironmentRpcUnavailableError,
   request,
+  requestInSession,
 } from "../rpc/client.ts";
 import type { RpcSession } from "../rpc/session.ts";
 import { arrayElementsEqual } from "./entities.ts";
@@ -61,17 +62,14 @@ const threadRowResolver = RequestResolver.makeGrouped<ThreadRowRequest, RpcSessi
   key: (entry) => entry.request.session,
   resolver: Effect.fnUntraced(function* (entries) {
     const threadIds = [...new Set(entries.map((entry) => entry.request.threadId))];
-    const read = yield* request(ORCHESTRATION_V2_WS_METHODS.getThreadFamily, {
+    // Bound to the session whose config allowed `threadIds`; a replacement may be an older server.
+    const { session, supervisor } = entries[0].request;
+    const read = yield* requestInSession(session, ORCHESTRATION_V2_WS_METHODS.getThreadFamily, {
       threadId: threadIds[0]!,
       threadIds,
       compactShell: true,
       compactIds: true,
-    }).pipe(
-      Effect.provideService(
-        EnvironmentSupervisor.EnvironmentSupervisor,
-        entries[0].request.supervisor,
-      ),
-    );
+    }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
     const rows = new Map(read.threads.map((thread) => [thread.id, thread]));
     for (const entry of entries) {
       const row = rows.get(entry.request.threadId);
