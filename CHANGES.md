@@ -2,6 +2,8 @@
 
 Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pingdotgg/t3code). The [README](./README.md#changes-compared-to-t3-code) has a short summary.
 
+- **Mobile version.** Settings → About and the thread status bar show the HomuCode release number, including the build number.
+
 - **Mobile host warnings.** Swipeable notices can slide in with expandable details, including the list of agents using a busy machine.
 
 - **Environment icons.** In Settings → Environments, choose a colored symbol, emoji, or monogram for a machine. The icon follows the environment across devices. Choose the detected machine icon or remove the override to reset it.

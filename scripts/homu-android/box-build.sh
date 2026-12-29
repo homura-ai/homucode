@@ -73,7 +73,7 @@ PY
     set +a
     "${eas[@]}" env:exec development 'pnpm exec expo config --type public --json' --non-interactive \
       | jq -e --slurpfile expected "$build_root/artifacts/config.json" '
-          def ota_config: {owner, project: .extra.eas.projectId, updates, runtimeVersion};
+          def ota_config: {version, owner, project: .extra.eas.projectId, updates, runtimeVersion};
           ota_config == ($expected[0] | ota_config)
         ' >/dev/null
     "${eas[@]}" update --platform "$platform" --channel "$channel" --environment development \
@@ -107,6 +107,10 @@ else
   runtime=$(pnpm exec expo-updates runtimeversion:resolve --platform "$platform" | tee "$build_root/artifacts/runtime-version.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["runtimeVersion"])')
 fi
 echo "T3CODE_MOBILE_RUNTIME_VERSION=$runtime" >> ../../.env
+# Pin compatibility before setting the release label, since fingerprint.config.js hashes the major version.
+if [[ -n ${HOMUCODE_RELEASE_VERSION:-} ]]; then
+  echo "T3CODE_MOBILE_VERSION=$HOMUCODE_RELEASE_VERSION" >> ../../.env
+fi
 pnpm exec expo config --type public --json > "$build_root/artifacts/config.json"
 if [[ $mode == ota ]]; then exit 0; fi
 pnpm exec expo prebuild --clean --platform android --no-install
