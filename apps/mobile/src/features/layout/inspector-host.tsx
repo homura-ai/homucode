@@ -1,3 +1,4 @@
+import { WorkspaceSwipe } from "./WorkspaceSwipe";
 import { useGT } from "gt-react-native";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Split, Stack } from "react-native-screens";
@@ -57,7 +58,9 @@ function PaneScreenContent(props: {
     <InspectorCloseContext value={props.onClose}>
       <PaneContext value="inspector">
         <PaneHeader store={store} />
-        <NativeColumnContent>{content}</NativeColumnContent>
+        <NativeColumnContent>
+          <WorkspaceSwipe right={props.onClose}>{content}</WorkspaceSwipe>
+        </NativeColumnContent>
       </PaneContext>
     </InspectorCloseContext>
   );

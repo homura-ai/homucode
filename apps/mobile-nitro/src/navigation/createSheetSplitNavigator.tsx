@@ -1,3 +1,4 @@
+import { WorkspaceSwipe } from "./WorkspaceSwipe.tsx";
 import {
   Activity,
   type ReactNode,
@@ -617,7 +618,7 @@ function SheetSplitNavigator({
           navigation={focusedDescriptor.navigation}
         >
           <SplitRoleContext.Provider value="inspector">
-            <View layout={{ flex: 1 }}>
+            <WorkspaceSwipe right={hideInspector}>
               {registeredInspector.panes.map((pane) => {
                 if (!mountedSet.has(pane.key)) return null;
                 const active = isInspectorVisible && pane.key === registeredInspector.active;
@@ -631,7 +632,7 @@ function SheetSplitNavigator({
                   </Activity>
                 );
               })}
-            </View>
+            </WorkspaceSwipe>
           </SplitRoleContext.Provider>
         </NavigationProvider>
       );

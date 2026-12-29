@@ -104,6 +104,7 @@ export function useSelectedSplitDetail(tab: keyof TabRoutes): SelectedSplitDetai
 
 let container: Container | null = null;
 let queued: AppLink | null = null;
+let lastChat: ScopedThreadRef | null = null;
 
 /** The `ref` for App's NavigationContainer. */
 export function attachRootNavigation(ref: Container | null): void {
@@ -181,6 +182,46 @@ export function goBackInActiveStack(): void {
   const active = activeTabEntry();
   if (active === undefined) return;
   container.dispatch({ type: "POP", payload: { count: 1 }, target: active.stack.key });
+}
+
+export function showThreadList(): void {
+  if (!container || !lastChat) return;
+  if (!hasTab("Chats")) {
+    showDetailInTab(
+      "SettingsTab",
+      { name: "OverflowChats" },
+      [],
+      (route) => route.name === "OverflowChats",
+    );
+    return;
+  }
+  const split = getTabSplitController("Chats");
+  if (split && !split.isCollapsed()) {
+    if (activeTabEntry()?.name !== "Chats") openAppLink({ kind: "thread", ...lastChat });
+    split.showSidebar();
+    return;
+  }
+  const stack = stackOf("Chats");
+  container.navigate("Tabs", { screen: "Chats" });
+  if (stack && stack.index > 0) {
+    container.dispatch({ type: "POP", payload: { count: stack.index }, target: stack.key });
+  }
+}
+
+export function returnToChat(): void {
+  const active = activeTabEntry();
+  if (!active || !lastChat) return;
+  const split = getTabSplitController(active.name);
+  if (
+    active.name === "Chats" &&
+    split &&
+    !split.isCollapsed() &&
+    topOf(active.stack)?.name === "Thread"
+  ) {
+    split.hideSidebar();
+    return;
+  }
+  openAppLink({ kind: "thread", ...lastChat });
 }
 
 /** Whether the active tab is in expanded split view and can toggle its sidebar. */
@@ -663,6 +704,7 @@ export function recordRootNavigationState(): void {
 
   const current = appAtomRegistry.get(activeNavigationRouteAtom);
   const nextName = route?.name ?? null;
+  if (nextName === "Thread" && threadRef) lastChat = threadRef;
   if (
     current.name !== nextName ||
     current.threadRef?.environmentId !== threadRef?.environmentId ||

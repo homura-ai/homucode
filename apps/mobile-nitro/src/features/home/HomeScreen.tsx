@@ -1,4 +1,5 @@
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../ui/EnvironmentGlyph.tsx";
+import { SidebarSwipe } from "../../navigation/WorkspaceSwipe.tsx";
 import { foldSearchText } from "@t3tools/shared/path";
 import { useAtomValue } from "@effect/atom-react";
 import type {
@@ -260,9 +261,17 @@ const SHELF_PREFERENCE = {
 } as const;
 
 const chatRenderers: ListRenderers<Rows> = {
-  shelfGap: ({ item }) => <View layout={{ height: item.height }} />,
+  shelfGap: ({ item }) => (
+    <SidebarSwipe>
+      <View layout={{ height: item.height }} />
+    </SidebarSwipe>
+  ),
   chips: ({ item }) => <MenuChips groups={item.data.groups} inset={20} />,
-  group: ({ item }) => <ThreadGroupHeader {...item.data} />,
+  group: ({ item }) => (
+    <SidebarSwipe>
+      <ThreadGroupHeader {...item.data} />
+    </SidebarSwipe>
+  ),
   thread: ({ item }) => <ThreadListRow {...item.data} />,
   threadGroup: ({ item }) => <ThreadListRow {...item.data} />,
   threadSlim: ({ item }) => <ThreadListRow {...item.data} />,
@@ -278,17 +287,23 @@ const chatRenderers: ListRenderers<Rows> = {
   ),
   projectFolder: ({ item }) => {
     const { newThreadProjectKey: _, ...headerProps } = item.data;
-    return <ProjectFolderHeader {...headerProps} />;
+    return (
+      <SidebarSwipe>
+        <ProjectFolderHeader {...headerProps} />
+      </SidebarSwipe>
+    );
   },
   projectFolderMore: ({ item }) => <ProjectFolderMoreRow {...item.data} />,
   shelf: ({ item }) => (
-    <ShelfHeader
-      kind={item.data.kind}
-      count={item.data.count}
-      expanded={item.data.expanded}
-      onToggle={item.data.onToggle}
-      sidebarPane={item.data.sidebarPane}
-    />
+    <SidebarSwipe>
+      <ShelfHeader
+        kind={item.data.kind}
+        count={item.data.count}
+        expanded={item.data.expanded}
+        onToggle={item.data.onToggle}
+        sidebarPane={item.data.sidebarPane}
+      />
+    </SidebarSwipe>
   ),
   showMore: ({ item }) => (
     <ShowMoreRow
@@ -298,7 +313,11 @@ const chatRenderers: ListRenderers<Rows> = {
       sidebarPane={item.data.sidebarPane}
     />
   ),
-  empty: ({ item }) => <ListEmptyCard title={item.data.title} detail={item.data.detail} />,
+  empty: ({ item }) => (
+    <SidebarSwipe>
+      <ListEmptyCard title={item.data.title} detail={item.data.detail} />
+    </SidebarSwipe>
+  ),
 };
 
 // Keep every thread in its own native cell so inserts above the viewport preserve the
@@ -1329,18 +1348,14 @@ function ChatsContent() {
   const [noticeClearance, setNoticeClearance] = useState(0);
   // Only subscribe to the top safe area on iOS when rows could fit in one screen (shelf gap),
   // avoiding re-renders at cold launch and on every navigation-bar collapse frame while scrolling.
-  const mightFitShelves =
-    items.length * SHELF_MIN_HEIGHT < height &&
-    (layout.workingCount > 0 || layout.snoozedCount > 0 || layout.settledCount > 0);
-  const topInset = useSafeArea(
-    ...(Platform.OS === "ios" && mightFitShelves ? ["top" as const] : []),
-  ).top;
+  const mightFit = items.length * SHELF_MIN_HEIGHT < height;
+  const topInset = useSafeArea(...(Platform.OS === "ios" && mightFit ? ["top" as const] : [])).top;
   const bottomInset = useBottomInset();
-  const listBottomPadding = useListBottomPadding(16, noticeClearance);
+  const listBottomPadding = useListBottomPadding(44, noticeClearance);
   const listHeight =
     height - listBottomPadding - (Platform.OS === "ios" ? topInset + bottomInset : 0);
   const [shelfGap, setShelfGap] = useState(0);
-  const canFit = mightFitShelves && items.length * SHELF_MIN_HEIGHT < listHeight;
+  const canFit = mightFit && items.length * SHELF_MIN_HEIGHT < listHeight;
   if (!canFit && shelfGap > 0) setShelfGap(0);
   const spacing = useMemo(
     () => (canFit && width > 0 ? measureChatRows(rows, listHeight, setShelfGap) : null),
@@ -1359,12 +1374,12 @@ function ChatsContent() {
           left: horizontalInsets.left,
           right: horizontalInsets.right,
           top: 0,
-          bottom: listBottomPadding,
+          bottom: 0,
         }}
         layout={{ flex: 1 }}
       />
     ),
-    [rows, renderers, horizontalInsets.left, horizontalInsets.right, listBottomPadding],
+    [rows, renderers, horizontalInsets.left, horizontalInsets.right],
   );
 
   const hasAnyThreads =
@@ -1527,12 +1542,16 @@ function ChatsContent() {
       });
     }
     const next: ListItem<Rows>[] = [...chips, ...listRows];
-    if (gap > 0) {
-      const firstShelf = next.findIndex((row) => row.type === "shelf");
-      if (firstShelf >= 0) {
-        next.splice(firstShelf, 0, { type: "shelfGap", key: "shelf-gap", height: gap, data: null });
-      }
+    const firstShelf = next.findIndex((row) => row.type === "shelf");
+    if (gap > 0 && firstShelf >= 0) {
+      next.splice(firstShelf, 0, { type: "shelfGap", key: "shelf-gap", height: gap, data: null });
     }
+    next.push({
+      type: "shelfGap",
+      key: "footer",
+      height: listBottomPadding + (firstShelf < 0 ? gap : 0),
+      data: null,
+    });
     // Retained row versions still incur a native snapshot apply when the source publishes.
     const changed =
       rows.itemCount !== next.length ||
@@ -1561,6 +1580,7 @@ function ChatsContent() {
     rowChipsKey,
     rowChips,
     gap,
+    listBottomPadding,
     items,
     contextFor,
     labelByEnvironmentId,

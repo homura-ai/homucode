@@ -1,3 +1,5 @@
+import { WorkspaceSwipe } from "../WorkspaceSwipe";
+import { useReturnToChat } from "./useReturnToChat";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
 import { isSharedSlotTab } from "./navigation-tab-order";
 import { SharedSlotTitle } from "./SharedSlotTitle";
@@ -92,6 +94,7 @@ function WorkspaceRootTitle(props: {
 }
 
 function WorkspaceRootContent() {
+  const returnToChat = useReturnToChat();
   const gt = useGT();
   const m = useMessages();
   const navigation = useNavigation();
@@ -199,7 +202,9 @@ function WorkspaceRootContent() {
           ) : enabled.length === 0 ? (
             <WorkspaceNoTabs />
           ) : state.selectedTab === "threads" ? (
-            <HomeRouteScreen />
+            <WorkspaceSwipe left={returnToChat}>
+              <HomeRouteScreen />
+            </WorkspaceSwipe>
           ) : state.selectedTab === "pullRequests" ? (
             <PullRequestsScreen />
           ) : state.selectedTab === "issues" ? (

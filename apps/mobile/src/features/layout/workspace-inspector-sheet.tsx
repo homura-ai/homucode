@@ -1,3 +1,4 @@
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { createContext, useRef, useState } from "react";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -65,7 +66,9 @@ export function WorkspaceInspectorSheet(props: {
           {/* The sheet starts below the status bar. */}
           <SafeAreaInsetsContext value={{ ...insets, top: 0 }}>
             <PaneContext value="inspector">
-              <InspectorPanes content={props.content} onClose={() => close()} />
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <InspectorPanes content={props.content} onClose={() => close()} />
+              </GestureHandlerRootView>
             </PaneContext>
           </SafeAreaInsetsContext>
         </RoutedFormSheetContext>

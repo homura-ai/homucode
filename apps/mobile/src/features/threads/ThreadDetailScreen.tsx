@@ -1,3 +1,6 @@
+import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab";
+import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+import { WorkspaceSwipe } from "../layout/WorkspaceSwipe";
 import {
   countUnseenMessages,
   nextUnseenMessagesMark,
@@ -278,6 +281,7 @@ import { threadOpens } from "../../state/threadOpens";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 
 export interface ThreadDetailScreenProps {
+  readonly onSwipeToInspector?: (() => void) | undefined;
   readonly draftMode?: {
     /** viewportHeight excludes the composer so draft chrome can resize it without feedback. */
     readonly content: (
@@ -541,13 +545,27 @@ export function ThreadDetailScreen(props: ThreadDetailScreenProps) {
   const [statusRequests, setStatusRequests] = useState<
     Record<string, BackgroundWorkStopRequest | undefined>
   >({});
+  const { layout, revealPrimarySidebar } = useAdaptiveWorkspaceLayout();
+  const selectTab = useSelectWorkspaceTab();
   return (
-    <ThreadDetailBody
-      key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
-      {...props}
-      statusRequests={statusRequests}
-      setStatusRequests={setStatusRequests}
-    />
+    <WorkspaceSwipe
+      left={props.onSwipeToInspector}
+      right={
+        props.onSwipeToInspector
+          ? () => {
+              if (layout.usesSplitView) revealPrimarySidebar();
+              else selectTab("threads");
+            }
+          : undefined
+      }
+    >
+      <ThreadDetailBody
+        key={scopedThreadKey(props.environmentId, props.selectedThread.id)}
+        {...props}
+        statusRequests={statusRequests}
+        setStatusRequests={setStatusRequests}
+      />
+    </WorkspaceSwipe>
   );
 }
 

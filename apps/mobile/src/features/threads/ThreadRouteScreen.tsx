@@ -1640,6 +1640,15 @@ function ThreadRouteContent(
         onOpenPullRequest={openPullRequest}
       />
       <ThreadScreenBinding
+        onSwipeToInspector={
+          props.inspectorPresentation
+            ? undefined
+            : inspectorMode !== null
+              ? showInspector
+              : selectedThreadCwd !== null
+                ? handleOpenFilesInspector
+                : handleOpenGitInspector
+        }
         header={
           props.inspectorPresentation ? null : (
             <ThreadRouteHeader

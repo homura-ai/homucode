@@ -8,6 +8,10 @@
     "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
     "./welcome-motion": "./src/welcomeMotion.ts",
+    "./workspace-swipe": {
+      "types": "./src/workspaceSwipe.ts",
+      "default": "./src/workspaceSwipe.ts"
+    },
     "./navigation-entries": {
       "types": "./src/navigationEntries.ts",
       "default": "./src/navigationEntries.ts"
