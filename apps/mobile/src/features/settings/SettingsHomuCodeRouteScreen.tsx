@@ -109,21 +109,7 @@ export function SettingsHomuCodeRouteScreen() {
 
 export function SettingsMiscellaneousRouteScreen() {
   const gt = useGT();
-  const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
-  return (
-    <SettingsPage title={gt`Miscellaneous`}>
-      {selectedProjectKey === null
-        ? selectedTargets.map((target) => (
-            <MobileExtraSettings
-              page="miscellaneous"
-              key={target.environmentId}
-              environmentId={target.environmentId}
-              label={target.label}
-            />
-          ))
-        : null}
-    </SettingsPage>
-  );
+  return <EnvironmentPage title={gt`Miscellaneous`} page="miscellaneous" />;
 }
 
 export function SettingsHomuCodeAppearanceRouteScreen() {
@@ -137,22 +123,45 @@ export function SettingsHomuCodeAppearanceRouteScreen() {
 
 export function SettingsAgentBehaviorRouteScreen() {
   const gt = useGT();
+  return <EnvironmentPage title={gt`Agent behavior`} page="behavior" />;
+}
+
+function EnvironmentPage({
+  title,
+  page,
+}: {
+  readonly title: string;
+  readonly page: "behavior" | "miscellaneous";
+}) {
+  const gt = useGT();
   const { selectedTargets, selectedProjectKey } = useSettingsEnvironmentFilter();
+  const notice =
+    selectedTargets.length === 0
+      ? gt`Select a connected environment.`
+      : selectedProjectKey !== null
+        ? gt`Environment-wide setting. Select All projects to change it.`
+        : null;
+  if (notice) {
+    return (
+      <SettingsPage title={title}>
+        <Text className="text-foreground-muted">{notice}</Text>
+      </SettingsPage>
+    );
+  }
   return (
-    <SettingsPage title={gt`Agent behavior`}>
-      {selectedProjectKey === null
-        ? selectedTargets.map((target) => (
-            <MobileExtraSettings
-              page="behavior"
-              key={target.environmentId}
-              environmentId={target.environmentId}
-              label={target.label}
-            />
-          ))
-        : null}
-      <HomuCodeServerSettings page="behavior" />
-      {selectedProjectKey === null
-        ? selectedTargets
+    <SettingsPage title={title}>
+      {selectedTargets.map((target) => (
+        <MobileExtraSettings
+          page={page}
+          key={target.environmentId}
+          environmentId={target.environmentId}
+          label={target.label}
+        />
+      ))}
+      {page === "behavior" ? (
+        <>
+          <HomuCodeServerSettings page="behavior" />
+          {selectedTargets
             .filter((target) => target.serverConfig.environment.platform.os === "linux")
             .map((target) => (
               <MobileAgentMemorySettings
@@ -160,8 +169,9 @@ export function SettingsAgentBehaviorRouteScreen() {
                 environmentId={target.environmentId}
                 label={target.label}
               />
-            ))
-        : null}
+            ))}
+        </>
+      ) : null}
     </SettingsPage>
   );
 }
@@ -210,27 +220,26 @@ function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appeara
     });
   };
 
-  if (targets.length === 0) return null;
+  if (targets.length === 0)
+    return <Text className="text-foreground-muted">{gt`Select a connected environment.`}</Text>;
   if (page === "behavior")
     return (
       <>
-        {!projectSelected ? (
-          <SettingsSection title={gt`Subagents`}>
-            <SettingsSwitchRow
-              icon="pin"
-              label={gt`Subagents inherit parent pin`}
-              subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
-              value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
-              disabled={
-                !canWrite ||
-                pending ||
-                managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
-              }
-              onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
-            />
-          </SettingsSection>
-        ) : null}
-        {!projectSelected && autoreviewTargets.length > 0 ? (
+        <SettingsSection title={gt`Subagents`}>
+          <SettingsSwitchRow
+            icon="pin"
+            label={gt`Subagents inherit parent pin`}
+            subtitle={gt`Pin new subagents on the devices where their parent is pinned. Applies to subagents on the same server.`}
+            value={uniformMobileSetting(targets, "subagentsInheritParentPin")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["subagentsInheritParentPin"], resolve) !== undefined
+            }
+            onValueChange={(enabled) => void write({ subagentsInheritParentPin: enabled })}
+          />
+        </SettingsSection>
+        {autoreviewTargets.length > 0 ? (
           <SettingsSection title={gt`Autoreviewers`}>
             <SettingsSwitchRow
               icon="checkmark.circle"
@@ -246,23 +255,21 @@ function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appeara
             />
           </SettingsSection>
         ) : null}
-        {!projectSelected ? (
-          <SettingsSection title={gt`New threads`}>
-            <SettingsSwitchRow
-              icon="arrow.triangle.branch"
-              label={gt`Start new local threads on the default branch`}
-              subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
-              value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
-              disabled={
-                !canWrite ||
-                pending ||
-                managedSettingReason(targets, ["newLocalThreadsUseDefaultBranch"], resolve) !==
-                  undefined
-              }
-              onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
-            />
-          </SettingsSection>
-        ) : null}
+        <SettingsSection title={gt`New threads`}>
+          <SettingsSwitchRow
+            icon="arrow.triangle.branch"
+            label={gt`Start new local threads on the default branch`}
+            subtitle={gt`New threads in the project folder switch it to the default branch first. Skipped when it has uncommitted changes or another thread there is working.`}
+            value={uniformMobileSetting(targets, "newLocalThreadsUseDefaultBranch")}
+            disabled={
+              !canWrite ||
+              pending ||
+              managedSettingReason(targets, ["newLocalThreadsUseDefaultBranch"], resolve) !==
+                undefined
+            }
+            onValueChange={(enabled) => void write({ newLocalThreadsUseDefaultBranch: enabled })}
+          />
+        </SettingsSection>
       </>
     );
   const quotaPaceDescription = gt`100% means the quota is projected to run out just at reset.`;
