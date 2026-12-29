@@ -5,7 +5,11 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
+import {
+  foldSearchQuery,
+  rankSearchGroups,
+  scoreThreadSearch,
+} from "@t3tools/shared/paletteSearch";
 import { fileBasename } from "@t3tools/shared/path";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./state/models.ts";
@@ -101,30 +105,31 @@ export function matchComposerThreadItems(
       shell.delegatedFrom == null &&
       (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
   );
-  return rankSearchItems(candidates, (shell, options) =>
-    scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
-      ...options,
-      picks: false,
-    }),
-  )
-    .slice(0, COMPOSER_THREAD_RESULT_LIMIT)
-    .map(({ item: shell }) => {
-      const machine =
-        shell.environmentId === input.environmentId
-          ? undefined
-          : input.linkedEnvironments.get(shell.environmentId);
-      return {
-        id: `thread:${shell.environmentId}:${shell.id}`,
-        type: "thread",
-        thread: { environmentId: shell.environmentId, threadId: shell.id },
-        label: shell.title,
-        description: isOwnSideChat(shell)
-          ? resolve(msg("Side chat"))
-          : machine === undefined
-            ? resolve(msg({ context: "noun, search result type" })`Thread`)
-            : resolve(msg`Thread on ${{ machine }}`),
-      };
-    });
+  const [matches] = rankSearchGroups(
+    [{ group: null, items: candidates, limit: COMPOSER_THREAD_RESULT_LIMIT }],
+    (shell, options) =>
+      scoreThreadSearch(query, input.threadOpens.subject(shell, null), input.now, {
+        ...options,
+        picks: false,
+      }),
+  );
+  return (matches?.ranked ?? []).map(({ item: shell }) => {
+    const machine =
+      shell.environmentId === input.environmentId
+        ? undefined
+        : input.linkedEnvironments.get(shell.environmentId);
+    return {
+      id: `thread:${shell.environmentId}:${shell.id}`,
+      type: "thread",
+      thread: { environmentId: shell.environmentId, threadId: shell.id },
+      label: shell.title,
+      description: isOwnSideChat(shell)
+        ? resolve(msg("Side chat"))
+        : machine === undefined
+          ? resolve(msg({ context: "noun, search result type" })`Thread`)
+          : resolve(msg`Thread on ${{ machine }}`),
+    };
+  });
 }
 
 export interface ComposerEnvironmentCandidate {

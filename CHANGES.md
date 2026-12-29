@@ -4,6 +4,8 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Mobile version.** Settings → About and the thread status bar show the HomuCode release number, including the build number.
 
+- **Thread mentions.** The `@` picker keeps only the five best thread matches as it searches. On web and desktop, streaming text in other threads leaves the suggestions in place.
+
 - **Mobile host warnings.** Swipeable notices can slide in with expandable details, including the list of agents using a busy machine.
 
 - **Environment icons.** In Settings → Environments, choose a colored symbol, emoji, or monogram for a machine. The icon follows the environment across devices. Choose the detected machine icon or remove the override to reset it.
