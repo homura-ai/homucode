@@ -8,6 +8,7 @@ import type {
   StatusLineMetricValues,
   StatusLineRateEstimator,
   StatusLineRenderResult,
+  UsageLimitSourceAccount,
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import {
@@ -159,7 +160,8 @@ function applyRateEstimator(
   };
 }
 
-function applyBurnSmoothing(
+function statusLineWindow(
+  driver: ServerProvider["driver"],
   window: ServerProviderUsageWindow,
   source: StatusLineUsageSource,
   estimate: boolean,
@@ -170,7 +172,14 @@ function applyBurnSmoothing(
       : window.kind === "weekly"
         ? source.statusLineWeeklyRateEstimator
         : undefined;
-  return applyRateEstimator(smoothBurnRate(window, source, estimate), estimator, source.nowMs);
+  const reading = applyRateEstimator(
+    smoothBurnRate(window, source, estimate),
+    estimator,
+    source.nowMs,
+  );
+  return driver === "codex" && window.kind === "session" && window.windowDurationMins === 300
+    ? { ...reading, label: "5h" }
+    : reading;
 }
 
 function smoothBurnRate(
@@ -210,11 +219,24 @@ function smoothBurnRate(
   };
 }
 
+function lastEndedCodexSession(accounts: readonly UsageLimitSourceAccount[], now: number) {
+  let latest: string | undefined;
+  for (const { usageLimits } of accounts) {
+    for (const window of usageLimits.windows) {
+      if (window.kind !== "session") continue;
+      if (!window.resetsAt || !(Date.parse(window.resetsAt) <= now)) return undefined;
+      if (!latest || Date.parse(window.resetsAt) > Date.parse(latest)) latest = window.resetsAt;
+    }
+  }
+  return latest;
+}
+
 function hubUsageWindows(
   provider: ServerProvider,
   source: StatusLineUsageSource,
   includeAll: boolean,
   estimate: boolean,
+  nativeWindows: readonly ServerProviderUsageWindow[],
 ): ReadonlyArray<StatusLineUsageWindow> {
   const { providers, usageLimitSources: sources, nowMs: now } = source;
   if (!provider.auth.endpoint) return [];
@@ -223,36 +245,43 @@ function hubUsageWindows(
   });
   if (!hub || hub.error) return [];
   const { resolveKey, plans } = resolveLimitAccountMetadata(providers, sources, hub);
-  const accounts = hub.accounts
-    .filter((account) => account.driver === provider.driver && !account.usageLimits.unavailable)
-    .map((account) => {
-      const key = resolveKey(account);
-      const plan = key === null ? undefined : plans.get(key);
-      return {
-        key: account.id,
-        driver: account.driver,
-        displayName: null,
-        email: account.email,
-        plan: plan?.plan ?? account.plan,
-        planType: plan?.planType,
-        accentColor: undefined,
-        environments: [],
-        sourceLabel: hub.label,
-        redeem: null,
-        limits: {
-          ...account.usageLimits,
-          windows: account.usageLimits.windows
-            .filter(
-              (window) =>
-                (isSubscriptionWeeklyWindow(account.driver, window.kind) ||
-                  window.resetsAt === undefined ||
-                  Date.parse(window.resetsAt) > now) &&
-                (includeAll || summaryWindow(provider, window)),
-            )
-            .map((window) => applyBurnSmoothing(window, source, estimate)),
-        },
-      };
-    });
+  const available = hub.accounts.filter(
+    (account) => account.driver === provider.driver && !account.usageLimits.unavailable,
+  );
+  // Command output cannot distinguish an ended reading from a live allowance.
+  const endedAt =
+    provider.driver === "codex" && estimate && !nativeWindows.some((w) => w.kind === "session")
+      ? lastEndedCodexSession(available, now)
+      : undefined;
+  const accounts = available.map((account) => {
+    const key = resolveKey(account);
+    const plan = key === null ? undefined : plans.get(key);
+    return {
+      key: account.id,
+      driver: account.driver,
+      displayName: null,
+      email: account.email,
+      plan: plan?.plan ?? account.plan,
+      planType: plan?.planType,
+      accentColor: undefined,
+      environments: [],
+      sourceLabel: hub.label,
+      redeem: null,
+      limits: {
+        ...account.usageLimits,
+        windows: account.usageLimits.windows
+          .filter(
+            (window) =>
+              (isSubscriptionWeeklyWindow(account.driver, window.kind) ||
+                window.resetsAt === undefined ||
+                Date.parse(window.resetsAt) > now ||
+                (window.kind === "session" && window.resetsAt === endedAt)) &&
+              (includeAll || summaryWindow(provider, window)),
+          )
+          .map((window) => statusLineWindow(account.driver, window, source, estimate)),
+      },
+    };
+  });
   const [pool] = collectLimitPools(accounts, now, { ignoreExpiredWeeklyForSessions: true });
   return (
     pool?.windows.flatMap((window): StatusLineUsageWindow[] => {
@@ -266,7 +295,8 @@ function hubUsageWindows(
           },
         }));
       }
-      const resetsAt = window.resets[0]?.member.window.resetsAt;
+      const ended = window.kind === "session" && endedAt !== undefined;
+      const resetsAt = ended ? endedAt : window.resets[0]?.member.window.resetsAt;
       const reported = window.members[0]?.window;
       return [
         {
@@ -278,7 +308,7 @@ function hubUsageWindows(
           usedPercent: window.usedPercent,
           remainingPercent: window.remainingPercent,
           ...(resetsAt === undefined ? {} : { resetsAt }),
-          ...(window.burnRatePercentPerSecond === undefined
+          ...(ended || window.burnRatePercentPerSecond === undefined
             ? {}
             : {
                 burnRatePercentPerSecond: window.burnRatePercentPerSecond,
@@ -310,7 +340,6 @@ function providerUsageWindows(
   estimate = true,
 ): ReadonlyArray<StatusLineUsageWindow> {
   const { instanceId } = provider;
-  const hubWindows = hubUsageWindows(provider, source, includeAll, estimate);
   const report = collectProviderUsageLimits(
     instanceId,
     source.providers,
@@ -322,6 +351,7 @@ function providerUsageWindows(
     report?.accounts.find((entry) => entry.instanceId === instanceId)?.limits ??
     provider.usageLimits;
   const nativeWindows = limits?.unavailable === undefined ? (limits?.windows ?? []) : [];
+  const hubWindows = hubUsageWindows(provider, source, includeAll, estimate, nativeWindows);
   return sortUsageWindows(provider.driver, [
     ...hubWindows,
     ...nativeWindows
@@ -338,7 +368,7 @@ function providerUsageWindows(
       )
       .map((window) =>
         usageWindowForForecast(
-          applyBurnSmoothing(window, source, estimate),
+          statusLineWindow(provider.driver, window, source, estimate),
           provider.driver,
           limits?.checkedAt ?? provider.checkedAt,
           source.nowMs,
