@@ -42,6 +42,7 @@ function cacheTextColor(percent: number, themeAppearance: "light" | "dark") {
 
 function Dial(props: {
   readonly percent: number | null;
+  readonly customColor?: string | undefined;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
   readonly label: string;
@@ -55,7 +56,9 @@ function Dial(props: {
   const percent = props.percent === null ? null : statusLineGaugePercent(props.percent);
   const muted = themeVariables["--color-foreground-muted"];
   const color =
-    percent === null ? muted : statusLineUsageColor(props.colorPercent, themeAppearance, "ring");
+    percent === null
+      ? muted
+      : (props.customColor ?? statusLineUsageColor(props.colorPercent, themeAppearance, "ring"));
   const foreground = themeVariables["--color-foreground"];
   return (
     <View
@@ -110,7 +113,8 @@ function Dial(props: {
           fill={
             percent === null
               ? muted
-              : statusLineUsageColor(props.colorPercent, themeAppearance, "text")
+              : (props.customColor ??
+                statusLineUsageColor(props.colorPercent, themeAppearance, "text"))
           }
           fontSize={percent === 100 ? 8 : 9}
           fontFamily={interLoaded ? "Inter-SemiBold" : undefined}
@@ -210,7 +214,7 @@ function LimitDial(props: {
   const remaining = statusLineLimitRemaining(props.limit, props.nowMs);
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
   const { themeAppearance } = useAppearancePreferences();
-  const resetColor = statusLineUsageColor(risk, themeAppearance, "text");
+  const resetColor = props.limit.customColor ?? statusLineUsageColor(risk, themeAppearance, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
   const stale = useStaleNote(props.limit, props.nowMs);
   const remainingLabel =
@@ -226,6 +230,7 @@ function LimitDial(props: {
   return (
     <Dial
       percent={remainingPercent}
+      customColor={props.limit.customColor}
       colorPercent={risk}
       projectedRemainingPercent={projectedRemainingPercent}
       caption={
@@ -423,6 +428,7 @@ export function ThreadStatusDialStrip(props: {
       {stats.contextPercent !== null && context !== null ? (
         <Dial
           percent={stats.contextPercent}
+          customColor={stats.customColor}
           colorPercent={stats.contextPercent}
           caption={contextCaption}
           detail={<StripValue>{context}</StripValue>}
@@ -607,7 +613,7 @@ function LimitFact(props: {
   const note = useLimitNote(props.limit, props.nowMs);
   const { themeAppearance } = useAppearancePreferences();
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
-  const textColor = statusLineUsageColor(risk, themeAppearance, "text");
+  const textColor = props.limit.customColor ?? statusLineUsageColor(risk, themeAppearance, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
   const stale = useStaleNote(props.limit, props.nowMs);
   if (remainingPercent === null) return <Fact name={props.name}>{gt`Not reported`}</Fact>;
@@ -616,7 +622,7 @@ function LimitFact(props: {
       name={props.name}
       meter={{
         percent: remainingPercent,
-        color: statusLineUsageColor(risk, themeAppearance, "ring"),
+        color: props.limit.customColor ?? statusLineUsageColor(risk, themeAppearance, "ring"),
       }}
       dimmed={statusLineLimitEnded(props.limit, props.nowMs)}
       note={
@@ -664,14 +670,18 @@ export function ThreadStatusDialDetails(props: {
               : {
                   meter: {
                     percent: stats.contextPercent,
-                    color: statusLineUsageColor(stats.contextPercent, themeAppearance, "ring"),
+                    color:
+                      stats.customColor ??
+                      statusLineUsageColor(stats.contextPercent, themeAppearance, "ring"),
                   },
                 })}
           >
             {stats.contextPercent === null ? null : (
               <Text
                 style={{
-                  color: statusLineUsageColor(stats.contextPercent, themeAppearance, "text"),
+                  color:
+                    stats.customColor ??
+                    statusLineUsageColor(stats.contextPercent, themeAppearance, "text"),
                 }}
               >
                 {`${statusLineGaugePercent(stats.contextPercent)}% · `}

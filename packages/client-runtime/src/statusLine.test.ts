@@ -347,6 +347,18 @@ describe("buildStatusLineInput", () => {
     nowMs: Date.parse("2026-11-16T00:48:31.000Z"),
   };
 
+  it("colors raw usage before rounding and ignores invalid branches even when unreachable", () => {
+    const colors = (statusLineColorFunction: string) =>
+      buildStatusLineStats({ ...source, statusLineColorFunction });
+    const prefix = 'usage => usage <= 34.1 ? "#00ff00" : usage < 47.2 ? "#ff8800" : ';
+    expect(colors(prefix + '"#ff0000"')).toMatchObject({
+      customColor: "#00ff00",
+      weekly: { customColor: "#ff8800" },
+      fiveHour: { customColor: "#ff0000" },
+    });
+    expect(colors(prefix + "fetch()")).toEqual(buildStatusLineStats(source));
+  });
+
   it("uses the selected Antigravity model's subscription pool for both limits", () => {
     const instanceId = ProviderInstanceId.make("antigravity");
     const input = {

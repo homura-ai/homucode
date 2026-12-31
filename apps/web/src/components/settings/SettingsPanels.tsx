@@ -710,6 +710,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.statusLineMetricsCommand !== DEFAULT_UNIFIED_SETTINGS.statusLineMetricsCommand
       ? [gt`Metrics command`]
       : []),
+    ...(settings.statusLineColorFunction ? [gt`Bar color function`] : []),
     ...(settings.statusLineCommand !== DEFAULT_UNIFIED_SETTINGS.statusLineCommand
       ? ["Status line command"]
       : []),
@@ -877,6 +878,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       statusLineBarOrder: DEFAULT_UNIFIED_SETTINGS.statusLineBarOrder,
       statusLineCustomBars: DEFAULT_UNIFIED_SETTINGS.statusLineCustomBars,
       statusLineMetricsCommand: DEFAULT_UNIFIED_SETTINGS.statusLineMetricsCommand,
+      statusLineColorFunction: DEFAULT_UNIFIED_SETTINGS.statusLineColorFunction,
       statusLineCommand: DEFAULT_UNIFIED_SETTINGS.statusLineCommand,
       confirmThreadArchive: DEFAULT_UNIFIED_SETTINGS.confirmThreadArchive,
       confirmTerminalClose: DEFAULT_UNIFIED_SETTINGS.confirmTerminalClose,

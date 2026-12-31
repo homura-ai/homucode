@@ -56,6 +56,7 @@ export interface StatusLineInputSource {
   readonly statusLineWeeklyRateEstimator?: StatusLineRateEstimator | undefined;
   readonly statusLineSessionTargetPercentPerHour?: number | null | undefined;
   readonly statusLineWeeklyTargetPercentPerHour?: number | null | undefined;
+  readonly statusLineColorFunction?: string | undefined;
   readonly statusLineAccountNames?: Readonly<Record<string, string>> | undefined;
   readonly statusLineBarOrder?: readonly string[] | undefined;
   readonly statusLineCustomBars?: readonly StatusLineCustomBar[] | undefined;
@@ -104,6 +105,7 @@ export type StatusLineUsageSource = Pick<
   | "statusLineWeeklyRateEstimator"
   | "statusLineSessionTargetPercentPerHour"
   | "statusLineWeeklyTargetPercentPerHour"
+  | "statusLineColorFunction"
   | "statusLineAccountNames"
   | "showSessionDepletionRatio"
   | "showWeeklyDepletionRatio"
@@ -486,7 +488,46 @@ export function statusLineInputModelName(
   return selection === null ? null : statusLineModelName(model?.name ?? selection.model);
 }
 
+export const STATUS_LINE_COLOR_EXAMPLE = 'usage => usage < 80 ? "#16a34a" : "#dc2626"';
+
+// Settings can come from another environment. Interpret only comparisons and hex literals.
+export function parseStatusLineColorFunction(source: string) {
+  const header = /^\s*usage\s*=>\s*/.exec(source);
+  if (!header) return null;
+  const branch = /usage\s*(<=?|>=?)\s*(\d+(?:\.\d+)?)\s*\?\s*(["'])(#[\da-fA-F]{6})\3\s*:\s*/y;
+  const rules: Array<{ operator: string; threshold: number; color: string }> = [];
+  let offset = header[0].length;
+  while (true) {
+    branch.lastIndex = offset;
+    const match = branch.exec(source);
+    if (!match) break;
+    const threshold = Number(match[2]);
+    if (threshold > 100) return null;
+    rules.push({ operator: match[1]!, threshold, color: match[4]! });
+    offset = branch.lastIndex;
+  }
+  const fallback = /^(["'])(#[\da-fA-F]{6})\1\s*$/.exec(source.slice(offset))?.[2];
+  if (!fallback) return null;
+  return (usage: number) => {
+    for (const { operator, threshold, color } of rules) {
+      if (operator === "<" && usage < threshold) return color;
+      if (operator === "<=" && usage <= threshold) return color;
+      if (operator === ">" && usage > threshold) return color;
+      if (operator === ">=" && usage >= threshold) return color;
+    }
+    return fallback;
+  };
+}
+
+function customColor(source: StatusLineUsageSource, usage: number | null) {
+  const fn = source.statusLineColorFunction;
+  const color =
+    fn && usage !== null ? parseStatusLineColorFunction(fn)?.(clampPercent(usage)) : undefined;
+  return color ? { customColor: color } : {};
+}
+
 export interface StatusLineLimit {
+  readonly customColor?: string;
   /** null when the source has not reported a value. */
   readonly remainingPercent: number | null;
   /** Set when the value may be out of date, with when it was last updated if known. */
@@ -543,6 +584,7 @@ export function formatStatusLineWeeklyUsage(
 
 /** What a client draws its own status line from, when no custom command draws it. */
 export interface StatusLineStats {
+  readonly customColor?: string;
   readonly modelName: string | null;
   readonly effort: string | null;
   readonly fastMode: boolean | null;
@@ -603,6 +645,7 @@ function limitFromWindow(
       : null;
   const remaining = window.remainingPercent ?? remainingPercent(window);
   return {
+    ...customColor(source, window.usedPercent),
     remainingPercent: remaining,
     projectedRemainingPercent: burn === null ? null : Math.round(exactRemaining - burn),
     ...(depletionRatio === null ? {} : { depletionRatioPercent: depletionRatio }),
@@ -909,6 +952,7 @@ export function buildStatusLineStats(source: StatusLineInputSource): StatusLineS
         : formatStatusLineApiTime(source.accounting.apiDurationMs),
     outputStyle: source.accounting?.outputStyle ?? null,
     cwd: source.cwd,
+    ...customColor(source, context?.usedPercentage ?? null),
     contextPercent:
       context === null || context.usedPercentage === null ? null : context.usedPercentage,
     contextTokens: context?.usedTokens ?? null,

@@ -252,6 +252,7 @@ export function ThreadStatusBar(
     statusLineWeeklyRateEstimator: config?.settings.statusLineWeeklyRateEstimator,
     statusLineSessionTargetPercentPerHour: config?.settings.statusLineSessionTargetPercentPerHour,
     statusLineWeeklyTargetPercentPerHour: config?.settings.statusLineWeeklyTargetPercentPerHour,
+    statusLineColorFunction: config?.settings.statusLineColorFunction,
     statusLineAccountNames: config?.settings.statusLineAccountNames,
     statusLineBarOrder: config?.settings.statusLineBarOrder,
     statusLineCustomBars: customBars,

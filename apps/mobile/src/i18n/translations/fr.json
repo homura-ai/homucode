@@ -14911,9 +14911,15 @@
   "305ef7c580364ead": "Rythme cible sur 5 heures (pp/h)",
   "d8ec20e5f32ada98": "Rythme cible hebdomadaire (pp/h)",
   "39339eff7c8cc5ca": "Laisser vide pour utiliser le rythme cible par défaut.",
+  "1792177d54522e37": "Fonction de couleur des barres",
   "53e4dbaa89ab0bc6": "Status line command",
   "cd726016f1362d1f": "Intégrées",
+  "42a8d5a7f6959f97": [
+    "Associez des couleurs hexadécimales au pourcentage utilisé (0–100). Enchaînez les comparaisons ou laissez ce champ vide pour les couleurs automatiques. Exemple : ",
+    ["example"]
+  ],
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
+  "ba1e84128285f05a": "Fonction invalide. Les couleurs automatiques sont activées.",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",
