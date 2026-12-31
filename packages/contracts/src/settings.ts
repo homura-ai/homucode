@@ -1913,6 +1913,7 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
   statusLineMetricsCommand: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  statusLineColorFunction: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   /** Shell command that reads Claude Code's status line JSON on stdin. Empty runs the built-in script. */
   statusLineCommand: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   textGenerationModelSelection: ModelSelection.pipe(
@@ -2726,6 +2727,7 @@ export const ServerSettingsPatch = Schema.Struct({
   statusLineBarOrder: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
   statusLineCustomBars: Schema.optionalKey(Schema.Array(StatusLineCustomBar)),
   statusLineMetricsCommand: Schema.optionalKey(TrimmedString),
+  statusLineColorFunction: Schema.optionalKey(TrimmedString),
   statusLineCommand: Schema.optionalKey(TrimmedString),
   textGenerationModelSelection: Schema.optionalKey(ModelSelectionPatch),
   threadTitleInstructions: Schema.optionalKey(TrimmedString),

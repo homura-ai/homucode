@@ -23288,6 +23288,13 @@
   "e44e5de385c00eb6": "5時間利用枠の消費ペース",
   "4a821c0545309d13": "週間利用枠の消費ペース",
   "cf324974af621f31": "期間を長くすると、直近の使用量が予測に与える影響が小さくなります。",
+  "42a8d5a7f6959f97": [
+    "使用率（0～100）に応じて16進数で色を指定します。比較を連結できます。空欄にすると自動配色になります。例：",
+    ["example"]
+  ],
+  "ba1e84128285f05a": "関数が無効です。自動配色を使用しています。",
+  "6373d36242b2911b": "バーの色をリセット",
+  "1792177d54522e37": "バーの色を決める関数",
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
   "18075df2ca08c55f": "Reset status line command to default",
   "53e4dbaa89ab0bc6": "Status line command",

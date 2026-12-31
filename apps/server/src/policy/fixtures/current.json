@@ -518,6 +518,10 @@
       "value": [],
       "locked": true
     },
+    "statusLineColorFunction": {
+      "value": "",
+      "locked": true
+    },
     "statusLineCommand": {
       "value": "",
       "locked": true

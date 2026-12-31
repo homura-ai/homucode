@@ -53,6 +53,7 @@ function staleNote(limit: StatusLineLimit, nowMs: number, resolve: MessageResolv
 
 function Ring(props: {
   readonly percent: number | null;
+  readonly customColor?: string | undefined;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
 }) {
@@ -98,7 +99,11 @@ function Ring(props: {
         y="13.4"
         textAnchor="middle"
         dominantBaseline="central"
-        fill={props.percent === null ? "currentColor" : statusDialColor(props.colorPercent, "text")}
+        fill={
+          props.percent === null
+            ? "currentColor"
+            : (props.customColor ?? statusDialColor(props.colorPercent, "text"))
+        }
         className={`font-semibold ${props.percent === 100 ? "text-4xs" : "text-3xs"}`}
       >
         {props.percent ?? "–"}
@@ -110,6 +115,7 @@ function Ring(props: {
 /** A ring filled to `percent` with the number inside, then what it measures and a detail. */
 function Dial(props: {
   readonly percent: number | null;
+  readonly customColor?: string | undefined;
   readonly colorPercent: number;
   readonly projectedRemainingPercent?: number | null;
   readonly name: ReactNode;
@@ -123,11 +129,16 @@ function Dial(props: {
       role="img"
       aria-label={props.label}
       className={`flex shrink-0 items-center gap-1.5 ${props.dimmed ? "opacity-50" : ""}`}
-      style={percent === null ? undefined : { color: statusDialColor(props.colorPercent, "ring") }}
+      style={
+        percent === null
+          ? undefined
+          : { color: props.customColor ?? statusDialColor(props.colorPercent, "ring") }
+      }
     >
       <Ring
         percent={percent}
         projectedRemainingPercent={props.projectedRemainingPercent ?? null}
+        customColor={props.customColor}
         colorPercent={props.colorPercent}
       />
       <span className="grid">
@@ -167,6 +178,7 @@ function LimitDial(props: {
   return (
     <Dial
       percent={remainingPercent}
+      customColor={props.limit.customColor}
       colorPercent={risk}
       projectedRemainingPercent={projectedRemainingPercent}
       name={
@@ -184,7 +196,9 @@ function LimitDial(props: {
         left === null ? null : (
           <>
             <RotateCwIcon />
-            <span style={{ color: statusDialColor(risk, "text") }}>{left}</span>
+            <span style={{ color: props.limit.customColor ?? statusDialColor(risk, "text") }}>
+              {left}
+            </span>
           </>
         )
       }
@@ -307,6 +321,7 @@ export function StatusDialStrip(props: {
             ) : (
               <Dial
                 percent={stats.contextPercent}
+                customColor={stats.customColor}
                 colorPercent={stats.contextPercent}
                 name={contextName}
                 detail={context}
@@ -485,14 +500,17 @@ function LimitFact(props: {
   const gt = useGT();
   const note = limitNote(props.limit, props.nowMs, useMessages());
   const risk = statusLineQuotaColorPercent(props.limit, props.nowMs);
-  const textColor = statusDialColor(risk, "text");
+  const textColor = props.limit.customColor ?? statusDialColor(risk, "text");
   const { remainingPercent, projectedRemainingPercent, depletionRatioPercent } = props.limit;
   const stale = staleNote(props.limit, props.nowMs, useMessages());
   if (remainingPercent === null) return <Fact name={props.name}>{gt`Not reported`}</Fact>;
   return (
     <Fact
       name={props.name}
-      meter={{ percent: remainingPercent, color: statusDialColor(risk, "ring") }}
+      meter={{
+        percent: remainingPercent,
+        color: props.limit.customColor ?? statusDialColor(risk, "ring"),
+      }}
       dimmed={statusLineLimitEnded(props.limit, props.nowMs)}
       note={note === "" ? undefined : <span style={{ color: textColor }}>{note}</span>}
       details={[
@@ -533,12 +551,16 @@ export function StatusDialCard(props: {
               : {
                   meter: {
                     percent: stats.contextPercent,
-                    color: statusDialColor(stats.contextPercent, "ring"),
+                    color: stats.customColor ?? statusDialColor(stats.contextPercent, "ring"),
                   },
                 })}
           >
             {stats.contextPercent === null ? null : (
-              <span style={{ color: statusDialColor(stats.contextPercent, "text") }}>
+              <span
+                style={{
+                  color: stats.customColor ?? statusDialColor(stats.contextPercent, "text"),
+                }}
+              >
                 {`${statusLineGaugePercent(stats.contextPercent)}% · `}
               </span>
             )}

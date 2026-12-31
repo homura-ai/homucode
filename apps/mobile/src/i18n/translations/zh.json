@@ -13698,9 +13698,15 @@
   "305ef7c580364ead": "5 小时目标速率（百分点/小时）",
   "d8ec20e5f32ada98": "每周目标速率（百分点/小时）",
   "39339eff7c8cc5ca": "留空可使用默认目标速率。",
+  "1792177d54522e37": "用量条颜色函数",
   "53e4dbaa89ab0bc6": "Status line command",
   "cd726016f1362d1f": "内置",
+  "42a8d5a7f6959f97": [
+    "将已用百分比（0–100）映射到十六进制颜色。可串联多个比较条件，留空则自动配色。示例：",
+    ["example"]
+  ],
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
+  "ba1e84128285f05a": "函数无效。当前使用自动配色。",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",

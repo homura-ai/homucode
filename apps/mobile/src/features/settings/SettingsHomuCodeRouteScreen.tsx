@@ -1,3 +1,7 @@
+import {
+  STATUS_LINE_COLOR_EXAMPLE,
+  parseStatusLineColorFunction,
+} from "@t3tools/client-runtime/status-line";
 import { useGT, useMessages } from "gt-react-native";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { AuthSettingsWriteScope, type ServerSettingsPatch } from "@t3tools/contracts";
@@ -401,18 +405,21 @@ function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appeara
             </Text>
           </View>
         ) : null}
-        {!projectSelected ? (
-          <StatusLineCommandControl
-            key={JSON.stringify(targets.map((target) => target.environment.environmentId))}
-            value={uniformMobileSetting(targets, "statusLineCommand")}
-            disabled={
-              !canWrite ||
-              pending ||
-              managedSettingReason(targets, ["statusLineCommand"], resolve) !== undefined
-            }
-            onChange={(statusLineCommand) => write({ statusLineCommand })}
-          />
-        ) : null}
+        {!projectSelected
+          ? (["statusLineColorFunction", "statusLineCommand"] as const).map((setting) => (
+              <StatusLineTextControl
+                colors={setting === "statusLineColorFunction"}
+                key={`${setting}:${JSON.stringify(targets.map((target) => target.environment.environmentId))}`}
+                value={uniformMobileSetting(targets, setting)}
+                disabled={
+                  !canWrite ||
+                  pending ||
+                  managedSettingReason(targets, [setting], resolve) !== undefined
+                }
+                onChange={(value) => write({ [setting]: value })}
+              />
+            ))
+          : null}
       </SettingsSection>
       {!projectSelected
         ? statusLineTargets.map((target) => (
@@ -427,23 +434,26 @@ function HomuCodeServerSettings({ page }: { readonly page: "behavior" | "appeara
   );
 }
 
-function StatusLineCommandControl(props: {
+function StatusLineTextControl(props: {
+  readonly colors?: boolean;
   readonly value: string | null;
   readonly disabled: boolean;
   readonly onChange: (command: string) => Promise<boolean>;
 }) {
   const gt = useGT();
+  const label = props.colors ? gt`Bar color function` : gt`Status line command`;
   const changed = useRef(false);
   const [revision, setRevision] = useState(0);
   return (
     <View className="gap-2 px-4 py-3">
-      <Text className="text-sm">{gt`Status line command`}</Text>
+      <Text className="text-sm">{label}</Text>
       <TextInput
         key={`${props.value}:${revision}`}
-        accessibilityLabel={gt`Status line command`}
-        placeholder={props.value === null ? gt`Mixed` : gt`Built-in`}
+        accessibilityLabel={label}
+        placeholder={props.value === null ? gt`Mixed` : props.colors ? gt`Automatic` : gt`Built-in`}
         defaultValue={props.value ?? ""}
         className={STATUS_LINE_INPUT_CLASS}
+        style={props.colors ? { minHeight: 48 } : undefined}
         autoCapitalize="none"
         autoCorrect={false}
         spellCheck={false}
@@ -462,8 +472,13 @@ function StatusLineCommandControl(props: {
         }}
       />
       <Text className="text-xs text-foreground-muted">
-        {gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
+        {props.colors
+          ? gt`Map percent used (0–100) to hex colors. Chain comparisons or leave blank for automatic colors. Example: ${{ example: STATUS_LINE_COLOR_EXAMPLE }}`
+          : gt`A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.`}
       </Text>
+      {props.colors && props.value && !parseStatusLineColorFunction(props.value) ? (
+        <Text className="text-xs text-destructive">{gt`Invalid function. Automatic colors are active.`}</Text>
+      ) : null}
     </View>
   );
 }

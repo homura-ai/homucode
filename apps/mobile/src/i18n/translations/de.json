@@ -14892,9 +14892,15 @@
   "305ef7c580364ead": "5-Stunden-Zielrate (PP/Stunde)",
   "d8ec20e5f32ada98": "Wöchentliche Zielrate (PP/Stunde)",
   "39339eff7c8cc5ca": "Leer lassen, um die Standardzielrate zu verwenden.",
+  "1792177d54522e37": "Farbfunktion für Balken",
   "53e4dbaa89ab0bc6": "Status line command",
   "cd726016f1362d1f": "Integriert",
+  "42a8d5a7f6959f97": [
+    "Ordne dem Verbrauch (0–100 %) Hex-Farben zu. Verkette Vergleiche oder lass das Feld für automatische Farben leer. Beispiel: ",
+    ["example"]
+  ],
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
+  "ba1e84128285f05a": "Ungültige Funktion. Automatische Farben sind aktiv.",
   "f3efa45b58f99833": "your server",
   "c3119e49b6d0d388": "Set up settings sync",
   "da61b792ca48675f": "Settings changed in two places",

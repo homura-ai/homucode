@@ -26042,6 +26042,13 @@
   "e44e5de385c00eb6": "5-hour quota pace",
   "4a821c0545309d13": "Weekly quota pace",
   "cf324974af621f31": "A longer duration makes the forecast less sensitive to recent usage.",
+  "42a8d5a7f6959f97": [
+    "Przypisz kolory szesnastkowe do procentu zużycia (0–100). Łącz porównania lub pozostaw puste pole, aby automatycznie dobierać kolory. Przykład: ",
+    ["example"]
+  ],
+  "ba1e84128285f05a": "Nieprawidłowa funkcja. Kolory są dobierane automatycznie.",
+  "6373d36242b2911b": "Resetuj kolory pasków",
+  "1792177d54522e37": "Funkcja koloru pasków",
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
   "18075df2ca08c55f": "Reset status line command to default",
   "53e4dbaa89ab0bc6": "Status line command",

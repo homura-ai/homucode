@@ -375,6 +375,10 @@ function useStatusLineQuotaSettings(environmentId: EnvironmentId) {
     config,
     (value) => value?.settings.statusLineWeeklyRateEstimator,
   );
+  const statusLineColorFunction = useAtomValue(
+    config,
+    (value) => value?.settings.statusLineColorFunction,
+  );
   const statusLineAccountNames = useAtomValue(
     config,
     (value) => value?.settings.statusLineAccountNames,
@@ -394,6 +398,7 @@ function useStatusLineQuotaSettings(environmentId: EnvironmentId) {
     statusLineWeeklyTargetPercentPerHour,
     statusLineSessionRateEstimator,
     statusLineWeeklyRateEstimator,
+    statusLineColorFunction,
     statusLineAccountNames,
     showSessionDepletionRatio,
     showWeeklyDepletionRatio,

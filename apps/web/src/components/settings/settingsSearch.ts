@@ -1181,6 +1181,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["statusline script shell json"],
   },
   {
+    id: "status-line-color-function",
+    title: msg("Bar color function"),
+    to: "/settings/homucode-appearance",
+    scope: "environment-defaults",
+    searchTerms: ["statusline usage quota threshold dial colors"],
+  },
+  {
     id: "status-line-command",
     title: msg("Status line command"),
     to: "/settings/homucode-appearance",

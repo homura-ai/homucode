@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { getBuildToolsUnavailableReason } from "@t3tools/client-runtime/feature-offers";
-import { parseStatusLineTargetRate } from "@t3tools/client-runtime/status-line";
+import {
+  STATUS_LINE_COLOR_EXAMPLE,
+  parseStatusLineColorFunction,
+  parseStatusLineTargetRate,
+} from "@t3tools/client-runtime/status-line";
 import { useGT } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS, SidebarThreadFolderStyle } from "@t3tools/contracts/settings";
 import * as Schema from "effect/Schema";
@@ -406,6 +410,8 @@ function StatusLineServerRows() {
   const updateSettings = useUpdateScopedSettings();
   const mixedSessionBurnTau = useScopedSettingsMixed(["statusLineSessionBurnTauMinutes"]);
   const mixedWeeklyBurnTau = useScopedSettingsMixed(["statusLineWeeklyBurnTauMinutes"]);
+  const mixedColors = useScopedSettingsMixed(["statusLineColorFunction"]);
+  const colorFunction = mixedColors ? "" : (settings.statusLineColorFunction ?? "");
   const mixedStatusLineCommand = useScopedSettingsMixed(["statusLineCommand"]);
   const depletionRatioDescription = gt`100% means the quota is projected to run out just at reset.`;
 
@@ -508,6 +514,41 @@ function StatusLineServerRows() {
       <StatusLineEstimatorRow setting="statusLineWeeklyRateEstimator" />
       <StatusLineTargetRateRow setting="statusLineSessionTargetPercentPerHour" />
       <StatusLineTargetRateRow setting="statusLineWeeklyTargetPercentPerHour" />
+      <SettingsRow
+        serverScoped
+        settingKeys={["statusLineColorFunction"]}
+        {...searchableSetting("status-line-color-function")}
+        description={
+          <>
+            {gt`Map percent used (0–100) to hex colors. Chain comparisons or leave blank for automatic colors. Example: ${{ example: STATUS_LINE_COLOR_EXAMPLE }}`}
+            {colorFunction && !parseStatusLineColorFunction(colorFunction) ? (
+              <span
+                role="alert"
+                className="block text-destructive"
+              >{gt`Invalid function. Automatic colors are active.`}</span>
+            ) : null}
+          </>
+        }
+        resetAction={
+          mixedColors || colorFunction ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset bar colors`}
+              onClick={() => updateSettings({ statusLineColorFunction: "" })}
+            />
+          ) : null
+        }
+        control={
+          <DraftInput
+            size="sm"
+            className="w-full sm:w-80"
+            value={colorFunction}
+            onCommit={(next) => updateSettings({ statusLineColorFunction: next.trim() })}
+            placeholder={mixedColors ? gt`Mixed` : gt`Automatic`}
+            spellCheck={false}
+            aria-label={gt`Bar color function`}
+          />
+        }
+      />
       <StatusLineCustomBarsSettings />
       <SettingsRow
         serverScoped

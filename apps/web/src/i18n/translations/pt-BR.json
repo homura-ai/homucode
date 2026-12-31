@@ -24354,6 +24354,13 @@
   "e44e5de385c00eb6": "Ritmo de consumo da cota de 5 horas",
   "4a821c0545309d13": "Ritmo de consumo da cota semanal",
   "cf324974af621f31": "Uma duração maior torna a previsão menos sensível ao uso recente.",
+  "42a8d5a7f6959f97": [
+    "Associe cores hexadecimais à porcentagem usada (0–100). Encadeie comparações ou deixe em branco para usar cores automáticas. Exemplo: ",
+    ["example"]
+  ],
+  "ba1e84128285f05a": "Função inválida. As cores automáticas estão ativas.",
+  "6373d36242b2911b": "Redefinir cores das barras",
+  "1792177d54522e37": "Função de cor das barras",
   "a68676c3120fe684": "A command that reads Claude Code's status line JSON on stdin and prints a line of text, shown in place of the dials. Leave empty for the built-in status line.",
   "18075df2ca08c55f": "Reset status line command to default",
   "53e4dbaa89ab0bc6": "Status line command",
