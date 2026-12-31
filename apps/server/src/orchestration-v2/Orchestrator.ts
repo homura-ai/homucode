@@ -9829,9 +9829,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.notification === undefined &&
       command.delegatedCompletion === undefined
     ) {
-      const head = queuedRunsInDeliveryOrder(projection).find(
-        (run) => !isAutomaticCompletionRun(projection, run),
-      );
+      const head = queuedMessageHeadForSteering(projection, dispatchMode.targetRunId);
       if (head?.autoSteer === true && head.queueHeld !== true) {
         const [headMessage] = (yield* projectionStore
           .getMessagesById(command.threadId, [head.userMessageId])
@@ -9897,6 +9895,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         pendingRuns.some(
           (run) =>
             run.steerWhenReadyRunId === undefined &&
+            run.modelCooldownUntil === undefined &&
+            !isAutomaticCompletionRun(projection, run) &&
             now - DateTime.toEpochMillis(run.requestedAt) >= QUEUED_TURN_STEER_WINDOW_MS,
         )
       ) {
@@ -9908,26 +9908,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             queuedRuns.map((run) => run.userMessageId),
           )
           .pipe(mapDispatchError(command));
-        const targetRunId = dispatchMode.targetRunId;
-        const target = projection.runs.find((run) => run.id === targetRunId);
-        const canSteerPastAutomaticRun =
-          dispatchMode.type === "steer_active" &&
-          target !== undefined &&
-          command.attachments.length === 0 &&
-          command.freshContext !== true &&
-          command.turnOnlyModelSelection !== true &&
-          parsedGoalCommand === null &&
-          !isNativeMaintenanceCommand(command) &&
-          modelSelectionsEqual(target.modelSelection, modelSelection);
         if (
           [...queuedMessages.values()].some((message) => {
             if (
-              canSteerPastAutomaticRun &&
-              (message.delegatedCompletion !== undefined || message.notification !== undefined)
+              message.createdBy !== "agent" ||
+              // Automatic wakes and completions are not messages the agent sent.
+              message.notification !== undefined ||
+              message.delegatedCompletion !== undefined
             ) {
               return false;
             }
-            if (message.createdBy !== "agent") return false;
             if (command.linkedSender !== undefined) {
               return (
                 message.linkedSender?.environmentId === command.linkedSender.environmentId &&
@@ -9987,8 +9977,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     // CLIProxyAPI cooldowns govern new model requests. A native steer submits
     // input to a turn already running on the selected model.
     const steersRunningModel =
-      command.createdBy === "user" &&
-      (retryAt !== null || cooldownQueued) &&
+      retryAt !== null &&
       steerTarget?.status === "running" &&
       steerTarget.providerInstanceId === modelSelection.instanceId &&
       steerTarget.modelSelection.model === modelSelection.model &&
@@ -10001,9 +9990,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       parsedGoalCommand === null &&
       !isNativeMaintenanceCommand(command) &&
       !haltMessage &&
-      projection.providerThreads.some(
-        (thread) => thread.id === steerTarget.providerThreadId && thread.driver === "codex",
-      ) &&
       projection.providerTurns.some(
         (turn) => turn.runAttemptId === steerTarget.activeAttemptId && turn.status === "running",
       ) &&
@@ -10011,9 +9997,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const modelCooldownUntil = steersRunningModel ? null : retryAt;
     if (
       modelCooldownUntil !== null ||
-      (cooldownQueued &&
-        (dispatchMode.type === "start_immediately" ||
-          (dispatchMode.type === "steer_active" && !steersRunningModel)))
+      (cooldownQueued && dispatchMode.type === "start_immediately")
     ) {
       dispatchMode = { type: "queue_after_active" };
     }
@@ -10730,7 +10714,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         // is promoted to a steer by AutoSteerQueuedService once the turn can take it.
         ...((command.deliveryIntent === "auto" || command.deliveryIntent === "steer") &&
         modelCooldownUntil === null &&
-        !cooldownQueued &&
         !isNativeMaintenanceCommand(command) &&
         command.notification === undefined &&
         command.delegatedCompletion === undefined &&

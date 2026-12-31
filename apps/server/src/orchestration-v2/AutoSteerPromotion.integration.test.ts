@@ -387,7 +387,7 @@ it.effect.each([
   { scenario: "incoming", input: "text", ahead: "notification" },
   { scenario: "previously queued", input: "text", ahead: "notification" },
 ] as const)(
-  "steers only plain text past a queued $ahead ($scenario, $input)",
+  "steers past a queued $ahead without trapping later steers ($scenario, $input)",
   ({ scenario, input, ahead }) =>
     Effect.gen(function* () {
       const f = yield* setup;
@@ -505,14 +505,14 @@ it.effect.each([
           });
           const afterLater = yield* f.store.getThreadProjection(f.threadId);
           assert.equal(
-            afterLater.runs.find((run) => run.userMessageId === laterMessageId)?.status,
-            "queued",
+            afterLater.messages.find((message) => message.id === laterMessageId)?.runId,
+            f.active.id,
           );
         }
       }
       const after = yield* f.store.getThreadProjection(f.threadId);
       const deliveredRunId = after.messages.find((message) => message.id === messageId)?.runId;
-      if (input === "text") {
+      if (scenario === "incoming" || input === "text") {
         assert.equal(deliveredRunId, f.active.id);
       } else {
         assert.equal(after.runs.find((run) => run.id === deliveredRunId)?.status, "queued");
@@ -677,10 +677,10 @@ it.effect.each(["steer", "auto", "stopping", "agent"] as const)(
         projection.runs.find((run) => run.userMessageId === queuedMessageId)?.modelCooldownUntil,
         retryAt,
       );
-      if (scenario === "stopping" || scenario === "agent") {
+      if (scenario === "stopping") {
         const queued = projection.runs.find((run) => run.userMessageId === messageId);
         assert.equal(queued?.status, "queued");
-        assert.equal(queued?.modelCooldownUntil, scenario === "stopping" ? retryAt : undefined);
+        assert.equal(queued?.modelCooldownUntil, retryAt);
         return;
       }
       assert.equal(projection.messages.find((row) => row.id === messageId)?.runId, f.active.id);
@@ -688,6 +688,112 @@ it.effect.each(["steer", "auto", "stopping", "agent"] as const)(
       assert.deepEqual(
         effects.map((effect) => effect.request.type),
         ["provider-turn.steer"],
+      );
+    }).pipe(
+      Effect.provide(
+        layer.pipe(
+          Layer.provide(
+            Layer.succeed(ModelCooldowns, {
+              retryAt: (_, now) => Effect.succeed(now >= cooldownStart ? retryAt : null),
+              recheck: () => Effect.undefined,
+            }),
+          ),
+        ),
+      ),
+    );
+  },
+);
+
+it.effect(
+  "promotes an agent auto send queued during setup past a cooldown-blocked run once the turn runs",
+  () => {
+    const cooldownStart = Date.parse("2026-11-21T05:00:00.000Z");
+    const retryAt = "2026-11-21T05:01:00.000Z";
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(cooldownStart);
+      const f = yield* setup;
+      // Clear seeded queued runs and move the active run back to starting (setup).
+      yield* f.events.writeWithEffects({
+        events: [
+          ...[f.first, f.second].map((run) =>
+            f.event({
+              ...f.base,
+              type: "run.updated",
+              runId: run.id,
+              payload: { ...run, status: "cancelled" },
+            }),
+          ),
+          f.event({
+            ...f.base,
+            type: "run.updated",
+            runId: f.active.id,
+            payload: { ...f.active, status: "starting" },
+          }),
+        ],
+        effects: [],
+      });
+      // Queue a cooldown-blocked user turn first.
+      yield* f.engine.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("send:setup-cooldown:user"),
+        threadId: f.threadId,
+        messageId: MessageId.make("message:setup-cooldown:user"),
+        text: "Wait for cooldown",
+        attachments: [],
+        modelSelection,
+        dispatchMode: { type: "queue_after_active" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      // Agent sends an auto message while the active run is still starting.
+      const agentMessageId = MessageId.make("message:setup-cooldown:agent");
+      yield* f.engine.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("send:setup-cooldown:agent"),
+        threadId: f.threadId,
+        messageId: agentMessageId,
+        text: "Agent update during setup",
+        attachments: [],
+        modelSelection,
+        dispatchMode: { type: "start_immediately" },
+        deliveryIntent: "auto",
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      const duringSetup = yield* f.store.getThreadProjection(f.threadId);
+      const agentQueued = duringSetup.runs.find((run) => run.userMessageId === agentMessageId);
+      assert.equal(agentQueued?.status, "queued");
+      assert.isTrue(agentQueued?.autoSteer);
+
+      // Once the active run transitions to running, AutoSteerQueuedService must select and promote it.
+      yield* f.events.writeWithEffects({
+        events: [
+          f.event({
+            ...f.base,
+            type: "run.updated",
+            runId: f.active.id,
+            payload: { ...f.active, status: "running" },
+          }),
+        ],
+        effects: [],
+      });
+      const records = yield* readAutoSteerRecords(f.store, f.threadId);
+      assert.ok(records);
+      assert.deepEqual(nextAutoSteerPromotion(records), {
+        queuedRunId: agentQueued!.id,
+        targetRunId: f.active.id,
+      });
+      yield* f.engine.dispatch({
+        type: "queued-message.promote-to-steer",
+        commandId: CommandId.make("server:auto-steer:setup-cooldown"),
+        threadId: f.threadId,
+        queuedRunId: agentQueued!.id,
+        targetRunId: f.active.id,
+      });
+      const after = yield* f.store.getThreadProjection(f.threadId);
+      assert.equal(
+        after.messages.find((message) => message.id === agentMessageId)?.runId,
+        f.active.id,
       );
     }).pipe(
       Effect.provide(
