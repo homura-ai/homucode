@@ -795,6 +795,30 @@ describe("Regressions: Steering & Stop Safety", () => {
     );
   });
 
+  it.effect("queued automatic notices do not block agent auto sends, even after 5 minutes", () => {
+    const target = Thread.ref("notice-does-not-block-auto-steer");
+    const agent = { createdBy: "agent", creationSource: "mcp", deliveryIntent: "auto" } as const;
+    return story(
+      Story.runningTurn(target, "first"),
+      Story.when(
+        Thread.queue(target, "PR checks finished", {
+          createdBy: "agent",
+          creationSource: "server",
+          notification: {
+            source: { kind: "monitor" },
+            outcome: "completed",
+            summary: "PR checks finished",
+          },
+        }),
+      ),
+      Story.advance("5 minutes"),
+      Story.when(Thread.send(target, "urgent update", agent)),
+      Story.call(Provider.steerTurn, { threadId: target, text: /urgent update$/ }),
+      Story.succeed(Provider.steerTurn),
+      Story.runs(target, ["running", "queued"]),
+    );
+  });
+
   it.effect("[PR #16926] refuses explicit steers after Stop and queues a composer steer", () => {
     const t1 = Thread.ref("no-steer-after-stop");
     return story(

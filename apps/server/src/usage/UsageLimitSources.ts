@@ -464,9 +464,9 @@ export const make = Effect.gen(function* () {
           cliproxyEndpoint(source.url).endpoint === endpoint,
       );
       const config = matches.length === 1 ? matches[0] : undefined;
-      if (config === undefined) return undefined;
+      if (config === undefined) return null;
       const managementKey = yield* readManagementKey(config);
-      if (managementKey.length === 0) return undefined;
+      if (managementKey.length === 0) return null;
       return yield* api.recheckCodexCooldown({ url: config.url, managementKey }, model);
     },
     Effect.timeout("5 seconds"),
@@ -711,7 +711,7 @@ export class ModelCooldowns extends Context.Reference<{
 }>("t3/usage/ModelCooldowns", {
   defaultValue: () => ({
     retryAt: () => Effect.succeed(null),
-    recheck: () => Effect.undefined,
+    recheck: () => Effect.succeed(null),
   }),
 }) {}
 
@@ -738,7 +738,7 @@ export const layerModelCooldowns = Layer.effect(
       }),
       recheck: Effect.fn("ModelCooldowns.recheck")(function* (selection) {
         const endpoint = yield* endpointFor(selection);
-        if (endpoint === undefined) return undefined;
+        if (endpoint === undefined) return null;
         return yield* sources.recheckCodexCooldown(endpoint, selection.model);
       }),
     };

@@ -36,9 +36,11 @@ export function queuedMessageHeadForSteering(
 ): OrchestrationV2Run | undefined {
   const ordered = queuedRunsInDeliveryOrder(projection);
   const head = ordered[0];
-  if (head === undefined || !isAutomaticCompletionRun(projection, head)) return head;
+  const skipsForSteering = (run: OrchestrationV2Run) =>
+    isAutomaticCompletionRun(projection, run) || run.modelCooldownUntil !== undefined;
+  if (head === undefined || !skipsForSteering(head)) return head;
 
-  const candidate = ordered.find((run) => !isAutomaticCompletionRun(projection, run));
+  const candidate = ordered.find((run) => !skipsForSteering(run));
   const message = projection.messages.find((message) => message.id === candidate?.userMessageId);
   const target = projection.runs.find((run) => run.id === targetRunId);
   if (candidate === undefined || target === undefined || message?.attachments.length !== 0) {

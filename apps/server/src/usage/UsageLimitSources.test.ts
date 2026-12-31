@@ -1108,3 +1108,21 @@ it.effect(
     );
   },
 );
+
+it.effect("recheckCodexCooldown returns null when no enabled CLIProxyAPI source matches", () =>
+  Effect.gen(function* () {
+    const sources = yield* UsageLimitSources.make;
+    expect(
+      yield* sources.recheckCodexCooldown("http://127.0.0.1:9999", "gpt-6.3-astra"),
+    ).toBeNull();
+  }).pipe(
+    Effect.provide(
+      layerUsageTestEnv(
+        { usageLimitSources: {} },
+        HttpClient.make((request) =>
+          Effect.succeed(HttpClientResponse.fromWeb(request, Response.json({}))),
+        ),
+      ),
+    ),
+  ),
+);
