@@ -407,6 +407,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "queue-steer",
   ),
   t3_queue_start: tool(["Start", "Starting", "Started", "a queued message"], "queue-start"),
+  t3_queue_hold: tool(["Hold", "Holding", "Held", "a queued message"], "queue-edit"),
   t3_queue_resume: tool(["Resume", "Resuming", "Resumed", "the queue"], "queue-start"),
   t3_pending_request_list: tool(
     ["List", "Listing", "Listed", "pending questions"],

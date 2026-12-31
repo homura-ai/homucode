@@ -46,6 +46,7 @@ export function nextAutoSteerPromotion(projection: {
     head === undefined ||
     head.autoSteer !== true ||
     head.queueHeld === true ||
+    head.editHeld === true ||
     // Host status-check continuations must reach their own startup guard, never steer.
     head.restartContinuationOfRunId !== undefined ||
     // Retirement fences (added by the role-retirement release); absent fields read as unset.

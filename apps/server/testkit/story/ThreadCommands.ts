@@ -380,6 +380,7 @@ export const Thread = {
       readonly text: string;
       readonly modelSelection?: ModelSelection;
       readonly attachments?: ReadonlyArray<ChatAttachment>;
+      readonly editHolder?: string;
     },
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
@@ -398,6 +399,55 @@ export const Thread = {
         text: input.text,
         ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
         ...(input.attachments === undefined ? {} : { attachments: [...input.attachments] }),
+        ...(input.editHolder === undefined ? {} : { editHolder: input.editHolder }),
+      };
+    }),
+  }),
+
+  holdQueuedRun: (
+    threadId: ThreadId,
+    indexOrRunId: number | RunId = 0,
+    held = true,
+  ): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `queued-run.hold ${held ? "on" : "off"} (${String(indexOrRunId)})`,
+    threadId,
+    build: Effect.fn("Story.Thread.holdQueuedRun")(function* (ctx, tid) {
+      const runId = yield* orFail(
+        queuedRunId(yield* projectionOf(ctx.orchestrator, tid), indexOrRunId),
+        `Thread.holdQueuedRun: no queued run ${String(indexOrRunId)} on ${tid}`,
+      );
+      return {
+        type: "queued-run.hold" as const,
+        commandId: ctx.nextCommandId("hold-queued-run"),
+        threadId: tid,
+        runId,
+        held,
+      };
+    }),
+  }),
+
+  holdQueued: (
+    threadId: ThreadId,
+    indexOrRunId: number | RunId = 0,
+    held = true,
+    holder?: string,
+  ): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `queued-run.edit-hold ${held ? "on" : "off"} (${String(indexOrRunId)})`,
+    threadId,
+    build: Effect.fn("Story.Thread.holdQueued")(function* (ctx, tid) {
+      const runId = yield* orFail(
+        queuedRunId(yield* projectionOf(ctx.orchestrator, tid), indexOrRunId),
+        `Thread.holdQueued: no queued run ${String(indexOrRunId)} on ${tid}`,
+      );
+      return {
+        type: "queued-run.edit-hold" as const,
+        commandId: ctx.nextCommandId("hold-queued"),
+        threadId: tid,
+        runId,
+        held,
+        ...(holder === undefined ? {} : { holder }),
       };
     }),
   }),

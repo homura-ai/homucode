@@ -698,10 +698,24 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     writesThread((input) =>
       Effect.gen(function* () {
         if (input.action === "resume") {
-          return yield* dispatch(input.threadId, (common) => ({ ...common, type: "queue.resume" }));
+          return input.queuedRunId === undefined
+            ? yield* dispatch(input.threadId, (common) => ({ ...common, type: "queue.resume" }))
+            : yield* dispatch(input.threadId, (common) => ({
+                ...common,
+                type: "queued-run.hold",
+                runId: input.queuedRunId!,
+                held: false,
+              }));
         }
         const runId = yield* required(input.queuedRunId, "queuedRunId");
         switch (input.action) {
+          case "hold":
+            return yield* dispatch(input.threadId, (common) => ({
+              ...common,
+              type: "queued-run.hold",
+              runId,
+              held: true,
+            }));
           case "start":
             return yield* dispatch(input.threadId, (common) => ({
               ...common,

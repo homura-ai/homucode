@@ -37,6 +37,7 @@ import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope, useScheduledTaskTitle } from "../../state/server.ts";
 import {
   beginQueuedRunEdit,
+  holdQueuedRun,
   isQueuedRunEditSaving,
   removeQueuedRun,
   reorderQueuedRun,
@@ -57,7 +58,7 @@ import { useMissingWorkspace } from "./useThreadWorkspace.ts";
 
 type QueueTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
-type QueueAction = "steer" | "edit" | "moveUp" | "moveDown" | "remove";
+type QueueAction = "steer" | "hold" | "resume" | "edit" | "moveUp" | "moveDown" | "remove";
 
 const targetAtom = Atom.make<QueueTarget | null>(null).pipe(Atom.keepAlive);
 
@@ -153,7 +154,7 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
           ),
         ],
       );
-      beginQueuedRunEdit(target, {
+      const begun = await beginQueuedRunEdit(target, {
         runId,
         messageId: entry.messageId,
         originalText,
@@ -164,20 +165,30 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
           ? (thread?.projection.thread.modelSelection ?? entry.run.modelSelection)
           : entry.run.modelSelection,
       });
+      if (!begun) return;
       uikit().dismissSheet();
       return;
     }
     const beforeRunId = movesFor(index).find(({ id }) => id === action)?.beforeRunId;
-    if (action !== "steer" && action !== "remove" && beforeRunId === undefined) return;
+    if (
+      action !== "steer" &&
+      action !== "hold" &&
+      action !== "resume" &&
+      action !== "remove" &&
+      beforeRunId === undefined
+    )
+      return;
     if (action === "steer" && workspaceMissing) return;
     setBusyRunId(runId);
     setFailure(null);
     const result =
       beforeRunId !== undefined
         ? await reorderQueuedRun(target, runId, beforeRunId)
-        : action === "remove"
-          ? await removeQueuedRun(target, runId)
-          : await sendQueuedRunNow(target, runId);
+        : action === "hold" || action === "resume"
+          ? await holdQueuedRun(target, runId, action === "hold")
+          : action === "remove"
+            ? await removeQueuedRun(target, runId)
+            : await sendQueuedRunNow(target, runId);
     setBusyRunId(null);
     if (action !== "remove" && result?._tag === "Failure") {
       const reason = Cause.pretty(result.cause).split("\n")[0] ?? mNow(msg("Try again."));
@@ -302,6 +313,22 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                       msg({ context: "status badge on the queued message being edited" })`Editing`,
                     ).toLocaleUpperCase()}
                   </Text>
+                ) : run.editHeld === true ? (
+                  <Text fontSize={11} color={theme.muted}>
+                    {m(
+                      msg({
+                        context: "status badge on a queued message another edit holds back",
+                      })`Held for editing`,
+                    ).toLocaleUpperCase()}
+                  </Text>
+                ) : run.queueHeld === true ? (
+                  <Text fontSize={11} color={theme.muted}>
+                    {m(
+                      msg({
+                        context: "status badge on a manually held queued message",
+                      })`Held`,
+                    ).toLocaleUpperCase()}
+                  </Text>
                 ) : null}
                 <MenuOverlay
                   accessibilityTitle={m(msg`Actions for queued message ${{ number: index + 1 }}`)}
@@ -326,6 +353,17 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                       group: "",
                       on: false,
                     })),
+                    {
+                      id: run.queueHeld === true ? "resume" : "hold",
+                      title:
+                        run.queueHeld === true
+                          ? m(msg({ context: "verb, menu action" })`Resume`)
+                          : m(msg({ context: "verb, menu action" })`Hold`),
+                      systemImage: run.queueHeld === true ? "play" : "pause",
+                      disabled: busy || isEditing,
+                      group: "",
+                      on: false,
+                    },
                     {
                       id: "edit",
                       title: m(msg({ context: "verb, menu action" })`Edit`),

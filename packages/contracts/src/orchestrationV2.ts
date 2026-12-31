@@ -1035,6 +1035,12 @@ export const OrchestrationV2Run = Schema.Struct({
   status: OrchestrationV2RunStatus,
   queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
   queueHeld: Schema.optional(Schema.Boolean),
+  /** True when the user explicitly held this queued message; preserved across unrelated sends. */
+  manualHold: Schema.optional(Schema.Boolean),
+  /** A client is editing this queued message; the queue waits at it until the edit ends. */
+  editHeld: Schema.optional(Schema.Boolean),
+  /** The connection whose edit set `editHeld`. */
+  editHolder: Schema.optional(Schema.String),
   modelCooldownUntil: Schema.optional(IsoDateTime),
   memoryWaiting: Schema.optional(Schema.Boolean),
   /** Sent to steer (auto/steer) but queued only because the turn could not take a steer yet. */
@@ -4174,6 +4180,22 @@ export const OrchestrationV2Command = Schema.Union([
     runId: RunId,
   }),
   Schema.Struct({
+    type: Schema.Literal("queued-run.hold"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    held: Schema.Boolean,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("queued-run.edit-hold"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    runId: RunId,
+    held: Schema.Boolean,
+    /** Set by the server: the sender's connection. A release that names one ends only its hold. */
+    holder: Schema.optional(Schema.String),
+  }),
+  Schema.Struct({
     type: Schema.Literal("queued-run.edit"),
     modelSelection: Schema.optional(ModelSelection),
     context: Schema.optional(OrchestrationMessageContext),
@@ -4183,6 +4205,8 @@ export const OrchestrationV2Command = Schema.Union([
     text: Schema.String,
     // Replaces all attachments; absent preserves them for older clients editing text.
     attachments: Schema.optional(Schema.Array(ChatAttachment)),
+    /** Set by the server: the sender's connection. Required to save while another edit holds it. */
+    editHolder: Schema.optional(Schema.String),
   }),
   Schema.Struct({
     type: Schema.Literal("runtime-request.respond"),
