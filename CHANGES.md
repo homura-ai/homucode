@@ -56,6 +56,8 @@ Everything HomuCode changes compared to upstream [T3 Code](https://github.com/pi
 
 - **Steers stay steers.** Steers from users and agents reach the running turn instead of being moved to the queue behind automatic notices, cooldown-queued runs, or mobile setup transitions.
 
+- **Hold and edit queued messages and unsent steers.** Queued messages and unsent steers can be manually held and resumed on web, desktop, mobile, and through `t3_queue`, and opening Edit holds the message on the server so it cannot send or steer while you edit it.
+
 - **Provider switch context.** The handoff names the source run’s model and the destination run’s selected model. When the source provider reports which model ran, the handoff uses that identifier.
 
 - **Claude context after Resume.** Stopping a resumed Claude turn before it answers preserves the conversation for the next turn.

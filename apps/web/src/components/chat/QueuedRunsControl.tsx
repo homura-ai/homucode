@@ -37,7 +37,9 @@ import {
   ChevronUpIcon,
   Clock3Icon,
   MessagesSquareIcon,
+  PauseIcon,
   PencilIcon,
+  PlayIcon,
   XIcon,
 } from "lucide-react";
 import * as DateTime from "effect/DateTime";
@@ -156,6 +158,7 @@ export function QueuedRunsControl({
   });
   const resume = useAtomCommand(threadEnvironment.resumeThreadQueue);
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun);
+  const hold = useAtomCommand(threadEnvironment.holdQueuedRun, { reportFailure: false });
   const reorder = useAtomCommand(threadEnvironment.reorderQueuedRun);
   const [showAll, setShowAll] = useState(false);
   const queueListId = useId();
@@ -201,6 +204,9 @@ export function QueuedRunsControl({
       startsOwnTurn: queued[serverIndex]!.startsOwnTurn,
       modelCooldownUntil: run.modelCooldownUntil,
       stopBlocksPromotion: queued[serverIndex]!.stopBlocksPromotion,
+      queueHeld: run.queueHeld === true,
+      editHeld: run.editHeld === true,
+      isSteer: run.autoSteer === true || run.steerWhenReadyRunId !== undefined,
       serverIndex,
       text,
       // A guest's message keeps the guest's words; the owner can cancel it, not rewrite it.
@@ -226,6 +232,9 @@ export function QueuedRunsControl({
       startsOwnTurn: false,
       modelCooldownUntil: undefined,
       stopBlocksPromotion: false,
+      queueHeld: false,
+      editHeld: false,
+      isSteer: false,
       serverIndex: null,
       text: message.text,
       editable: true,
@@ -374,6 +383,23 @@ export function QueuedRunsControl({
       input: { threadId: props.threadId, runId },
     });
     setBusyRunId(null);
+  };
+
+  const toggleHold = async (runId: RunId, held: boolean) => {
+    setBusyRunId(runId);
+    const result = await hold({
+      environmentId: props.environmentId,
+      input: { threadId: props.threadId, runId, held },
+    });
+    setBusyRunId(null);
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      toastManager.add({
+        type: "error",
+        title:
+          errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
+          messages(msg("An error occurred.")),
+      });
+    }
   };
 
   const collapsible = items.length > QUEUE_VISIBLE_ROWS;
@@ -550,6 +576,18 @@ export function QueuedRunsControl({
                         : gt`Saving`}
                   </span>
                 ) : null}
+                {/* Held by an edit open on another client. */}
+                {item.editHeld && !isEditing ? (
+                  <span className="px-1">
+                    <T>Held for editing</T>
+                  </span>
+                ) : item.queueHeld && !isEditing ? (
+                  <span className="px-1">{item.isSteer ? <T>Steer · Held</T> : <T>Held</T>}</span>
+                ) : item.isSteer && !isEditing ? (
+                  <span className="px-1">
+                    <T>Steer</T>
+                  </span>
+                ) : null}
                 {isEditing ? (
                   <>
                     <span className="px-1 text-foreground">
@@ -567,6 +605,40 @@ export function QueuedRunsControl({
                   </>
                 ) : (
                   <>
+                    {item.runId !== null && !item.pending ? (
+                      <SharedTooltipTrigger
+                        render={
+                          <Button
+                            size="icon-xs"
+                            variant="ghost-muted"
+                            aria-label={
+                              item.queueHeld
+                                ? item.isSteer
+                                  ? gt`Resume steer`
+                                  : gt`Resume queued message`
+                                : item.isSteer
+                                  ? gt`Hold steer`
+                                  : gt`Hold queued message`
+                            }
+                            disabled={busyRunId !== null}
+                            onClick={() => {
+                              if (item.runId !== null) void toggleHold(item.runId, !item.queueHeld);
+                            }}
+                          />
+                        }
+                        label={
+                          item.queueHeld
+                            ? item.isSteer
+                              ? gt`Resume steer`
+                              : gt`Resume queued message`
+                            : item.isSteer
+                              ? gt`Hold steer`
+                              : gt`Hold queued message`
+                        }
+                      >
+                        {item.queueHeld ? <PlayIcon /> : <PauseIcon />}
+                      </SharedTooltipTrigger>
+                    ) : null}
                     {/* The span keeps the tooltip, and its reason, on a disabled button. */}
                     <SharedTooltipTrigger
                       render={<span className="flex shrink-0" />}

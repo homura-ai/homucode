@@ -74,6 +74,7 @@ import {
   type GitRunStackedActionInput,
   type GitRunStackedActionResult,
   type MessageId,
+  type RunId,
   type AcpRegistryDisableProviderInput,
   type AcpRegistryListProvidersInput,
   type AcpRegistrySetProviderInput,
@@ -3233,6 +3234,50 @@ export const layerOrchestrationDispatchWsRpc = (options: {
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
+      const orchestrationEngine = yield* Orchestrator.OrchestratorV2;
+      const random = yield* SecureRandom.SecureRandom;
+      // An edit hold lasts only while the socket that set it is open: a client that reloads, quits
+      // or loses its connection mid-edit must not leave the queue waiting.
+      const editHolds = yield* Ref.make(
+        new Map<
+          string,
+          { readonly threadId: ThreadId; readonly runId: RunId; readonly generation: number }
+        >(),
+      );
+      const editHoldKey = (threadId: ThreadId, runId: RunId) => `${threadId}\0${runId}`;
+      let nextEditHoldGen = 0;
+      const socketClosed = yield* Ref.make(false);
+      const editHolder = yield* random.uuidV4();
+      const releaseEditHoldForSocket = (runId: RunId, threadId: ThreadId) =>
+        random.uuidV4().pipe(
+          Effect.orDie,
+          Effect.map((id) => CommandId.make(`server:release-edit-hold:${id}`)),
+          Effect.flatMap((commandId) =>
+            orchestrationEngine.dispatch({
+              type: "queued-run.edit-hold",
+              commandId,
+              threadId,
+              runId,
+              held: false,
+              holder: editHolder,
+            }),
+          ),
+          Effect.ignore,
+        );
+      yield* Effect.addFinalizer(() =>
+        Ref.set(socketClosed, true).pipe(
+          Effect.andThen(Ref.get(editHolds)),
+          Effect.flatMap((holds) =>
+            Effect.forEach(
+              holds.values(),
+              ({ runId, threadId }) => releaseEditHoldForSocket(runId, threadId),
+              {
+                discard: true,
+              },
+            ),
+          ),
+        ),
+      );
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
         const usage = commandFeatureUsage(command);
         return Effect.all(
@@ -3271,6 +3316,22 @@ export const layerOrchestrationDispatchWsRpc = (options: {
           }).pipe(
             Effect.andThen(
               Effect.gen(function* () {
+                const editHoldGen = command.type === "queued-run.edit-hold" ? ++nextEditHoldGen : 0;
+                const holdKey =
+                  command.type === "queued-run.edit-hold"
+                    ? editHoldKey(command.threadId, command.runId)
+                    : "";
+                if (command.type === "queued-run.edit-hold" && command.held) {
+                  yield* Ref.update(editHolds, (holds) => {
+                    const next = new Map(holds);
+                    next.set(holdKey, {
+                      threadId: command.threadId,
+                      runId: command.runId,
+                      generation: editHoldGen,
+                    });
+                    return next;
+                  });
+                }
                 const settings = yield* serverSettings.getSettings;
                 const namedSentFrom = withDeviceName(
                   rawSentFrom,
@@ -3284,7 +3345,14 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                         withConnectionSentFrom(
                           ThreadManagementService.withCreationProvenance(
                             withClientStopReason(
-                              withClientStopScope(command, settings.stopThreadSubagents),
+                              withClientStopScope(
+                                command.type === "queued-run.edit-hold"
+                                  ? { ...command, holder: editHolder }
+                                  : command.type === "queued-run.edit"
+                                    ? { ...command, editHolder }
+                                    : command,
+                                settings.stopThreadSubagents,
+                              ),
                               namedSentFrom,
                             ),
                             {
@@ -3307,6 +3375,40 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                         },
                       )
                   ).pipe(
+                    Effect.tap(() =>
+                      command.type === "queued-run.edit-hold"
+                        ? !command.held
+                          ? Ref.update(editHolds, (holds) => {
+                              const current = holds.get(holdKey);
+                              if (current === undefined || current.generation > editHoldGen) {
+                                return holds;
+                              }
+                              const next = new Map(holds);
+                              next.delete(holdKey);
+                              return next;
+                            })
+                          : Ref.update(editHolds, (holds) => {
+                              const current = holds.get(holdKey);
+                              if (current !== undefined && current.generation >= editHoldGen) {
+                                return holds;
+                              }
+                              const next = new Map(holds);
+                              next.set(holdKey, {
+                                threadId: command.threadId,
+                                runId: command.runId,
+                                generation: editHoldGen,
+                              });
+                              return next;
+                            }).pipe(
+                              Effect.andThen(Ref.get(socketClosed)),
+                              Effect.flatMap((closed) =>
+                                closed
+                                  ? releaseEditHoldForSocket(command.runId, command.threadId)
+                                  : Effect.void,
+                              ),
+                            )
+                        : Effect.void,
+                    ),
                     Effect.provide(intakeContext),
                     Effect.provideService(
                       CanRememberProjectApproval,

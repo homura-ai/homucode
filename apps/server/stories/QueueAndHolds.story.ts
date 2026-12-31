@@ -318,4 +318,111 @@ describe("Spec: Queue and Holds", () => {
       Story.runs(t1, ["completed", "completed", "cancelled"]),
     );
   });
+
+  it.effect(
+    "holds a queued message manually until resumed, and preserves it across unrelated sends",
+    () => {
+      const story = Story.make({ name: "queue-manual-hold" });
+      const t1 = Thread.ref("queue-manual-hold");
+      return story(
+        Story.runningTurn(t1, "active"),
+        Story.when(Thread.queue(t1, "first"), Thread.queue(t1, "second")),
+        Story.when(Thread.holdQueuedRun(t1, 0, true)),
+        Story.runs(t1, ["running", "queued:held", "queued"]),
+        // Sending another queued message preserves the manual hold on "first" and does not inherit it.
+        Story.when(Thread.queue(t1, "third")),
+        Story.runs(t1, ["running", "queued:held", "queued", "queued"]),
+        // Completing the active turn skips the manually held message and runs the unheld ones.
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.turnStarts(t1, "second"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.turnStarts(t1, "third"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "queued:held", "completed", "completed"]),
+        // Edit works while held and keeps the manual hold intact.
+        Story.when(Thread.editQueued(t1, 0, { text: "first edited" })),
+        Story.runs(t1, ["completed", "queued:held", "completed", "completed"]),
+        // Releasing the manual hold starts the edited message immediately.
+        Story.when(Thread.holdQueuedRun(t1, 0, false)),
+        Story.turnStarts(t1, "first edited"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "completed", "completed", "completed"]),
+      );
+    },
+  );
+
+  it.effect(
+    "holds a parked steer when held manually or for editing, then steers on release",
+    () => {
+      const story = Story.make({ name: "steer-manual-and-edit-hold" });
+      const t1 = Thread.ref("steer-manual-and-edit-hold");
+      return story(
+        Story.when(Thread.create(t1)),
+        Story.when(Thread.send(t1, "first")),
+        Story.call(story.providers.codex.startTurn, { threadId: t1, text: "first" }),
+        // Steer sent while the turn is starting parks with steerWhenReadyRunId.
+        Story.when(Thread.steer(t1, "parked steer")),
+        Story.when(Thread.holdQueuedRun(t1, 0, true)),
+        Story.succeed(story.providers.codex.startTurn),
+        Story.emit(Provider.turnRunning(t1)),
+        // Because it is manually held, it does not steer when the turn starts running.
+        Story.runs(t1, ["running", "queued:held"]),
+        // Edit while held, then release the manual hold -> steers into the running turn.
+        Story.when(Thread.holdQueued(t1, 0, true, "conn-a")),
+        Story.when(Thread.editQueued(t1, 0, { text: "edited steer", editHolder: "conn-a" })),
+        Story.runs(t1, ["running", "queued:held"]),
+        Story.when(Thread.holdQueuedRun(t1, 0, false)),
+        Story.call(story.providers.codex.steerTurn, { threadId: t1, text: "edited steer" }),
+        Story.succeed(story.providers.codex.steerTurn),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "cancelled"]),
+      );
+    },
+  );
+
+  it.effect(
+    "holds a queued message while edited, rejects conflicting saves, and releases on owner save",
+    () => {
+      const story = Story.make({ name: "queue-edit-hold" });
+      const t1 = Thread.ref("queue-edit-hold");
+      return story(
+        Story.runningTurn(t1, "active"),
+        Story.when(Thread.queue(t1, "original")),
+        Story.when(Thread.holdQueued(t1, 0, true, "conn-a")),
+        // A second editor or conflicting save is refused while the first holds it.
+        Story.when(Thread.holdQueued(t1, 0, true, "conn-b")),
+        Story.rejected("OrchestratorDispatchError", /already being edited/),
+        Story.when(Thread.editQueued(t1, 0, { text: "from-other", editHolder: "conn-b" })),
+        Story.rejected("OrchestratorCommandRejectedError", /currently being edited/),
+        // The running turn ends, but the edit-held message waits.
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "queued"]),
+        // Owner save clears the edit hold and starts the edited message.
+        Story.when(Thread.editQueued(t1, 0, { text: "edited", editHolder: "conn-a" })),
+        Story.turnStarts(t1, "edited"),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.runs(t1, ["completed", "completed"]),
+      );
+    },
+  );
+
+  it.effect("a connection that already saved its edit cannot release a later editor's hold", () => {
+    const story = Story.make({ name: "queue-edit-hold-owner" });
+    const t1 = Thread.ref("queue-edit-hold-owner");
+    return story(
+      Story.runningTurn(t1, "active"),
+      Story.when(Thread.queue(t1, "original")),
+      Story.when(Thread.holdQueued(t1, 0, true, "conn-a")),
+      Story.when(Thread.editQueued(t1, 0, { text: "from-a", editHolder: "conn-a" })),
+      Story.when(Thread.holdQueued(t1, 0, true, "conn-b")),
+      // conn-a disconnecting sends a release with its holder id; conn-b's hold stays.
+      Story.when(Thread.holdQueued(t1, 0, false, "conn-a")),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.runs(t1, ["completed", "queued"]),
+      Story.when(Thread.editQueued(t1, 0, { text: "from-b", editHolder: "conn-b" })),
+      Story.turnStarts(t1, "from-b"),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.runs(t1, ["completed", "completed"]),
+    );
+  });
 });

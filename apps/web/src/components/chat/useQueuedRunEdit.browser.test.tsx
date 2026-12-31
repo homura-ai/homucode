@@ -50,6 +50,9 @@ const mocks = await vi.hoisted(async () => {
     promoteCommand: {},
     cancelQueuedRun: vi.fn<(value: unknown) => Promise<{ readonly _tag: "Success" | "Failure" }>>(),
     cancelCommand: {},
+    holdQueuedRun:
+      vi.fn<(value: unknown) => Promise<{ readonly _tag: "Success"; readonly value: boolean }>>(),
+    holdCommand: {},
     // The projection's runs per thread, written by each test to stand in for the server.
     threadRuns: Atom.family((_key: string) =>
       Atom.make<ReadonlyArray<RunStatus> | null>(null).pipe(Atom.keepAlive),
@@ -63,7 +66,9 @@ vi.mock("../../state/use-atom-command", () => ({
       ? mocks.promoteQueuedRun
       : command === mocks.cancelCommand
         ? mocks.cancelQueuedRun
-        : mocks.editQueuedRun,
+        : command === mocks.holdCommand
+          ? mocks.holdQueuedRun
+          : mocks.editQueuedRun,
 }));
 
 vi.mock("../../hooks/useSettings", () => ({
@@ -81,6 +86,7 @@ vi.mock("../../state/threads", async () => {
       editQueuedRun: {},
       promoteQueuedRun: mocks.promoteCommand,
       cancelQueuedRun: mocks.cancelCommand,
+      holdQueuedRunForEdit: mocks.holdCommand,
     },
     environmentThreadDetails: {
       statusAtom: () => Atom.make("ready"),
@@ -235,6 +241,7 @@ function setup() {
   mocks.editQueuedRun.mockReset();
   mocks.promoteQueuedRun.mockReset();
   mocks.cancelQueuedRun.mockReset();
+  mocks.holdQueuedRun.mockReset().mockResolvedValue({ _tag: "Success", value: true });
   useAttachmentUploadStore.setState({ uploadsByImageId: {} });
   useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
   setRuns(THREAD_A, "queued");
