@@ -674,6 +674,30 @@ export function hubPoolResetAt(
   return earliest === null ? null : DateTime.formatIso(DateTime.makeUnsafe(earliest));
 }
 
+/** Whether a reading taken after `since` shows a routed account with room for the model. */
+export function hubPoolHasRoom(
+  source: UsageLimitSourceSnapshot,
+  driver: ProviderDriverKind,
+  model: string,
+  since: number,
+  now: number,
+): boolean {
+  return source.accounts
+    .filter(hubRoutes([source], driver, model))
+    .some(
+      ({ usageLimits }) =>
+        !usageLimits.unavailable &&
+        Date.parse(usageLimits.checkedAt) > since &&
+        usageLimits.windows.length > 0 &&
+        !usageLimits.windows.some(
+          (window) =>
+            window.usedPercent >= 100 &&
+            windowLimitsModel(window, model) &&
+            !(Date.parse(window.resetsAt ?? "") <= now),
+        ),
+    );
+}
+
 export class UsageLimitResetFallback extends Context.Reference<{
   readonly resetAt: (
     driver: ProviderDriverKind,
@@ -708,12 +732,20 @@ export const layerResetFallback = Layer.effect(
 export class ModelCooldowns extends Context.Reference<{
   readonly retryAt: (selection: ModelSelection, now: number) => Effect.Effect<string | null>;
   readonly recheck: (selection: ModelSelection) => Effect.Effect<string | null | undefined>;
+  /** True only when the instance's hub confirms an account can serve the model after `since`. */
+  readonly hubHasRoom: (
+    selection: Pick<ModelSelection, "instanceId" | "model">,
+    since: number,
+  ) => Effect.Effect<boolean>;
 }>("t3/usage/ModelCooldowns", {
   defaultValue: () => ({
     retryAt: () => Effect.succeed(null),
     recheck: () => Effect.succeed(null),
+    hubHasRoom: () => Effect.succeed(false),
   }),
 }) {}
+
+const HUB_ROOM_READING_MAX_AGE_MS = 60_000;
 
 export const layerModelCooldowns = Layer.effect(
   ModelCooldowns,
@@ -740,6 +772,27 @@ export const layerModelCooldowns = Layer.effect(
         const endpoint = yield* endpointFor(selection);
         if (endpoint === undefined) return null;
         return yield* sources.recheckCodexCooldown(endpoint, selection.model);
+      }),
+      hubHasRoom: Effect.fn("ModelCooldowns.hubHasRoom")(function* (selection, since) {
+        const instance = yield* instances.getInstance(selection.instanceId);
+        const endpoint = instance && (yield* instance.snapshot.getSnapshot).auth.endpoint;
+        if (!instance || endpoint === undefined) return false;
+        const readSource = Effect.map(sources.current, (current) =>
+          usageLimitSourceAtEndpoint(current, endpoint, { useProviderRoute: true }),
+        );
+        const source = yield* readSource;
+        if (source?.kind !== "cliproxy") return false;
+        // The hub routes Codex by its own timers, which a quota reading does not clear.
+        if (instance.driverKind === "codex")
+          return (yield* sources.recheckCodexCooldown(endpoint, selection.model)) === null;
+        const now = DateTime.toEpochMillis(yield* DateTime.now);
+        if (now - Date.parse(source.checkedAt) >= HUB_ROOM_READING_MAX_AGE_MS)
+          yield* sources.refresh.pipe(Effect.timeout("5 seconds"), Effect.ignore);
+        const latest = yield* readSource;
+        return (
+          latest !== undefined &&
+          hubPoolHasRoom(latest, instance.driverKind, selection.model, since, now)
+        );
       }),
     };
   }),

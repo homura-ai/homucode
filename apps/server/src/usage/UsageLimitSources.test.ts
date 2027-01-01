@@ -34,6 +34,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
+import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as UsageLimitSources from "./UsageLimitSources.ts";
@@ -555,6 +556,7 @@ const spent = (id: string, hours: number): ServerProviderUsageWindow => ({
   usedPercent: 100,
   resetsAt: at(hours),
 });
+const room = (id: string): ServerProviderUsageWindow => ({ ...spent(id, 1), usedPercent: 40 });
 const hub = (
   accounts: ReadonlyArray<{
     driver?: string;
@@ -640,6 +642,102 @@ it.each([
     ),
   ).toBe(expected);
 });
+
+it.each([
+  {
+    name: "another account has room",
+    accounts: [{ windows: [spent("five_hour", 1)] }, { windows: [room("five_hour")] }],
+    since: NOW - 1,
+    expected: true,
+  },
+  {
+    name: "every account is spent",
+    accounts: [{ windows: [spent("five_hour", 1)] }, { windows: [spent("five_hour", 2)] }],
+    since: NOW - 1,
+    expected: false,
+  },
+  {
+    name: "the reading predates the limit",
+    accounts: [{ windows: [room("five_hour")] }],
+    since: NOW,
+    expected: false,
+  },
+  {
+    name: "the accounts could not be read",
+    accounts: [{ unavailable: true as const }, { windows: [] }],
+    since: NOW - 1,
+    expected: false,
+  },
+])("hub pool room: $name", ({ accounts, since, expected }) => {
+  expect(
+    UsageLimitSources.hubPoolHasRoom(
+      hub(accounts),
+      ProviderDriverKind.make("claudeAgent"),
+      "claude-haiku-5-5",
+      since,
+      NOW,
+    ),
+  ).toBe(expected);
+});
+
+it.effect("hub room follows Codex timers, and other providers' fresh readings by route", () =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(NOW);
+    let cooldown: string | null | undefined = at(3);
+    const endpoints = { codex: "http://codex.test", claudeAgent: "http://claude.test" };
+    const sources = [
+      { ...hub([]), endpoint: endpoints.codex },
+      {
+        ...hub([{ windows: [room("five_hour")] }]),
+        endpoint: "http://quota-adapter.test",
+        providerRoute: endpoints.claudeAgent,
+      },
+    ];
+    const check = (driver: keyof typeof endpoints | "direct") =>
+      UsageLimitSources.ModelCooldowns.pipe(
+        Effect.flatMap((cooldowns) =>
+          cooldowns.hubHasRoom(
+            { instanceId: ProviderInstanceId.make(driver), model: "claude-haiku-5-5" },
+            NOW - 1,
+          ),
+        ),
+        Effect.provide(
+          UsageLimitSources.layerModelCooldowns.pipe(
+            Layer.provide(
+              Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)({
+                getInstance: (id) =>
+                  Effect.succeed({
+                    driverKind: ProviderDriverKind.make(id === "direct" ? "codex" : id),
+                    snapshot: {
+                      getSnapshot: Effect.succeed({
+                        auth: {
+                          status: "unknown",
+                          endpoint: endpoints[id as keyof typeof endpoints],
+                        },
+                      }),
+                    },
+                  } as never),
+              }),
+            ),
+            Layer.provide(
+              Layer.mock(UsageLimitSources.UsageLimitSources)({
+                current: Effect.succeed(sources),
+                refresh: Effect.void,
+                recheckCodexCooldown: () => Effect.sync(() => cooldown),
+              }),
+            ),
+          ),
+        ),
+      );
+    expect(yield* check("codex")).toBe(false);
+    cooldown = undefined;
+    expect(yield* check("codex")).toBe(false);
+    cooldown = null;
+    expect(yield* check("codex")).toBe(true);
+    expect(yield* check("direct")).toBe(false);
+    expect(yield* check("claudeAgent")).toBe(true);
+  }),
+);
 
 it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold the failure", () =>
   Effect.gen(function* () {

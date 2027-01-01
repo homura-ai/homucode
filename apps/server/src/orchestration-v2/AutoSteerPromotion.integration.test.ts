@@ -695,6 +695,7 @@ it.effect.each(["steer", "auto", "stopping", "agent"] as const)(
           Layer.provide(
             Layer.succeed(ModelCooldowns, {
               retryAt: (_, now) => Effect.succeed(now >= cooldownStart ? retryAt : null),
+              hubHasRoom: () => Effect.succeed(false),
               recheck: () => Effect.undefined,
             }),
           ),
@@ -801,6 +802,7 @@ it.effect(
           Layer.provide(
             Layer.succeed(ModelCooldowns, {
               retryAt: (_, now) => Effect.succeed(now >= cooldownStart ? retryAt : null),
+              hubHasRoom: () => Effect.succeed(false),
               recheck: () => Effect.undefined,
             }),
           ),
@@ -826,6 +828,7 @@ it.effect.each(["start_immediately", "defer_start", "cancel"] as const)(
                 ? retryAt
                 : null,
             ),
+          hubHasRoom: () => Effect.succeed(false),
           recheck: () => Effect.sync(() => freshDeadline),
         }),
       ),
