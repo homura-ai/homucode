@@ -402,6 +402,7 @@ const make = Effect.gen(function* () {
   const knownAccounts = new WeakMap<ProviderInstance, string>();
   const wake = yield* Queue.sliding<void>(1);
   const signal = Queue.offer(wake, undefined).pipe(Effect.asVoid);
+  const hubRecheck = yield* Queue.sliding<void>(1);
   const accountKey = Effect.fn("DelegateLaunches.accountKey")(function* (
     id: ProviderInstanceId,
     cached?: ServerProvider,
@@ -640,6 +641,7 @@ const make = Effect.gen(function* () {
             }
           }
           yield* signal;
+          yield* Queue.offer(hubRecheck, undefined);
         }),
       ),
       Effect.forkScoped,
@@ -750,6 +752,7 @@ const make = Effect.gen(function* () {
   // A hub pools accounts behind one instance, so a reported limit can end before its reset:
   // another account frees up, or a cooldown is cleared.
   const releaseHubHolds = Effect.fn("DelegateLaunches.releaseHubHolds")(function* () {
+    let held = false;
     for (const account of accounts.values()) {
       const waiting = new Map(
         account.pending.values().flatMap((job) => (job.model ? [[job.model, job] as const] : [])),
@@ -759,11 +762,12 @@ const make = Effect.gen(function* () {
       let opened = false;
       for (const [model, { instanceId }] of waiting) {
         const resets = [...blockingResets(account, model)];
-        const held = [...(quota?.reset ? [quota] : []), ...resets.map(([, hold]) => hold)];
-        if (!held.length) continue;
-        const since = Math.max(...held.map((hold) => hold.at));
+        const holds = [...(quota?.reset ? [quota] : []), ...resets.map(([, hold]) => hold)];
+        if (!holds.length) continue;
+        const since = Math.max(...holds.map((hold) => hold.at));
         if (!(yield* cooldowns.hubHasRoom({ instanceId, model }, since))) {
           blocked.push(model);
+          held = true;
           continue;
         }
         opened = true;
@@ -782,11 +786,17 @@ const make = Effect.gen(function* () {
       account.pressure = transition(account.pressure, now, { type: "quota-opened" });
       yield* signal;
     }
+    return held;
   });
-  const hubRecheck = yield* Queue.sliding<void>(1);
-  yield* Queue.take(hubRecheck).pipe(
-    Effect.timeoutOption(HUB_RECHECK_INTERVAL),
+  // Arrivals and new limits wake this; it only ticks while a hold keeps a delegate waiting.
+  let holding = false;
+  yield* Effect.suspend(() =>
+    holding
+      ? Queue.take(hubRecheck).pipe(Effect.timeoutOption(HUB_RECHECK_INTERVAL))
+      : Queue.take(hubRecheck),
+  ).pipe(
     Effect.andThen(releaseHubHolds()),
+    Effect.tap((held) => Effect.sync(() => void (holding = held))),
     Effect.ignoreCause({ log: true }),
     Effect.forever,
     Effect.forkScoped,
@@ -984,7 +994,10 @@ const make = Effect.gen(function* () {
           account.modelResets.set(id, { model: windowId ? { id } : model, reset: end, at, auth });
       }
       if (current) reconcileModels(account, current, now, at);
-      if (!checkQuota) return yield* signal;
+      if (!checkQuota) {
+        yield* Queue.offer(hubRecheck, undefined);
+        return yield* signal;
+      }
       const quota = current ? reconcileQuota(hold, current, now) : hold;
       if (quota) {
         const previous = account.quota;
@@ -1002,6 +1015,7 @@ const make = Effect.gen(function* () {
       }
       if (!restoring || quota?.reset) limit(account, now, until);
       else if (quota) account.pressure = transition(account.pressure, now, { type: "probe" });
+      yield* Queue.offer(hubRecheck, undefined);
       yield* signal;
     }),
     finish: Effect.fn("DelegateLaunches.finish")(function* (attemptId, succeeded) {

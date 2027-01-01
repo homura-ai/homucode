@@ -189,6 +189,7 @@ it.effect(
 
 it.effect("a hub that can serve a model again releases that model's waiting delegates", () => {
   const open = new Set<string>();
+  let checks = 0;
   return Effect.gen(function* () {
     const launches = yield* DelegateLaunches.DelegateLaunches;
     const instance = ProviderInstanceId.make("codex");
@@ -233,6 +234,9 @@ it.effect("a hub that can serve a model again releases that model's waiting dele
     open.add("astra");
     yield* TestClock.adjust("20 seconds");
     assert.deepEqual(started, ["luna", "astra"]);
+    const settled = checks;
+    yield* TestClock.adjust("1 hour");
+    assert.equal(checks, settled);
   }).pipe(
     Effect.provide(
       DelegateLaunches.layer.pipe(
@@ -241,7 +245,11 @@ it.effect("a hub that can serve a model again releases that model's waiting dele
           Layer.succeed(ModelCooldowns, {
             retryAt: () => Effect.succeed(null),
             recheck: () => Effect.succeed(null),
-            hubHasRoom: ({ model }) => Effect.sync(() => open.has(model)),
+            hubHasRoom: ({ model }) =>
+              Effect.sync(() => {
+                checks += 1;
+                return open.has(model);
+              }),
           }),
         ),
       ),
