@@ -93,9 +93,9 @@ type CooldownAccount = Pick<
   | "cooldowns"
 >;
 
-function codexCooldownAccounts(files: ReadonlyArray<CooldownAccount>) {
+function codexCooldownAccounts(files: ReadonlyArray<CooldownAccount>, provider = "codex") {
   const accounts = files.filter(
-    (file) => file.provider === "codex" && !file.disabled && file.status !== "disabled",
+    (file) => file.provider === provider && !file.disabled && file.status !== "disabled",
   );
   return accounts.length === 0 || accounts.some((account) => account.cooldowns == null)
     ? undefined
@@ -116,7 +116,8 @@ function parseCooldownRetryAt(value: string): number {
 
 function codexCooldownForModel(
   accounts: ReadonlyArray<CooldownAccount>,
-  model: string,
+  /** Null counts every model's timer, for providers whose selected model can be an alias. */
+  model: string | null,
   now: number,
 ): string | null | undefined {
   const deadlines = accounts.flatMap((account) => {
@@ -141,7 +142,10 @@ function codexCooldownForModel(
     for (const { entry, retryAt } of timers) {
       if (
         entry.scope !== "credential" &&
-        !(entry.scope === "model" && entry.model_key?.trim().toLowerCase() === model)
+        !(
+          entry.scope === "model" &&
+          (model === null || entry.model_key?.trim().toLowerCase() === model)
+        )
       ) {
         continue;
       }
@@ -578,12 +582,16 @@ export const makeCliproxyApi = Effect.gen(function* () {
     return (yield* decodeAuthFiles(response)).files;
   });
 
-  const cooldownAuthFiles = (hub: CliproxyHub, accounts: ReadonlyArray<AuthFile>) =>
+  const cooldownAuthFiles = (
+    hub: CliproxyHub,
+    accounts: ReadonlyArray<AuthFile>,
+    provider = "codex",
+  ) =>
     // The v0 response omits OAuth expiry and sign-in state even when cooldowns
     // are present. Resolve ambiguous accounts without changing quota probes.
     accounts.some(
       (account) =>
-        account.provider === "codex" &&
+        account.provider === provider &&
         !account.disabled &&
         account.unavailable &&
         account.cooldowns?.length,
@@ -755,6 +763,29 @@ export const makeCliproxyApi = Effect.gen(function* () {
     );
   });
 
+  /** Null when an account can serve the model now; undefined when the hub's timers cannot tell. */
+  const recheckCooldown = Effect.fn("CliproxyApi.recheckCooldown")(function* (
+    hub: CliproxyHub,
+    driver: ProviderDriverKind,
+    model: string,
+  ) {
+    const provider =
+      driver === "claudeAgent"
+        ? "claude"
+        : [...HUB_PROVIDERS].find(([, entry]) => entry.driver === driver)?.[0];
+    if (provider === undefined) return undefined;
+    const accounts = codexCooldownAccounts(
+      yield* cooldownAuthFiles(hub, yield* authFiles(hub), provider),
+      provider,
+    );
+    if (accounts === undefined) return undefined;
+    return codexCooldownForModel(
+      accounts,
+      provider === "codex" ? model.trim().toLowerCase() : null,
+      DateTime.toEpochMillis(yield* DateTime.now),
+    );
+  });
+
   const consume = Effect.fn("CliproxyApi.consume")(function* (
     hub: CliproxyHub,
     accountId: string,
@@ -813,5 +844,12 @@ export const makeCliproxyApi = Effect.gen(function* () {
       ),
     );
   });
-  return { readAccounts, readSnapshot, readCodexCooldowns, recheckCodexCooldown, consume };
+  return {
+    readAccounts,
+    readSnapshot,
+    readCodexCooldowns,
+    recheckCodexCooldown,
+    recheckCooldown,
+    consume,
+  };
 });

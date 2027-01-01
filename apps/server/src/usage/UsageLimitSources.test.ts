@@ -680,15 +680,17 @@ it.each([
   ).toBe(expected);
 });
 
-it.effect("hub room follows Codex timers, and other providers' fresh readings by route", () =>
+it.effect("hub room follows the routed hub's timers, then a fresh reading", () =>
   Effect.gen(function* () {
     yield* TestClock.setTime(NOW);
     let cooldown: string | null | undefined = at(3);
+    let asked = "codex-hub";
     const endpoints = { codex: "http://codex.test", claudeAgent: "http://claude.test" };
     const sources = [
-      { ...hub([]), endpoint: endpoints.codex },
+      { ...hub([]), id: UsageLimitSourceId.make("codex-hub"), endpoint: endpoints.codex },
       {
         ...hub([{ windows: [room("five_hour")] }]),
+        id: UsageLimitSourceId.make("claude-hub"),
         endpoint: "http://quota-adapter.test",
         providerRoute: endpoints.claudeAgent,
       },
@@ -723,7 +725,11 @@ it.effect("hub room follows Codex timers, and other providers' fresh readings by
               Layer.mock(UsageLimitSources.UsageLimitSources)({
                 current: Effect.succeed(sources),
                 refresh: Effect.void,
-                recheckCodexCooldown: () => Effect.sync(() => cooldown),
+                recheckCooldown: (id) =>
+                  Effect.sync(() => {
+                    expect(id).toBe(asked);
+                    return cooldown;
+                  }),
               }),
             ),
           ),
@@ -735,6 +741,11 @@ it.effect("hub room follows Codex timers, and other providers' fresh readings by
     cooldown = null;
     expect(yield* check("codex")).toBe(true);
     expect(yield* check("direct")).toBe(false);
+    // Timers outrank a reading, which decides only when the hub reports no timers.
+    asked = "claude-hub";
+    cooldown = at(3);
+    expect(yield* check("claudeAgent")).toBe(false);
+    cooldown = undefined;
     expect(yield* check("claudeAgent")).toBe(true);
   }),
 );
@@ -768,6 +779,7 @@ it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold t
               UsageLimitSources.UsageLimitSources,
               UsageLimitSources.UsageLimitSources.of({
                 recheckCodexCooldown: () => Effect.succeed(null),
+                recheckCooldown: () => Effect.undefined,
                 current: Effect.sync(() => current),
                 refresh: Effect.suspend(() => refresh),
                 streamChanges: Stream.empty,
@@ -1205,6 +1217,28 @@ it.effect(
       ),
     );
   },
+);
+
+it.effect("recheckCooldown confirms nothing for a missing source", () =>
+  Effect.gen(function* () {
+    const sources = yield* UsageLimitSources.make;
+    expect(
+      yield* sources.recheckCooldown(
+        UsageLimitSourceId.make("missing"),
+        ProviderDriverKind.make("codex"),
+        "gpt-6.3-astra",
+      ),
+    ).toBeUndefined();
+  }).pipe(
+    Effect.provide(
+      layerUsageTestEnv(
+        { usageLimitSources: {} },
+        HttpClient.make((request) =>
+          Effect.succeed(HttpClientResponse.fromWeb(request, Response.json({}))),
+        ),
+      ),
+    ),
+  ),
 );
 
 it.effect("recheckCodexCooldown returns null when no enabled CLIProxyAPI source matches", () =>

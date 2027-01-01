@@ -213,22 +213,23 @@ it.effect("a hub that can serve a model again releases that model's waiting dele
       { timedRetries: new Map(), model: "astra" },
     );
     const started: string[] = [];
-    yield* Effect.forEach(
-      ["astra", "luna"],
-      (model) =>
-        Effect.gen(function* () {
-          const attempt = RunAttemptId.make(model);
-          const slot = { capacity: 2, release: Effect.void };
-          const { valid } = yield* launches.acquire(instance, threadId, attempt, slot, model);
-          assert.isTrue(yield* valid);
-          started.push(model);
-          yield* launches.finish(attempt, true);
-        }).pipe(Effect.scoped),
-      { concurrency: "unbounded" },
-    ).pipe(Effect.forkScoped);
+    const start = (model: string) =>
+      Effect.gen(function* () {
+        const attempt = RunAttemptId.make(model);
+        const slot = { capacity: 2, release: Effect.void };
+        const { valid } = yield* launches.acquire(instance, threadId, attempt, slot, model);
+        assert.isTrue(yield* valid);
+        started.push(model);
+        yield* launches.finish(attempt, true);
+      }).pipe(Effect.scoped, Effect.forkScoped);
+    yield* start("luna");
     yield* TestClock.adjust("1 minute");
     assert.deepEqual(started, []);
     open.add("luna");
+    yield* TestClock.adjust("20 seconds");
+    assert.deepEqual(started, ["luna"]);
+    // The limit still holds a model that arrives after another one opened.
+    yield* start("astra");
     yield* TestClock.adjust("20 seconds");
     assert.deepEqual(started, ["luna"]);
     open.add("astra");

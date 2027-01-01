@@ -91,6 +91,12 @@ export class UsageLimitSources extends Context.Service<
       endpoint: string,
       model: string,
     ) => Effect.Effect<string | null | undefined>;
+    /** Null when the source can serve the model now; undefined when it cannot confirm either way. */
+    readonly recheckCooldown: (
+      sourceId: UsageLimitSourceId,
+      driver: ProviderDriverKind,
+      model: string,
+    ) => Effect.Effect<string | null | undefined>;
     readonly consumeResetCredit: (
       input: UsageLimitSourceConsumeResetCreditInput,
     ) => Effect.Effect<ProviderConsumeResetCreditResult, UsageLimitSourceError>;
@@ -473,6 +479,18 @@ export const make = Effect.gen(function* () {
     Effect.orElseSucceed(() => undefined),
   );
 
+  const recheckCooldown = Effect.fn("UsageLimitSources.recheckCooldown")(
+    function* (sourceId: UsageLimitSourceId, driver: ProviderDriverKind, model: string) {
+      const config = (yield* settingsService.getSettings).usageLimitSources[sourceId];
+      if (!config?.enabled || config.kind !== "cliproxy") return undefined;
+      const managementKey = yield* readManagementKey(config);
+      if (managementKey.length === 0) return undefined;
+      return yield* api.recheckCooldown({ url: config.url, managementKey }, driver, model);
+    },
+    Effect.timeout("5 seconds"),
+    Effect.orElseSucceed(() => undefined),
+  );
+
   const refreshCodexCooldowns = Effect.fn("UsageLimitSources.refreshCodexCooldowns")(
     function* () {
       const settings = yield* settingsService.getSettings;
@@ -631,6 +649,7 @@ export const make = Effect.gen(function* () {
     consumeResetCredit,
     refresh,
     recheckCodexCooldown,
+    recheckCooldown,
     get streamChanges() {
       return Stream.unwrap(
         Effect.gen(function* () {
@@ -782,9 +801,14 @@ export const layerModelCooldowns = Layer.effect(
         );
         const source = yield* readSource;
         if (source?.kind !== "cliproxy") return false;
-        // The hub routes Codex by its own timers, which a quota reading does not clear.
-        if (instance.driverKind === "codex")
-          return (yield* sources.recheckCodexCooldown(endpoint, selection.model)) === null;
+        // The hub routes by its own timers, which a quota reading does not clear.
+        const cooldown = yield* sources.recheckCooldown(
+          source.id,
+          instance.driverKind,
+          selection.model,
+        );
+        if (cooldown !== undefined) return cooldown === null;
+        if (instance.driverKind === "codex") return false;
         const now = DateTime.toEpochMillis(yield* DateTime.now);
         if (now - Date.parse(source.checkedAt) >= HUB_ROOM_READING_MAX_AGE_MS)
           yield* sources.refresh.pipe(Effect.timeout("5 seconds"), Effect.ignore);

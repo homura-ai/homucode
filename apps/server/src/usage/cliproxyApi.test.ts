@@ -1,3 +1,4 @@
+import { ProviderDriverKind } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -254,6 +255,29 @@ describe("CLIProxyAPI built-in management API", () => {
       expect(yield* recheck([unrelated, cooling], [expired, cooling])).toBe(retryAt);
       expect(yield* recheck([unrelated], [expired])).toBeUndefined();
       expect(yield* recheck([unrelated], [{ ...unrelated, requires_sign_in: false }])).toBeNull();
+    }),
+  );
+
+  it.effect("an idle Claude account with no cooldown can serve after another one is limited", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2026-11-21T05:00:00Z"));
+      const retryAt = "2026-11-21T08:00:00.000Z";
+      const claude = { ...accounts[0]!, provider: "claude", status: "active", unavailable: false };
+      const limited = {
+        ...claude,
+        cooldowns: [
+          { scope: "model", model_key: "claude-opus-5-6", reason: "quota", retry_at: retryAt },
+        ],
+      };
+      const recheck = (files: FixtureAccounts) =>
+        fixture({ accounts: files }).api.pipe(
+          Effect.flatMap((api) =>
+            api.recheckCooldown(config, ProviderDriverKind.make("claudeAgent"), "opus"),
+          ),
+        );
+      expect(yield* recheck([limited])).toBe(retryAt);
+      expect(yield* recheck([limited, { ...claude, cooldowns: [] }])).toBeNull();
+      expect(yield* recheck([claude])).toBeUndefined();
     }),
   );
 
