@@ -26,6 +26,7 @@ import * as Stream from "effect/Stream";
 import type * as Scope from "effect/Scope";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
+import { ModelCooldowns } from "../usage/UsageLimitSources.ts";
 import type { EffectOutboxError } from "./EffectOutbox.ts";
 
 // A provider accepts a turn before it sends the first retry. Count recent launches
@@ -33,6 +34,7 @@ import type { EffectOutboxError } from "./EffectOutbox.ts";
 const OBSERVATION_MS = 30_000;
 const MAX_RECOVERY_WINDOW = 24;
 const BACKOFF_MS = 2_000;
+const HUB_RECHECK_INTERVAL = "15 seconds";
 
 type Pressure =
   | { readonly phase: "healthy" }
@@ -273,6 +275,9 @@ interface Account {
   quota?: QuotaHold;
   pressure: Pressure;
   readonly modelResets: Map<string, QuotaHold>;
+  /** Models the hub confirmed it can serve since the last reported limit. */
+  hubOpen: Set<string>;
+  limitedAt: number;
   readonly pending: Set<Job>;
   readonly launches: Map<
     RunAttemptId,
@@ -312,28 +317,39 @@ function limit(account: Account, now: number, until = now) {
   });
 }
 
-function modelBlocked({ modelResets }: Account, model: string | undefined) {
+function blockingResets({ modelResets }: Account, model: string) {
+  return modelResets
+    .entries()
+    .filter(
+      ([key, { model: window }]) =>
+        key === model ||
+        (typeof window === "object" &&
+          (window.modelIds?.includes(model) ?? windowLimitsModel(window, model))),
+    )
+    .map(([, hold]) => hold);
+}
+
+function hubOpened({ hubOpen }: Account, model: string | undefined) {
+  return model !== undefined && hubOpen.has(model);
+}
+
+function modelBlocked(account: Account, model: string | undefined) {
   return (
     model &&
-    modelResets.size &&
-    (modelResets.has(model) ||
-      modelResets
-        .values()
-        .some(
-          ({ model: window }) =>
-            typeof window === "object" &&
-            (window.modelIds?.includes(model) ?? windowLimitsModel(window, model)),
-        ))
+    account.modelResets.size &&
+    !hubOpened(account, model) &&
+    blockingResets(account, model).some(() => true)
   );
 }
 
-function nextJob(account: Account, waiting: ReadonlySet<string>) {
+function nextJob(account: Account, waiting: ReadonlySet<string>, quotaHeld: boolean) {
   // Siblings can inherit different rotation positions when two login queues merge.
   const heads = new Map<ThreadId, Job>();
   let retry: Job | undefined;
   for (const job of account.pending) {
     if (job.checkout && waiting.has(job.checkout)) continue;
     if (modelBlocked(account, job.model)) continue;
+    if (quotaHeld && !hubOpened(account, job.model)) continue;
     if (job.grantOrder !== undefined) {
       if (job.grantOrder < (retry?.grantOrder ?? Infinity)) retry = job;
       continue;
@@ -395,10 +411,12 @@ const make = Effect.gen(function* () {
   const providers = Option.getOrUndefined(
     yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry),
   );
+  const cooldowns = yield* ModelCooldowns;
   const accounts = new Map<string, Account>();
   const knownAccounts = new WeakMap<ProviderInstance, string>();
   const wake = yield* Queue.sliding<void>(1);
   const signal = Queue.offer(wake, undefined).pipe(Effect.asVoid);
+  const hubRecheck = yield* Queue.sliding<void>(1);
   const accountKey = Effect.fn("DelegateLaunches.accountKey")(function* (
     id: ProviderInstanceId,
     cached?: ServerProvider,
@@ -456,6 +474,8 @@ const make = Effect.gen(function* () {
     const account: Account = {
       pressure: { phase: "healthy" },
       modelResets: new Map(),
+      hubOpen: new Set(),
+      limitedAt: 0,
       pending: new Set(),
       launches: new Map(),
     };
@@ -637,6 +657,7 @@ const make = Effect.gen(function* () {
             }
           }
           yield* signal;
+          yield* Queue.offer(hubRecheck, undefined);
         }),
       ),
       Effect.forkScoped,
@@ -679,11 +700,11 @@ const make = Effect.gen(function* () {
         }
       }
       const blockedUntil = quotaDeadline(account.quota);
-      if (blockedUntil > now) {
+      const quotaHeld = blockedUntil > now;
+      if (quotaHeld) {
         deadline = Math.min(deadline, blockedUntil);
-        continue;
-      }
-      if (account.quota?.reset) {
+        if (!pending.values().some((job) => hubOpened(account, job.model))) continue;
+      } else if (account.quota?.reset) {
         delete account.quota;
         account.pressure = transition(account.pressure, now, { type: "quota-opened" });
       }
@@ -715,7 +736,7 @@ const make = Effect.gen(function* () {
           continue;
         }
       }
-      const job = nextJob(account, waiting);
+      const job = nextJob(account, waiting, quotaHeld);
       if (!job) continue;
       const local = starting.get(account) ?? 0;
       if (occupied >= job.slot.capacity || local >= job.slot.capacity) continue;
@@ -744,6 +765,51 @@ const make = Effect.gen(function* () {
   });
   yield* dispatch.pipe(Effect.forever, Effect.forkScoped);
 
+  // A hub pools accounts behind one instance, so a reported limit can end before its reset:
+  // another account frees up, or a cooldown is cleared. The hold stays for its other models.
+  const releaseHubHolds = Effect.fn("DelegateLaunches.releaseHubHolds")(function* () {
+    let held = false;
+    for (const account of accounts.values()) {
+      const waiting = new Map(
+        account.pending.values().flatMap((job) => (job.model ? [[job.model, job] as const] : [])),
+      );
+      // A limit reported during a check replaces this set, so the older answer is dropped.
+      const { hubOpen } = account;
+      for (const [model, { instanceId }] of waiting) {
+        if (hubOpen.has(model)) continue;
+        const holds = [
+          ...(account.quota?.reset ? [account.quota] : []),
+          ...blockingResets(account, model),
+        ];
+        if (!holds.length) continue;
+        const since = Math.max(account.limitedAt, ...holds.map((hold) => hold.at));
+        if (!(yield* cooldowns.hubHasRoom({ instanceId, model }, since))) {
+          held = true;
+          continue;
+        }
+        hubOpen.add(model);
+        account.pressure = transition(account.pressure, yield* Clock.currentTimeMillis, {
+          type: "quota-opened",
+        });
+        yield* signal;
+      }
+    }
+    return held;
+  });
+  // Arrivals and new limits wake this; it only ticks while a hold keeps a delegate waiting.
+  let holding = false;
+  yield* Effect.suspend(() =>
+    holding
+      ? Queue.take(hubRecheck).pipe(Effect.timeoutOption(HUB_RECHECK_INTERVAL))
+      : Queue.take(hubRecheck),
+  ).pipe(
+    Effect.andThen(releaseHubHolds()),
+    Effect.tap((held) => Effect.sync(() => void (holding = held))),
+    Effect.ignoreCause({ log: true }),
+    Effect.forever,
+    Effect.forkScoped,
+  );
+
   return DelegateLaunches.of({
     quotaBlocks: Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
@@ -752,17 +818,21 @@ const make = Effect.gen(function* () {
         const { key } = yield* accountKey(instanceId);
         const account = accounts.get(key);
         if (driverKind !== "opencode") {
-          if (quotaDeadline(account?.quota) > now) {
+          if (quotaDeadline(account?.quota) > now && !account?.hubOpen.size) {
             blocked.push([instanceId, null]);
             continue;
           }
-          if (!account?.modelResets.size) continue;
+          if (!account?.modelResets.size && !account?.hubOpen.size) continue;
         }
         // A delegate's run keeps the model name its parent typed, which can be an alias.
         for (const { slug, aliases = [] } of (yield* snapshot.getSnapshot).models)
           for (const model of [slug, ...aliases]) {
             const pool = accounts.get(launchKey(key, model));
-            if (pool && (quotaDeadline(pool.quota) > now || modelBlocked(pool, model)))
+            if (
+              pool &&
+              ((quotaDeadline(pool.quota) > now && !hubOpened(pool, model)) ||
+                modelBlocked(pool, model))
+            )
               blocked.push([instanceId, model]);
           }
       }
@@ -808,6 +878,7 @@ const make = Effect.gen(function* () {
           if (slot.setResendWaiting) yield* slot.setResendWaiting(true);
           yield* slot.release;
           yield* signal;
+          yield* Queue.offer(hubRecheck, undefined);
           yield* Deferred.await(job.ready);
           if (slot.setResendWaiting) yield* slot.setResendWaiting(false);
         });
@@ -831,7 +902,7 @@ const make = Effect.gen(function* () {
           if (
             !launch ||
             launch.phase === "stale" ||
-            account.quota?.reset ||
+            (account.quota?.reset && !hubOpened(account, model)) ||
             modelBlocked(account, model)
           )
             return false;
@@ -916,6 +987,8 @@ const make = Effect.gen(function* () {
         limit(account, now, until);
         return yield* signal;
       }
+      account.hubOpen = new Set();
+      account.limitedAt = Math.max(account.limitedAt, at);
       // Persisted failures identify an instance, not its current login. After a
       // restart only the current account's own exhausted windows can set a deadline.
       const awaitingProbe =
@@ -935,7 +1008,10 @@ const make = Effect.gen(function* () {
           account.modelResets.set(id, { model: windowId ? { id } : model, reset: end, at, auth });
       }
       if (current) reconcileModels(account, current, now, at);
-      if (!checkQuota) return yield* signal;
+      if (!checkQuota) {
+        yield* Queue.offer(hubRecheck, undefined);
+        return yield* signal;
+      }
       const quota = current ? reconcileQuota(hold, current, now) : hold;
       if (quota) {
         const previous = account.quota;
@@ -953,6 +1029,7 @@ const make = Effect.gen(function* () {
       }
       if (!restoring || quota?.reset) limit(account, now, until);
       else if (quota) account.pressure = transition(account.pressure, now, { type: "probe" });
+      yield* Queue.offer(hubRecheck, undefined);
       yield* signal;
     }),
     finish: Effect.fn("DelegateLaunches.finish")(function* (attemptId, succeeded) {

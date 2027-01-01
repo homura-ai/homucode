@@ -28,6 +28,7 @@ import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { ModelCooldowns } from "../usage/UsageLimitSources.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as DelegateLaunches from "./DelegateLaunches.ts";
@@ -185,6 +186,87 @@ it.effect(
       ),
     ),
 );
+
+it.effect("a hub that can serve a model again releases that model's waiting delegates", () => {
+  const open = new Set<string>();
+  let checks = 0;
+  let askedSince = 0;
+  return Effect.gen(function* () {
+    const launches = yield* DelegateLaunches.DelegateLaunches;
+    const instance = ProviderInstanceId.make("codex");
+    const now = yield* DateTime.now;
+    const resetAt = DateTime.formatIso(DateTime.add(now, { hours: 3 }));
+    const limit = (at: DateTime.Utc) =>
+      launches.observe(
+        instance,
+        {
+          id: TurnItemId.make("usage-limit"),
+          providerThreadId,
+          startedAt: at,
+          updatedAt: at,
+          status: "failed",
+          failure: {
+            class: "usage_limit",
+            code: "usageLimitExceeded",
+            message: "You've hit your usage limit.",
+            retryable: null,
+            resetAt,
+          },
+        },
+        { timedRetries: new Map(), model: "astra" },
+      );
+    yield* limit(now);
+    const started: string[] = [];
+    const start = (model: string) =>
+      Effect.gen(function* () {
+        const attempt = RunAttemptId.make(model);
+        const slot = { capacity: 2, release: Effect.void };
+        const { valid } = yield* launches.acquire(instance, threadId, attempt, slot, model);
+        assert.isTrue(yield* valid);
+        started.push(model);
+        yield* launches.finish(attempt, true);
+      }).pipe(Effect.scoped, Effect.forkScoped);
+    yield* start("luna");
+    yield* TestClock.adjust("1 minute");
+    assert.deepEqual(started, []);
+    open.add("luna");
+    yield* TestClock.adjust("20 seconds");
+    assert.deepEqual(started, ["luna"]);
+    // The limit still holds a model that arrives after another one opened.
+    yield* start("astra");
+    yield* TestClock.adjust("20 seconds");
+    assert.deepEqual(started, ["luna"]);
+    // The same limit again outdates readings taken before it.
+    const again = yield* DateTime.now;
+    yield* limit(again);
+    yield* TestClock.adjust("20 seconds");
+    assert.equal(askedSince, DateTime.toEpochMillis(again));
+    open.add("astra");
+    yield* TestClock.adjust("20 seconds");
+    assert.deepEqual(started, ["luna", "astra"]);
+    const settled = checks;
+    yield* TestClock.adjust("1 hour");
+    assert.equal(checks, settled);
+  }).pipe(
+    Effect.provide(
+      DelegateLaunches.layer.pipe(
+        Layer.provide(ProviderInstanceRegistry.layerEmpty),
+        Layer.provide(
+          Layer.succeed(ModelCooldowns, {
+            retryAt: () => Effect.succeed(null),
+            recheck: () => Effect.succeed(null),
+            hubHasRoom: ({ model }, since) =>
+              Effect.sync(() => {
+                checks += 1;
+                askedSince = since;
+                return open.has(model);
+              }),
+          }),
+        ),
+      ),
+    ),
+  );
+});
 
 const lockedIndexMessage =
   "Git's index is locked. Wait for other Git operations to finish, then try again.";

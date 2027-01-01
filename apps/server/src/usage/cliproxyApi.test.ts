@@ -257,6 +257,33 @@ describe("CLIProxyAPI built-in management API", () => {
     }),
   );
 
+  it.effect("rechecks a model on the accounts the hub routes it to, for any provider", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2026-11-21T05:00:00Z"));
+      const retryAt = "2026-11-21T08:00:00.000Z";
+      const claude = { ...accounts[0]!, provider: "claude", status: "active", unavailable: false };
+      const limited = {
+        ...claude,
+        cooldowns: [
+          { scope: "model", model_key: "claude-opus-5-6", reason: "quota", retry_at: retryAt },
+        ],
+      };
+      const idle = { ...claude, id: "idle.json", cooldowns: [] };
+      const recheck = (files: FixtureAccounts, model: string, routed = files) =>
+        fixture({ accounts: files }).api.pipe(
+          Effect.flatMap((api) =>
+            api.recheckCooldown(config, new Set(routed.map(({ id }) => id)), model),
+          ),
+        );
+      expect(yield* recheck([limited], "opus")).toBe(retryAt);
+      expect(yield* recheck([limited], "claude-opus-5-6[1m]")).toBe(retryAt);
+      expect(yield* recheck([limited], "claude-sonnet-5-6")).toBeNull();
+      expect(yield* recheck([limited, idle], "opus")).toBeNull();
+      expect(yield* recheck([limited, idle], "opus", [limited])).toBe(retryAt);
+      expect(yield* recheck([claude], "opus")).toBeUndefined();
+    }),
+  );
+
   it.effect(
     "reads both accounts and their earliest unexpired credits without plugin endpoints",
     () =>

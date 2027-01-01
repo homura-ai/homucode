@@ -458,6 +458,7 @@ const makeLayerConfigSources = () => {
       UsageLimitSources.UsageLimitSources,
       UsageLimitSources.UsageLimitSources.of({
         recheckCodexCooldown: () => Effect.succeed(null),
+        recheckCooldown: () => Effect.undefined,
         current: Effect.succeed([]),
         streamChanges: Stream.make([]),
         refresh: Effect.void,
@@ -2414,6 +2415,7 @@ it.effect("on-demand clients get provider config without workspace snapshots", (
         UsageLimitSources.UsageLimitSources,
         UsageLimitSources.UsageLimitSources.of({
           recheckCodexCooldown: () => Effect.succeed(null),
+          recheckCooldown: () => Effect.undefined,
           current: Effect.succeed([]),
           streamChanges: Stream.make([]),
           refresh: Effect.void,
@@ -2828,6 +2830,7 @@ it.effect(
           UsageLimitSources.UsageLimitSources,
           UsageLimitSources.UsageLimitSources.of({
             recheckCodexCooldown: () => Effect.succeed(null),
+            recheckCooldown: () => Effect.undefined,
             current: Effect.succeed([initialSource]),
             streamChanges: Stream.unwrap(
               Effect.map(PubSub.subscribe(sourceChanges), (subscription) =>

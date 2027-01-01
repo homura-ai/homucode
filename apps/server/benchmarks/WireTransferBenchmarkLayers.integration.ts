@@ -360,6 +360,9 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
         recheckCodexCooldown: Effect.fn("wireBench.UsageLimitSources.recheckCodexCooldown")(() =>
           Effect.succeed(null),
         ),
+        recheckCooldown: Effect.fn("wireBench.UsageLimitSources.recheckCooldown")(
+          () => Effect.undefined,
+        ),
         current: Effect.succeed([]),
         streamChanges: Stream.make([]),
         refresh: Effect.void,
