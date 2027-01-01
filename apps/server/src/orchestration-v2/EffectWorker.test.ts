@@ -190,28 +190,32 @@ it.effect(
 it.effect("a hub that can serve a model again releases that model's waiting delegates", () => {
   const open = new Set<string>();
   let checks = 0;
+  let askedSince = 0;
   return Effect.gen(function* () {
     const launches = yield* DelegateLaunches.DelegateLaunches;
     const instance = ProviderInstanceId.make("codex");
     const now = yield* DateTime.now;
-    yield* launches.observe(
-      instance,
-      {
-        id: TurnItemId.make("usage-limit"),
-        providerThreadId,
-        startedAt: now,
-        updatedAt: now,
-        status: "failed",
-        failure: {
-          class: "usage_limit",
-          code: "usageLimitExceeded",
-          message: "You've hit your usage limit.",
-          retryable: null,
-          resetAt: DateTime.formatIso(DateTime.add(now, { hours: 3 })),
+    const resetAt = DateTime.formatIso(DateTime.add(now, { hours: 3 }));
+    const limit = (at: DateTime.Utc) =>
+      launches.observe(
+        instance,
+        {
+          id: TurnItemId.make("usage-limit"),
+          providerThreadId,
+          startedAt: at,
+          updatedAt: at,
+          status: "failed",
+          failure: {
+            class: "usage_limit",
+            code: "usageLimitExceeded",
+            message: "You've hit your usage limit.",
+            retryable: null,
+            resetAt,
+          },
         },
-      },
-      { timedRetries: new Map(), model: "astra" },
-    );
+        { timedRetries: new Map(), model: "astra" },
+      );
+    yield* limit(now);
     const started: string[] = [];
     const start = (model: string) =>
       Effect.gen(function* () {
@@ -232,6 +236,11 @@ it.effect("a hub that can serve a model again releases that model's waiting dele
     yield* start("astra");
     yield* TestClock.adjust("20 seconds");
     assert.deepEqual(started, ["luna"]);
+    // The same limit again outdates readings taken before it.
+    const again = yield* DateTime.now;
+    yield* limit(again);
+    yield* TestClock.adjust("20 seconds");
+    assert.equal(askedSince, DateTime.toEpochMillis(again));
     open.add("astra");
     yield* TestClock.adjust("20 seconds");
     assert.deepEqual(started, ["luna", "astra"]);
@@ -246,9 +255,10 @@ it.effect("a hub that can serve a model again releases that model's waiting dele
           Layer.succeed(ModelCooldowns, {
             retryAt: () => Effect.succeed(null),
             recheck: () => Effect.succeed(null),
-            hubHasRoom: ({ model }) =>
+            hubHasRoom: ({ model }, since) =>
               Effect.sync(() => {
                 checks += 1;
+                askedSince = since;
                 return open.has(model);
               }),
           }),

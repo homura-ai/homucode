@@ -91,10 +91,10 @@ export class UsageLimitSources extends Context.Service<
       endpoint: string,
       model: string,
     ) => Effect.Effect<string | null | undefined>;
-    /** Null when the source can serve the model now; undefined when it cannot confirm either way. */
+    /** Null when one of the accounts can serve the model now; undefined when it cannot confirm either way. */
     readonly recheckCooldown: (
       sourceId: UsageLimitSourceId,
-      driver: ProviderDriverKind,
+      accountIds: ReadonlySet<string>,
       model: string,
     ) => Effect.Effect<string | null | undefined>;
     readonly consumeResetCredit: (
@@ -480,12 +480,12 @@ export const make = Effect.gen(function* () {
   );
 
   const recheckCooldown = Effect.fn("UsageLimitSources.recheckCooldown")(
-    function* (sourceId: UsageLimitSourceId, driver: ProviderDriverKind, model: string) {
+    function* (sourceId: UsageLimitSourceId, accountIds: ReadonlySet<string>, model: string) {
       const config = (yield* settingsService.getSettings).usageLimitSources[sourceId];
       if (!config?.enabled || config.kind !== "cliproxy") return undefined;
       const managementKey = yield* readManagementKey(config);
       if (managementKey.length === 0) return undefined;
-      return yield* api.recheckCooldown({ url: config.url, managementKey }, driver, model);
+      return yield* api.recheckCooldown({ url: config.url, managementKey }, accountIds, model);
     },
     Effect.timeout("5 seconds"),
     Effect.orElseSucceed(() => undefined),
@@ -804,7 +804,11 @@ export const layerModelCooldowns = Layer.effect(
         // The hub routes by its own timers, which a quota reading does not clear.
         const cooldown = yield* sources.recheckCooldown(
           source.id,
-          instance.driverKind,
+          new Set(
+            source.accounts
+              .filter(hubRoutes([source], instance.driverKind, selection.model))
+              .map((account) => account.id),
+          ),
           selection.model,
         );
         if (cooldown !== undefined) return cooldown === null;

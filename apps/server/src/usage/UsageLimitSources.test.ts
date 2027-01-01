@@ -689,7 +689,7 @@ it.effect("hub room follows the routed hub's timers, then a fresh reading", () =
     const sources = [
       { ...hub([]), id: UsageLimitSourceId.make("codex-hub"), endpoint: endpoints.codex },
       {
-        ...hub([{ windows: [room("five_hour")] }]),
+        ...hub([{ windows: [room("five_hour")] }, { driver: "codex" }]),
         id: UsageLimitSourceId.make("claude-hub"),
         endpoint: "http://quota-adapter.test",
         providerRoute: endpoints.claudeAgent,
@@ -725,9 +725,10 @@ it.effect("hub room follows the routed hub's timers, then a fresh reading", () =
               Layer.mock(UsageLimitSources.UsageLimitSources)({
                 current: Effect.succeed(sources),
                 refresh: Effect.void,
-                recheckCooldown: (id) =>
+                recheckCooldown: (id, accountIds) =>
                   Effect.sync(() => {
                     expect(id).toBe(asked);
+                    if (id === "claude-hub") expect([...accountIds]).toEqual(["account-0"]);
                     return cooldown;
                   }),
               }),
@@ -1225,7 +1226,7 @@ it.effect("recheckCooldown confirms nothing for a missing source", () =>
     expect(
       yield* sources.recheckCooldown(
         UsageLimitSourceId.make("missing"),
-        ProviderDriverKind.make("codex"),
+        new Set(["account"]),
         "gpt-6.3-astra",
       ),
     ).toBeUndefined();

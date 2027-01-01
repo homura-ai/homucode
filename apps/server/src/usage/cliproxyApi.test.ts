@@ -1,4 +1,3 @@
-import { ProviderDriverKind } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -258,7 +257,7 @@ describe("CLIProxyAPI built-in management API", () => {
     }),
   );
 
-  it.effect("an idle Claude account with no cooldown can serve after another one is limited", () =>
+  it.effect("rechecks a model on the accounts the hub routes it to, for any provider", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse("2026-11-21T05:00:00Z"));
       const retryAt = "2026-11-21T08:00:00.000Z";
@@ -269,15 +268,19 @@ describe("CLIProxyAPI built-in management API", () => {
           { scope: "model", model_key: "claude-opus-5-6", reason: "quota", retry_at: retryAt },
         ],
       };
-      const recheck = (files: FixtureAccounts) =>
+      const idle = { ...claude, id: "idle.json", cooldowns: [] };
+      const recheck = (files: FixtureAccounts, model: string, routed = files) =>
         fixture({ accounts: files }).api.pipe(
           Effect.flatMap((api) =>
-            api.recheckCooldown(config, ProviderDriverKind.make("claudeAgent"), "opus"),
+            api.recheckCooldown(config, new Set(routed.map(({ id }) => id)), model),
           ),
         );
-      expect(yield* recheck([limited])).toBe(retryAt);
-      expect(yield* recheck([limited, { ...claude, cooldowns: [] }])).toBeNull();
-      expect(yield* recheck([claude])).toBeUndefined();
+      expect(yield* recheck([limited], "opus")).toBe(retryAt);
+      expect(yield* recheck([limited], "claude-opus-5-6[1m]")).toBe(retryAt);
+      expect(yield* recheck([limited], "claude-sonnet-5-6")).toBeNull();
+      expect(yield* recheck([limited, idle], "opus")).toBeNull();
+      expect(yield* recheck([limited, idle], "opus", [limited])).toBe(retryAt);
+      expect(yield* recheck([claude], "opus")).toBeUndefined();
     }),
   );
 

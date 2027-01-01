@@ -277,6 +277,7 @@ interface Account {
   readonly modelResets: Map<string, QuotaHold>;
   /** Models the hub confirmed it can serve since the last reported limit. */
   hubOpen: Set<string>;
+  limitedAt: number;
   readonly pending: Set<Job>;
   readonly launches: Map<
     RunAttemptId,
@@ -474,6 +475,7 @@ const make = Effect.gen(function* () {
       pressure: { phase: "healthy" },
       modelResets: new Map(),
       hubOpen: new Set(),
+      limitedAt: 0,
       pending: new Set(),
       launches: new Map(),
     };
@@ -780,7 +782,7 @@ const make = Effect.gen(function* () {
           ...blockingResets(account, model),
         ];
         if (!holds.length) continue;
-        const since = Math.max(...holds.map((hold) => hold.at));
+        const since = Math.max(account.limitedAt, ...holds.map((hold) => hold.at));
         if (!(yield* cooldowns.hubHasRoom({ instanceId, model }, since))) {
           held = true;
           continue;
@@ -986,6 +988,7 @@ const make = Effect.gen(function* () {
         return yield* signal;
       }
       account.hubOpen = new Set();
+      account.limitedAt = Math.max(account.limitedAt, at);
       // Persisted failures identify an instance, not its current login. After a
       // restart only the current account's own exhausted windows can set a deadline.
       const awaitingProbe =
