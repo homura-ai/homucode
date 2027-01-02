@@ -2396,6 +2396,7 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       /** Keeps the thread Working while the command outlives its turn. */
       awaited: Schema.optional(Schema.Literal(true)),
       needsUserAction: Schema.optional(Schema.Literal(true)),
+      needsUserActionAt: Schema.optional(IsoDateTime),
       /** The provider wakes the agent when this command finishes after its turn. */
       completionWake: Schema.optional(Schema.Literal("always")),
     }),

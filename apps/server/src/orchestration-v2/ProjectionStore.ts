@@ -13793,6 +13793,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                         '$.pendingBackgroundTasks') task
                     WHERE ${providerThreadHasPendingTasksSql}
                       AND json_extract(task.value, '$.needsUserAction') = 1
+                    UNION ALL
+                    SELECT item.thread_id
+                    FROM orchestration_v2_projection_turn_items item
+                    WHERE item.status IN ('pending', 'running', 'waiting')
+                      AND json_extract(item.payload_json, '$.needsUserAction') = 1
                   )
               `;
               if (candidates.length === 0) {

@@ -5405,8 +5405,9 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
           turnItems: harness.turnItems().slice(-1),
         });
       assert.deepInclude(pending()[0], { taskId: "bg-cmd", kind: "command", awaited: true });
-      const mark = (awaited: boolean) =>
+      const mark = (awaited: boolean, needsUserAction = false) =>
         harness.session.awaitBackgroundTasks!({
+          needsUserAction,
           providerThread: thread.currentProviderThread(),
           // The id Codex shows its agent for a running terminal.
           taskIds: ["4242", "missing"],
@@ -5421,6 +5422,10 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
       yield* mark(true);
       yield* Effect.yieldNow;
       assert.isTrue(backgroundWorkHoldsCompletion(pending()));
+      yield* mark(true, true);
+      yield* Effect.yieldNow;
+      // Snoozing compares against this time; without it the thread wakes at once.
+      assert.isDefined(pending()[0]?.needsUserActionAt);
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

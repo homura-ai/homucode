@@ -10517,12 +10517,24 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 );
                 if (ids.length === 0) continue;
                 matched.push(...ids);
-                const { awaited: _awaited, needsUserAction: _needsUserAction, ...rest } = turnItem;
+                const {
+                  awaited: _awaited,
+                  needsUserAction: _needsUserAction,
+                  needsUserActionAt,
+                  ...rest
+                } = turnItem;
+                const now = yield* DateTime.now;
                 tracked.turnItem = {
                   ...rest,
                   ...(awaited ? { awaited: true as const } : {}),
-                  ...(awaited && needsUserAction ? { needsUserAction: true as const } : {}),
-                  updatedAt: yield* DateTime.now,
+                  ...(awaited && needsUserAction
+                    ? {
+                        needsUserAction: true as const,
+                        // Kept while marked, so a snooze outlasts a repeated mark.
+                        needsUserActionAt: needsUserActionAt ?? DateTime.formatIso(now),
+                      }
+                    : {}),
+                  updatedAt: now,
                 };
                 yield* emitProviderEvent({
                   type: "turn_item.updated",

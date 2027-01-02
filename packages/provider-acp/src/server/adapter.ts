@@ -3670,18 +3670,20 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 undefined,
           );
         /** Terminals listed from the agent's own snapshot, which alone decides when they leave. */
-        const agentTerminalTaskIds = new Set<string>();
+        const agentTerminalHolds = new Map<string, boolean>();
         const pendingAgentBackgroundTerminals = Effect.fnUntraced(function* (
           sessionId: string,
         ): Effect.fn.Return<ReadonlyArray<OrchestrationV2PendingBackgroundTask>> {
           const live = liveAgentBackgroundWork(sessionId);
           if (live.length === 0) return [];
-          const awaited = yield* holdsBackgroundCommands(host.settings.get);
+          const holds = yield* holdsBackgroundCommands(host.settings.get);
           return live.flatMap((work) => {
             if (work.type !== "terminal" || typeof work.terminalId !== "string") return [];
             const taskId = work.terminalId.trim();
             if (taskId === "") return [];
-            agentTerminalTaskIds.add(taskId);
+            // The setting applies to terminals that start after it changes.
+            const awaited = agentTerminalHolds.get(taskId) ?? holds;
+            agentTerminalHolds.set(taskId, awaited);
             const description =
               agentTerminalsById
                 .get(sessionScopedId(sessionId, work.terminalId))
@@ -3708,7 +3710,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           const pendingBackgroundTasks = [
             // Awaited tool calls leave the roster on their own schedule.
             ...(previous.pendingBackgroundTasks ?? []).filter(
-              (task) => task.awaited === true && !agentTerminalTaskIds.has(task.taskId),
+              (task) => task.awaited === true && !agentTerminalHolds.has(task.taskId),
             ),
             ...(yield* pendingAgentBackgroundTerminals(sessionId)),
           ];

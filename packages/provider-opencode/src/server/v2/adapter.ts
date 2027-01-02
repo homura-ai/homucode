@@ -2276,7 +2276,12 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                     tool: { name: "shell", input: { command: info.command } },
                   }),
               command: info.command,
-              awaited: marked?.awaited === true || held?.awaited.has(info.id) === true,
+              awaited:
+                marked?.awaited === true ||
+                held?.awaited.has(info.id) === true ||
+                (marked === undefined &&
+                  held?.released.has(info.id) !== true &&
+                  (yield* holdsBackgroundCommands(host.settings.get))),
               ...(marked?.needsUserAction === true || held?.needsUserAction.has(info.id) === true
                 ? { needsUserAction: true }
                 : {}),
