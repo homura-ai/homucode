@@ -64,6 +64,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { holdsBackgroundCommands } from "@t3tools/provider-core/server/agentBehaviorSettings";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
@@ -149,7 +150,7 @@ interface TurnOwner {
   readonly runOrdinal: number;
   readonly rootNodeId: ProviderAdapter.ProviderAdapterTurnInput["rootNodeId"];
   readonly modelSelection: ModelSelection;
-  readonly runtimePolicy: Pick<ProviderAdapter.ProviderAdapterRuntimePolicy, "cwd">;
+  readonly runtimePolicy: Pick<ProviderAdapter.ProviderAdapterRuntimePolicy, "cwd" | "runtimeMode">;
 }
 
 interface ActiveTurn {
@@ -205,6 +206,8 @@ interface ActiveTurn {
   readonly takenPages: Set<string>;
   readonly takenSentMessages: Map<string, string | null>;
   heldEnd: TurnTerminal | undefined;
+  /** Set by Send now, which stops the turn to send its unread steers as the next one. */
+  resendUnreadSteers?: boolean;
   awaitingStart: boolean;
   /** Scope child tool IDs because model-generated IDs can repeat parent IDs. */
   readonly scope: string;
@@ -244,6 +247,7 @@ interface Wake {
   readonly first: string | undefined;
   readonly children: Set<string>;
   readonly awaited: Set<string>;
+  readonly released: Set<string>;
   readonly needsUserAction: Set<string>;
   /** Held shell launches whose end report arrived first; the report already cleared their status. */
   readonly ended: Map<
@@ -533,6 +537,9 @@ const formAnswer = (form: NativeForm, answers: Readonly<Record<string, unknown>>
 
 const approves = (decision: ProviderApprovalDecision) =>
   decision === "accept" || decision === "acceptForSession" || decision === "acceptAlways";
+
+const FULL_ACCESS_REFUSAL =
+  "HomuCode automatically refused this permission request because Full access turns do not prompt for approvals.";
 
 const permissionGone = {
   PermissionNotFoundError: () => Effect.void,
@@ -2616,6 +2623,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       }
       const promptDropped = terminal.status === "interrupted" && turn.unsent;
       state.active = undefined;
+      if (turn.resendUnreadSteers === true && terminal.status === "interrupted") {
+        for (const steer of turn.steers.values()) {
+          yield* emit({ ...steer, status: "cancelled", redeliver: true });
+        }
+      }
       for (const inboxID of turn.steers.keys()) state.strandedSteers.add(inboxID);
       for (const entry of pending.values()) {
         const background = callsAbove(entry.sessionId).some((call) => call.background);
@@ -2958,6 +2970,26 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     });
 
     const onPermissionAsked = Effect.fnUntraced(function* (data: Permission.Request) {
+      const target = requestTurn(data.sessionID);
+      if (target?.turn.input.runtimePolicy.runtimeMode === "full-access") {
+        // A subagent can ask before its root's rules, which allow everything outside Plan mode, reach it.
+        const allowed =
+          data.sessionID !== rootOf(target.state).sessionId &&
+          rootOf(target.state).policy.interactionMode !== "plan";
+        const answered = yield* deliver(
+          client.permission
+            .reply({
+              sessionID: Session.ID.make(data.sessionID),
+              requestID: Permission.ID.make(data.id),
+              ...(allowed
+                ? { decision: "once" as const }
+                : { decision: "reject" as const, message: FULL_ACCESS_REFUSAL }),
+            })
+            .pipe(Effect.catchTags(permissionGone)),
+        );
+        // The request stays open until it is answered, so a person gets the card instead.
+        if (answered) return;
+      }
       const turn = threads.get(data.sessionID)?.active;
       const toolName =
         data.source === undefined ? undefined : turn?.tools.get(data.source.id)?.name;
@@ -3185,7 +3217,11 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               toolId: event.data.id,
               tool,
               command: stringField(tool.input, "command") ?? "Shell command",
-              ...(replaying?.awaited.has(shellId) === true ? { awaited: true } : {}),
+              ...(replaying?.awaited.has(shellId) === true ||
+              (replaying?.released.has(shellId) !== true &&
+                (yield* holdsBackgroundCommands(host.settings.get)))
+                ? { awaited: true }
+                : {}),
               ...(replaying?.needsUserAction.has(shellId) === true
                 ? { needsUserAction: true }
                 : {}),
@@ -3352,6 +3388,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         first: leading ?? delivered[0]?.inboxId,
         children: new Set(),
         awaited: new Set(),
+        released: new Set(),
         needsUserAction: new Set(),
         ended: new Map(),
       };
@@ -3846,6 +3883,9 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           } else {
             // Stop settles pending steers with the orchestrator's unconfirmed-delivery notice.
             if (!turn.interrupted) yield* emit({ ...steer, status: "cancelled" });
+            else if (turn.resendUnreadSteers === true) {
+              yield* emit({ ...steer, status: "cancelled", redeliver: true });
+            }
             yield* endIfSettled(state, turn);
           }
         } else if (
@@ -5798,7 +5838,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                 });
               }
               // OpenCode can deliver before session.prompt returns.
-              if (!previouslyUnconfirmed) yield* emit(steer);
+              if (!previouslyUnconfirmed) yield* emit({ ...steer, canSendNow: true });
               return false;
             }),
           );
@@ -5861,6 +5901,13 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           const state = threads.get(sessionId);
           if (state === undefined) return;
           const turn = state.active;
+          const sendSteer = interruptInput.sendSteer;
+          if (sendSteer !== undefined && turn?.providerTurn.id === interruptInput.providerTurnId) {
+            if (![...turn.steers.values()].some((s) => s.messageId === sendSteer.messageId)) {
+              return sendSteer.onTurnKeptOpen();
+            }
+            turn.resendUnreadSteers = true;
+          }
           // User Stop must end background children and their report execution; steering leaves them running.
           if (interruptInput.requestRuntimeRestart === true) yield* stopBackground(state);
           if (turn === undefined || turn.providerTurn.id !== interruptInput.providerTurnId) {
@@ -5872,6 +5919,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             turn.interruptAttempts -= 1;
             if (!turn.interruptConfirmed && turn.interruptAttempts === 0) {
               turn.interrupted = false;
+              turn.resendUnreadSteers = false;
             }
           };
           const reply = yield* client.session
@@ -5958,8 +6006,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             const shell = shells.get(taskId);
             if (shell === undefined) {
               const wake = wakeLaunchingShell(state, taskId)!;
-              if (awaited) wake.awaited.add(taskId);
-              else wake.awaited.delete(taskId);
+              (awaited ? wake.released : wake.awaited).delete(taskId);
+              (awaited ? wake.awaited : wake.released).add(taskId);
               if (userAction) wake.needsUserAction.add(taskId);
               else wake.needsUserAction.delete(taskId);
               continue;

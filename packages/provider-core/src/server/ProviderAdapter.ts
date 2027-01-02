@@ -212,7 +212,10 @@ export const ProviderAdapterEvent = Schema.Union([
     messageId: MessageId,
     status: Schema.Literals(["pending", "completed", "cancelled"]),
     canSendNow: Schema.optional(Schema.Literal(true)),
-    /** Stop dropped it before the agent confirmed reading it, so T3 sends it again. */
+    /**
+     * The provider dropped it unread and T3 sends it again at once. After Stop, leave an unread
+     * steer `pending` instead: the orchestrator resends it, or says so, as the user chose.
+     */
     redeliver: Schema.optional(Schema.Literal(true)),
     /** Acceptance arrived before the provider emitted the reply to the steer. */
     atPromptStart: Schema.optional(Schema.Literal(true)),

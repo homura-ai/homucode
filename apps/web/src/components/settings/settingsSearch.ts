@@ -1226,7 +1226,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "claude-hold-background-commands",
-    title: msg("Keep Claude threads working while background commands run"),
+    title: msg("Keep threads working while background commands run"),
     to: "/settings/agent-behavior",
     scope: "environment-defaults",
     searchTerms: ["claude background bash commands working waiting hold tasks"],
@@ -1423,7 +1423,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "claude-steer-interrupts-reply",
-    title: msg("Steers interrupt Claude's reply"),
+    title: msg("Steers interrupt replies"),
     to: "/settings/miscellaneous",
     scope: "environment-defaults",
     environmentOnly: true,

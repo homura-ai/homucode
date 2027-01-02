@@ -270,6 +270,14 @@ export interface OrchestrationEffectV2 {
   readonly lastError: string | null;
 }
 
+export const steerRedeliveryEffect = (threadId: ThreadId, runId: RunId, messageId: MessageId) =>
+  ({
+    id: `effect:steer.redeliver:${runId}:${messageId}`,
+    commandId: CommandId.make(`command:effect:steer.redeliver:${runId}:${messageId}`),
+    threadId,
+    request: { type: "steer.redeliver", messageId },
+  }) satisfies PendingOrchestrationEffectV2;
+
 export interface PendingOrchestrationEffectV2 {
   readonly id: string;
   readonly commandId: CommandId;

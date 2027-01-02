@@ -8,6 +8,7 @@ import {
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import type { ServerSettings } from "@t3tools/contracts";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
@@ -127,6 +128,7 @@ export const openCursorHarness = Effect.fn("CursorTest.openHarness")(function* (
     readonly cwd?: string;
     readonly environment?: Record<string, string>;
     readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterRuntimePolicy>;
+    readonly settings?: ServerSettings;
     readonly continuationRequests?: ReturnType<
       typeof ProviderContinuationRequests.ProviderContinuationRequests.defaultValue
     >;
@@ -153,7 +155,12 @@ export const openCursorHarness = Effect.fn("CursorTest.openHarness")(function* (
     environment: { HOME: workspace, ...options.environment },
   }).pipe(
     Effect.provideService(CursorAgentSdk.CursorAgentSdkRunner, runner),
-    Effect.provide(TestProviderHost.layer({ cwd: workspace })),
+    Effect.provide(
+      TestProviderHost.layer({
+        cwd: workspace,
+        ...(options.settings === undefined ? {} : { settings: options.settings }),
+      }),
+    ),
   );
   if (options.continuationRequests !== undefined) {
     adapterEffect = adapterEffect.pipe(

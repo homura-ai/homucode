@@ -225,6 +225,7 @@ import {
 } from "./GuestShareDecider.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import { withCommandMetrics } from "../observability/Metrics.ts";
+import { resendsUnreadSteers } from "@t3tools/provider-core/server/agentBehaviorSettings";
 import type { OrchestrationEffectRequestV2, PendingOrchestrationEffectV2 } from "./EffectOutbox.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
@@ -4465,16 +4466,28 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (yield* projectionStore.hasRunInterruptRequest(threadId, run.id))
       ) {
         const now = yield* DateTime.now;
+        const cancelled = {
+          type: "turn-item.updated" as const,
+          threadId,
+          runId: run.id,
+          ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+          providerInstanceId: run.providerInstanceId,
+          occurredAt: now,
+          payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
+        };
+        // An agent's steer is reported to its sender, which decides whether to send it again.
+        if (
+          message.createdBy === "user" &&
+          (yield* resendsUnreadSteers(serverSettings.getSettings))
+        ) {
+          yield* writeSystemEvents(
+            [cancelled],
+            [EffectOutbox.steerRedeliveryEffect(threadId, run.id, message.id)],
+          );
+          continue;
+        }
         yield* writeSystemEvents([
-          {
-            type: "turn-item.updated",
-            threadId,
-            runId: run.id,
-            ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
-            providerInstanceId: run.providerInstanceId,
-            occurredAt: now,
-            payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
-          },
+          cancelled,
           {
             type: "turn-item.updated",
             threadId,

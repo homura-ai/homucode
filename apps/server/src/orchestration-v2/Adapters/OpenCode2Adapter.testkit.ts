@@ -23,6 +23,7 @@ import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import type { ProviderReplayGate } from "@t3tools/provider-testing/replayGate";
 import type { OrchestratorV2ProviderReplayHarness } from "../../../testkit/ProviderReplayHarness.ts";
+import type { ServerSettings } from "@t3tools/contracts";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import { OPENCODE_PROVIDER } from "@t3tools/provider-opencode/testing";
 import {
@@ -306,9 +307,11 @@ const makeReplayAdapter = (
     );
   });
 
-const layerReplayHost = TestProviderHost.layer().pipe(
-  Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-);
+const replayHostLayer = (settings?: ServerSettings) =>
+  TestProviderHost.layer(settings === undefined ? {} : { settings }).pipe(
+    Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
+const layerReplayHost = replayHostLayer();
 
 const layerReplayHostWithAttachments = (
   attachmentsDir: string,
@@ -355,6 +358,7 @@ export const openCode2ReplayAdapter = (
     readonly onPrompt?: (input: unknown) => void;
     readonly borrowers?: { current: number };
     readonly replayGate?: ProviderReplayGate;
+    readonly settings?: ServerSettings;
     readonly attachmentsDir?: string;
     readonly resolveExtractedTextPath?: (path: string) => Effect.Effect<string | undefined>;
     readonly fileSystem?: FileSystem.FileSystem;
@@ -376,7 +380,7 @@ export const openCode2ReplayAdapter = (
     Effect.provide(
       Layer.mergeAll(
         options?.attachmentsDir === undefined
-          ? layerReplayHost
+          ? replayHostLayer(options?.settings)
           : layerReplayHostWithAttachments(
               options.attachmentsDir,
               options.resolveExtractedTextPath,

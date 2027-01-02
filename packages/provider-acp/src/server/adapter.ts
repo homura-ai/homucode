@@ -93,6 +93,7 @@ import {
   searchToolLabelParts,
 } from "@t3tools/shared/toolActivity";
 import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
+import { holdsBackgroundCommands } from "@t3tools/provider-core/server/agentBehaviorSettings";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import {
   canSuggestPrompt,
@@ -2220,6 +2221,10 @@ interface ActiveAcpTurn {
   readonly steerBoundary: AcpPromptSteerBoundary | undefined;
   /** Prompt-steers deferred until the agent finishes its prior reply and starts answering them. */
   readonly pendingPromptSteers: Array<PendingPromptSteer>;
+  /** Steers sent through `flavor.steering` and not yet read, by the agent's steer id. */
+  readonly unreadNativeSteers: Map<string, MessageId>;
+  /** Set by Send now, which stops the turn to send its unread steers as the next one. */
+  resendUnreadSteers?: boolean;
   /**
    * Step completed by `steerBoundary` while deferred steers are pending, with its assistant reply
    * when it wrote one; a tool-only step has none.
@@ -3664,13 +3669,19 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               agentTerminalsById.get(sessionScopedId(sessionId, work.terminalId))?.exitStatus ===
                 undefined,
           );
-        const pendingAgentBackgroundTerminals = (
+        /** Terminals listed from the agent's own snapshot, which alone decides when they leave. */
+        const agentTerminalTaskIds = new Set<string>();
+        const pendingAgentBackgroundTerminals = Effect.fnUntraced(function* (
           sessionId: string,
-        ): ReadonlyArray<OrchestrationV2PendingBackgroundTask> =>
-          liveAgentBackgroundWork(sessionId).flatMap((work) => {
+        ): Effect.fn.Return<ReadonlyArray<OrchestrationV2PendingBackgroundTask>> {
+          const live = liveAgentBackgroundWork(sessionId);
+          if (live.length === 0) return [];
+          const awaited = yield* holdsBackgroundCommands(host.settings.get);
+          return live.flatMap((work) => {
             if (work.type !== "terminal" || typeof work.terminalId !== "string") return [];
             const taskId = work.terminalId.trim();
             if (taskId === "") return [];
+            agentTerminalTaskIds.add(taskId);
             const description =
               agentTerminalsById
                 .get(sessionScopedId(sessionId, work.terminalId))
@@ -3680,9 +3691,11 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 taskId,
                 kind: "command" as const,
                 ...(description === undefined ? {} : { description }),
+                ...(awaited ? { awaited: true as const } : {}),
               },
             ];
           });
+        });
         // Between turns the root's roster follows the agent's snapshot. The run that settled
         // the turn keeps reading while its roster lists work, so this goes to it rather than
         // session-scoped: a session-scoped write is not ordered with that run's own snapshots.
@@ -3694,8 +3707,10 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           if (previous === undefined) return;
           const pendingBackgroundTasks = [
             // Awaited tool calls leave the roster on their own schedule.
-            ...(previous.pendingBackgroundTasks ?? []).filter((task) => task.awaited === true),
-            ...pendingAgentBackgroundTerminals(sessionId),
+            ...(previous.pendingBackgroundTasks ?? []).filter(
+              (task) => task.awaited === true && !agentTerminalTaskIds.has(task.taskId),
+            ),
+            ...(yield* pendingAgentBackgroundTerminals(sessionId)),
           ];
           if (Equal.equals(previous.pendingBackgroundTasks ?? [], pendingBackgroundTasks)) return;
           const refreshed: OrchestrationV2ProviderThread = {
@@ -4735,6 +4750,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           status: "pending" | "completed" | "cancelled",
           atPromptStart = false,
           canSendNow = false,
+          redeliver = false,
         ) =>
           emitProviderEvent({
             type: "steer.updated",
@@ -4745,6 +4761,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             status,
             ...(atPromptStart ? { atPromptStart: true } : {}),
             ...(canSendNow ? { canSendNow: true as const } : {}),
+            ...(redeliver ? { redeliver: true as const } : {}),
           });
 
         const emitPendingSteer = Effect.fnUntraced(function* (
@@ -4767,6 +4784,12 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
           settledStatus: "completed" | "interrupted" | "failed" | "cancelled",
         ) {
           context.completedPreSteerStep = null;
+          // Otherwise they stay pending, and the orchestrator resends or requeues them.
+          if (settledStatus === "interrupted" && context.resendUnreadSteers === true) {
+            for (const messageId of context.unreadNativeSteers.values()) {
+              yield* emitSteerStatus(context, messageId, "cancelled", false, false, true);
+            }
+          }
           for (const steer of context.pendingPromptSteers.splice(0)) {
             const everDispatched = yield* Deferred.isDone(steer.dispatched);
             const inFlight =
@@ -9893,7 +9916,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               }
               const injectedSteerId = flavor.steering?.injectedSteerId?.(rawNotification);
               if (injectedSteerId !== undefined) {
-                yield* Deferred.succeed(steerInjection(injectedSteerId), undefined);
+                const context = yield* Ref.get(activeTurn);
+                const unread = context?.unreadNativeSteers.get(injectedSteerId);
+                if (context && unread !== undefined) {
+                  context.unreadNativeSteers.delete(injectedSteerId);
+                  yield* emitSteerStatus(context, unread, "completed", true);
+                } else {
+                  yield* Deferred.succeed(steerInjection(injectedSteerId), undefined);
+                }
               }
               yield* markPromptStarted(rawNotification);
               const embedded = embeddedTerminalIdsFromSessionUpdate(rawNotification);
@@ -11760,7 +11790,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               ? [
                   ...(yield* pendingDetachedAwaitedTasks(context.nativeThreadId, context)),
                   ...(context.nativeThreadId === (yield* Ref.get(activeSessionId))
-                    ? pendingAgentBackgroundTerminals(context.nativeThreadId)
+                    ? yield* pendingAgentBackgroundTerminals(context.nativeThreadId)
                     : []),
                 ]
               : [];
@@ -13225,6 +13255,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               turnOutcomeCheck: undefined,
               steerBoundary: flavor.promptSteerBoundary?.(),
               pendingPromptSteers: [],
+              unreadNativeSteers: new Map(),
               completedPreSteerStep: null,
             };
             const carryover = yield* Ref.getAndSet(carryoverSubagents, null);
@@ -14302,7 +14333,6 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   Deferred.await(injected).pipe(Effect.as("injected" as const)),
                   Deferred.await(context.promptWireSettled).pipe(Effect.as("settled" as const)),
                 ).pipe(Effect.timeoutOption(STEER_DELIVERY_BOUND));
-                steerInjections.delete(steerId);
                 if (Option.contains(outcome, "settled") && !(yield* Deferred.isDone(injected))) {
                   return yield* new ProviderAdapter.ProviderAdapterProtocolError({
                     driver,
@@ -14310,7 +14340,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   });
                 }
                 // A steer still unread at the bound may yet be dropped, so its notes stay unsent.
-                steerConfirmed = yield* Deferred.isDone(injected);
+                // No yield until it is tracked, or an injection in between would go unseen.
+                steerConfirmed = Deferred.isDoneUnsafe(injected);
+                steerInjections.delete(steerId);
+                if (!steerConfirmed && !context.finalized) {
+                  const { messageId } = turnInput.message;
+                  context.unreadNativeSteers.set(steerId, messageId);
+                  yield* emitSteerStatus(context, messageId, "pending", false, true);
+                }
               }
               if (
                 steerConfirmed &&
@@ -14400,6 +14437,17 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                   const transitionFiber = yield* Effect.gen(function* () {
                     const transition = yield* Effect.gen(function* () {
                       const sendSteer = turnInput.sendSteer;
+                      if (sendSteer !== undefined && flavor.steering !== undefined) {
+                        const context = yield* Ref.get(activeTurn);
+                        if (
+                          context === null ||
+                          context.providerTurnId !== turnInput.providerTurnId ||
+                          ![...context.unreadNativeSteers.values()].includes(sendSteer.messageId)
+                        ) {
+                          return sendSteer.onTurnKeptOpen();
+                        }
+                        context.resendUnreadSteers = true;
+                      }
                       if (sendSteer !== undefined && flavor.canSendSteerNow === true) {
                         const generation = yield* Ref.get(runtimeCallbackGeneration);
                         const prepared = yield* runRuntimeCallbackAtGeneration(

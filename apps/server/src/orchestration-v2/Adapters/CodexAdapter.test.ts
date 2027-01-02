@@ -2,6 +2,10 @@ import * as Path from "effect/Path";
 import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
+import {
+  backgroundWorkHoldsCompletion,
+  derivePendingBackgroundWork,
+} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
@@ -1560,6 +1564,45 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
                 },
               ]
             : []),
+        ],
+      );
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("Send now stops the turn and hands its unread steer back to send again", () =>
+    Effect.gen(function* () {
+      const { harness, thread, controller } = yield* openCodexHarness({
+        scenario: "steer-send-now",
+        client: {
+          onTurnStart: () => Effect.void,
+          onRequest: (method, params, ctrl, fallback) => {
+            if (method !== "turn/interrupt") return fallback();
+            const { threadId, turnId } = params as {
+              readonly threadId: string;
+              readonly turnId: string;
+            };
+            return ctrl
+              .completeTurn({ threadId, turnId, status: "interrupted" })
+              .pipe(Effect.andThen(fallback()));
+          },
+        },
+      });
+      const turn = yield* thread.startTurn("Work.");
+      yield* turn.awaitStarted();
+      const messageId = yield* turn.steer("Use the smaller change.");
+      let keptOpen = false;
+      const sendNow = (id: MessageId) =>
+        turn.interrupt({ sendSteer: { messageId: id, onTurnKeptOpen: () => (keptOpen = true) } });
+      yield* sendNow(MessageId.make("message:already-read"));
+      assert.isTrue(keptOpen);
+      assert.isFalse(controller.requests().some((r) => r.method === "turn/interrupt"));
+      yield* sendNow(messageId);
+      assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
+      assert.deepEqual(
+        harness.eventsOf("steer.updated").map((e) => [e.status, e.canSendNow, e.redeliver]),
+        [
+          ["pending", true, undefined],
+          ["cancelled", undefined, true],
         ],
       );
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
@@ -5323,6 +5366,61 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
         continuationRequests.map((request) => request.detail?.trim().split("\n").at(-1)),
         [...woken],
       );
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("holds the thread for a background command until the agent releases it", () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      yield* settings.updateSettings({ claudeHoldBackgroundCommands: true });
+      const { harness, thread } = yield* openCodexHarness({
+        scenario: "codex-bg-held",
+        client: {
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            controller
+              .emitCommand({
+                threadId,
+                turnId,
+                id: "bg-cmd",
+                command: BG_COMMAND,
+                processId: "4242",
+                status: "inProgress",
+              })
+              .pipe(
+                Effect.andThen(
+                  controller.completeTurn({ threadId, turnId, ordinal: 1, status: "completed" }),
+                ),
+              ),
+          onRequest: (method, _params, _ctrl, fallback) =>
+            method === "thread/backgroundTerminals/list"
+              ? Effect.succeed({ data: [{ processId: "4242" }], nextCursor: null })
+              : fallback(),
+        },
+      });
+      yield* thread.turn("Start the dev server.");
+      const pending = () =>
+        derivePendingBackgroundWork({
+          latestRun: { id: RunId.make("run"), ordinal: 1, status: "completed" },
+          providerThreads: [],
+          turnItems: harness.turnItems().slice(-1),
+        });
+      assert.deepInclude(pending()[0], { taskId: "bg-cmd", kind: "command", awaited: true });
+      const mark = (awaited: boolean) =>
+        harness.session.awaitBackgroundTasks!({
+          providerThread: thread.currentProviderThread(),
+          // The id Codex shows its agent for a running terminal.
+          taskIds: ["4242", "missing"],
+          awaited,
+        });
+      assert.deepEqual(yield* mark(false), { matched: ["4242"] });
+      yield* harness.awaitEventOf(
+        "turn_item.updated",
+        (e) => e.turnItem.type === "command_execution" && e.turnItem.awaited === undefined,
+      );
+      assert.isFalse(backgroundWorkHoldsCompletion(pending()));
+      yield* mark(true);
+      yield* Effect.yieldNow;
+      assert.isTrue(backgroundWorkHoldsCompletion(pending()));
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

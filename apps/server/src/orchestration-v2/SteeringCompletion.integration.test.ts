@@ -575,6 +575,7 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
   driverKind = nativeGoals === undefined ? "codex" : "opencode",
   runEffectWorker = false,
   continuationRequests?: Layer.Layer<never>,
+  steersSurviveStop = true,
 ) {
   const driver = ProviderDriverKind.make(driverKind);
   const cwd = yield* checkpointWorkspace(name);
@@ -717,7 +718,7 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
     ProviderAdapterRegistry.layerFromAdapters([adapter, ...extraAdapters]),
     {
       runEffectWorker,
-      serverSettings: { bareStopWaitEnabled },
+      serverSettings: { bareStopWaitEnabled, claudeSteersSurviveStop: steersSurviveStop },
       ...(continuationRequests === undefined ? {} : { continuationRequests }),
     },
   );
@@ -3864,130 +3865,134 @@ it.effect("queues a plain send behind the stopped queue and releases its hold", 
   }),
 );
 
-it.effect.each(["Stop", "Send now"] as const)("sends an unread steer again after %s", (action) =>
-  Effect.gen(function* () {
-    let dropSteer: Effect.Effect<void> = Effect.void;
-    const force = action === "Send now";
-    const interruptEntered = yield* Deferred.make<void>();
-    const finishInterrupt = yield* Deferred.make<void>();
-    const messageId = MessageId.make("message:unread-steer");
-    const { events, started, steered, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
-      "steer-redelivered-after-stop",
-      false,
-      true,
-      (input) =>
-        Effect.suspend(() => {
-          assert.equal(input.sendSteer?.messageId, force ? messageId : undefined);
-          return force
-            ? Deferred.succeed(interruptEntered, undefined).pipe(
-                Effect.andThen(Deferred.await(finishInterrupt)),
-                Effect.andThen(dropSteer),
-              )
-            : dropSteer;
-        }),
-      true,
-      undefined,
-      undefined,
-      [],
-      false,
-      "claudeAgent",
-      force,
-    );
-    yield* Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
-      const threadId = yield* startFirstTurn;
-      const first = started[0]!;
-      yield* orchestrator.dispatch({
-        type: "message.dispatch",
-        commandId: CommandId.make("steer"),
-        threadId,
-        messageId,
-        text: "use the other emulator",
-        attachments: [],
-        dispatchMode: { type: "steer_active", targetRunId: first.runId },
-        createdBy: "user",
-        creationSource: "web",
-      });
-      yield* worker.drain();
-      assert.deepEqual(steered, [timestamped("use the other emulator")]);
-      const steerUpdated = (status: "pending" | "cancelled") =>
-        Queue.offer(events, {
-          type: "steer.updated",
-          driver,
-          threadId,
-          runId: first.runId,
-          messageId,
-          status,
-          ...(status === "cancelled"
-            ? { redeliver: true as const }
-            : { canSendNow: true as const }),
-        });
-      const pending = yield* orchestrator.streamDomainEvents.pipe(
-        Stream.filter(
-          (event) =>
-            event.type === "turn-item.updated" &&
-            event.payload.type === "user_message" &&
-            event.payload.messageId === messageId &&
-            event.payload.status === "pending",
-        ),
-        Stream.take(1),
-        Stream.runDrain,
-        Effect.forkScoped,
+it.effect.each(["Stop", "Stop that leaves the steer pending", "Send now"] as const)(
+  "sends an unread steer again after %s",
+  (action) =>
+    Effect.gen(function* () {
+      let dropSteer: Effect.Effect<void> = Effect.void;
+      const force = action === "Send now";
+      const interruptEntered = yield* Deferred.make<void>();
+      const finishInterrupt = yield* Deferred.make<void>();
+      const messageId = MessageId.make("message:unread-steer");
+      const { events, started, steered, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
+        "steer-redelivered-after-stop",
+        false,
+        true,
+        (input) =>
+          Effect.suspend(() => {
+            assert.equal(input.sendSteer?.messageId, force ? messageId : undefined);
+            return force
+              ? Deferred.succeed(interruptEntered, undefined).pipe(
+                  Effect.andThen(Deferred.await(finishInterrupt)),
+                  Effect.andThen(dropSteer),
+                )
+              : dropSteer;
+          }),
+        true,
+        undefined,
+        undefined,
+        [],
+        false,
+        "claudeAgent",
+        force,
       );
-      yield* steerUpdated("pending");
-      yield* Fiber.join(pending);
-      dropSteer = steerUpdated("cancelled").pipe(Effect.asVoid);
-      const stopped = yield* orchestrator.streamDomainEvents.pipe(
-        Stream.filter(
-          (event) =>
-            event.type === "run.updated" &&
-            event.payload.id === first.runId &&
-            event.payload.status === "interrupted",
-        ),
-        Stream.take(1),
-        Stream.runDrain,
-        Effect.forkScoped,
-      );
-      if (force) {
-        const sending = yield* orchestrator
-          .dispatch({
-            type: "steer.send-now",
-            commandId: CommandId.make("force-send"),
-            threadId,
-            messageId,
-          })
-          .pipe(Effect.forkScoped);
-        yield* Deferred.await(interruptEntered);
-        assert.isUndefined(sending.pollUnsafe());
-        yield* Deferred.succeed(finishInterrupt, undefined);
-        yield* Fiber.join(sending);
-      } else {
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const threadId = yield* startFirstTurn;
+        const first = started[0]!;
         yield* orchestrator.dispatch({
-          type: "run.interrupt",
-          commandId: CommandId.make("stop"),
+          type: "message.dispatch",
+          commandId: CommandId.make("steer"),
           threadId,
-          runId: first.runId,
-          holdQueue: true,
-          leaveSubagentsRunning: true,
+          messageId,
+          text: "use the other emulator",
+          attachments: [],
+          dispatchMode: { type: "steer_active", targetRunId: first.runId },
+          createdBy: "user",
+          creationSource: "web",
         });
-      }
-      yield* worker.drain();
-      yield* Fiber.join(stopped);
-      yield* worker.drain();
-      yield* orchestrator.resumeQueuedRuns;
-      yield* worker.drain();
+        yield* worker.drain();
+        assert.deepEqual(steered, [timestamped("use the other emulator")]);
+        const steerUpdated = (status: "pending" | "cancelled") =>
+          Queue.offer(events, {
+            type: "steer.updated",
+            driver,
+            threadId,
+            runId: first.runId,
+            messageId,
+            status,
+            ...(status === "cancelled"
+              ? { redeliver: true as const }
+              : { canSendNow: true as const }),
+          });
+        const pending = yield* orchestrator.streamDomainEvents.pipe(
+          Stream.filter(
+            (event) =>
+              event.type === "turn-item.updated" &&
+              event.payload.type === "user_message" &&
+              event.payload.messageId === messageId &&
+              event.payload.status === "pending",
+          ),
+          Stream.take(1),
+          Stream.runDrain,
+          Effect.forkScoped,
+        );
+        yield* steerUpdated("pending");
+        yield* Fiber.join(pending);
+        if (action !== "Stop that leaves the steer pending") {
+          dropSteer = steerUpdated("cancelled").pipe(Effect.asVoid);
+        }
+        const stopped = yield* orchestrator.streamDomainEvents.pipe(
+          Stream.filter(
+            (event) =>
+              event.type === "run.updated" &&
+              event.payload.id === first.runId &&
+              event.payload.status === "interrupted",
+          ),
+          Stream.take(1),
+          Stream.runDrain,
+          Effect.forkScoped,
+        );
+        if (force) {
+          const sending = yield* orchestrator
+            .dispatch({
+              type: "steer.send-now",
+              commandId: CommandId.make("force-send"),
+              threadId,
+              messageId,
+            })
+            .pipe(Effect.forkScoped);
+          yield* Deferred.await(interruptEntered);
+          assert.isUndefined(sending.pollUnsafe());
+          yield* Deferred.succeed(finishInterrupt, undefined);
+          yield* Fiber.join(sending);
+        } else {
+          yield* orchestrator.dispatch({
+            type: "run.interrupt",
+            commandId: CommandId.make("stop"),
+            threadId,
+            runId: first.runId,
+            holdQueue: true,
+            leaveSubagentsRunning: true,
+          });
+        }
+        yield* worker.drain();
+        yield* Fiber.join(stopped);
+        yield* worker.drain();
+        yield* orchestrator.resumeQueuedRuns;
+        yield* worker.drain();
 
-      assert.equal(started.length, 2);
-      assert.equal(started[1]?.message.messageId, messageId);
-      const projection = yield* orchestrator.getThreadProjection(threadId);
-      const steer = projection.turnItems.find(
-        (item) => item.type === "user_message" && item.messageId === messageId,
-      );
-      assert.equal(steer?.runId, started[1]!.runId);
-      assert.equal(steer?.status, "completed");
-    }).pipe(Effect.provide(layer));
-  }),
+        assert.equal(started.length, 2);
+        assert.equal(started[1]?.message.messageId, messageId);
+        const projection = yield* orchestrator.getThreadProjection(threadId);
+        const steer = projection.turnItems.find(
+          (item) => item.type === "user_message" && item.messageId === messageId,
+        );
+        assert.equal(steer?.runId, started[1]!.runId);
+        assert.equal(steer?.status, "completed");
+      }).pipe(Effect.provide(layer));
+    }),
 );
 
 it.effect("dispatches Send now for a pending Antigravity steer and keeps the turn open", () =>
@@ -4072,6 +4077,19 @@ it.effect.each(["starts a turn when idle", "steers a running turn"] as const)(
       const messageId = MessageId.make("message:cancelled-steer");
       const { events, started, steered, layer, startFirstTurn } = yield* nextTurnSelectionHarness(
         `resend-cancelled-steer-${target.split(" ", 1)[0]}`,
+        false,
+        true,
+        Effect.void,
+        true,
+        undefined,
+        undefined,
+        [],
+        false,
+        undefined,
+        false,
+        undefined,
+        // Otherwise Stop sends the steer again before anyone presses Resend.
+        false,
       );
       yield* Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;

@@ -71,6 +71,7 @@ import {
   ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts";
+import { holdsBackgroundCommands } from "@t3tools/provider-core/server/agentBehaviorSettings";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
 import { AgentMemoryOwner, AgentScope, trackAgentProcess } from "@t3tools/shared/AgentScope";
@@ -1680,6 +1681,8 @@ interface TrackedRunningCommandItem {
   readonly command: string;
   readonly aggregatedOutput?: string;
   readonly processId?: string;
+  /** The root thread's row, republished when the agent marks or releases the command. */
+  turnItem?: Extract<OrchestrationV2TurnItem, { type: "command_execution" }>;
 }
 
 function isPersistentCodexDynamicTool(item: CodexDynamicToolItem): boolean {
@@ -5213,7 +5216,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             autoReviewDenial !== undefined && !item.aggregatedOutput
               ? autoReviewDenial
               : item.aggregatedOutput;
-          const turnItem: OrchestrationV2TurnItem = {
+          // Only a command that outlives its turn holds the thread; foreground ones just carry the mark.
+          const held =
+            !status.completed &&
+            context.subagent === null &&
+            (yield* holdsBackgroundCommands(serverSettings.getSettings));
+          const turnItem: Extract<OrchestrationV2TurnItem, { type: "command_execution" }> = {
             id: turnItemId,
             threadId: context.projectionThreadId,
             runId: context.projectionRunId,
@@ -5235,6 +5243,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             ...(item.exitCode === null || item.exitCode === undefined
               ? {}
               : { exitCode: item.exitCode }),
+            ...(held ? { awaited: true as const } : {}),
             // Matches the continuation offered when it completes after the turn.
             ...(context.subagent === null && continuationRequests !== undefined
               ? { completionWake: "always" as const }
@@ -6729,20 +6738,25 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             }
 
             if (payload.item.type === "commandExecution") {
-              if (!codexItemStatus(payload.item.status).completed) {
-                yield* trackRunningCommandItem(payload.turnId, {
-                  id: payload.item.id,
-                  command: payload.item.command,
-                  ...(payload.item.aggregatedOutput === null ||
-                  payload.item.aggregatedOutput === undefined
-                    ? {}
-                    : { aggregatedOutput: payload.item.aggregatedOutput }),
-                  ...(typeof payload.item.processId === "string"
-                    ? { processId: payload.item.processId }
-                    : {}),
-                });
-              }
+              const tracked: TrackedRunningCommandItem | undefined = codexItemStatus(
+                payload.item.status,
+              ).completed
+                ? undefined
+                : {
+                    id: payload.item.id,
+                    command: payload.item.command,
+                    ...(payload.item.aggregatedOutput === null ||
+                    payload.item.aggregatedOutput === undefined
+                      ? {}
+                      : { aggregatedOutput: payload.item.aggregatedOutput }),
+                    ...(typeof payload.item.processId === "string"
+                      ? { processId: payload.item.processId }
+                      : {}),
+                  };
+              if (tracked !== undefined) yield* trackRunningCommandItem(payload.turnId, tracked);
               const artifacts = yield* buildCommandExecutionArtifacts(context, payload.item);
+              if (tracked !== undefined && context.subagent === null)
+                tracked.turnItem = artifacts.turnItem;
               yield* emitProviderEvent({
                 type: "node.updated",
                 driver: CODEX_PROVIDER,
@@ -8039,6 +8053,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   failureResetAt(event.failure, yield* Ref.get(rateLimitSnapshot)),
               },
             };
+          }
+          if (current.status === "interrupted" && context.resendUnreadSteers === true) {
+            for (const { update } of context.pendingSteers?.values() ?? []) {
+              yield* emitProviderEvent({ ...update, status: "cancelled", redeliver: true });
+            }
+            context.pendingSteers?.clear();
           }
           yield* emitProviderEvent(current);
           if (current.status === "failed" && current.failure.class === "usage_limit") {
@@ -10399,7 +10419,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 update: pendingSteer,
                 message: turnInput.message,
               });
-              yield* emitProviderEvent(pendingSteer);
+              // Stopping a goal's turn would pause the goal, so its steers only wait.
+              const canSendNow = goalsByNativeThread.get(threadId)?.status !== "active";
+              yield* emitProviderEvent({
+                ...pendingSteer,
+                ...(canSendNow ? { canSendNow: true as const } : {}),
+              });
               yield* client
                 .request("turn/steer", {
                   clientUserMessageId,
@@ -10474,6 +10499,40 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             archivedThreads.has(providerThread.nativeThreadRef?.nativeId ?? ""),
           // Dropping this connection's subscription lets the shared app-server
           // shut the native thread (and its MCP servers) down once it is idle.
+          awaitBackgroundTasks: Effect.fn("CodexAdapter.awaitBackgroundTasks")(function* ({
+            providerThread,
+            taskIds,
+            awaited,
+            needsUserAction,
+          }) {
+            const wanted = new Set(taskIds);
+            const matched: Array<string> = [];
+            for (const items of (yield* Ref.get(runningCommandItemsByTurn)).values()) {
+              for (const tracked of items.values()) {
+                const { turnItem } = tracked;
+                if (turnItem?.providerThreadId !== providerThread.id) continue;
+                // Codex shows the agent a terminal's process id; the thread lists its item id.
+                const ids = [tracked.id, tracked.processId].filter(
+                  (id): id is string => id !== undefined && wanted.has(id),
+                );
+                if (ids.length === 0) continue;
+                matched.push(...ids);
+                const { awaited: _awaited, needsUserAction: _needsUserAction, ...rest } = turnItem;
+                tracked.turnItem = {
+                  ...rest,
+                  ...(awaited ? { awaited: true as const } : {}),
+                  ...(awaited && needsUserAction ? { needsUserAction: true as const } : {}),
+                  updatedAt: yield* DateTime.now,
+                };
+                yield* emitProviderEvent({
+                  type: "turn_item.updated",
+                  driver: CODEX_PROVIDER,
+                  turnItem: tracked.turnItem,
+                });
+              }
+            }
+            return { matched };
+          }),
           unloadThread: Effect.fn("CodexAdapter.unloadThread")(
             function* (unloadInput) {
               const nativeThreadId = yield* getNativeThreadId(unloadInput.providerThread);
@@ -10560,6 +10619,14 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           interruptTurn: Effect.fn("CodexAdapter.interruptTurn")(
             function* (requestedInput) {
               const nativeThreadId = requestedInput.providerThread.nativeThreadRef?.nativeId;
+              const sendSteer = requestedInput.sendSteer;
+              if (sendSteer !== undefined) {
+                const target = [...(yield* Ref.get(activeTurns)).values()].find(
+                  (turn) => turn.pendingSteers?.has(sendSteer.messageId) === true,
+                );
+                if (target === undefined) return sendSteer.onTurnKeptOpen();
+                target.resendUnreadSteers = true;
+              }
               const continuation =
                 nativeThreadId == null ? undefined : turnContinuations.get(nativeThreadId);
               const startingRetry =

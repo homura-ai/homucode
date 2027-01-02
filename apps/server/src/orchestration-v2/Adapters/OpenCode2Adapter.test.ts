@@ -31,6 +31,7 @@ import {
   t3McpServerName,
 } from "@t3tools/provider-opencode/testing";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { makeProviderReplayGate } from "@t3tools/provider-testing/replayGate";
 import { T3_MCP_TOOL_NAMES } from "@t3tools/shared/t3McpToolPresentation";
 import {
@@ -998,6 +999,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     "tracks native background shells after turn settlement (stop=%s)",
     (stop) =>
       Effect.gen(function* () {
+        const held = stop === "failed";
         const stopped = stop === "thread" || stop === "poll";
         const shellID = "sh_background";
         const streamShell = shellInfo(shellID, { command: "echo retained" });
@@ -1088,7 +1090,11 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
                 ]
               : []),
           ],
-          { replayGate: gate, ...(stop === "stream" ? { version: "2.2.1" as const } : {}) },
+          {
+            replayGate: gate,
+            settings: { ...DEFAULT_SERVER_SETTINGS, claudeHoldBackgroundCommands: held },
+            ...(stop === "stream" ? { version: "2.2.1" as const } : {}),
+          },
         );
         const turn = yield* thread.startTurn("hi");
         if (stop === "poll") {
@@ -1108,8 +1114,8 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         assert.isTrue(yield* session.hasPendingBackgroundWorkForThread!(pt));
         const initialShell = pt.pendingBackgroundTasks?.find((t) => t.taskId === shellID);
         assert.isDefined(initialShell);
-        assert.isUndefined(initialShell?.awaited);
-        for (const awaited of [true, false, true]) {
+        assert.equal(initialShell?.awaited, held ? true : undefined);
+        for (const awaited of held ? [false, true] : [true, false, true]) {
           const seen = new Set(harness.events());
           assert.deepEqual(
             yield* session.awaitBackgroundTasks!({
@@ -2071,6 +2077,60 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       );
       yield* session.stopTask!({ providerThread, taskId: "cm_running" });
       assert.isFalse(yield* session.hasPendingBackgroundWork!);
+    }),
+  );
+
+  it.effect("Send now stops the turn and hands its unread steer back to send again", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openResumed([
+        ...promptSeq(),
+        execStart(),
+        ...steerSeq(STEER_ID, "follow up"),
+        ...interruptSeq(),
+        execInt(),
+      ]);
+      const turn = yield* thread.startTurn("hi");
+      const messageId = yield* turn.steer("follow up");
+      let keptOpen = false;
+      const sendNow = (id: MessageId) =>
+        turn.interrupt({ sendSteer: { messageId: id, onTurnKeptOpen: () => (keptOpen = true) } });
+      yield* sendNow(MessageId.make("message:already-read"));
+      assert.isTrue(keptOpen);
+      yield* sendNow(messageId);
+      assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
+      assert.deepEqual(
+        harness.eventsOf("steer.updated").map((e) => [e.status, e.canSendNow, e.redeliver]),
+        [
+          ["pending", true, undefined],
+          ["cancelled", undefined, true],
+        ],
+      );
+    }),
+  );
+
+  it.effect("answers permission requests in Full access without asking", () =>
+    Effect.gen(function* () {
+      const child = "ses_f0e5aa64cffelFnoQRL0DAA9BH";
+      const { harness, thread } = yield* openResumed([
+        ...promptSeq(),
+        execStart(),
+        ev("permission.asked", shellAsk),
+        ...req("permission.reply", {
+          sessionID: SESSION,
+          requestID: shellAsk.id,
+          decision: "reject",
+          message:
+            "HomuCode automatically refused this permission request because Full access turns do not prompt for approvals.",
+        }),
+        // A subagent asks when its first tool call beats the rules that allow everything.
+        ev("session.created", childCreated(child, { title: "Echo", permissions: t3Rules })),
+        ev("permission.asked", { ...shellAsk, sessionID: child }),
+        ...permReply(shellAsk.id, child),
+        execOk(),
+      ]);
+      const turn = yield* thread.startTurn("hi");
+      assert.equal((yield* turn.awaitTerminal()).status, "completed");
+      assert.isEmpty(harness.eventsOf("runtime_request.updated"));
     }),
   );
 

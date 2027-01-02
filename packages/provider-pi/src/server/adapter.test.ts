@@ -3799,7 +3799,8 @@ describe("PiAdapter", () => {
   piEach(
     [
       { outcome: "Pi reads it", status: "completed" },
-      { outcome: "Stop clears it unread", status: "cancelled" },
+      { outcome: "Stop leaves it for T3 to resend", status: "pending" },
+      { outcome: "Send now stops the turn for it", status: "cancelled" },
     ] as const,
     "reports a queued steer unread until $outcome",
     ({ status }) =>
@@ -3828,10 +3829,20 @@ describe("PiAdapter", () => {
         if (status === "completed")
           yield* fake.emit({ type: "message_start", message: { role: "user" } });
         else {
-          yield* turn.interrupt();
+          let keptOpen = false;
+          const sendNow = (id: MessageId) =>
+            turn.interrupt({
+              sendSteer: { messageId: id, onTurnKeptOpen: () => (keptOpen = true) },
+            });
+          if (status === "cancelled") {
+            yield* sendNow(MessageId.make("message:already-read"));
+            assert.isTrue(keptOpen, "Send now must not stop the turn for a steer Pi has read");
+            yield* sendNow(messageId);
+          } else yield* turn.interrupt();
           yield* fake.takeRequest("abort");
           fake.setStreaming(false);
           yield* fake.emit(pi.settled(true));
+          yield* turn.awaitTerminal();
         }
         assert.deepInclude(
           yield* harness.awaitEventOf("steer.updated", (e) => e.status === status),
@@ -3839,8 +3850,10 @@ describe("PiAdapter", () => {
             messageId,
             status,
             ...(status === "completed" ? { atPromptStart: true } : {}),
+            ...(status === "cancelled" ? { redeliver: true } : {}),
           },
         );
+        assert.lengthOf(harness.eventsOf("steer.updated"), status === "pending" ? 1 : 2);
       }),
   );
 

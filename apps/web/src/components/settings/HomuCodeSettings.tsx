@@ -295,12 +295,12 @@ function AgentBehaviorSettings() {
           }
         />
       </SettingsSection>
-      <SettingsSection id="claude-background-commands" title={gt`Claude background commands`}>
+      <SettingsSection id="claude-background-commands" title={gt`Background commands`}>
         <SettingsRow
           serverScoped
           {...searchableSetting("claude-hold-background-commands")}
           settingKeys={["claudeHoldBackgroundCommands"]}
-          description={gt`Keep Claude threads in Working until new background commands finish or the agent releases them. Applies without restarting. Claude monitors always keep threads working.`}
+          description={gt`Keep threads in Working until new background commands finish or the agent releases them. Applies without restarting. Works with Claude, Codex, Grok, OpenCode 2, and ACP agents that report background commands. Antigravity already waits for its commands.`}
           control={
             <ScopedSwitch
               settingKeys={["claudeHoldBackgroundCommands"]}
@@ -308,7 +308,7 @@ function AgentBehaviorSettings() {
               onCheckedChange={(checked) =>
                 updateSettings({ claudeHoldBackgroundCommands: Boolean(checked) })
               }
-              aria-label={gt`Keep Claude threads working while background commands run`}
+              aria-label={gt`Keep threads working while background commands run`}
             />
           }
         />
