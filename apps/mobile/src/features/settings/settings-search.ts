@@ -163,7 +163,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`stop wait`,
     msg({ context: "settings search keyword" })`claude steers survive stop`,
     msg({ context: "settings search keyword" })`resend unread steers after stop`,
-    msg({ context: "settings search keyword" })`steers interrupt Claude's reply`,
+    msg({ context: "settings search keyword" })`steers interrupt replies`,
     msg({ context: "settings search keyword" })`ask again after a restart`,
     msg({ context: "settings search keyword" })`update when agents are idle`,
     msg({ context: "settings search keyword" })`apply model and effort changes now`,

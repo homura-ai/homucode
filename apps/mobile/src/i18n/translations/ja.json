@@ -14209,7 +14209,7 @@
   "725cfd57e9de561e": "stop wait",
   "7fe8a6a7c457fbce": "claude steers survive stop",
   "fc1b829778313a9d": "resend unread steers after stop",
-  "8f5b7a8f05a0a0c1": "ステアで claude の返信を中断",
+  "4a44e5e9ed884dc5": "ステアで返信を中断する",
   "7d04b24ad6d039a7": "ask again after a restart",
   "3a0b617696d30e12": "update when agents are idle",
   "4967cf02439da7a0": "apply model and effort changes now",

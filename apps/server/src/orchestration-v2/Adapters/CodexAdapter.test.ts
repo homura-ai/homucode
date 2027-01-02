@@ -5387,9 +5387,7 @@ describe("CodexAdapter background commands, Stop containment & MCP apps", () => 
                 status: "inProgress",
               })
               .pipe(
-                Effect.andThen(
-                  controller.completeTurn({ threadId, turnId, ordinal: 1, status: "completed" }),
-                ),
+                Effect.andThen(controller.completeTurn({ threadId, turnId, status: "completed" })),
               ),
           onRequest: (method, _params, _ctrl, fallback) =>
             method === "thread/backgroundTerminals/list"
