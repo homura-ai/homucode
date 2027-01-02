@@ -8625,6 +8625,8 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
             if (update.sessionUpdate === "state_update") {
               agentWork = update;
               agentBackgroundWork = update.background ?? null;
+              // Records the hold setting each terminal started under, also during an open turn.
+              yield* pendingAgentBackgroundTerminals(notification.sessionId);
               // An open turn publishes the roster when it completes.
               yield* refreshSettledBackgroundRoster(notification.sessionId);
             }
