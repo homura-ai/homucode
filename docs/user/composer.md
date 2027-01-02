@@ -65,7 +65,7 @@ If you stop a turn before the agent confirms reading a steer, the message is mar
 **Settings → HomuCode → Miscellaneous → Extra features** has three related options. With **Stop or wait jumps
 the queue**, a message containing only “stop” or “wait” interrupts the current
 turn and goes ahead of queued messages. **Resend unread steers after Stop** covers a
-message you steer to Claude while it runs a tool: Claude reads it only after the tool
+message you steer to an agent while it runs a tool: many agents read it only after the tool
 finishes, so pressing Stop first would lose it, and this sends it again for you. It starts on. **Apply model and effort
 changes now** makes a model or effort change on a working thread restart its turn on the
 new setting, and the agent carries on without a new message; otherwise the change waits for

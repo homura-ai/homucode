@@ -298,6 +298,11 @@ const runKiroScript = Effect.fn("runKiroScript")(function* (input: {
     readonly interrupt: (
       providerTurnId: ProviderTurnId,
     ) => Effect.Effect<void, ProviderAdapterError>;
+    readonly steer: (
+      providerTurnId: ProviderTurnId,
+      messageId: MessageId,
+      text: string,
+    ) => Effect.Effect<void, ProviderAdapterError>;
     readonly respond: (
       requestId: RuntimeRequestId,
       decision: ProviderApprovalDecision,
@@ -414,6 +419,14 @@ const runKiroScript = Effect.fn("runKiroScript")(function* (input: {
       startTurnOn,
       compact,
       interrupt: (providerTurnId) => session.interruptTurn({ providerThread, providerTurnId }),
+      steer: (providerTurnId, messageId, text) =>
+        session.steerTurn({
+          threadId,
+          runId: RunId.make(`run:${threadId}:1`),
+          providerThread,
+          providerTurnId,
+          message: AdapterHarness.turnMessage(text, { messageId }),
+        }),
       respond: (requestId, decision) => session.respondToRuntimeRequest({ requestId, decision }),
     });
   }).pipe(Effect.scoped);
@@ -934,6 +947,68 @@ describe("KiroAdapter early Stop", () => {
           assert.equal(yield* Deferred.isDone(cancelSent), input.expectCancel);
         }),
     });
+
+  it.effect("a steer Kiro has not read stays pending until Kiro reads it", () =>
+    Effect.gen(function* () {
+      const replayGate = makeProviderReplayGate(["injected"]);
+      const steerId = "steer-1";
+      yield* runKiroScript({
+        scenario: "unread-steer",
+        replayGate,
+        frames: [
+          ...openSessionFrames({
+            initialize: KIRO_V3_INITIALIZE,
+            configOptions: [modeOption, autopilotOption("on")],
+          }),
+          turnPrompt,
+          messageIdEcho,
+          turnStart,
+          outbound("_session/steer", { sessionId: SESSION_ID, message: "Use the other file" }),
+          answer("_session/steer", { queued: true, messageId: steerId }),
+          kiroInfo("injected", { kind: "steering_injected", messageId: steerId }),
+          answer("session/prompt", { stopReason: "end_turn" }),
+          ...closeSession,
+        ],
+        drive: ({ events, startTurn, steer }) =>
+          Effect.gen(function* () {
+            const running = yield* Deferred.make<ProviderTurnId>();
+            const pending = yield* Deferred.make<void>();
+            const turn = yield* collectTurn(
+              events.pipe(
+                Stream.tap((event) => {
+                  if (event.type === "steer.updated") return Deferred.succeed(pending, undefined);
+                  const providerTurnId = runningProviderTurnId(event);
+                  return providerTurnId === undefined
+                    ? Effect.void
+                    : Deferred.succeed(running, providerTurnId);
+                }),
+              ),
+            ).pipe(Effect.forkChild);
+            yield* startTurn;
+            const steered = yield* steer(
+              yield* Deferred.await(running),
+              MessageId.make("message:unread"),
+              "Use the other file",
+            ).pipe(Effect.forkChild);
+            yield* Effect.promise(() => replayGate.waitForReached("injected"));
+            // Past the time a steer may wait for Kiro before the send returns.
+            yield* TestClock.adjust("2 seconds");
+            yield* Fiber.join(steered);
+            yield* Deferred.await(pending);
+            replayGate.release("injected");
+            assert.deepEqual(
+              (yield* Fiber.join(turn)).flatMap((event) =>
+                event.type === "steer.updated" ? [[event.status, event.canSendNow]] : [],
+              ),
+              [
+                ["pending", true],
+                ["completed", undefined],
+              ],
+            );
+          }),
+      });
+    }).pipe(Effect.provide(testLayer), Effect.scoped),
+  );
 
   it.effect("holds Stop past Kiro's message-id echo until its turn_start", () =>
     releaseInOrder({

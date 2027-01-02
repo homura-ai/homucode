@@ -37,6 +37,7 @@ import { vi } from "vite-plus/test";
 import { cursorMcpServers, cursorRuntimeAgentPolicy, makeCursorAgentOptions } from "./adapter.ts";
 import * as CursorAgentSdk from "./CursorAgentSdk.ts";
 import * as CursorSdk from "./CursorSdk.ts";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { CURSOR_TEST_LAYER, cursorRunResult, openCursorHarness } from "./fakeCursorRunner.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
 
@@ -1346,6 +1347,36 @@ describe("CursorAdapter", () => {
         );
       assert.lengthOf(completedCommands, 1);
       assert.equal(completedCommands[0]?.output, chunks.join("").slice(-256 * 1024));
+    }).pipe(Effect.scoped, Effect.provide(CURSOR_TEST_LAYER)),
+  );
+
+  it.effect("holds the thread for background shells from their start when the setting is on", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openCursorHarness({
+        agentId: "native-cursor-held",
+        settings: { ...DEFAULT_SERVER_SETTINGS, claudeHoldBackgroundCommands: true },
+        onSend: ({ input, agentId }) =>
+          input.onBackgroundShell!({
+            id: "6",
+            pid: 60,
+            command: "sleep 6",
+            type: "started",
+            stop: () => undefined,
+          }).pipe(
+            Effect.as({
+              agentId,
+              runId: "native-cursor-run",
+              wait: Effect.succeed(cursorRunResult("finished")),
+              cancel: Effect.void,
+            }),
+          ),
+      });
+      yield* thread.turn("hi");
+      assert.deepInclude(
+        harness.eventsOf("provider_thread.updated").at(-1)?.providerThread
+          .pendingBackgroundTasks?.[0],
+        { taskId: "6", awaited: true },
+      );
     }).pipe(Effect.scoped, Effect.provide(CURSOR_TEST_LAYER)),
   );
 

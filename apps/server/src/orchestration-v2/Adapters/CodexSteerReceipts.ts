@@ -17,6 +17,8 @@ export interface CodexSteerState {
   >;
   lastRecordedSteer?: ProviderAdapter.ProviderAdapterTurnMessage;
   carriedSteersRecorded?: true;
+  /** Set by Send now, which stops the turn to send its unread steers as the next one. */
+  resendUnreadSteers?: true;
 }
 
 type Turn = Pick<ProviderAdapter.ProviderAdapterTurnInput, "threadId" | "runId" | "message">;

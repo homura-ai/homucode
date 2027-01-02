@@ -88,16 +88,16 @@ export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
     page: 2,
     title: msg("Resend unread steers after Stop"),
     description: msg(
-      "When you steer Claude while it's running a tool, Claude reads your message only after the tool finishes. If you press Stop first, the message is normally lost. With this on, Homu sends it again for you.",
+      "When you steer an agent while it's running a tool, it may not read your message until the tool finishes. If you press Stop first, an unread steer is normally lost. With this on, Homu sends it again for you.",
     ),
     setting: "claudeSteersSurviveStop",
   },
   {
     id: "claude-steer-interrupts-reply",
     page: 2,
-    title: msg("Steers interrupt Claude's reply"),
+    title: msg("Steers interrupt replies"),
     description: msg(
-      "When you steer Claude while it's writing a reply, Claude normally reads your message only after the reply finishes. With this on, Homu stops the reply so Claude reads your message at once. A steer sent while a tool runs still waits for the tool.",
+      "When you steer an agent while it's writing a reply, some providers wait until the reply finishes before reading it. With this on, Homu stops the reply so the agent reads your message at once. A steer sent while a tool runs still waits for the tool.",
     ),
     setting: "claudeSteersInterruptReplies",
   },
@@ -199,9 +199,9 @@ export const FEATURE_OFFERS: ReadonlyArray<FeatureOffer> = [
     id: "claude-hold-background-commands",
     page: 2,
     setting: "claudeHoldBackgroundCommands",
-    title: msg("Keep Claude threads working during background commands"),
+    title: msg("Keep threads working during background commands"),
     description: msg(
-      "A Claude thread stays Working while a command it started in the background is still running, unless the agent releases it. A dev server left running keeps the thread Waiting until it ends.",
+      "A thread stays Working while a command it started in the background is still running, unless the agent releases it. A dev server left running keeps the thread Waiting until it ends.",
     ),
   },
 ];

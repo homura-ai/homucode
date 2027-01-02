@@ -71,7 +71,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 
 Enabled by default (**Settings → General → Working section**; the choice follows [Settings sync](./project-settings.md#settings-sync)). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
 
-- To include new Claude background commands automatically, turn on **Settings → HomuCode → Agent behavior → Keep Claude threads working while background commands run** on web or desktop. This is off by default and applies without restarting. When enabled, a command keeps the thread there until it ends, unless the agent releases it. Other processes an agent leaves running do not keep a thread there.
+- To include new background commands automatically, turn on **Settings → HomuCode → Agent behavior → Keep threads working while background commands run** on web or desktop. This is off by default and applies without restarting. When enabled, a command keeps the thread there until it ends, unless the agent releases it. Other processes an agent leaves running do not keep a thread there.
 - To keep threads watching a pull request in **Working** after their checks finish, turn on **Settings → General → Keep watched pull requests in Working**. The option is off by default.
 
 On web and desktop, drag a thread in **Active** to change its position. When a thread returns from **Working**, it goes to the top of **Active**. The other threads keep their order.

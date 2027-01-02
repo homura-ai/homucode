@@ -385,7 +385,7 @@ export function MobileExtraSettings({
             subtitle={
               reason ??
               (key === "claudeHoldBackgroundCommands"
-                ? gt`Keep Claude threads working until background commands finish or the agent releases them.`
+                ? gt`Keep threads working until background commands finish or the agent releases them.`
                 : resolve(offer.description))
             }
             value={settings[key] === (offer.enabledValue ?? true)}

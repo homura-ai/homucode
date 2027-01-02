@@ -47,6 +47,7 @@ import * as Scope from "effect/Scope";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { holdsBackgroundCommands } from "@t3tools/provider-core/server/agentBehaviorSettings";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { backgroundWorkNotification } from "@t3tools/provider-core/server/notification";
@@ -1182,7 +1183,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
               pid: shell.pid,
               command: shell.command,
               stop: shell.stop,
-              awaited: false,
+              awaited: yield* holdsBackgroundCommands(host.settings.get),
               needsUserAction: false,
             });
             return yield* publishBackgroundShells(providerThreadId);

@@ -37,7 +37,7 @@ import {
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import { UsageLimitResetFallback } from "../usage/UsageLimitSources.ts";
-import type * as EffectOutbox from "./EffectOutbox.ts";
+import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isLaunchNoticeItem } from "./NotificationMailbox.ts";
@@ -980,14 +980,11 @@ export const layer: Layer.Layer<
             const effects: ReadonlyArray<EffectOutbox.PendingOrchestrationEffectV2> =
               input.event.type === "steer.updated" && input.event.redeliver === true
                 ? [
-                    {
-                      id: `effect:steer.redeliver:${input.event.runId}:${input.event.messageId}`,
-                      commandId: CommandId.make(
-                        `command:effect:steer.redeliver:${input.event.runId}:${input.event.messageId}`,
-                      ),
-                      threadId: input.event.threadId,
-                      request: { type: "steer.redeliver", messageId: input.event.messageId },
-                    },
+                    EffectOutbox.steerRedeliveryEffect(
+                      input.event.threadId,
+                      input.event.runId,
+                      input.event.messageId,
+                    ),
                   ]
                 : [];
             const guardPendingRequestCancellations =

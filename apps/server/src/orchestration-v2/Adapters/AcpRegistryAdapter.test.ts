@@ -34,6 +34,8 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import type { ProviderContinuationRequest } from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { TestProviderHostSettings } from "@t3tools/provider-testing/TestProviderHost";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import { resolveSelfInvocation, selfInvocationArgs } from "@t3tools/shared/nodeRuntime";
 import { pendingBackgroundTurnItems } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -1596,6 +1598,43 @@ describe("AcpRegistryAdapter", () => {
       assert.isUndefined(cleared.sessionScoped);
       assert.equal(cleared.providerThread.status, "idle");
       assert.isFalse(yield* reg.harness.session.hasPendingBackgroundWork!);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("keeps the hold setting a listed terminal started under, then drops it on exit", () =>
+    Effect.gen(function* () {
+      const host = yield* TestProviderHostSettings;
+      const hold = (claudeHoldBackgroundCommands: boolean) =>
+        host.set({ ...DEFAULT_SERVER_SETTINGS, claudeHoldBackgroundCommands });
+      const listed = [{ type: "terminal", terminalId: "term-1" }];
+      yield* hold(true);
+      const reg = yield* openRegistryHarness({
+        settings: { source: "local", commandPath: "/opt/bin/local-acp" },
+        runtime: {
+          onPrompt: (_prompt, _options, ctrl) =>
+            emit(
+              ctrl,
+              ...claudeAccept(1),
+              u.term("term-1", { command: "sleep 60" }),
+              u.state("running", { background: listed }),
+            ).pipe(
+              Effect.andThen(hold(false)),
+              Effect.andThen(emit(ctrl, u.idle("end_turn", { background: listed }))),
+              Effect.as(END_TURN),
+            ),
+        },
+      });
+      yield* reg.thread.turn("test prompt");
+      assert.deepInclude(
+        reg.harness.eventsOf("provider_thread.updated").at(-1)?.providerThread
+          .pendingBackgroundTasks?.[0],
+        { taskId: "term-1", awaited: true },
+      );
+      yield* emit(reg.controller(), u.idle("end_turn", { background: [] }));
+      yield* reg.harness.awaitEventOf(
+        "provider_thread.updated",
+        (e) => e.providerThread.pendingBackgroundTasks?.length === 0,
+      );
     }).pipe(Effect.provide(layerTest)),
   );
 

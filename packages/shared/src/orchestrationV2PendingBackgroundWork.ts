@@ -185,6 +185,9 @@ type PendingBackgroundWorkTurnItem = {
   } | null;
   readonly input?: unknown;
   readonly monitor?: boolean | undefined;
+  readonly awaited?: true | undefined;
+  readonly needsUserAction?: true | undefined;
+  readonly needsUserActionAt?: PendingBackgroundWorkTask["needsUserActionAt"];
   readonly prompt?: string | undefined;
   readonly childThreadId?: ThreadId | null;
   readonly remoteChild?: { readonly environmentId: string; readonly threadId: string } | undefined;
@@ -261,7 +264,14 @@ function pendingTaskFromTurnItem(
         ...(item.childThreadId == null ? {} : { childThreadId: item.childThreadId }),
       };
     case "command_execution":
-      return { ...named, kind: item.monitor === true ? "monitor" : "command" };
+      return {
+        ...named,
+        kind: item.monitor === true ? "monitor" : "command",
+        ...(item.awaited === true ? { awaited: true } : {}),
+        ...(item.needsUserAction === true
+          ? { needsUserAction: true, needsUserActionAt: item.needsUserActionAt }
+          : {}),
+      };
     default:
       return { ...named, kind: "background_task" };
   }

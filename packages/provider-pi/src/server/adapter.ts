@@ -346,6 +346,8 @@ interface ActivePiTurn {
   rejectedPromptFailure: ReturnType<typeof makeProviderFailure> | null;
   /** Steers Pi queued in send order; it reads them at a step boundary, after running tools return. */
   readonly unreadSteers: Array<MessageId>;
+  /** Set by Send now, which stops the turn to send its unread steers as the next one. */
+  resendUnreadSteers?: boolean;
   stopTreeRefs?: PiTurnTreeRefs | null;
   /** The provider/model Pi reported on its latest assistant message. */
   reportedModel?: string;
@@ -760,7 +762,11 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         turn: ActivePiTurn,
         messageId: MessageId,
         status: "pending" | "completed" | "cancelled",
-        atPromptStart = false,
+        flags?: {
+          readonly atPromptStart?: true;
+          readonly canSendNow?: true;
+          readonly redeliver?: true;
+        },
       ) =>
         emit({
           type: "steer.updated",
@@ -769,7 +775,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           runId: turn.turnInput.runId,
           messageId,
           status,
-          ...(atPromptStart ? { atPromptStart: true } : {}),
+          ...flags,
         });
 
       const updateProviderSession =
@@ -1945,7 +1951,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           ),
           Effect.orElseSucceed((): ReadonlyArray<string> => []),
         );
-        if (cleared.length === 0) return;
+        // The orchestrator resends or reports the steers; only other queued messages need a notice.
+        if (cleared.length <= turn.unreadSteers.length) return;
         yield* sessionEventPermit.withPermits(1)(
           threadState?.activeTurn === turn
             ? emitSystemNotice(
@@ -2252,13 +2259,14 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           }
         }
         yield* cancelPendingPrompts(completedAt);
-        // Stop or process exit drops Pi's queue, so an unread steer was lost; otherwise Pi read it before settling.
+        // Stop or process exit drops Pi's queue, so an unread steer was lost; otherwise Pi read it
+        // before settling. One a Stop dropped stays pending for the orchestrator to resend.
         for (const messageId of turn.unreadSteers.splice(0)) {
-          yield* emitSteerStatus(
-            turn,
-            messageId,
-            interrupted || closed ? "cancelled" : "completed",
-          );
+          if (interrupted && turn.resendUnreadSteers === true) {
+            yield* emitSteerStatus(turn, messageId, "cancelled", { redeliver: true });
+          } else if (!interrupted) {
+            yield* emitSteerStatus(turn, messageId, closed ? "cancelled" : "completed");
+          }
         }
         const treeRefs =
           turn.stopTreeRefs !== undefined ? turn.stopTreeRefs : yield* captureTurnTreeRefs();
@@ -2546,7 +2554,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
-              yield* emitSteerStatus(turn, readSteer, "completed", true);
+              yield* emitSteerStatus(turn, readSteer, "completed", { atPromptStart: true });
             }
             return;
           }
@@ -2925,7 +2933,9 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                 disposition === "queued"
               ) {
                 responseTurn.unreadSteers.push(pendingPrompt.steer.messageId);
-                yield* emitSteerStatus(responseTurn, pendingPrompt.steer.messageId, "pending");
+                yield* emitSteerStatus(responseTurn, pendingPrompt.steer.messageId, "pending", {
+                  canSendNow: true,
+                });
               }
               // Consumed input may emit no agent_settled; probe idle behind preceding native events.
               if (
@@ -4495,6 +4505,13 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             if (turn === null || turn.providerTurn.id !== interruptInput.providerTurnId) {
               return yield* protocolError(`Pi turn ${interruptInput.providerTurnId} is not active`);
             }
+            const sendSteer = interruptInput.sendSteer;
+            if (sendSteer !== undefined) {
+              if (!turn.unreadSteers.includes(sendSteer.messageId)) {
+                return sendSteer.onTurnKeptOpen();
+              }
+              turn.resendUnreadSteers = true;
+            }
             turn.interrupted = true;
             if (
               interruptInput.requestRuntimeRestart === true ||
@@ -4531,7 +4548,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             }
             yield* clearNativeQueue(turn);
             yield* request({ type: "abort" }).pipe(
-              Effect.tapError(() => Effect.sync(() => (turn.interrupted = false))),
+              Effect.tapError(() =>
+                Effect.sync(() => {
+                  turn.interrupted = false;
+                  turn.resendUnreadSteers = false;
+                }),
+              ),
             );
           },
           (effect, interruptInput) =>
